@@ -3676,6 +3676,34 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
           ]
           sınır: "Bu Adım kanon metnini Founder hükmü OLMADAN değiştiremez. Adımın işi ölçülmüş taslak sunmaktır; hükmü vermek Founder'ındır ve bu sınır kaldırılamaz."
         }
+
+        /// Founder hükmü (2026-11-28): Bu iş çok önemli bir konu olarak kayda geçmiştir ve unutulmamalıdır.
+        /// Gerekçe şudur: yapay zekâ ile geliştirme yapanların en sık bildirdiği iki dert, kullanımdan kalkmış
+        /// API'lerin yazılması ve mimari kuralların koda yansımaması, bugün Sarmal'ın tek başına yakalayamadığı
+        /// kod düzeyindeki kusurlardır. Sarmal kuralı ajana hatırlatır, fakat motor kabul ölçütündeki denetim
+        /// komutunu (örneğin `flutter analyze` ya da bir lint aracı) kendisi çalıştırmaz; 2026-11-28 tarihinde
+        /// çekirdek kaynağı okunarak bu ölçülmüştür. Ölçütün komutu motor tarafından koşturulduğunda çerçeve ile
+        /// dilin kendi denetim araçları birleşir. Founder işin YouTube canlı kodlama yayınları başladığında ele
+        /// alınmasına hükmetmiştir.
+        Adım( kod: OSS-A13, ad: "Makine Ölçütünün Adım Kapanırken Çalıştırılması", durum: beklemede, öncelik: p1, bağımlı: [ OSS-A06 ],
+          referans: [ OSS-A08, ORK-6.4 ],
+          ne: "⚙️ Kabul ölçütüne bağlanan denetim komutunun Adım kapanırken motor tarafından çalıştırılması. Bugün bir Adımın kabul alanında 'flutter analyze sıfır uyarı verir' yazılabilir ve ajan bunu okur, fakat komutu çalıştırmak ajanın ya da insanın iradesine kalmıştır; motor sonucu görmeden Adım tamamlandı durumuna geçebilir. Ölçüt bir makine komutu taşıdığında ve motor onu kapanışta koşturduğunda, kullanımdan kalkmış API ya da çiğnenmiş bir mimari kural gibi kod düzeyindeki kusurlar da kapıda yakalanır." ) {
+          görev: [
+            "Kabul ölçütü düğümüne isteğe bağlı bir makine komutu alanı ekle; alan komutu, çalışma dizinini, zaman aşımını ve başarı koşulunu (çıkış kodu) taşısın.",
+            "durum-guncelle aracı bir Adımı tamamlandı durumuna geçirmeden önce o Adımın makine komutlarını çalıştırsın; komutlardan biri başarısızsa yazımı reddetsin ve komutun çıktısını tanı olarak döndürsün.",
+            "Komutların çalıştırılmasını güvenlik sınırına bağla: bir depo açıldığında ya da denetim koştuğunda hiçbir komut kendiliğinden çalışmaz; komut yalnız kapanış anında ve kullanıcının bu depo için verdiği açık izinle çalışır.",
+            "Komutun sonucunu ölçüt düğümünün denetim durumuna ve Adımın koşu kaydına yaz; panel sonucu OSS-A08'in işaret kutusunda göstersin.",
+            "Bir Flutter örnek projesinde uçtan uca prova yap: ajanın kullanımdan kalkmış bir API yazdığı ve kapının Adımı kapatmadığı an gerçek koşuyla gösterilsin."
+          ]
+          kabul: [
+            "Makine komutu başarısız olan bir Adımın tamamlandı yazımı reddedilir ve tanı komutun çıktısını taşır; bunu bir nöbet ölçer.",
+            "Komutu başarılı olan bir Adımın kapanışında ölçüt geçti durumuna geçer ve sonuç koşu kaydında okunur.",
+            "İzin verilmemiş bir depoda hiçbir komut çalışmaz; deponun açılması ve denetimin koşması komut çalıştırmaz; bunu bir mutasyon sınaması kanıtlar.",
+            "Flutter örnek projesindeki prova gerçek koşuyla yapılmış ve sonucu kayda geçmiştir.",
+            "Çekirdek ve eklenti sınama süitleri regresyonsuz yeşil geçer."
+          ]
+          sınır: "Bu Adım herhangi bir dilin denetim aracını yeniden yazmaz; yalnız ilan edilmiş komutu çalıştırır ve sonucunu okur. Komutlar ağ erişimi gerektiren ya da diske kalıcı yazan işler için kullanılmaz. Kabul ölçütünün veri modeli OSS-A06'nın, işaret kutusu OSS-A08'in işidir."
+        }
       }
     }
   }
@@ -4882,6 +4910,33 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
             "orkestrator_gundemi.md silinmiştir ve denetim sıfır hata verir"
           ]
           sınır: "Orkestrasyon zekâsının kendi tasarım kararları bu Adımda tartışılmaz; yalnız gündem maddeleri doğru eve taşınır."
+        }
+
+        /// Founder hükmü (2026-11-28): Founder çatıda son haftalarda yazılan dosyaların çoğunun Markdown
+        /// olduğunu, oysa Sarmal'ın bir Markdown dosyasının içeriğini denetleyemediğini gözlemlemiş ve
+        /// bunun nedenini sormuştur. Ölçüm, çatıda bütün içeriğin .sar dosyalarında yaşamasını isteyen
+        /// kilitli bir kurum kararının bulunduğunu, fakat kararın hiçbir mekanik zorlaması olmadığı için
+        /// 2026-11-01 tarihinden bu yana araç gereği zorunlu olmayan yerlerde de Markdown dosyaları
+        /// yazıldığını göstermiştir. Founder bu Adımın yazılmasını onaylamıştır; kodlama YouTube canlı
+        /// kodlama dönemine bırakılmıştır.
+        Adım( kod: KYN-KYN-A06, ad: "Beyansız Markdown Dosyasının Tanı Alması", durum: beklemede, öncelik: p1, bağımlı: [],
+          referans: [ YUZ-1.2, DIL-1 ],
+          ne: "🚫 Bir proje ağacında, anadizinde izin verilmemiş bir Markdown dosyası bulunduğunda motorun bunu adıyla bildirmesi. Sarmal bir Markdown dosyasının yalnız içindeki kod atıflarını okur; içeriğini, doğruluğunu ve yapısını denetleyemez ve kapı kancası .md yazımında hiç çalışmaz. Bu yüzden bir projede içeriğin .sar yerine Markdown dosyalarına yazılması sessizce gerçekleşir ve o içerik denetimin, panelin ve grafın dışında kalır. Kural ilan edilip zorlanmadığında bir ay içinde yeniden bozulur; tanı bu zorlamayı sağlar." ) {
+          görev: [
+            "Proje ağacındaki Markdown dosyalarını ölç ve bugünkü dağılımı kayda geçir: araç gereği zorunlu olanlar (ajan tanımları, CLAUDE.md işaretçileri, depo README ve CHANGELOG dosyaları, motorun ürettiği türetilmiş yüzler) ile içerik taşıyanlar ayrı sayılsın.",
+            "Anadizinde izinli Markdown yollarını gerekçesiyle ilan etmeye yarayan bir beyan biçimi tasarla; beyan ayakizi konvansiyonu gibi sebep bağlı bir beyaz liste olsun ve kör bir susturma olmasın.",
+            "İzin verilmemiş her Markdown dosyası için uyarı düzeyinde bir tanı üret; tanı dosyanın yolunu, içeriğin hangi .sar tipine taşınabileceğine dair bir öneriyi (Çıkarım, Fikir, Deney, belge bloğu) ve beyan biçiminin örneğini taşısın.",
+            "Kapı kancasının yeni bir Markdown dosyası yazıldığında da denetim koşturmasını ve tanıyı yazan ajana iletmesini sağla.",
+            "Uzun ve biçimli metnin .sar belge bloğunda rahat yazılıp yazılamadığını ölç; eksik bir biçim varsa (tablo, alıntı, kod çiti) onu bu Adımın bulgusu olarak kayda geçir."
+          ]
+          kabul: [
+            "İzinli olmayan bir Markdown dosyası taşıyan proje denetimden uyarıyla geçer ve tanı dosyanın yolunu ve taşıma önerisini taşır; bunu bir nöbet ölçer.",
+            "Anadizinde gerekçesiyle izin verilmiş bir Markdown dosyası tanı üretmez; gerekçesiz beyan reddedilir.",
+            "Motorun kendi ürettiği türetilmiş yüzler ve ajan tanımları gibi araç gereği zorunlu dosyalar varsayılan olarak tanı almaz ve bunu bir nöbet ölçer.",
+            "Kapı kancası yeni bir Markdown dosyası yazıldığında denetim koşturur ve tanıyı ajana iletir.",
+            "Çekirdek ve eklenti sınama süitleri regresyonsuz yeşil geçer."
+          ]
+          sınır: "Bu Adım var olan Markdown dosyalarını taşımaz ve silmez; taşıma her projenin kendi planının işidir. Tanı uyarı düzeyindedir ve hiçbir yazımı engellemez. Sarmal hangi projelerin Markdown tutamayacağına karar vermez; yalnız projenin kendi beyanını uygular."
         }
       }
 
@@ -7090,7 +7145,7 @@ sessizce körleşmez.
 
         Adım( kod: PNL-A31, ad: "Çalışma Alanının Katları ve Logosu", durum: geliştirmede, öncelik: p0, bağımlı: [ PNL-A11 ],
           onayBekler: founder,
-          referans: [ OZK-16 ],
+          referans: [ OZK-16, OZK-18 ],
           üretir: [ KOD-BINA, KOD-BINA-GORUNUM, KOD-YOLHARITA, KOD-YOLHARITA-CEKIRDEK, KOD-PANEL, KOD-PANEL-CEKIRDEK, KOD-TREN-CEKIRDEK, KOD-TREN-GORUNUM, KOD-TREN-BETIK, KOD-YUZEY-METINLERI, KOD-DENETCI, KOD-DENETIM, KOD-TANI-METINLERI, KOD-TANI-SICILI, KOD-SNF-KANON, KOD-SNM-BINA, KOD-SNM-BINA-GORUNUMU, KOD-SNM-YENI-KANON ],
           ne: "🏢 Founder 2026-11-04 tarihinde çok ofisli bir çalışma alanının panelde bir bina gibi görünmesine hükmetmiştir. Bugün yol haritası çalışma alanının altındaki bütün projeleri alfabetik ve düz bir liste olarak dizmekte, kuralların ve kararların yaşadığı yönetim katını öteki ofislerden ayırmamaktadır; Tren sekmesindeki şirket şeması da aynı ayrımı göstermemektedir. Founder önizlemeden üç seçim yapmıştır: katlar Kitaplık düğümüne eklenen isteğe bağlı bir kat alanıyla ilan edilir ve klasörler yerinden oynamaz; birinci kat yönetim katıdır, ikinci kat çalışan ofislerin katıdır ve kişisel ile arşiv kitaplıkları bina dışında ayrı bir şeritte durur; şirket şemasında kanon (yasa ve kararlar, bir ajan değildir · H9) ile lider ajan birinci katın bandında, ofis ajanları ikinci katın bandında, teknoloji kadrosu bunların altında görünür. Founder ayrıca lider ajanın altında iş akışı ajanlarının yer alacağını ve bunların zamanla ilan edileceğini bildirmiştir; şema bu ajanlar için şimdiden yer ayırmalıdır. Çalışma alanının logosu yol haritasının ve şemanın tepesinde durur." ) {
           görev: [
