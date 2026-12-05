@@ -16,11 +16,14 @@
 //   olsa bile projenin yaşı görünür kalmalıdır.
 // ═══════════════════════════════════════════════════════════════════════════
 
-DurumKaydı( kod: DRM-SARMAL, tarih: "2026-11-11", oturum: 117,
-            neredeyiz: 0.9.205-MAGAZADA-YAYINDA-ANA-DAL-ESIT-ALAN-ADI-ONAYI-MAGAZA-EKIBINDE,
-            sıradaki: FOUNDER-GOZU-EKL-F6-A01-TEMIZ-PENCEREDE-BOYAMA-SONRA-MGZ-A07-EKRAN-GORUNTULERI-SONRA-ACIK-UC-PR-11-12-13-KARARI,
+DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-05", oturum: 127,
+            neredeyiz: TEK-SURUM-BIRLESIMI-YAPILDI-DOGRULANMADI-GELISTIRME-DONDURULDU,
+            sıradaki: TEK-SURUM-DOGRULAMASI-TAM-KAPI-TUR-DENETIMI-SURUM-OLCUMU-ENVANTER-DENETCI-INCELEMESI,
             kilitler: [ STR-3-ACIK-ARAC-GIZLI-URUN, STR-3.1-SIFIR-BAGIMLILIK, STR-3.2-MODEL-BAGIMSIZLIK, MIM-1-DORT-EKSEN, MIM-1.1-CALISMA-ALANI-PROJE-KOKLERI, MIM-3-YAPI-ONCE, DIL-1-TEK-KAYNAK-TURKCE, DIL-1.5-ANLATIM-BUTUNLUGU, ORK-3.4-ONCELIK-KADEMELERI, ORK-6.1-URETICI-DENETCI-AYRILIGI, ORK-8-MEVSIM-RITUELI, YUZ-1.2-ELLE-IKIZ-YASAK, YUZ-7-YUZEY-GUNCELLIGI, YAS-4.1-TAM-YESIL, TEK-YETKILI-YASA-KANON-RAFI, TEK-DURUM-KAYNAGI-BU-DOSYA, TARIH-TAHRIF-EDILMEZ, HERSEY-SAR, MCP-ONCE, OLCULEMEYEN-KANIT-KANIT-SAYILMAZ, KANON-MADDESI-FOUNDER-KAPISIDIR, HER-PAKETLEME-SURUMU-ILERLETIR, DENETLE-CIKTISI-KIRPILMAZ, ASGARI-DOKUNUSLA-DUZENLE ],
-            açıkİşler: [ PNL-A29-TREN-SEMASININ-UC-KUSURU-ARADAN-SONRA-ILK-IS,
+            açıkİşler: [ TEK-SURUM-BIRLESIMI-DOGRULANACAK-TAM-KAPI-SAYILARI-TUR-DENETIMI-SURUM-OLCUMU-DAL-ENVANTERI-DENETCI-INCELEMESI,
+                         ORKESTRASYON-SARMAL-SHA-ONERISI-BEKLIYOR,
+                         HAZIRLIK-OTURUM-NUMARASI-ESITLENDI-EKIP-KURULUMU-VE-OTEKI-KAYITLAR-AYRICA-OLCULECEK,
+                         PNL-A29-TREN-SEMASININ-UC-KUSURU-ARADAN-SONRA-ILK-IS,
                          PNL-A30-KILAVUZ-YENI-BICIM-ONCE-MAKINIST-ORNEGI-LIMIT-YENILENINCE,
                          EKIP-WINDOWS-UYELERI-GUNCELLEME-VE-IKINCI-UYENIN-KATILIMI-GITHUB-EKIP-AYARI-FOUNDERDA,
                          WINDOWS-UYUMU-BLOKU-YAZILACAK-VE-ACIK-ISLER-UYELERE-GITHUB-KAYDIYLA-DAGITILACAK,
@@ -67,6 +70,59 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-11-11", oturum: 117,
                          TASARIM-SISTEMI-PLAN-BEKCISI-KANON-MADDESI-FOUNDER-KAPISI,
                          FOTO-HASADI-TEK-SAYFADA-FOUNDER-DEGERLENDIRMESINE-SUNULACAK ] ) {
   özet: """
+        🧭 TOPARLAMA DEVRİ · OTURUM 127 (2026-12-05). Bu kayıt yalnız toparlamadır; Sarmal geliştirmesi Founder
+        hükmüyle dondurulmuştur ve bu oturumda depoya geliştirme işi eklenmemiştir. Ana klasördeki işlenmemiş
+        1 Aralık kaydı (oturum 126) aşağıdaki DEVİR bloğu olarak bu dala olduğu gibi alınmıştır; ARA DEVİR
+        bloğu dalda zaten tek kopyadır. Oturum numarası orkestrasyon kaydıyla eşitlenerek 127 yazılmıştır;
+        Sarmal kaydı bundan önce 126'daydı ve bu eşitsizlik giderilmiştir, ekip-kurulumu ve öteki kayıtların
+        numarası ayrıca ölçülmelidir.
+
+        Yapılan iş: üretici 3 tek sürüm birleşimini yapmıştır. uretici/tek-surum-5-aralik dalının ucu df718a9'dur
+        ve dal, yerel origin/main işaretinin (885d009, fetch yapılmadı) on işleme önündedir; dört işleme ve
+        origin/main birleşimi vardır, tek çakışma ozerk_kararlar.sar'da çözülmüştür ve gizlilik temizliği
+        (60cc090) korunmuştur; 60cc090 yerel origin/main işaretinde bulunur. Bu oturumda ölçülenler: depo
+        denetimi 0 hata ve 2 uyarı; karne 527 Adım, bunun 446'sı tamamlanmış, 12'si geliştirmede, 69'u beklemede;
+        sürümler çekirdek 0.16.0, eklenti 0.9.205, araç 0.1.0.
+
+        DOĞRULANMAMIŞ olanlar (ölçülmeden yazılmaz): tam kapı sayıları, tür denetimi, paketlenmiş sürüm
+        ölçümü, dal ve çalışma ağacı envanteri, orkestrasyon SARMAL_SHA önerisi ve denetçi incelemesi. Ana
+        klasör hâlâ durum/oturum-117 dalındadır ve altı işlenmemiş dosya taşır; bu dosyaların yedeği
+        çatıdaki pencere-düzeni yedek klasöründe (sarmal-2026-12-05) durur ve bu dal ana klasördeki dosyaları almamıştır.
+
+        🧭 DEVİR · OTURUM 126 (2026-11-30 gecesi ile 2026-12-01). Bu oturumda depoda kod ya da plan değişikliği
+        yapılmamıştır. Founder açık adımların hangilerinin gerçekten gerekli olduğunu sormuş ve plan kanonik
+        graftan ölçülmüştür: öğreti dışında 527 Adımın 446'sı tamamlanmış (yüzde 85), 69'u beklemede, 12'si
+        geliştirmededir. Açık 81 Adım 19 Bloka dağılmıştır ve tamamı is/plan/faz/5_eylul_lansman.sar (69) ile
+        is/plan/faz/6_arac_koprusu.sar (12) dosyalarındadır. Geliştirmede bekleyen Adımlar EKL-F6-A01,
+        EKL-F6-A09, HST-YUZ-A05, HST-YUZ-A06, KYN-OGR-A02, MGZ-A02, MGZ-A06, MGZ-A08, MGZ-A09, MGZ-A10, PNL-A31
+        ve VIT-KIMLIK-A08'dir.
+
+        Founder ile kararlaştırılan yöntem dört basamaklıdır: (1) Founder ile yarım saatlik bir ayıklama
+        oturumunda her Blok şimdi, sonra ya da raf olarak işaretlenir; raf silinmez, ayrı bir raf dosyasına
+        taşınır, gerçekten gereksiz olan gerekçesiyle iptal edilir. (2) Geliştirmedeki 12 Adım kanıtla kapatılır
+        ya da beklemeye döndürülür. (3) Şimdi kovası tek tek ajana verilir, ayrı bir göz denetler ve durum
+        yalnız durum-guncelle ile işlenir. (4) Şef döngüsü ayağa kalkınca kalan Adımları döngünün kendisi
+        yürütür. Blok adlarına dayanan ön taslak şöyledir: şimdi = Ortak Model, Üretim, Okuma ve Sapma Nöbeti,
+        Biçim Ölçümü, Sahiplenme ile Bakım ve Olgunluk; sonra = Mağaza Öncesi, Eklenti Olgunlaştırma, İşçi,
+        Öteki Araçlar ve Otomasyon Paneli; raf = Panel Kipi, Panelin Yeniden Kurulması, Vitrin Arayüzü, Kanon
+        Uyum, Öncelik Modeli ve Kod Standardı Reformu, Kaynak Disiplini, Hatırlatıcı Hasadı ve Açık Kaynak
+        Yönetişimi. Bu ayrım Founder onayı bekleyen bir taslaktır.
+
+        DIŞ GÖZ: Depo iki bağımsız dış modele yalnız okuma izniyle değerlendirtilmiştir (Codex ve Gemini Argon).
+        İkisi de çözülen sorunun gerçek olduğunu ve çekirdek değerin model yetenekleri arttıkça büyüdüğünü,
+        ağırlığın, Türkçenin ve var olan bir depoya geçiş yolunun eksikliğinin ise benimsenmenin önündeki
+        engeller olduğunu söylemiştir. Ölçülerek doğrulanan bulgular şunlardır: README'de madde sayısı iki yerde
+        farklıdır (98. satırda 119, 190. satırda 163); açık çekirdekte bir sağlayıcı adresi ve emekli model
+        adları STR-3.2 model bağımsızlığıyla çelişmektedir (urun/cekirdek altındaki kopru/nvidia.ts ve
+        kopru/lig.ts); altın yol örnekleri bayattır; AST tabanlı yazma araçları ve var olan bir depoyu içe
+        aktarma yolu eksiktir; tip kanonunun bir kısmı sadeleştirilebilir. Bu bulgular araç eksiğinin aracın
+        planına yazılması ilkesiyle, Founder onayıyla plana işlenecektir.
+
+        AÇIK KARAR: Oturum 116 ara devrindeki not açık depoda yayımlanmış durumdadır. Seçenekler notun
+        bırakılması, yeni bir işlemeyle kaldırılması (tarihçe yeniden yazılmaz) ya da ileriye dönük bir kural
+        konmasıdır; karar Founder'ındır. Yerel kopyada işlenmemiş değişiklikler bulunmaktadır ve karar öncesinde
+        gözden geçirilecektir.
+
         🚨 ACİL DEVİR · OTURUM 117 (2026-11-04 saat 11.30) · FOUNDER BİLGİSAYARI YENİDEN BAŞLATIYOR.
         blok/klasor-muhru dalında KPS-MHR-A02 (klasör mührü, MIM-3.4'ün klasörlere genişlemesi) yazılmış,
         kontrolcü tarafından ölçülmüş ve İŞLENMEMİŞ olarak diskte durmaktadır; dalda 18 değişen dosya
