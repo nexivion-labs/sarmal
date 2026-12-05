@@ -1701,3 +1701,73 @@ Hatırlatıcı(
   dönüşTetikleyici: "Founder 0.9.199'u dar kenar çubuğunda kullandığında",
   ne:               "Tren sekmesinde dar panelde sıra şema, profil kartı ve geliştirmedeki işin ağacı biçimindedir; ağacı görmek için 300 piksel genişlikte yaklaşık 1700, 460 pikselde yaklaşık 1100 piksel kaydırmak gerekir. Ayrıca Sarmal'ın kendi verisinde bir departman adı Raf ilanının uzun ilk cümlesinden okunduğu için çok uzun görünür ve denetim kutusunda ajan kodu kesilir. İş ağacının dar panelde üste alınması Founder kararıdır; Raf ilanına kısa bir ilk cümle yazılması küçük bir düzeltmedir. KARAR ŞERHİ (2026-10-29): Founder bütün hatırlatıcıların karara bağlanmasına hükmetmiştir; işi PNL-A29 Adımında sürdüğü için o Adıma bağlanmıştır."
 )
+
+// ── 2026-11-12 · şef brifinginde sözleşme ve uç bağlamı ─────────────────────
+
+Hatırlatıcı(
+  kod:              HTR-SEF-SOZLESME-UC-BAGLAMI,
+  durum:            açık,
+  hatırlat:         OSS-A07,
+  çapa:             adım,
+  öncelik:          p1,
+  tarih:            2026-11-12,
+  dönüşTetikleyici: "İstem üreticisinin uzman bağlamını eksiksiz toplama işi geliştirmeye alındığında ya da şef brifingine bir sonraki dokunuşta",
+  ne:               "OSS-A12 şef brifingine referans dosyalarının yollarını ve yürütücü Takım ile Teknolojileri kırpmadan basan bölmeleri eklemiştir; buna karşılık brifing, Adımın referans ya da üretir zincirinde yer alan Sözleşmelerin alanlarını ve Uçların yol ile metodunu hâlâ basmamaktadır. 2026-11-12 tarihinde bir müşteri projesinde yapılan ölçüm, bu bilginin her Adımın görev metnine elle yazıldığını göstermiştir. Elle yazım bayatlama kaynağıdır, çünkü sözleşme ya da uç değiştiğinde görev metni kendiliğinden güncellenmez; OZK-17 ve OSS-A12 aynı gerekçeyle yolları ve yığını brifinge taşımıştır. Brifing, Adımın referans, bağımlı ya da üretir kenarıyla eriştiği her Sözleşmenin alanlarını adları ve türleriyle, her Ucun yolunu, metodunu ve bağlı olduğu Sözleşmeyi bütçe koşulunda kırpılmadan basmalıdır. İşin kapsamı, kabul ölçütleri ve hangi Adımda yürüyeceği Founder onayıyla belirlenir; onay gelince hatırlatıcı kararlaştı yapılır ve iş OSS-A07'ye ya da onun yanında açılacak yeni bir Adıma bağlanır."
+)
+
+// ── 2026-11-13 · taşınmış dosyaya giden eski yollar tıklanmıyor ─────────────
+
+Hatırlatıcı(
+  kod:              HTR-ESKI-YOL-GOC-ESLEMESI,
+  durum:            açık,
+  hatırlat:         HST-YUZ-A05,
+  çapa:             nitelik,
+  öncelik:          p2,
+  tarih:            2026-11-13,
+  dönüşTetikleyici: "Eklentinin tıklanır yol katmanına bir sonraki dokunuşta ya da Founder bu işi bir Adıma bağladığında",
+  ne:               "Founder 2026-11-13 gecesi 2_v1_omurga_gocu.sar dosyasındaki GOC-MOTOR-A02 Adımının görev metninde geçen `_Sarmal/cekirdek/src/tani-sicili.ts` yoluna komut tuşuyla tıkladığında hedefe gidemediğini bildirmiştir. Ölçüm şunu göstermiştir: dosya bugün urun/cekirdek/src/tani-sicili.ts adresindedir, _Sarmal/ öneki Ağustos'taki eski klasör düzeninden kalmıştır ve plan ile öğreti dosyalarında bu önekle yazılmış 221 yol vardır. Eklenti VIT-GRAF-A14 gereği olmayan dosyaya bağlantı üretmediği için tıklama sessizce hiçbir şey yapmaz; aynı Adımın görevindeki 'ipucunda eksikliği söyler' yarısı uygulanmamıştır. Tamamlanmış Adımların metni tarihtir ve toplu olarak değiştirilmez. Önerilen iş iki parçalıdır: birincisi, çözülemeyen yol için bilinen taşınma eşlemesine (örneğin _Sarmal/ → urun/) bakan ve dosyayı yeni yerinde açan bir göç eşlemesi; ikincisi, yine çözülemeyen yolun soluk biçimde işaretlenmesi ve üzerine gelindiğinde yolun artık bulunmadığını söyleyen ipucu. Hatırlatıcı, eklentinin bağlantı dekoru ve ipucu üzerinde açık olan HST-YUZ-A05 Adımına bağlanmıştır, çünkü kırık yol ipucu aynı yüzeyin işidir; tıklanır yol katmanını kuran VIT-GRAF-A14 tamamlanmıştır. Kapsam, eşlemenin nerede tutulacağı ve kabul ölçütleri Founder onayıyla belirlenir; onay gelince hatırlatıcı kararlaştı yapılır ve iş yeni bir Adıma bağlanır."
+)
+
+Hatırlatıcı(
+  kod:              HTR-OPEN-VSX-YAYINI-YOK,
+  durum:            açık,
+  hatırlat:         EKL-F6-A01,
+  çapa:             nitelik,
+  öncelik:          p1,
+  tarih:            2026-11-14,
+  dönüşTetikleyici: "Eklentinin bir sonraki sürüm yayınında ya da Founder bu işi bir Adıma bağladığında",
+  ne:               "Founder 2026-11-14 tarihinde eklentinin kaç kişi tarafından indirildiğini sormuştur. Mağazanın herkese açık sorgu ucunda yapılan ölçüm şunu göstermiştir: eklenti 2026-11-11 tarihinde VS Code Marketplace'te 0.9.205 sürümüyle yayımlanmıştır, VS Code içinden kurulum sayısı 1, paket indirme sayısı 25 ve puan sayısı sıfırdır. Aynı gün Open VSX kayıt defterine yapılan sorgu eklentinin orada hiç yayımlanmadığını göstermiştir. Cursor, VSCodium, Windsurf ve Gitpod gibi VS Code türevleri eklentileri Microsoft'un mağazasından değil Open VSX'ten çeker; bu yüzden bu editörlerin kullanıcıları Sarmal'ı eklenti panelinde arayarak bulamaz ve yalnız paket dosyasını elle kurarak kullanabilir. Yapay zekâ ajanlarıyla çalışan geliştiricilerin önemli bir bölümü Cursor kullandığı için bu açık ürünün ana kitlesine ulaşmasını doğrudan engellemektedir. Yapılacak iş, eklentinin aynı paketle Open VSX'te de yayımlanmasıdır: nexivion-labs ad alanının Open VSX'te talep edilmesi, yayın anahtarının alınması ve her sürümün iki mağazaya birlikte gönderilmesi. Hesap açma, ad alanı talebi ve anahtar işlemleri Founder'ın kendi eliyle yapılır; anahtar hiçbir dosyaya yazılmaz. KARAR (Founder · 2026-11-14): iş listeye alınmıştır."
+)
+
+Hatırlatıcı(
+  kod:              HTR-CLAUDE-EKLENTI-DAGITIM-YOLU,
+  durum:            açık,
+  hatırlat:         EKL-F6-A03,
+  çapa:             nitelik,
+  öncelik:          p2,
+  tarih:            2026-11-27,
+  dönüşTetikleyici: "Sarmal'ın Claude kullanıcılarına dağıtımı gündeme geldiğinde; en geç masaüstü eklenti paketi ilk kez yayımlanmadan önce",
+  ne:               "Founder 2026-11-27 tarihinde Sarmal'ın Claude'a bir eklenti olarak nasıl yayımlanacağını ve bunun için önce hesap ve kimlik doğrulama tabanının kurulmasının gerekip gerekmediğini sormuştur. Aynı gün Anthropic'in resmî belgelerinden yapılan okuma şunu göstermiştir: yerel stdio sunucusu için kimlik doğrulama gerekmez; en uygun yol Claude Code eklentisidir ve eklenti, deponun kendi pazar ilanıyla (.claude-plugin/marketplace.json) başvuru gerekmeden yayımlanabilir, MCP sunucusu, beceriler ve kancalar aynı pakete girer; Claude'un resmî dizinine eklenti paketi gönderimi herkese açık depo ve ücretli plan ister, otomatik tarama ve insan incelemesinden geçer. 2026-09-16 tarihli EKL-F6-A03 ölçümünden bu yana bir değişiklik olmuştur: dizin artık masaüstü eklenti paketlerinin (MCPB) gönderimini kabul etmemektedir; MCPB dosyası kendi sürüm yayınıyla dağıtılır ya da Claude Code eklentisinin içine konur. Yerel sunucu claude.ai'nin web sohbetinde çalışmaz; uzak bağlayıcı yalnız barındırılan bir HTTP sunucusu ile mümkündür ve kimliksiz çalışma da desteklenir. Kaynaklar: code.claude.com/docs/en/plugins/publish.md, code.claude.com/docs/en/plugins/components.md, claude.com/docs/directory/publish.md, claude.com/docs/connectors/building/mcpb.md, claude.com/docs/connectors/building/what-to-build.md, claude.com/docs/connectors/building/authentication.md. Yalnız yerel sunucu taşıyan bir eklenti paketinin dizine kabul koşulu belgelerde açıkça yazılmamıştır ve gönderimden önce doğrulanacaktır."
+)
+
+Hatırlatıcı(
+  kod:              HTR-LANSMAN-MEVSIMI-KAPANISI,
+  durum:            açık,
+  hatırlat:         KPR-OLC-A01,
+  çapa:             mimari,
+  öncelik:          p1,
+  tarih:            2026-11-28,
+  dönüşTetikleyici: "Lansman Mevsiminin hedef tarihi olan 2026-11-30 geçtiğinde; en geç Araç Köprüsü Mevsiminin ilk Adımı başlamadan önce",
+  ne:               "Founder 2026-11-28 tarihinde Lansman Mevsimi Fazının (FAZ-2026-EYLUL) dosya adının hâlâ eylül ayını taşıdığını, oysa takvimin aralığa girmek üzere olduğunu gözlemlemiştir. Aynı gün yapılan ölçüm şunu göstermiştir: Fazın hedef tarihi daha önce 2026-11-30 olarak uzatılmıştır, fakat Fazda 80 açık Adım bulunmaktadır (12 geliştirmede, 68 beklemede) ve sonraki Faz (FAZ-2026-KOPRU) yalnız araç köprüsü işlerini taşıdığı için yeni işler zorunlu olarak Lansman dosyasına yazılmaktadır; OSS-A13 de bu nedenle oraya yazılmıştır. Founder hedef tarihin bir kez daha uzatılması yerine Fazın dürüstçe kapatılması önerisine katılmış ve işin şimdi değil bir hatırlatıcıyla ele alınmasına hükmetmiştir. Yapılacak iş şudur: tamamlanmış işler tarih olarak Fazda kalır; açık Adımların her biri tek tek ele alınır ve gerçekten yapılacak olanlar yeni bir mevsime devreder, geçerliliği kalmayanlar gerekçesiyle kapatılır; yeni mevsim YouTube canlı kodlama yayınlarıyla başlayacak geliştirme dönemine göre kurulur ve OSS-A13 ile PRF-IS Bloku o mevsimin ilk işleri arasında yer alır. Fazların sırası ve yeni mevsimin adı mimari bir karar olduğu için öneri önce Founder'a sunulur. KARAR (Founder · 2026-11-28): Aynı gün Fazın açık altmış dokuz Adımı tek tek ölçülmüş ve her biri için taşıma, kapatma, birleştirme ya da iptal önerisi kanıtıyla hazırlanmıştır; Founder önerilerin tamamını kabul etmiştir. Buna göre kırk yedi Adım yeni mevsime taşınacak, PNL-A29 Adımı PNL-A32 Adımıyla birleşecek ve UYM-FAZ-A01 Adımı kanonun bugünkü MIM-1.2 hükmüyle anlamını yitirdiği için iptal edilecektir. İşi yapılmış on dört Adımdan dokuzu yalnız Founder'ın canlı pencerede bakışını beklediği için ancak o bakış turundan sonra kapanır. Founder'ın kararına bırakılan altı Adım şöyle bağlanmıştır: BKM-INC-A01 yeni mevsime taşınır ve unutulmama şartı HTR-V1-BORC-OTURUMU hatırlatıcısına bağlanır; OSS-A11 YouTube önceliğiyle taşınır; KYN-HASAT-A01 konusu olan dosya kapalı laboratuvar deposunda yaşadığı için o deponun planına taşınır; KYN-HIZ-A01 Adımının bayat kümesi iptal edilir ve yalnız bekçi tasarımı kalemi yeni mevsime taşınır; PNL-A30 Adımının kılavuzu Founder'ın kendi ihtiyacı için değil, kullanıcıların ihtiyacı için yeniden çerçevelenerek taşınır; PNL-A16 performans hattıyla birlikte taşınır. Ölçüm ayrıca PRF-IS işinin PRF-PK zincirine bağlı olduğunu ve panel kipinin henüz yazılmadığını göstermiştir; bu yüzden yeni mevsim PRF-PK zinciriyle açılır. Yeni mevsim Fazı mimari bir iş olduğu için önce iskeleti Founder'a gösterilir ve içerik onaydan sonra yazılır."
+)
+
+Hatırlatıcı(
+  kod:              HTR-V1-BORC-OTURUMU,
+  durum:            açık,
+  hatırlat:         BKM-INC-A01,
+  çapa:             gelecek,
+  öncelik:          p1,
+  tarih:            2026-11-28,
+  dönüşTetikleyici: "Yeni mevsim Fazı doğduğunda; en geç o Fazın ilk Bloku başlamadan önce",
+  ne:               "Founder 2026-08-05 tarihinde v1 borç değerlendirme oturumunu v1 yayınından sonraya ertelemiş ve oturumun yayın sonrasının ilk gündem maddesi olarak koşulmasına hükmetmiştir. BKM-INC-A01 Adımı unutulmama şartının bu hatırlatıcıyla taşınacağını yazmaktadır, fakat 2026-11-28 tarihli kapanış ölçümü hatırlatıcının hiç ilan edilmediğini göstermiştir; bu düğüm o boşluğu kapatmak için yazılmıştır. Eklenti 2026-11-11 tarihinde mağazada yayımlandığı için oturumun tetikleyicisi dolmuştur. Founder aynı gün Adımın yeni mevsime taşınmasına hükmetmiştir."
+)

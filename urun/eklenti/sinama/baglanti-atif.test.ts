@@ -98,6 +98,40 @@ test("anlatı katmanı: çok satırlı metnin ikinci satırındaki yol kendi bel
   assert.equal(sonuc[0].satir, 2);
 });
 
+// ── ①+② Liste içindeki düğümler ─────────────────────────────────────────────
+//   `üretir: [ Meyve(...), ... ]` gibi listelerde öğe bir widget düğümüdür; gezgin
+//   o düğümün içine inmezse dosya: alanı da ne: metnindeki yol da link almaz.
+
+test("liste içi düğüm: Meyve'nin dosya alanı ve ne metnindeki yol sözcesi link olur", () => {
+  const metin = [
+    `Adım( kod: ADM-X, durum: beklemede, ne: "🧪 deneme",`,
+    `  üretir: [ Meyve( kod: MYV-X, tür: Kod, dosya: "var.txt",`,
+    `                   ne: "Ayrıntı alt/sozlesme.ts:12 kaydındadır" ) ] )`,
+  ].join("\n");
+  const satirlar = metin.split("\n");
+  const sonuc = linkler(metin);
+  const gorunen = sonuc.map((l) => satirlar[l.satir].slice(l.baslangic, l.bitis));
+  assert.deepEqual(gorunen, ["var.txt", "alt/sozlesme.ts:12"]);
+  assert.equal(sonuc[0].hedef, join(kok, "var.txt"));
+  assert.equal(sonuc[0].satir, 1);
+  assert.equal(sonuc[1].hedef, join(kok, "alt", "sozlesme.ts"));
+  assert.equal(sonuc[1].satir, 2);
+  assert.equal(sonuc[1].hedefSatiri, 12);
+});
+
+test("liste içi düğüm: iç içe liste ve harita değerindeki düğüm de gezilir, sözce teklenmez", () => {
+  const metin = [
+    `Adım( kod: ADM-X, durum: beklemede, ne: "🧪 deneme",`,
+    `  üretir: [ [ Meyve( kod: MYV-A, tür: Kod, dosya: "alt/klasor/veri.md" ) ] ],`,
+    `  harita: { ana: Meyve( kod: MYV-B, tür: Kod, dosya: "var.txt" ) } )`,
+  ].join("\n");
+  const satirlar = metin.split("\n");
+  const sonuc = linkler(metin);
+  const gorunen = sonuc.map((l) => `${l.satir}:${satirlar[l.satir].slice(l.baslangic, l.bitis)}`);
+  // alt/klasor/veri.md hem alan hem anlatı desenine uyar; tek link kalmalı.
+  assert.deepEqual(gorunen, ["1:alt/klasor/veri.md", "2:var.txt"]);
+});
+
 // ── ③ Çapraz-varlık bakış kararı ─────────────────────────────────────────────
 
 const vk = (yol: string): string | undefined =>
