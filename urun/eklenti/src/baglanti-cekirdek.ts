@@ -123,11 +123,19 @@ export function yolLinkleriTopla(
     d.ciftler?.forEach((c) => anlatiDegeri(c.deger));
   };
 
+  // Değerin taşıdığı düğümler: doğrudan widget, liste öğeleri (iç içe dahil)
+  // ve harita değerleri — `üretir: [ Meyve(...) ]` öğesi de bir düğümdür.
+  const degerDugumleri = (d: Deger): void => {
+    if (d.dugum) gez(d.dugum);
+    d.ogeler?.forEach(degerDugumleri);
+    d.ciftler?.forEach((c) => degerDugumleri(c.deger));
+  };
+
   const gez = (n: Dugum): void => {
     for (const p of [...n.parametreler, ...n.ozellikler]) {
       if (YOL_ALANLARI.has(p.ad)) alanDegeri(p.deger);
       anlatiDegeri(p.deger);
-      if (p.deger.dugum) gez(p.deger.dugum);
+      degerDugumleri(p.deger);
     }
     n.cocuklar.forEach(gez);
   };
