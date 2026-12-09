@@ -4719,8 +4719,8 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
           sınır: "Adlar değişir, kodlar değişmez; kapanmış Adımların metnine ve tarihine dokunulmaz."
         }
 
-        Adım( kod: UYM-DRM-A01, ad: "Blok Durum Kayıtlarının Doğması", durum: beklemede, öncelik: p1,
-          bağımlı: [ EKL-F6-A01 ],
+        Adım( kod: UYM-DRM-A01, ad: "Blok Durum Kayıtlarının Doğması", durum: beklemede, onay: "onaylandı — 2026-09-11 · ŞERH 2026-12-09 · FOUNDER HÜKMÜ 2026-09-11: Founder, Durumlar panelinin ve onun öncülü olan Blok durum kayıtlarının geliştirmeye alınmasına ve bu işin mağaza yüklemesini beklememesine hükmetmiştir. 2026-09-12 tarihli devir, bu Adımın mağaza Adımına bağımlı kenarının hükümle çeliştiğini ve düzeltileceğini kaydetmiştir; kenar bu şerhle kaldırılmıştır. Gerekçe şudur: hüküm üç ay boyunca yalnız durum kaydında kalmış ve kenar yerinde durduğu için Adım seçilebilir olmamıştır; mağaza Adımının açık kalan tek kabul kalemi Founder'ın gözüyle yapılacak bir denetimdir ve bu Adımın işiyle ilgisi yoktur.", öncelik: p1,
+          bağımlı: [],
           referans: [ MIM-3.3, HTR-BLOK-DURUM-KAYITLARI ],
           ne: "🗂️ MIM-3.3 hükmünün uygulanması: is/durum/blok_durum rafı anadizine ilan edilir, bin yüz seksen altı satırlık ana kayıt Blok kayıtlarına ayrıştırılır, ana kayıt her Blok kaydına referans kenarıyla bağlanır, kaydı olmayan Blok ile bağlanmamış kayıt tanıları doğar ve doğuş paketi ile oturum ritüelleri Blok kaydını öğrenir. Beş ayak HTR-BLOK-DURUM-KAYITLARI kaydındadır." ) {
           görev: [
