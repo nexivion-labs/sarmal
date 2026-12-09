@@ -1771,3 +1771,14 @@ Hatırlatıcı(
   dönüşTetikleyici: "Yeni mevsim Fazı doğduğunda; en geç o Fazın ilk Bloku başlamadan önce",
   ne:               "Founder 2026-08-05 tarihinde v1 borç değerlendirme oturumunu v1 yayınından sonraya ertelemiş ve oturumun yayın sonrasının ilk gündem maddesi olarak koşulmasına hükmetmiştir. BKM-INC-A01 Adımı unutulmama şartının bu hatırlatıcıyla taşınacağını yazmaktadır, fakat 2026-11-28 tarihli kapanış ölçümü hatırlatıcının hiç ilan edilmediğini göstermiştir; bu düğüm o boşluğu kapatmak için yazılmıştır. Eklenti 2026-11-11 tarihinde mağazada yayımlandığı için oturumun tetikleyicisi dolmuştur. Founder aynı gün Adımın yeni mevsime taşınmasına hükmetmiştir."
 )
+
+Hatırlatıcı(
+  kod:              HTR-PLAN-DOSYASINDA-BAGLILIK-CIZGISI-VE-GEC-BOYAMA,
+  durum:            açık,
+  hatırlat:         EKL-F6-A09,
+  çapa:             gelecek,
+  öncelik:          p1,
+  tarih:            2026-12-09,
+  dönüşTetikleyici: "Sarmal geliştirmesinin dondurması kalktığında; en geç mağaza Adımı (EKL-F6-A01) yeniden ele alınmadan önce",
+  ne:               "Founder 2026-12-09 tarihinde kurulu 0.9.205 sürümünü kendi çalışma penceresinde EKL-F6-A09 Adımı için canlı gözle denetlemiştir. Durum kayıtları doğru biçimde boyanmaktadır; buna karşılık Faz, Katman ve Blok taşıyan plan dosyalarında bağlılık çizgileri zaman zaman hatalı çizilmekte, boyama ise zaman zaman çok geç gelmektedir. Bu gözlem Adımın Founder gözüne bağlı dördüncü kabul ölçütünü karşılamaz; Adım geliştirmede kalır ve mağaza Adımı bu Adıma bağlı olduğu için kapanamaz. Sarmal geliştirmesi dondurulmuş olduğundan onarım dondurma kalkana kadar bekler."
+)
