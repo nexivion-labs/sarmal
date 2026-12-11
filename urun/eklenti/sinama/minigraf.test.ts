@@ -190,6 +190,69 @@ test("odak süzgeci verilmezse davranış değişmez: bütün çalışma alanı 
   assert.equal(graf.dugumler.length, 6, "süzgeçsiz çağrı bugünküyle aynı grafı vermeli");
 });
 
+// ── 🪆 VIT-GRAF-A21 · ÇALIŞMA ALANI KÜMELERİ MİNİ GRAFTA ─────────────────────
+//
+//   Yol haritası 0.9.155 sürümünden beri çatı ile kapsanan projeleri iç içe
+//   kümeler olarak basar. Mini Graf aynı hiyerarşiyi çizmez: varlık tipleri
+//   görünür kümeden düşer ve plan satırları köke yapışır. Kapsama, yol
+//   haritasının tek evinden (`varlikUstleri` · `enDerinVarlik`) okunur; grafın
+//   `kapsayan` alanı ikinci bir yazım değildir ve yol ile çelişse bile
+//   kümeyi kurmaz. Ad benzerliği kapsama sayılmaz.
+
+/** Çatı, altındaki proje, o projenin uygulaması ve ad benzeri kardeş kök. */
+function catiDagi(): Dag {
+  return dagYap([
+    { kod: "CATI", tip: "ÇalışmaAlanı", ad: "çatı", dosya: "/depo/cati/cati_anadizin.sar" },
+    // `kapsayan` bilerek yanlış: yol modeli kazanmazsa satır bu koda bağlanır.
+    { kod: "PRJ", tip: "Proje", ad: "açık proje", dosya: "/depo/cati/proje/proje_anadizin.sar", kapsayan: "YANLIS" },
+    { kod: "UYG", tip: "Uygulama", ad: "uygulama", dosya: "/depo/cati/proje/uygulama/uygulama_anadizin.sar" },
+    { kod: "F", tip: "Faz", ad: "temel", dosya: "/depo/cati/proje/is/plan/faz/omurga.sar" },
+    { kod: "A", tip: "Adım", kapsayan: "F", ad: "adım", durum: "beklemede",
+      dosya: "/depo/cati/proje/is/plan/faz/omurga.sar" },
+    { kod: "ARSIV", tip: "Proje", ad: "ad benzeri kardeş", dosya: "/depo/cati-arsiv/proje_anadizin.sar" },
+  ]);
+}
+
+const catiOdagi = (dosya: string): boolean => dosya.replace(/\\/g, "/").startsWith("/depo/cati/");
+const projeOdagi = (dosya: string): boolean => dosya.replace(/\\/g, "/").startsWith("/depo/cati/proje/");
+
+test("çatı odağında Mini Graf çatı ile kapsanan projeleri iç içe kümeler olarak çizer", () => {
+  const graf = projeGrafiCikar(catiDagi(), "", catiOdagi);
+  assert.deepEqual(graf.dugumler.map((d) => d.kod), ["CATI", "PRJ", "UYG", "F", "A"],
+    "çatı odağında kümeler ve onların planı tek ağaçta durmuyor");
+  assert.deepEqual(graf.dugumler.map((d) => d.ustKod), [undefined, "CATI", "PRJ", "PRJ", "F"],
+    "kapsama iç içe değil; çatı, proje ve uygulama kardeş duruyor ya da yanlış ataya bağlandı");
+  assert.ok(!graf.dugumler.some((d) => d.kod === "ARSIV" || d.ustKod === "YANLIS"),
+    "odak dışı kardeş ya da grafın kendi kapsayan alanı kümeye sızdı");
+  assert.deepEqual(agacYerlesimi(graf).map((s) => s.girinti), [0, 1, 2, 2, 3],
+    "ağaç çizimi kümeleri girintisiz düz liste olarak basıyor");
+  const html = miniGrafHtml(graf);
+  assert.ok(!html.includes("<script"), "betiksiz webview disiplini bozuldu");
+  assert.ok(html.indexOf("çatı") < html.indexOf("açık proje") && html.indexOf("açık proje") < html.indexOf("temel"),
+    "çizilen sıra kümenin iç içe düzenini okutmuyor");
+});
+
+test("ad benzeri kardeş kök çatının kümesine girmez ve proje odağında çatı görünmez", () => {
+  const tum = projeGrafiCikar(catiDagi());
+  assert.equal(tum.dugumler.find((d) => d.kod === "ARSIV")?.ustKod, undefined,
+    "ad benzerliği kapsama sayıldı; klasör ayracı sınırı yok");
+  assert.equal(tum.dugumler.find((d) => d.kod === "PRJ")?.ustKod, "CATI");
+  const proje = projeGrafiCikar(catiDagi(), "", projeOdagi);
+  assert.deepEqual(proje.dugumler.map((d) => d.kod), ["PRJ", "UYG", "F", "A"]);
+  assert.equal(proje.dugumler.find((d) => d.kod === "PRJ")?.ustKod, undefined,
+    "alt proje odağında çatı hâlâ kümenin kökü; ters kapsama açıldı");
+});
+
+test("kapsama modeli yol haritasının tek evinden okunur, ikinci bir yazım yoktur", () => {
+  const kaynak = readFileSync(fileURLToPath(new URL("../src/minigraf-cekirdek.ts", import.meta.url)), "utf8");
+  assert.match(kaynak, /varlikUstleri/, "küme üstü yol haritasının varlikUstleri evinden okunmuyor");
+  assert.match(kaynak, /enDerinVarlik/, "plan satırının varlığı enDerinVarlik ile çözülmüyor");
+  assert.match(kaynak, /VARLIK_TIPLERI/, "küme tipleri ikinci bir liste olarak yazılmış");
+  assert.match(kaynak, /from "\.\/yolharitasi-cekirdek\.ts"/, "kapsama modeli komşu panelin çekirdeğinden ithal edilmiyor");
+  assert.doesNotMatch(kaynak, /function kapsamIcinde|startsWith\(`\$\{/,
+    "Mini Graf kendi kapsama kuralını yazmış; ikinci yazım doğdu");
+});
+
 // ── ☘️ TİP SİMGESİ — Katman ile AltKatman bakışta ayrılır ────────────────────
 //   Founder canlı bulgusu 2026-07-28: ikisi de aynı yaprak simgesini taşıyordu,
 //   bu yüzden grafta hangisinin dal hangisinin ufak dal olduğu anlaşılmıyordu.

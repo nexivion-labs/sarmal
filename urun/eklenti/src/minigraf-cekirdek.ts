@@ -11,6 +11,7 @@
 import { ZEMIN_TIPLERI, type Dag, type DagDugum } from "../../cekirdek/src/dag.ts";
 import { durumTuret, kapsayiciEvre } from "../../cekirdek/src/durum.ts";
 import { DURUM_ROZET, type Durum } from "./yol-dekor.ts";
+import { VARLIK_TIPLERI, enDerinVarlik, varlikUstleri } from "./yolharitasi-cekirdek.ts";
 import { MINI_GRAF_METINLERI, kanonikWidgetAdi } from "./yuzey-metinleri.ts";
 import { tipSimgesi } from "./simge-cizelgesi.ts";
 
@@ -123,6 +124,16 @@ function gorunenAta(dag: Dag, kod: string, gorunen: ReadonlySet<string>): string
   return undefined;
 }
 
+/**
+ * Varlık giriş dosyasının kök dizini. Kapsama kuralı burada yazılmaz; dizin,
+ * yol haritasının `varlikUstleri` evine verilecek girdidir.
+ */
+function varlikKokDizini(dosya: string): string {
+  const n = dosya.replace(/\\/g, "/").replace(/\/+$/, "");
+  const i = n.lastIndexOf("/");
+  return i >= 0 ? n.slice(0, i) : n;
+}
+
 /** Kapsayıcının durumunu altındaki Adımlardan YUZ-4'nın kanonik türetmesiyle okur. */
 function kapsayiciDurumu(kod: string,
                          ham: ReadonlyMap<string, DagDugum>,
@@ -174,8 +185,29 @@ export function projeGrafiCikar(dag: Dag, seciliKod = "",
   }
   const gorunen = new Set(ham.keys());
 
+  // ÇALIŞMA ALANI KÜMELERİ (VIT-GRAF-A21). Yol haritası çatı ile kapsanan
+  // projeleri iç içe basar; Mini Graf aynı modeli ikinci kez yazmaz. Küme
+  // tipleri `VARLIK_TIPLERI` kümesinden, üst ilişkisi `varlikUstleri`nden,
+  // plan satırının hangi kümeye oturduğu `enDerinVarlik`tan okunur. Grafın
+  // `kapsayan` alanı küme için kullanılmaz: yol ile çelişen bir kenar ikinci
+  // bir kapsama hükmü doğururdu.
+  const kumeler = [...dag.dugumler].flatMap(([kod, d]) =>
+    VARLIK_TIPLERI.has(d.tip) && kapsamda(d.dosya)
+      ? [{ kod, kokDizin: varlikKokDizini(d.dosya), dugum: d }] : []);
+  const kumeUst = varlikUstleri(kumeler);
+  const kumeKodlari = new Set(kumeler.map((k) => k.kod));
+  const kaynak = new Map(ham);
+  for (const k of kumeler) kaynak.set(k.kod, k.dugum);
+
   const ustler = new Map<string, string | undefined>();
   const cocuklar = new Map<string, string[]>();
+  const cocukEkle = (ust: string | undefined, kod: string): void => {
+    ustler.set(kod, ust);
+    if (ust) (cocuklar.get(ust) ?? cocuklar.set(ust, []).get(ust)!).push(kod);
+  };
+  // Kapsanan varlık, kapsayıcının kendi plan satırlarından ÖNCE gelir; yol
+  // haritası da kümeyi önce üyeleriyle, sonra kendi işiyle anlatır.
+  for (const k of kumeler) cocukEkle(kumeUst.get(k)?.kod, k.kod);
   for (const kod of gorunen) {
     // MEVSİM AİDİYETİ (VIT-GRAF-A12 · Founder bildirimi 2026-08-10): bağını
     // `mevsim:` alanıyla ya da Faz'ın `çağır` listesiyle kuran Blok fiziksel
@@ -190,10 +222,13 @@ export function projeGrafiCikar(dag: Dag, seciliKod = "",
     // (ORK-1); mevsim bağı da kapsama rayının dilinde okunur. Fazı kapsam
     // dışında kalan Blok köksüz kalır — bağ gizlenmez, yalnız çizilemez.
     const d = ham.get(kod)!;
-    const ust = gorunenAta(dag, kod, gorunen)
+    let ust = gorunenAta(dag, kod, gorunen)
       ?? (d.tip === "Blok" && d.mevsim && gorunen.has(d.mevsim) ? d.mevsim : undefined);
-    ustler.set(kod, ust);
-    if (ust) (cocuklar.get(ust) ?? cocuklar.set(ust, []).get(ust)!).push(kod);
+    if (!ust) {
+      const sahip = enDerinVarlik(kumeler, d.dosya);
+      if (sahip && sahip.kod !== kod) ust = sahip.kod;
+    }
+    cocukEkle(ust, kod);
   }
 
   const sirali: string[] = [];
@@ -204,8 +239,9 @@ export function projeGrafiCikar(dag: Dag, seciliKod = "",
     sirali.push(kod);
     for (const alt of cocuklar.get(kod) ?? []) gez(alt);
   };
-  for (const kod of gorunen) if (!ustler.get(kod)) gez(kod);
-  for (const kod of gorunen) gez(kod); // savunmacı: bozuk kapsayan döngüsünde düğüm kaybolmaz
+  const siraKaynagi = [...kumeler.map((k) => k.kod), ...gorunen];
+  for (const kod of siraKaynagi) if (!ustler.get(kod)) gez(kod);
+  for (const kod of siraKaynagi) gez(kod); // savunmacı: bozuk kapsayan döngüsünde düğüm kaybolmaz
 
   // Bir Adım'ın meyveleri: `üretir` beyanı çözülmüş, kapsamda ve henüz rayda
   // OLMAYAN hedefler. Kendisi zaten bir plan rayında yaşayan bir hedef meyve
@@ -214,7 +250,7 @@ export function projeGrafiCikar(dag: Dag, seciliKod = "",
     const out: DagDugum[] = [];
     const gorulenMeyve = new Set<string>();
     for (const hedef of dag.dugumler.get(adimKod)?.üretiyor ?? []) {
-      if (gorulenMeyve.has(hedef) || gorunen.has(hedef)) continue;
+      if (gorulenMeyve.has(hedef) || gorunen.has(hedef) || kumeKodlari.has(hedef)) continue;
       const m = dag.dugumler.get(hedef);
       if (!m || !kapsamda(m.dosya)) continue;
       gorulenMeyve.add(hedef);
@@ -241,9 +277,9 @@ export function projeGrafiCikar(dag: Dag, seciliKod = "",
 
   const dugumler: ProjeGrafDugumu[] = [];
   for (const kod of sirali) {
-    const d = ham.get(kod)!;
+    const d = kaynak.get(kod)!;
     const tip = d.tip as MiniGrafTipi;
-    const durum = meşruDurum(d.durum) ?? (tip === "Adım" ? undefined : kapsayiciDurumu(kod, ham, cocuklar));
+    const durum = meşruDurum(d.durum) ?? (tip === "Adım" ? undefined : kapsayiciDurumu(kod, kaynak, cocuklar));
     const satirDugumu: ProjeGrafDugumu = {
       kod,
       ad: d.ad ?? kod,
@@ -251,7 +287,7 @@ export function projeGrafiCikar(dag: Dag, seciliKod = "",
       durum,
       dosya: d.dosya,
       satir: d.satir,
-      derinlik: TIP_DERINLIK[tip],
+      derinlik: TIP_DERINLIK[tip] ?? 0,
       ustKod: ustler.get(kod),
       secili: kod === seciliKod,
     };
