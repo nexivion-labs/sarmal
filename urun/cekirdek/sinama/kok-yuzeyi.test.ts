@@ -78,6 +78,19 @@ test("çözülen kimlik hiçbir bulgu üretmez", () => {
 
 // ── ② İKİNCİ SÜZGEÇ: kimlik şekli taşımayan sözce kod sayılmaz ──────────────
 
+test("standart algoritma adı kök yüzeyinde kimlik sayılmaz, kırık kimlik sayılmaya devam eder", () => {
+  const bulgular = kokYuzeyiAtiflari(
+    [yuzey("README.md")],
+    icerikler({ "README.md": "Kapsülleme ML-KEM-768, imza ML-DSA-65. Kayıt EMEKLI-7.\n" }),
+    new Set(["ADM-A01"]),
+  );
+  assert.deepEqual(
+    bulgular.map((b) => b.tani.mesaj.match(/içinde '([^']+)'/)?.[1]),
+    ["EMEKLI-7"],
+    "algoritma adı karşılıksız kimlik olmamalı; numaralı kırık kimlik kalmalı",
+  );
+});
+
 test("rakam taşımayan büyük-harf sözce kod sayılmaz (yanlış pozitif kalkanı)", () => {
   // Kökteki gerçek metinlerde ölçülmüş vakalar: dosya adı ve rakamsız teknoloji kodu.
   const bulgular = kokYuzeyiAtiflari(

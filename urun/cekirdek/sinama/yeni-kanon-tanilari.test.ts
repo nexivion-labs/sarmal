@@ -754,6 +754,47 @@ test("orkestrasyon: tanı sözleşmesi, kapsam, Proje kimliği ve yüz tutarlıl
   }
 });
 
+test("kök denetim: proje dışı .md notundaki bilgi bulgusu proje-tanı-kimliği-uyumsuz hatasına dönüşmez", () => {
+  // İki belirti birlikte ölçülür. Birincisi, ML öneki gerçek bir Adımda yaşarken
+  // standart algoritma adının karşılıksız metin atfı doğurmamasıdır. İkincisi,
+  // aynı nottaki gerçek bilgi bulgusunun kök denetimde HATA kimliğine
+  // yükselmemesidir. .sar gövdesindeki evsiz bulgu bu hükmün konusu olarak kalır
+  // ve yukarıdaki sınama onu ayrıca tutar.
+  const kok = mkdtempSync(join(tmpdir(), "sarmal-md-bilgi-"));
+  try {
+    mkdirSync(join(kok, "bir", "plan"), { recursive: true });
+    mkdirSync(join(kok, "iki"), { recursive: true });
+    mkdirSync(join(kok, "notlar"), { recursive: true });
+    writeFileSync(join(kok, "cati_anadizin.sar"),
+      `-->|\n## Amaç\nFikstür.\n## Kapsam\nFikstür.\n## Sonuç\nFikstür.\n|<--\n`
+      + `ÇalışmaAlanı( kod: CAL-FIK ) {\n`
+      + `  Kitaplık( kod: KTP-BIR, yol: "bir/", ne: "Birinci kök." )\n`
+      + `  Kitaplık( kod: KTP-IKI, yol: "iki/", ne: "İkinci kök." )\n`
+      + `}\n`, "utf8");
+    writeFileSync(join(kok, "bir", "bir_anadizin.sar"),
+      `Proje( kod: PRJ-BIR, rejim: esnek, ne: "bir" ) {\n  Raf( kod: RAF-PLN, yol: "plan/", ne: "plan" )\n}\n`, "utf8");
+    writeFileSync(join(kok, "bir", "plan", "is.sar"),
+      `Adım( kod: ML-MODEL-A01, durum: beklemede, ne: "Model işi." )\n`
+      + `Adım( kod: ADM-VAR-A01, durum: beklemede, ne: "Gerçek adım." )\n`, "utf8");
+    writeFileSync(join(kok, "iki", "iki_anadizin.sar"),
+      `Proje( kod: PRJ-IKI, rejim: esnek, ne: "iki" )\n`, "utf8");
+    writeFileSync(join(kok, "notlar", "algoritma.md"),
+      "Anahtar kapsülleme ML-KEM-768, imza ML-DSA-65. Kırık adım ADM-YOK-A99.\n", "utf8");
+    const sonuc = denetimKos(kok, { snfYol: SNF_YOL, bugun: "2026-12-11", tamListe: true });
+    const tumu = sonuc.akis.flatMap((r) => r.tanilar);
+    const metin = tumu.filter((t) => t.kod === "karşılıksız-metin-atfı");
+    for (const ad of ["ML-KEM-768", "ML-DSA-65"]) {
+      assert.ok(!tumu.some((t) => t.mesaj.includes(ad)), `${ad} kök denetimde Sarmal kodu sanılmamalı`);
+    }
+    assert.ok(metin.some((t) => t.mesaj.includes("ADM-YOK-A99") && t.duzey === "bilgi"),
+      "gerçek kırık kod bilgi bulgusu olarak kalmalı");
+    assert.deepEqual(tumu.filter((t) => t.kod === "proje-tanı-kimliği-uyumsuz"), [],
+      "proje dışı nottaki bilgi bulgusu HATA kimliğine dönüşmemeli");
+  } finally {
+    rmSync(kok, { recursive: true, force: true });
+  }
+});
+
 test("YAS-3.3 regresyonu: örnek dünyasındaki Proje ürün kimliği sayımına girmez", () => {
   const kok = mkdtempSync(join(tmpdir(), "sarmal-ork-ornek-"));
   try {

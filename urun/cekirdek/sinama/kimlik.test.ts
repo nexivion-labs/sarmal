@@ -13,7 +13,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { KimlikIndeksi, dosyayiTara, gezinRaporu, dugumBaglami } from "../src/kimlik.ts";
+import { KimlikIndeksi, dosyayiTara, gezinRaporu, dugumBaglami, kodBicimliMi } from "../src/kimlik.ts";
 import { belirtecle } from "../src/belirtec.ts";
 import { ayristir } from "../src/ayristirici.ts";
 import { calismaAlaniKur, dogusAgaciKur, fazYolu, planYolu } from "./dogus-agaci.ts";
@@ -101,6 +101,21 @@ test("yanlış-pozitif nöbeti: tarih, tek-parça ve bitişik sözceler kod say�
   assert.ok(!metinler.includes("2026-07-11"));      // harfsiz → kod değil
   assert.ok(!metinler.includes("TAM"));             // tek parça → kod değil
   assert.ok(!metinler.includes("K-85"));            // bitişik (x-K-85) → sınır ihlali
+});
+
+test("standart algoritma adı Sarmal kodu değildir: ML-KEM-768 ve ML-DSA-65 aday da biçim de sayılmaz", () => {
+  const k = dosyayiTara("Anahtar kapsülleme ML-KEM-768, imza ML-DSA-65. Kırık adım ADM-DGS-99.", false);
+  const metinler = k.adaylar.map((a) => a.metin);
+  assert.ok(!metinler.includes("ML-KEM-768"), "ML-KEM-768 metin katmanında aday olmamalı");
+  assert.ok(!metinler.includes("ML-DSA-65"), "ML-DSA-65 metin katmanında aday olmamalı");
+  assert.ok(metinler.includes("ADM-DGS-99"), "gerçek kırık Adım kodu aday kalmalı");
+  assert.equal(kodBicimliMi("ML-KEM-768"), false);
+  assert.equal(kodBicimliMi("ML-DSA-65"), false);
+  assert.equal(kodBicimliMi("ML-KEM-512"), false, "aynı ailenin öteki parametre kümesi de kod değildir");
+  assert.equal(kodBicimliMi("SLH-DSA-SHA2-128S"), false, "aynı standart ailenin kardeşi de kod değildir");
+  assert.equal(kodBicimliMi("ADM-DGS-99"), true);
+  assert.equal(kodBicimliMi("DIL-1.5"), true);
+  assert.equal(kodBicimliMi("K-86"), true);
 });
 
 test("Türkçe büyük harfli kodlar tanınır (İŞ-AKIŞI)", () => {
