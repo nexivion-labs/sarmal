@@ -1274,6 +1274,11 @@ export function orkestrasyonTanilari(g: OrkestrasyonGirdisi): Array<{ dosya: str
   //   bulgu tabloda kimsenin hanesine düşmez. Çatının kendi giriş dosyası bu
   //   hükmün DIŞINDADIR, çünkü o dosya hiçbir Projenin değil çatının kendisinin
   //   malıdır ve ona bir Proje sahibi aramak kimlikleri birleştirmek olurdu.
+  //   Aynı gerekçe, hiçbir Projenin malı olmayan bir .md notundaki bilgi
+  //   bulgusunu da dışarıda bırakır. Metin atfı belgede bilgi düzeyindedir ve
+  //   bilgi kapıyı kapatmaz (YAS-4.1). O bulguyu evsiz saymak, düzeyi HATA olan
+  //   bu hükme yükseltir (YAS-3.1). .sar gövdesindeki evsiz bulgu ile nottaki
+  //   uyarı hükmün konusu olarak kalır.
   if (g.projeKodlari.size > 1) {
     if (!g.bulguGruplari) {
       out.push({ dosya: g.anaEtiket, tani: yeniTani("proje-tanı-kimliği-uyumsuz",
@@ -1281,8 +1286,9 @@ export function orkestrasyonTanilari(g: OrkestrasyonGirdisi): Array<{ dosya: str
         { satir: 1, sutun: 1 }) });
     } else {
       const evsiz = new Set<string>();
-      for (const { dosya } of g.uretilen) {
+      for (const { dosya, tani } of g.uretilen) {
         if (dosya === g.anaEtiket || g.bulguGruplari.get(dosya)) continue;
+        if (dosya.endsWith(".md") && tani.duzey === "bilgi") continue;
         evsiz.add(dosya);
       }
       if (evsiz.size) {

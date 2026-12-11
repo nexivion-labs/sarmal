@@ -96,9 +96,25 @@ const HARF_VAR = /[A-ZÇĞİÖŞÜ]/;
 // yalnız .sar yapısal katmanında aranır ve cevap ölçmediği katmanı adıyla söyler.
 const KOD_BICIMI = new RegExp(`^(?:${KOD_DESENI.source})$`);
 
+// Standart kriptografik algoritma adı (FIPS 203 · FIPS 204 · FIPS 205). Metin
+// katmanı büyük harfli ve tireli her sözceyi kimlik adayı sayar; `ML-KEM-768`
+// ile `ML-DSA-65` aynı biçime uyar fakat bir Adımın ya da varlığın kodu
+// değildir. Parametre kümesi son parçadır ve yalnız rakamdan, ya da rakam ile
+// tek bir seviye harfinden kurulur (`128S`). Adım kuyruğu (`A01`) harfle
+// başladığı için bu kalıba girmez; iki parçalı kanon kodu (`DIL-1`, `K-86`) da
+// girmez. Ad alanlı yazımda hüküm gövdeye bakar.
+const STANDART_ALGORITMA_ADI = /^(?:ML-KEM|ML-DSA|SLH-DSA(?:-SHA2|-SHAKE)?)-\d+[A-Z]?$/u;
+
+/** Sözce, standart bir kriptografik algoritma adı mıdır? Böyle bir ad Sarmal kimliği değildir. */
+export function standartAlgoritmaAdiMi(kod: string): boolean {
+  const govde = kod.includes("::") ? kod.slice(kod.lastIndexOf("::") + 2) : kod;
+  const maddesiz = govde.replace(/(?:\.[0-9]+){1,2}$/u, "");
+  return STANDART_ALGORITMA_ADI.test(maddesiz);
+}
+
 /** Sorgu, metin katmanının tanıdığı KOD biçiminde mi (büyük harfli, tireli; ad alanı ve madde kuyruğu dâhil)? */
 export function kodBicimliMi(sorgu: string): boolean {
-  return KOD_BICIMI.test(sorgu) && HARF_VAR.test(sorgu);
+  return KOD_BICIMI.test(sorgu) && HARF_VAR.test(sorgu) && !standartAlgoritmaAdiMi(sorgu);
 }
 
 /** Tek dosyayı tara. SAF.
@@ -221,6 +237,7 @@ export function dosyayiTara(metin: string, sarMi = true): DosyaKaydi {
       if (once !== undefined && SINIR_DISI.test(once)) continue;
       if (sonra !== undefined && SINIR_DISI.test(sonra)) continue;
       if (!HARF_VAR.test(es[0])) continue; // 2026-07-11 gibi tarihler kod değil
+      if (standartAlgoritmaAdiMi(es[0])) continue; // ML-KEM-768 gibi standart algoritma adı kimlik değildir
       adayEkle(es[0], i + 1, es.index + 1);
     }
   }

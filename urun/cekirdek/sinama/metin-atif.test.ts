@@ -258,6 +258,27 @@ test("⑥: iki derinlikli kırık madde yazımı da tanı alır — kuyruk kimli
   assert.deepEqual(metinAtifTanilari(indeks, kodIndeks).map((x) => anilanKod(x.tani)), ["DIL-1.5.9"]);
 });
 
+test("algoritma adı: ML ailesi tanımlıyken ML-KEM-768 ve ML-DSA-65 tanı üretmez, gerçek kırık kod üretir", () => {
+  // Önek çakışması ölçülen kusurdur: bir Proje `ML-` ile kod doğurunca metin
+  // katmanı standart algoritma adını da o ailenin karşılıksız Adım kodu sayıyordu.
+  const sar = `
+Adım( kod: ML-MODEL-A01, durum: beklemede, ne: "gerçek adım" )
+Adım( kod: ADM-DGS-13, durum: beklemede, ne: "gerçek adım" )
+`;
+  const kodIndeks = kodIndeksle(new Map([["a.sar", derle(sar)]]));
+  const indeks = new KimlikIndeksi();
+  indeks.dosyaGuncelle("a.sar", sar);
+  indeks.dosyaGuncelle("notlar/algoritma.md",
+    "Anahtar kapsülleme ML-KEM-768 ve ML-KEM-512, imza ML-DSA-65. Kırık kodlar ML-MODEL-A99 ve ADM-DGS-99.");
+  indeks.dosyaGuncelle("src/not.ts", "// ML-KEM-768 ve ADM-DGS-99");
+  const adlar = metinAtifTanilari(indeks, kodIndeks).map((x) => anilanKod(x.tani));
+  for (const ad of ["ML-KEM-768", "ML-KEM-512", "ML-DSA-65"]) {
+    assert.ok(!adlar.includes(ad), `${ad} Sarmal kodu sanılmamalı`);
+  }
+  assert.ok(adlar.includes("ML-MODEL-A99"), "aynı önekin gerçek kırık Adım kodu susmamalı");
+  assert.ok(adlar.includes("ADM-DGS-99"), "başka ailenin kırık kodu susmamalı");
+});
+
 test("⑥: tanımlı alt madde ve cümle sonundaki tanımlı madde tanı üretmez", () => {
   const { indeks, kodIndeks } = kanonKurulumu({
     "KARARLAR.md": "Yazım hükmü DIL-1.5 maddesindedir; dayanağı DIL-1.",

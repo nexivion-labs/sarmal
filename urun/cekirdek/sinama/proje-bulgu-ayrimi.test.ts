@@ -138,6 +138,38 @@ test("KPS-AYR-A01 · gruplama HİÇ yapılmazsa tanı yeniden doğar", () => {
   assert.match(bulgu[0].tani.mesaj, /tek bir dizin kimliği altında toplanıyor/);
 });
 
+test("KPS-AYR-A01 · hiçbir Projeye ait olmayan .md notundaki bilgi bulgusu proje-tanı-kimliği-uyumsuz doğurmaz", () => {
+  const kapsamlar = projeKapsamlari(ikiProje());
+  const akis = [rapor("a/is/plan/faz.sar"), rapor("notlar/algoritma.md")];
+  const gruplar = new Map<string, string>();
+  for (const r of akis) { const k = projeSahibi(r.dosya, kapsamlar); if (k) gruplar.set(r.dosya, k); }
+  assert.equal(gruplar.has("notlar/algoritma.md"), false, "fikstür bozulmuş: not bir Projeye bağlanmış");
+  const cikan = orkestrasyonTanilari({
+    uretilen: akis.flatMap((r) => r.tanilar.map((t) => ({ dosya: r.dosya, tani: t }))),
+    projeKapisi: [], projeKodlari: new Set(["PRJ-A", "PRJ-B"]),
+    bulguGruplari: gruplar, atlananKapilar: [], sicil: SICIL, anaEtiket: "cati_anadizin.sar",
+  });
+  assert.deepEqual(cikan.filter((c) => c.tani.kod === "proje-tanı-kimliği-uyumsuz"), []);
+});
+
+test("KPS-AYR-A01 · .md notundaki uyarı ve .sar dosyasındaki bilgi bulgusu evsiz kaldığında tanı doğmaya devam eder", () => {
+  const uyariliNot = {
+    dosya: "notlar/algoritma.md",
+    tanilar: [{
+      duzey: "uyarı" as const, kod: "terfi-kanıtı-eksik", satir: 1, sutun: 1,
+      mesaj: "Ölçüm bulgusu — bu nöbet metni değil, bulgunun hangi Proje hanesine düştüğünü ölçer.",
+      oneri: 'Örnek: `Kural <ad>( kod: <KOD>, uygulama: <tanı>, doğrulama: <sınama>, kabul: <onay> )` yaz.',
+    }],
+  };
+  const gruplar = new Map<string, string>([["a/is/plan/faz.sar", "PRJ-A"]]);
+  const uyaridan = orkestrasyonTanilari({
+    uretilen: [uyariliNot, rapor("a/is/plan/faz.sar")].flatMap((r) => r.tanilar.map((t) => ({ dosya: r.dosya, tani: t }))),
+    projeKapisi: [], projeKodlari: new Set(["PRJ-A", "PRJ-B"]),
+    bulguGruplari: gruplar, atlananKapilar: [], sicil: SICIL, anaEtiket: "cati_anadizin.sar",
+  });
+  assert.equal(uyaridan.filter((c) => c.tani.kod === "proje-tanı-kimliği-uyumsuz").length, 1);
+});
+
 test("KPS-AYR-A01 · bir bulgu EVSİZ kalırsa tanı doğar ve evsiz dosyayı adıyla söyler", () => {
   const kapsamlar = projeKapsamlari(ikiProje());
   const akis = [rapor("a/is/plan/faz.sar"), rapor("disarida/kayip.sar")];
