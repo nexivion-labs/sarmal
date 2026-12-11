@@ -392,8 +392,14 @@ export function satirHtml(s: PanelSatiri): string {
   const rozet = s.rozet ? `<span class="rz"${renk} aria-hidden="true">${kacir(s.rozet)}</span>` : "";
   const isaret = s.sinyal ? raySinyalIsareti(s.sinyal, s.durum === "yaprak") : "";
   const eylemler = s.eylemler.length
-    ? `<span class="eyler">${s.eylemler.map((e) =>
-        `<button type="button" class="ey" data-komut="${kacir(e.komut)}" title="${kacir(e.ad)}" aria-label="${kacir(e.ad)}">${EYLEM_SVG[e.ikon]}</button>`).join("")}</span>`
+    ? `<span class="eyler">${s.eylemler.map((e) => {
+        const onay = e.komut === "sarmal.hatirlaticiKapat"
+          ? ` data-onay-metni="${kacir(PANEL_METINLERI.hatirlaticiOnayMetni)}" data-onayla="${kacir(PANEL_METINLERI.hatirlaticiOnayla)}"`
+            + ` data-vazgec="${kacir(PANEL_METINLERI.hatirlaticiVazgec)}" data-geri="${kacir(PANEL_METINLERI.hatirlaticiGeriAl)}"`
+            + ` data-geri-metni="${kacir(PANEL_METINLERI.hatirlaticiGeriMetni)}" data-geri-ipucu="${kacir(PANEL_METINLERI.hatirlaticiGeriAlIpucu)}"`
+          : "";
+        return `<button type="button" class="ey" data-komut="${kacir(e.komut)}" title="${kacir(e.ad)}" aria-label="${kacir(e.ad)}"${onay}>${EYLEM_SVG[e.ikon]}</button>`;
+      }).join("")}</span>`
     : "";
   return `<div ${oznitelik.join(" ")}>${ok}${kutu}${ikon}<span class="et"${renk}>${kacir(s.etiket)}</span>`
     + (s.aciklama ? `<span class="ac">${kacir(s.aciklama)}</span>` : "") + isaret + rozet + eylemler + `</div>`;

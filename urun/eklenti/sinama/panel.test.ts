@@ -528,6 +528,28 @@ test("kutucuk: işaretleme Yol Haritası sağlayıcısının kutuIsaretle kapıs
   assert.equal(m.kutuCagrilari.length, 0, "Makinist satırı Yol Haritası kutucuğunu çalıştırmış");
 });
 
+test("PNL-A29: hatırlatıcı kapatma eylemi tek iletide dosyaya yazan komutu çalıştırmaz; yazım paneldeki onay iletisinden sonra olur", async () => {
+  const o = ortamKur("makinist");
+  const grupId = "makinist/makinist.hatirlaticilar";
+  o.gorunum.mesajGonder({ tip: "gec", id: grupId, ac: true });
+  await otur();
+  const satirId = `${grupId}/Hatırlatıcı 1`;
+  const html = String(mesajlar(o, "parca").at(-1)!.html);
+  assert.ok(html.includes(`data-id="${satirId}"`) && html.includes('data-komut="sarmal.hatirlaticiKapat"'), "ateşlemiş satırda kapatma düğmesi yok");
+  const kapatma = () => kabuk.komutCagrilari.filter((c) => c.komut === "sarmal.hatirlaticiKapat");
+  const once = kapatma().length;
+  o.gorunum.mesajGonder({ tip: "eylem", id: satirId, komut: "sarmal.hatirlaticiKapat" });
+  await otur();
+  assert.equal(kapatma().length, once, "tek tıklama dosyaya yazan komutu çalıştırdı");
+  o.gorunum.mesajGonder({ tip: "hatirlaticiOnay", id: satirId });
+  await otur();
+  assert.equal(kapatma().length, once + 1, "panel içindeki onay yazımı başlatmadı");
+  assert.equal((kapatma().at(-1)!.argumanlar[0] as { ad: string }).ad, "Hatırlatıcı 1", "onay satırın kendi nesnesini vermeli");
+  o.gorunum.mesajGonder({ tip: "hatirlaticiGeriAl", id: satirId });
+  await otur();
+  assert.equal(kabuk.komutCagrilari.filter((c) => c.komut === "sarmal.hatirlaticiGeriAl").length, 1, "geri alma komutu çalışmadı");
+});
+
 test("satır eylemi: yalnız izinli komut ve yalnız satırın KENDİ eylem listesindeki komut çalışır; öğe olarak satırın nesnesi verilir", async () => {
   const o = ortamKur("makinist");
   // Fikirler grubunu aç.

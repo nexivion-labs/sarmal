@@ -1976,6 +1976,15 @@ export const HATIRLATICI_KAPATMA_METINLERI = {
   get yazilamadi(): string {
     return yuzeyMetni("düzenleme uygulanamadı", "the edit could not be applied");
   },
+  sureDoldu: (kod: string): string => yuzeyMetni(
+    `${kod} için geri alma süresi doldu; dosyaya dokunulmadı.`,
+    `The undo window for ${kod} has closed, so the file was left untouched.`),
+  geriAlinamadi: (kod: string, neden: string): string => yuzeyMetni(
+    `${kod} geri alınamadı ve dosyaya dokunulmadı. Sebep: ${neden}.`,
+    `${kod} could not be undone and the file was left untouched. Reason: ${neden}.`),
+  geriAlindi: (kod: string): string => yuzeyMetni(
+    `${kod} geri alındı; dosya önceki hâline döndü.`,
+    `${kod} was undone and the file returned to its previous text.`),
 } as const;
 
 export const GIYDIR_METINLERI = {
@@ -2826,6 +2835,13 @@ export const TREN_METINLERI = {
     return yuzeyMetni("İnsanlar, koltukları ve onayları Makinist sekmesindedir.", "People, their seats and approvals live in the Driver tab.");
   },
   get yoneticisiYok(): string { return yuzeyMetni("yöneticisi yok", "no manager"); },
+  /** Sayacın kapsamı (PNL-A29): tepe koltuğu dışarıdadır, kalanlar yönetir kenarı olmayan kayıtlı ajanlardır. */
+  get yoneticisizIpucu(): string {
+    return yuzeyMetni(
+      "Tepe koltuğu bu sayıda değildir; yöneticisi Makinist'teki insandır. Sayı, tepe koltuğu dışında yönetir kenarıyla bir kayıtlı ajana bağlanmayan ajanları sayar. Denetim gözleri bu sayıda durur, çünkü bağları bir ajana değil insana gider.",
+      "The lead seat is not in this count, because its manager is the person in the Driver tab. The count is every other registered agent that no registered agent links. Audit eyes stay in the count, because their link goes to the person rather than to an agent.",
+    );
+  },
   get yoneticisi(): string { return yuzeyMetni("yöneticisi", "manager"); },
   get rafsiz(): string { return yuzeyMetni("Rafı ilan edilmemiş", "No declared shelf"); },
   get ilanEdilmemis(): string { return yuzeyMetni("ilan edilmemiş", "not declared"); },
@@ -2933,7 +2949,30 @@ export const PANEL_METINLERI = {
   get kardesBaglantisi(): string { return yuzeyMetni("Koşular paneli kardeş eklentide", "The runs panel lives in the sibling extension"); },
   get koniKarti(): string { return yuzeyMetni("Koni kartını aç", "Open the cone card"); },
   get satiriKopyala(): string { return yuzeyMetni("Satırı kopyala", "Copy row"); },
-  get hatirlaticiKapat(): string { return yuzeyMetni("Hatırlatıcıyı kapat", "Close reminder"); },
+  get hatirlaticiKapat(): string {
+    return yuzeyMetni(
+      "Dosyaya yazar: hatırlatıcının durumu tamamlandı olur",
+      "Writes the file: the reminder is marked done and stays in place",
+    );
+  },
+  get hatirlaticiOnayMetni(): string {
+    return yuzeyMetni(
+      "Bu hatırlatıcı tamamlandı olarak kapatılacak ve dosyaya yazılacak.",
+      "This reminder will be marked done and written to the file.",
+    );
+  },
+  get hatirlaticiOnayla(): string { return yuzeyMetni("Onayla", "Confirm"); },
+  get hatirlaticiVazgec(): string { return yuzeyMetni("Vazgeç", "Cancel"); },
+  get hatirlaticiGeriAl(): string { return yuzeyMetni("Geri al", "Undo"); },
+  get hatirlaticiGeriMetni(): string {
+    return yuzeyMetni(
+      "Kapatma dosyaya yazıldı. Kısa süre içinde aynı yerden geri alabilirsiniz.",
+      "The close was written to the file. You can undo it from here for a short time.",
+    );
+  },
+  get hatirlaticiGeriAlIpucu(): string {
+    return yuzeyMetni("Dosyayı önceki hâline döndürür.", "Restores the file to its previous text.");
+  },
 } as const;
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -147,6 +147,36 @@ test("PNL-A11 kart: her satırın anahtarı .sar kaynağındaki doğru satıra �
   }
 });
 
+test("PNL-A29: lider ajan kartı yalnız Makinist rozetini taşır ve yöneticisi yok sayımına girmez; sayının kapsamı rozetin ipucundadır", () => {
+  const o = trenOzetiCikar(programlar());
+  const s = trenSemasi(o);
+  const html = trenSemaHtml(o).sema;
+  const apex = html.match(/<button[^>]*data-kod="ETM-APEX"[\s\S]*?<\/button>/)?.[0] ?? "";
+  assert.ok(apex.includes("Makinist"), "lider kart Makinist işaretini taşımalı");
+  assert.equal(apex.includes('class="rz-y"'), false, "lider kart hem Makinist'e bağlı hem yöneticisi yok rozetini taşıyor");
+  assert.equal(s.apexler.every((g) => !g.yoneticisiz), true, "tepe koltuğu yöneticisi yok sayılıyor");
+  const liste = [...s.ajanlar.values()].filter((e) => e.tur !== "apex" && !s.ust.has(e.kod)).map((e) => e.kod).sort();
+  assert.equal(s.sayac.yoneticisiz, liste.length, "sayı, ölçülen listeyle eşit değil");
+  assert.equal(liste.includes("ETM-APEX"), false, "tepe koltuğu sayıma girmiş");
+  const ipucu = html.match(/class="rz-y"[^>]*title="([^"]*)"/)?.[1] ?? "";
+  assert.match(ipucu, /Tepe koltuğu/, "yöneticisi yok rozetinin ipucu kapsamı söylemiyor");
+  assert.match(ipucu, /Makinist/, "ipucu tepe koltuğunun yöneticisinin Makinist'teki insan olduğunu söylemiyor");
+  const kutular = [...html.matchAll(/<button[^>]*class="ajan [\s\S]*?<\/button>/g)].map((m) => m[0]);
+  const rozetli = kutular.filter((k) => k.includes('class="rz-y"')).length;
+  assert.equal(rozetli, s.sayac.yoneticisiz, "ajan kartlarındaki yöneticisi yok rozeti sayısı ile sayaç ayrışıyor");
+});
+
+test("PNL-A29: direktörün uzman listesi kapalı doğar, kart uzman sayısını gösterir ve çipler listenin içindedir", () => {
+  const html = trenSemaHtml(trenOzetiCikar(programlar())).sema;
+  const grup = html.match(/<div class="tr-grup" data-grup="ETM-DIR">([\s\S]*?)<\/div><div class="tr-grup"/)?.[1]
+    ?? html.match(/<div class="tr-grup" data-grup="ETM-DIR">([\s\S]*)$/)?.[1] ?? "";
+  assert.match(grup, /<div class="tr-astlar" hidden>/, "uzman listesi açık doğuyor");
+  assert.match(grup, /aria-expanded="false"/, "açma düğmesi açık başlıyor");
+  assert.match(grup, /<span class="rz-n"[^>]*>2<\/span>/, "direktör kartı uzman sayısını göstermiyor");
+  const liste = grup.match(/<div class="tr-astlar" hidden>([\s\S]*?)<\/div>/)?.[1] ?? "";
+  assert.ok(liste.includes('data-kod="ETM-U1"') && liste.includes('data-kod="ETM-U2"'), "uzmanlar kapalı listenin içinde değil");
+});
+
 test("PNL-A11 görünüm ve kaçırma: ayar varsayılana düşer, kap niteliği taşır; ad ve veri HTML olarak yorumlanmaz", () => {
   assert.deepEqual([...TREN_SEMA_GORUNUMLERI], ["seritler"]);
   for (const v of [undefined, "", "sutunlar", 3, null]) assert.equal(trenSemaGorunumNormalle(v), "seritler");
