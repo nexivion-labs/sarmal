@@ -2975,6 +2975,32 @@ export const PANEL_METINLERI = {
   },
 } as const;
 
+/** Ayarlar sekmesinin Görünüm bölümü (PNL-A10). Üç yüzün seçenek adları burada yaşar. */
+export const AYAR_METINLERI = {
+  get baslik(): string { return yuzeyMetni("Görünüm", "Appearance"); },
+  yuz(y: string): string {
+    return {
+      miniGraf: yuzeyMetni("Mini Graf", "Mini Graph"),
+      tren: yuzeyMetni("Tren", "Train"),
+      makinist: yuzeyMetni("Makinist", "Driver"),
+    }[y] ?? y;
+  },
+  secenek(yuz: string, ad: string): string {
+    const adlar: Record<string, string> = {
+      "miniGraf:klasik": yuzeyMetni("Klasik", "Classic"),
+      "miniGraf:agac": yuzeyMetni("Ağaç", "Tree"),
+      "miniGraf:ilerleme": yuzeyMetni("İlerleme", "Progress"),
+      "tren:seritler": yuzeyMetni("Şeritler", "Lanes"),
+      "tren:sutunlar": yuzeyMetni("Sütunlar", "Columns"),
+      "tren:izgara": yuzeyMetni("Kart ızgarası", "Card grid"),
+      "makinist:sik": yuzeyMetni("Sıkı", "Compact"),
+      "makinist:standart": yuzeyMetni("Standart", "Standard"),
+      "makinist:genis": yuzeyMetni("Geniş", "Comfortable"),
+    };
+    return adlar[`${yuz}:${ad}`] ?? ad;
+  },
+} as const;
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 🚦 SİNYALLER SEKMESİ (PNL-A09 · OZK-14 · Founder 2026-10-28)
 //

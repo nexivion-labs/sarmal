@@ -18,7 +18,7 @@ import { trenOzetiCikar, ilanAdi } from "../src/tren-cekirdek.ts";
 import {
   kartAnahtarlari, kartVerisi, trenGitKonumu, trenSemaGorunumNormalle, trenSemaHtml, trenSemasi, yonetimZinciri, TREN_SEMA_GORUNUMLERI,
 } from "../src/tren-gorunum.ts";
-import { TREN_BETIGI } from "../src/tren-betik.ts";
+import { TREN_BETIGI, TREN_STILI } from "../src/tren-betik.ts";
 
 const DOSYALAR: Record<string, string> = {
   "/sahte/proje_anadizin.sar": `Proje( kod: PRJ-ORNEK, ad: "Örnek" ) {
@@ -177,9 +177,22 @@ test("PNL-A29: direktörün uzman listesi kapalı doğar, kart uzman sayısını
   assert.ok(liste.includes('data-kod="ETM-U1"') && liste.includes('data-kod="ETM-U2"'), "uzmanlar kapalı listenin içinde değil");
 });
 
+test("PNL-A10: şirket şeması şeritler, sütunlar ve kart ızgarası görünümlerini taşır; sütunlar varsayılana düşmez", () => {
+  assert.deepEqual([...TREN_SEMA_GORUNUMLERI], ["seritler", "sutunlar", "izgara"]);
+  assert.equal(trenSemaGorunumNormalle("sutunlar"), "sutunlar");
+  assert.equal(trenSemaGorunumNormalle("izgara"), "izgara");
+  assert.equal(trenSemaGorunumNormalle("bilinmeyen"), "seritler");
+  const h = trenSemaHtml(trenOzetiCikar(programlar()), trenSemaGorunumNormalle("sutunlar"));
+  assert.ok(h.sema.includes('data-gorunum="sutunlar"'), "sütunlar görünümü şemanın kabına yazılmıyor");
+  assert.match(TREN_STILI, /data-gorunum="sutunlar"/, "sütunlar dizilişi yok");
+  assert.match(TREN_STILI, /data-gorunum="izgara"/, "kart ızgarası dizilişi yok");
+  assert.match(TREN_BETIGI, /sutunlar/, "istemci sütunlar görünümünü uygulamıyor");
+  assert.match(TREN_BETIGI, /izgara/, "istemci kart ızgarasını uygulamıyor");
+});
+
 test("PNL-A11 görünüm ve kaçırma: ayar varsayılana düşer, kap niteliği taşır; ad ve veri HTML olarak yorumlanmaz", () => {
-  assert.deepEqual([...TREN_SEMA_GORUNUMLERI], ["seritler"]);
-  for (const v of [undefined, "", "sutunlar", 3, null]) assert.equal(trenSemaGorunumNormalle(v), "seritler");
+  assert.deepEqual([...TREN_SEMA_GORUNUMLERI], ["seritler", "sutunlar", "izgara"]);
+  for (const v of [undefined, "", "bilinmeyen", 3, null]) assert.equal(trenSemaGorunumNormalle(v), "seritler");
   const h = trenSemaHtml(trenOzetiCikar(programlar()), trenSemaGorunumNormalle("bilinmeyen"));
   assert.ok(h.sema.includes('id="tren-sema" data-gorunum="seritler"'));
   assert.ok(!h.sema.includes("<img") && !h.profil.includes("<img"), "ajan adı HTML olarak basılmış");

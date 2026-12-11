@@ -361,7 +361,7 @@ test("istemci betiği: acquireVsCodeApi tek kez, ileti tipleri sınırlı ve hi�
   const gonderilen = [...betik.matchAll(/tip: '([a-zA-Z]+)'/g)].map((m) => m[1]).sort();
   // PNL-A11: tanımına git (anahtarla) · PNL-A13: Canlı görünüm seçimi ve kardeşin gövdesindeki eylem · PNL-A21: Ray işaretinden Sinyaller'e.
   // PNL-A29: hatırlatıcı kapatma onayı ve aynı yerden geri alma.
-  assert.deepEqual([...new Set(gonderilen)], ["ac", "bolumGec", "eylem", "gec", "hatirlaticiGeriAl", "hatirlaticiOnay", "hazir", "isaretle", "kardes", "komut", "onay", "sekme", "sekmeSirasi",
+  assert.deepEqual([...new Set(gonderilen)], ["ac", "bolumGec", "eylem", "gec", "gorunumSec", "hatirlaticiGeriAl", "hatirlaticiOnay", "hazir", "isaretle", "kardes", "komut", "onay", "sekme", "sekmeSirasi",
     "sinamaRapor", "sinyalGit", "trenCanliEylem", "trenGit", "trenGorunum"], "betiğin gönderdiği ileti tipleri değişmiş");
   // Webview API'si tek kez alınır; Tren betikleri iletiyi ana betiğin köprüsünden gönderir.
   assert.equal((betik.match(/window\.sarmalKopru = /g) ?? []).length, 1, "ana betiğin köprüsü yok");

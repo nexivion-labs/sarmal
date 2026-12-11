@@ -70,7 +70,7 @@ import type { BinaBasligi } from "./bina-gorunum.ts";
 import { join } from "node:path";
 import {
   type SekmeBolumu,
-  BOLUMLER, EYLEM_KOMUTLARI, IkonDefteri, SEKMELER, bolumAnahtari, bosSekmeHtml, binaKokunuAyir, binaTepesiIcerik, grafKomutu, grafParcasi, makinistBolumuHtml, ogeKimligiBul, panelHtml, rayBolumuHtml, satirEylemleri, satirHtml,
+  BOLUMLER, EYLEM_KOMUTLARI, IkonDefteri, SEKMELER, bolumAnahtari, ayarlarGorunumHtml, binaKokunuAyir, binaTepesiIcerik, grafKomutu, grafParcasi, makinistBolumuHtml, makinistGorunumNormalle, ogeKimligiBul, panelHtml, rayBolumuHtml, satirEylemleri, satirHtml,
   ayniSira, gorunurSatirlar, kacir, satirKur, satirlarHtml, satirlariUret, sekmeNormalle, sekmeSirasiNormalle, sinyallerBolumuHtml, trenBolumuHtml,
   type AgacKaynagi, type AgacOgesi, type BolumKimligi, type IkonSonucu, type SekmeKimligi, type SekmeSimgeleri,
   type UretilenSatir, type UretimSecenekleri, type PanelSatiri, BINA_TEPESI_KIMLIGI,
@@ -78,7 +78,8 @@ import {
 import { BAGLAM } from "./bolum-cekirdek.ts";
 import { HATIRLATICI_GERI_ALMA_MS } from "./yuzey-cekirdek.ts";
 import { PANEL_METINLERI } from "./yuzey-metinleri.ts";
-import { trenGitKonumu, trenSemaGorunumNormalle, trenSemaHtml, type TrenSemaGorunumu } from "./tren-gorunum.ts";
+import { trenGitKonumu, trenSemaGorunumNormalle, trenSemaHtml, TREN_SEMA_GORUNUMLERI, type TrenSemaGorunumu } from "./tren-gorunum.ts";
+import { GORUNUM_AYARI, GORUNUMLER, gorunumNormalle } from "./minigraf-gorunum.ts";
 
 /**
  * 🏢 PNL-A31: binanın tepesi. Logo dosyası çekirdeğin `logoCoz` kararından geçer (kök dışı, SVG olmayan,
@@ -94,11 +95,17 @@ export function binaBasligiKur(bina: Bina | undefined): BinaBasligi | undefined 
   return sonuc.tur === "svg" ? { ad: bina.ad, logo: logoVeriAdresi(sonuc.svg) } : { ad: bina.ad };
 }
 
-/** Tren şirket şemasının görünüm ayarı (PNL-A11): `sarmal.trenSemaGorunum` · bu turda yalnız şeritler (öteki görünümler eklenecek). */
+/** Tren şirket şemasının görünüm ayarı (PNL-A11 · PNL-A10): `sarmal.trenSemaGorunum`. */
 export const TREN_SEMA_GORUNUM_AYARI = "trenSemaGorunum";
+/** Makinist satır yüksekliği (PNL-A10): `sarmal.makinistGorunum`. */
+export const MAKINIST_GORUNUM_AYARI = "makinistGorunum";
 /** Ayardaki görünüm; bilinmeyen ya da bozuk değer varsayılana (şeritler) düşer. */
 function trenSemaGorunumOku(): TrenSemaGorunumu {
   return trenSemaGorunumNormalle(vscode.workspace.getConfiguration("sarmal").get<unknown>(TREN_SEMA_GORUNUM_AYARI));
+}
+
+function makinistGorunumOku() {
+  return makinistGorunumNormalle(vscode.workspace.getConfiguration("sarmal").get<unknown>(MAKINIST_GORUNUM_AYARI));
 }
 import type { TrenYuvasi } from "./tren-yuvasi.ts";
 import { dekorCoz } from "./yol-dekor.ts";
@@ -339,6 +346,8 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
       if (e.affectsConfiguration(`sarmal.${SEKME_SIRASI_AYARI}`)) this.siraTazele();
       // PNL-A11: görünüm değişince içerik yeniden üretilmez; webview'e yalnız görünümün adı gider.
       if (e.affectsConfiguration(`sarmal.${TREN_SEMA_GORUNUM_AYARI}`)) this.yaz({ tip: "trenSemaGorunum", ad: trenSemaGorunumOku() });
+      if (e.affectsConfiguration(`sarmal.${MAKINIST_GORUNUM_AYARI}`)) this.yaz({ tip: "makinistGorunum", ad: makinistGorunumOku() });
+      if (e.affectsConfiguration(`sarmal.${GORUNUM_AYARI}`)) this.yaz({ tip: "miniGrafGorunum", ad: gorunumNormalle(vscode.workspace.getConfiguration("sarmal").get(GORUNUM_AYARI)) });
     }));
     abone(vscode.extensions.onDidChange(() => this.kardesiYokla()));
     abone({ dispose: () => { for (const z of this.zamanlayicilar.values()) clearTimeout(z); this.zamanlayicilar.clear(); } });
@@ -867,6 +876,16 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
     await this.sekmeSecVeOdakla("makinist");
   }
 
+  /** Ayarlar sekmesinin Görünüm bölümünün bugünkü seçimleri (PNL-A10). */
+  private ayarGorunumu() {
+    const a = vscode.workspace.getConfiguration("sarmal");
+    return {
+      miniGraf: gorunumNormalle(a.get(GORUNUM_AYARI)),
+      tren: trenSemaGorunumOku(),
+      makinist: makinistGorunumOku(),
+    };
+  }
+
   private grafAcik(): boolean {
     return vscode.workspace.getConfiguration("sarmal").get<boolean>("miniGraf", true);
   }
@@ -906,9 +925,9 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
       const a = this.agacUret("sinyaller");
       return { html: sinyallerBolumuHtml(a.html, this.g.sinyaller?.bos ?? true), ikonStili: a.ikonStili };
     }
-    if (!kaynakMi(s)) return { html: bosSekmeHtml(s), ikonStili: "" };
+    if (s === "ayarlar") return { html: ayarlarGorunumHtml(this.ayarGorunumu()), ikonStili: "" };
     const a = this.agacUret("makinist");
-    return { html: makinistBolumuHtml(a.html), ikonStili: a.ikonStili };
+    return { html: makinistBolumuHtml(a.html, makinistGorunumOku()), ikonStili: a.ikonStili };
   }
 
   private yaz(m: unknown): void {
@@ -1137,6 +1156,25 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
       case "hatirlaticiGeriAl": {
         if (!kayit?.u.satir.eylemler.some((e) => e.komut === "sarmal.hatirlaticiKapat")) return;
         await vscode.commands.executeCommand("sarmal.hatirlaticiGeriAl", kayit.u.oge);
+        return;
+      }
+      case "gorunumSec": {
+        // PNL-A10: düğme kendi ayarını yazar; ilgili sekme belge yeniden açılmadan değişir.
+        const yuz = m.yuz;
+        const ad = m.ad;
+        const ayar = vscode.workspace.getConfiguration("sarmal");
+        if (yuz === "miniGraf" && (GORUNUMLER as readonly unknown[]).includes(ad)) {
+          await this.g.yol.miniGraf.gorunumSec(ad);
+          return;
+        }
+        if (yuz === "tren" && (TREN_SEMA_GORUNUMLERI as readonly unknown[]).includes(ad)) {
+          await ayar.update(TREN_SEMA_GORUNUM_AYARI, ad, vscode.ConfigurationTarget.Global);
+          return;
+        }
+        if (yuz === "makinist" && makinistGorunumNormalle(ad) === ad) {
+          await ayar.update(MAKINIST_GORUNUM_AYARI, ad, vscode.ConfigurationTarget.Global);
+          return;
+        }
         return;
       }
       case "komut": {

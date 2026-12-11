@@ -272,7 +272,7 @@ test("beş sekmenin bölümü belgede hazırdır ve her içerik kendi sekmesinin
   const tren = panelIcerigi(h, "tren");
   assert.ok(tren.includes('id="tren-agac"') && !tren.includes('id="agac"') && !tren.includes("graf-sablon"), "Tren kabı kendi içeriğini taşımıyor");
   assert.ok(panelIcerigi(h, "makinist").includes('id="makinist-agac"'));
-  assert.match(panelIcerigi(h, "ayarlar"), /^<p class="bos" data-bos-sekme="ayarlar">[^<]+<\/p>$/);
+  assert.match(panelIcerigi(h, "ayarlar"), /id="ayarlar-gorunum"/, "Ayarlar sekmesi Görünüm bölümünü taşımıyor");
   assert.match(panelIcerigi(h, "sinyaller"), /^<div id="sinyaller-agac" role="tree"/, "Sinyaller kabı kendi ağacını taşımıyor");
   assert.equal(o.panel.olcumler().satirSayisi, satirSayisi(ray), "ölçülen satır sayısı Ray kabına basılan satırlarla aynı değil");
   assert.ok(ray.includes("Sarmal"), "çalışma alanı satırı yok");
@@ -1339,6 +1339,57 @@ test("PNL-A11: kartın satırı dosyayı tanımın satırında açar (odak panel
   for (const kotu of ["a|YOK-KOD|uzmanlik", `x|${e.kod}`, 42, "../../etc/passwd"]) o.gorunum.mesajGonder({ tip: "trenGit", anahtar: kotu });
   await otur();
   assert.equal(ac().length, once, "bozuk anahtar dosya açtı");
+});
+
+test("PNL-A10: Ayarlar sekmesi Görünüm bölümünde Mini Graf, Tren ve Makinist için ayrı seçenek taşır", () => {
+  const o = ortamKur("ayarlar");
+  const html = panelIcerigi(o.gorunum.webview.html, "ayarlar");
+  assert.match(html, /id="ayarlar-gorunum"/, "Görünüm bölümü yok");
+  for (const yuz of ["miniGraf", "tren", "makinist"]) {
+    assert.match(html, new RegExp(`data-yuz="${yuz}"`), `${yuz} yüzü yok`);
+  }
+  for (const ad of ["klasik", "agac", "ilerleme", "seritler", "sutunlar", "izgara", "sik", "standart", "genis"]) {
+    assert.match(html, new RegExp(`data-gorunum-ad="${ad}"`), `${ad} seçeneği yok`);
+  }
+});
+
+test("PNL-A10: görünüm düğmesi kendi ayarını yazar ve ilgili sekmeyi belgeyi yeniden açmadan değiştirir", async () => {
+  const olay = new sahte.EventEmitter<{ affectsConfiguration(b: string): boolean }>();
+  const deger: Record<string, unknown> = { trenSemaGorunum: "seritler", miniGrafGorunum: "agac", makinistGorunum: "standart" };
+  const yazimlar: Array<[string, unknown, unknown]> = [];
+  sahte.workspace.onDidChangeConfiguration = olay.event as never;
+  sahte.workspace.getConfiguration = (() => ({
+    get: <T>(ad: string, v?: T) => (ad in deger ? deger[ad] as T : v),
+    has: () => false,
+    inspect: () => undefined,
+    update: async (k: string, v: unknown, hedef: unknown) => {
+      yazimlar.push([k, v, hedef]);
+      deger[k] = v;
+      olay.fire({ affectsConfiguration: (b: string) => b === `sarmal.${k}` || b === "sarmal" });
+    },
+  })) as never;
+  const o = ortamKur("ayarlar");
+  const belge = () => o.panel.olcumler().belge;
+  const once = belge();
+  o.gorunum.mesajGonder({ tip: "gorunumSec", yuz: "tren", ad: "sutunlar" });
+  await otur();
+  assert.deepEqual(yazimlar.at(-1), ["trenSemaGorunum", "sutunlar", sahte.ConfigurationTarget.Global]);
+  assert.equal(mesajlar(o, "trenSemaGorunum").at(-1)?.ad, "sutunlar", "Tren sekmesi yeniden açılmadan görünüm iletisi almadı");
+  assert.equal(belge(), once, "Tren görünümü belgeyi yeniden yazdı");
+  o.gorunum.mesajGonder({ tip: "gorunumSec", yuz: "miniGraf", ad: "klasik" });
+  await bekle(250);
+  assert.equal(yazimlar.some((y) => y[0] === "miniGrafGorunum" && y[1] === "klasik"), true, "Mini Graf ayarı yazılmadı");
+  assert.equal(o.graf.cizilenGorunum, "klasik", "Mini Graf görünümü değişmedi");
+  assert.equal(belge(), once, "Mini Graf görünümü belgeyi yeniden yazdı");
+  o.gorunum.mesajGonder({ tip: "gorunumSec", yuz: "makinist", ad: "sik" });
+  await otur();
+  assert.deepEqual(yazimlar.at(-1), ["makinistGorunum", "sik", sahte.ConfigurationTarget.Global]);
+  assert.equal(mesajlar(o, "makinistGorunum").at(-1)?.ad, "sik", "Makinist sekmesi yeniden açılmadan görünüm iletisi almadı");
+  assert.equal(belge(), once, "Makinist görünümü belgeyi yeniden yazdı");
+  const yazim = yazimlar.length;
+  o.gorunum.mesajGonder({ tip: "gorunumSec", yuz: "tren", ad: "olmayan" });
+  await otur();
+  assert.equal(yazimlar.length, yazim, "bilinmeyen görünüm ayarı yazıldı");
 });
 
 test("PNL-A11: görünüm ayarı değişince webview'e yalnız görünümün adı gider; belge ve Tren bölümü yeniden yazılmaz", async () => {

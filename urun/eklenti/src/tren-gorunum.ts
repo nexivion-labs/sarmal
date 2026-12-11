@@ -49,14 +49,11 @@ function metinKac(s: string): string {
 // ── GÖRÜNÜMLER ──────────────────────────────────────────────────────────────
 
 /**
- * Şirket şemasının görünümleri (Founder 2026-10-28 · PNL-A11). Founder üç görünüme (şeritler, sütunlar, kart
- * ızgarası) hükmetmiştir; kullanım sınırı yüzünden bu turda yalnız varsayılan olan şeritler yazılmıştır, öteki
- * ikisi bu listeye ve stile eklenecektir. Bütün görünümler AYNI HTML'i paylaşır; görünüm yalnız şemanın
- * kabındaki `data-gorunum` niteliğidir ve dizilişi stil belirler (tren-betik.ts), bu yüzden görünümler aynı
- * ajan ve bağ kümesini çizer ve ayar değişince içerik yeniden üretilmeden geçilir. Ayarın adı
- * `sarmal.trenSemaGorunum`dur (package.json); Ayarlar sekmesinin Görünüm bölümü (PNL-A10) aynı adı okur.
+ * Şirket şemasının görünümleri (Founder 2026-10-28 · PNL-A11 · PNL-A10). Üç görünüm aynı HTML'i paylaşır;
+ * görünüm yalnız şemanın kabındaki `data-gorunum` niteliğidir ve dizilişi stil belirler (tren-betik.ts).
+ * Ayarın adı `sarmal.trenSemaGorunum`dur; Ayarlar sekmesinin Görünüm bölümü aynı adı yazar.
  */
-export const TREN_SEMA_GORUNUMLERI = ["seritler"] as const;
+export const TREN_SEMA_GORUNUMLERI = ["seritler", "sutunlar", "izgara"] as const;
 export type TrenSemaGorunumu = (typeof TREN_SEMA_GORUNUMLERI)[number];
 /** Ayardan okunan değer güvenilmez: bilinmeyen ya da bozuk değer varsayılana (şeritler) düşer. */
 export function trenSemaGorunumNormalle(v: unknown): TrenSemaGorunumu {
