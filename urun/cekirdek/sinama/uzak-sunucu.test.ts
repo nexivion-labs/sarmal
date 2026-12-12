@@ -164,6 +164,18 @@ test("initialize ve tools/list: yazan ve alt süreç açan araçlar yok, dizin u
   assert.match(gezin.inputSchema.properties.dizin.description, /^Uzak kip: verilmez ya da "nexivion-labs\/ornek"/);
 });
 
+test("tools/list: uzak kipte her araç başlık ve salt okunur ipucu taşır; iskelet yazar ipucu taşımaz", async () => {
+  const y = await cagir("tools/list", {});
+  for (const a of y.govde.result.tools as Array<{ name: string; title?: string; description?: string; annotations?: Record<string, unknown> }>) {
+    assert.ok(a.title, `${a.name}: title yok`);
+    assert.ok(a.name.length <= 64, `${a.name}: ad 64 karakteri aşıyor`);
+    assert.equal(a.annotations?.readOnlyHint, true, `${a.name}: readOnlyHint true değil`);
+    assert.ok(!("destructiveHint" in (a.annotations ?? {})), `${a.name}: destructiveHint taşımamalı`);
+  }
+  const iskelet = y.govde.result.tools.find((a: { name: string }) => a.name === "iskelet");
+  assert.ok(iskelet.description.startsWith("Uzak kip salt okunurdur"), iskelet.description);
+});
+
 test("tools/call: indeksli cevap işleme notunu taşır, canlı araç kanondan koşar, kapalı araç gerekçe verir", async () => {
   const kod = anahtarlar("gezin")[0]!;
   const g = await cagir("tools/call", { name: "gezin", arguments: { kod } });

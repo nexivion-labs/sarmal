@@ -30,11 +30,13 @@ denetler, biçimlendirir ve başka yüzlere yansıtır.
 
 ## Araçlar
 
-`tools/list` cevabından okundu (yerel Node kabuğu, ölçüm aşağıda). 15 aracın
-14'ü `readOnlyHint: true` taşır. `iskelet` aracı `readOnlyHint: false` ve
-`destructiveHint: false` taşır; uzak kipte bu araç önceden üretilmiş cevaptan
-döner ve diske yazmaz, bu yüzden açıklamasının uzak kipte `readOnlyHint: true`
-olması gerekip gerekmediği **açık sorudur**.
+`tools/list` cevabından okundu (yerel Node kabuğu). 15 aracın 15'i de bir
+`title` ve `readOnlyHint: true` taşır; hiçbiri `destructiveHint` taşımaz ve hiçbir aracın
+adı 64 karakteri aşmaz *(sınama: `sinama/uzak-sunucu.test.ts`)*. `iskelet` aracı
+yerel sunucuda dosya yazabildiği için orada yazar olarak işaretlidir. Uzak kipte
+`uret: true` verilse de yalnız önizleme döndürdüğü için uzak sunucu onu salt
+okunur beyan eder ve açıklamasının başına bunu yazar *(kodla doğrulandı:
+`isleyici.ts` ve `indeks.ts`)*.
 
 | Araç | Başlık (`title`) | Salt okunur |
 |---|---|---|
@@ -48,7 +50,7 @@ olması gerekip gerekmediği **açık sorudur**.
 | `denetle` | Tek .sar kaynağını denetle | evet |
 | `kurallar` | Kanon kurallarını oku | evet |
 | `siniflama` | Tip kanonunu oku | evet |
-| `iskelet` | İlan edilen iskeleti üret | hayır (açık soru) |
+| `iskelet` | İlan edilen iskeleti üret | evet (uzak kipte yalnız önizleme) |
 | `etki` | Etki analizini oku | evet |
 | `bul` | Düğüm metninde ara | evet |
 | `bicimle` | Kaynağı biçimlendir | evet |
@@ -156,11 +158,72 @@ BAĞLAM KARTI:
 ATIFLAR — gelen (35):
 ```
 
+## Canlı koşu (kurucu adımı)
+
+Yukarıdaki üç ölçüm yerel kabukta alındı. Aynı üç çağrı yayımlanmış sunucuya
+henüz gönderilmedi, çünkü bu taslağı hazırlayan oturumun ağı yayımlanmış adrese
+bağlanmaya izin vermedi. Kurucu ya da kendi bilgisayarındaki ajan, adresi
+`SARMAL_UZAK` değişkenine koyup şu komutla koşturabilir. Komut her cevabın HTTP
+durumunu, boyutunu, süresini ve SHA-256 özetini basar:
+
+```sh
+for i in 1 2 3; do
+  case $i in
+    1) a='{"name":"siniflama","arguments":{"tip":"Adım"}}' ;;
+    2) a="$(jq -cn --rawfile k ornek.sar '{name:"denetle",arguments:{kaynak:$k}}')" ;;
+    3) a='{"name":"gezin","arguments":{"kod":"PRJ-SARMAL"}}' ;;
+  esac
+  curl -s -o cevap-$i.json -w "$i %{http_code} %{size_download} B %{time_total} s\n" \
+    -X POST "$SARMAL_UZAK" -H 'content-type: application/json' \
+    -H 'accept: application/json, text/event-stream' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":$i,\"method\":\"tools/call\",\"params\":$a}"
+  sha256sum cevap-$i.json
+done
+```
+
+`ornek.sar`, 2. komuttaki metnin kendisidir. Canlı sunucu ana daldaki en son
+işlemenin indeksini sunar. Bu yüzden 1. ve 2. cevabın özeti yereldekiyle aynı
+çıkmalıdır; `gezin` cevabı deponun o anki hâline bağlı olduğu için farklı
+çıkabilir. Bu beklenti **doğrulanmadı**. Komutların Claude üzerinden, özel
+bağlayıcı olarak koşturulması da kurucunun adımıdır.
+
+## Dizin formu için taslak cevaplar
+
+Bu cevaplar Anthropic'in başvuru belgesindeki portal adımlarına göre
+yazıldı. Forma kurucu girer; metinler yalnız öneridir.
+
+- **Sunucu adı (en çok 100 karakter):** Sarmal
+- **Tek cümle (en çok 200 karakter):** Read-only access to the Sarmal language: its type canon, rules and the public sarmal repository index, plus checking and formatting of .sar plans you paste.
+- **Açıklama (en çok 2000 karakter):** Sarmal is an open-source declarative language that keeps a project's folder structure, rules and work plan in nested .sar files. This connector lets Claude look up Sarmal's type canon and rules, navigate the public nexivion-labs/sarmal repository through a prebuilt index, and check, format or re-render a .sar text that you paste. It is read-only: it writes no files, opens no accounts and needs no sign-in.
+- **Kategori önerisi:** geliştirici araçları. Portalın kategori listesi **doğrulanmadı**.
+- **Kullanım alanları:** bir Sarmal tipinin alanlarını sormak, bir `.sar` planını denetletmek, açık depoda bir KOD'un tanımına ve atıflarına gitmek.
+- **Bağlanmadan önce gerekenler:** yok; hesap ve anahtar gerekmez.
+- **Okur mu, yazar mı:** yalnız okur.
+- **Veri kaynağı:** kendi API'miz (birinci taraf). Kişisel sağlık verisi ve sponsorlu içerik yok.
+- **Kimlik doğrulama:** gerekmez (açık kip).
+
 ## Destek
 
 > 📝 **YER TUTUCU — kurucu doldurur.** Dizin bir destek iletişimi ister. Açık
 > depoya alan adı ya da e-posta adresi yazılmaz. Güvenlik bildirimleri için
-> kanal `SECURITY.md` dosyasındaki GitHub özel bildirim kanalıdır.
+> kanal `SECURITY.md` dosyasındaki GitHub özel bildirim kanalıdır. Öneri: genel
+> destek için açık deponun GitHub Issues sayfası. Karar kurucunundur.
+
+Belge adresi olarak bu dosya ya da [OKU.md](OKU.md), gizlilik adresi olarak
+kök dizindeki `PRIVACY.md` dosyasının GitHub sayfası verilebilir. Anthropic'in
+inceleme belgesi, yayın tarihine kadar herkese açık bir belgenin yeterli
+olduğunu söyler.
+
+## Simge
+
+Anthropic'in başvuru belgesi simge için boyut ya da biçim vermiyor (belge
+2026-12-12 tarihinde okundu). Depoda iki aday var:
+
+- `urun/eklenti/ikonlar/sarmal-logo-500.png`: 500×500 piksel, kare, açık zeminli PNG.
+- `urun/eklenti/ikonlar/sarmal-ikon.png`: 256×256 piksel, saydam zeminli PNG.
+
+Öneri büyük olanıdır. Portal başka bir boyut ya da biçim isterse yeni dosya
+üretilir; seçim kurucunundur.
 
 ## Sınama hesabı
 
@@ -169,6 +232,40 @@ adresini anahtarsız özel bağlayıcı olarak eklemesi yeterlidir; adımlar
 [OKU.md](OKU.md) dosyasının *Bağlanma rehberi* bölümündedir. Adres bu açık
 depoya yazılmaz; kurucu onu başvuru formuna kendisi girer.
 
+**Kurucu adımı:** portalın *Test & launch* adımında sınama hesabı alanına
+"Hesap gerekmez; sunucu anahtarsız açık kipte çalışır" yazılır ve OKU.md'deki
+bağlanma adımları verilir. Belge "tam doldurulmuş bir hesap" istiyor; anahtarsız
+bir sunucu için bu alanın ne beklediği **doğrulanmadı**. Oturum açma kipi
+yayına girerse inceleyici için bir sınama hesabı gerekir ve bu bölüm o zaman
+güncellenir.
+
+## Başvuru kontrol listesi
+
+Şartlar Anthropic'in resmi başvuru belgesinden alındı:
+<https://claude.com/docs/connectors/building/submission>. İnceleme ölçütleri:
+<https://claude.com/docs/connectors/building/review-criteria>.
+
+| Şart | Durum |
+|---|---|
+| Sunucu uzakta ve HTTPS ile erişilebilir | ✅ hazır (yayında; adres depoda yok) |
+| Kimlik: genel veri için kimliksiz | ✅ hazır (açık kip) |
+| Her araçta `title` ve `readOnlyHint` | ✅ hazır |
+| Araç adları 64 karakteri aşmıyor | ✅ hazır |
+| Hatalar anlaşılır ileti veriyor | ✅ hazır (yerel sınama) |
+| Belge adresi | ✅ hazır (bu dosya ve OKU.md) |
+| Gizlilik politikası | 🟡 taslak hazır; KVKK bölümleri hukuk incelemesinde |
+| Örnek komutlar | 🟡 yerelde koşuldu; canlı koşu kurucuda |
+| Claude'da özel bağlayıcı olarak sınama | 👤 kurucuda |
+| Destek iletişimi | 👤 kurucuda |
+| Simge seçimi | 👤 kurucuda (aday hazır) |
+| Sınama hesabı alanı | 👤 kurucuda (hesap gerekmez) |
+| Ücretli Claude planı | 👤 kurucuda |
+| Şirket adı, sitesi ve iletişim kişisi | 👤 kurucuda |
+| Dizin şartları ve yedi uyum onayı | 👤 kurucuda |
+| Sunucu alan adının hizmetle eşleşmesi | 👤 kurucuda (yayın Cloudflare'in ortak alt alan adında) |
+| Hız sınırının gevşek sayması | ⏳ açık |
+| claude.ai kullanıcılarının aynı çıkış adresinden sayılması | ⏳ açık, ölçülmedi |
+
 ## Henüz eksik olanlar
 
 - Canlı sunucudaki hız sınırının neden gevşek ve tutarsız saydığının anlaşılması.
@@ -176,9 +273,6 @@ depoya yazılmaz; kurucu onu başvuru formuna kendisi girer.
   göre claude.ai bağlayıcıları Anthropic'in altyapısından bağlanır; bu yüzden
   claude.ai üzerinden gelen bütün kullanıcılar aynı çıkış adreslerinden
   sayılabilir. Canlıda ölçülmedi.
-- Simge (icon).
-- Destek iletişimi (yukarıdaki yer tutucu).
 - `PRIVACY.md` içindeki KVKK bölümlerinin hukuk incelemesi.
 - `PRIVACY.md` içindeki **doğrulanmadı** işaretli ifadelerin yayından sonra
   canlı sunucuda ölçülmesi.
-- `iskelet` aracının uzak kipteki `readOnlyHint` değeri (yukarıdaki açık soru).
