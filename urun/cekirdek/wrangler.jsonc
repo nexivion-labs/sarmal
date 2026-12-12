@@ -3,7 +3,7 @@
 // Worker depoya bağlı araçları önceden üretilmiş indeksten cevaplar. İndeks
 // paketi `node src/uzak/indeks-uret.ts` ile bu klasörde dist/uzak-paket/ altına
 // üretilir (depoya girmez; dist/ .gitignore'dadır ve motorun taramasına girmez) ve wrangler onu metin modülleri olarak
-// worker'a gömer. Worker çalışırken dışarı istek atmaz.
+// worker'a gömer. Worker açık ve anahtarlı kipte dışarı istek atmaz.
 //
 // İlk sürüm anahtarsızdır (ERISIM_KIPI: acik): her istek IP başına sınırla
 // kabul edilir. Anahtar isteğe bağlıdır ve sınırı kaldırır; gerekirse sır olarak
@@ -34,8 +34,13 @@
   },
 
   "vars": {
-    // "acik": anahtarsız istek kabul edilir (IP başına sınırlı); "anahtarli": her istek anahtar ister.
+    // "acik": anahtarsız istek kabul edilir (IP başına sınırlı); "anahtarli": her istek anahtar ister;
+    // "oturumlu": OAuth kaynak sunucusu (src/uzak/OKU.md "Oturumlu kip"). Bugün kapalıdır.
     "ERISIM_KIPI": "acik"
+    // Oturumlu kip açılınca gereken ayarlar; değerleri hesap tarafı belirleyince yazılır:
+    //   "OAUTH_YAYINCI", "OAUTH_KAYNAK", "OAUTH_KAPSAM", "OAUTH_BICIM",
+    //   "OAUTH_JWKS_ADRESI" ya da "OAUTH_IC_GOZLEM_ADRESI", "OAUTH_ALGORITMALAR".
+    // İç gözlem anahtarı sırdır, buraya YAZILMAZ: `wrangler secret put OAUTH_IC_GOZLEM_ANAHTARI`.
   },
 
   // Anahtarsız isteklerin sınırları (isleyici.ts: IP_SINIRI, KURESEL_SINIR ile aynı tutulur):

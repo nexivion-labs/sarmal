@@ -60,10 +60,19 @@ const ortam: Ortam = {
   DOGRULAMA_ADRESI: process.env.DOGRULAMA_ADRESI,
   DOGRULAMA_ANAHTARI: process.env.DOGRULAMA_ANAHTARI,
   DOGRULAMA_KAPSAMI: process.env.DOGRULAMA_KAPSAMI,
+  OAUTH_YAYINCI: process.env.OAUTH_YAYINCI,
+  OAUTH_KAYNAK: process.env.OAUTH_KAYNAK,
+  OAUTH_KAPSAM: process.env.OAUTH_KAPSAM,
+  OAUTH_BICIM: process.env.OAUTH_BICIM,
+  OAUTH_JWKS_ADRESI: process.env.OAUTH_JWKS_ADRESI,
+  OAUTH_ALGORITMALAR: process.env.OAUTH_ALGORITMALAR,
+  OAUTH_IC_GOZLEM_ADRESI: process.env.OAUTH_IC_GOZLEM_ADRESI,
+  OAUTH_IC_GOZLEM_ANAHTARI: process.env.OAUTH_IC_GOZLEM_ANAHTARI,
 };
 // Sırlar yalnız bu nesnede yaşar; süreç ortamından silinir.
 delete process.env.ERISIM_ANAHTARI;
 delete process.env.DOGRULAMA_ANAHTARI;
+delete process.env.OAUTH_IC_GOZLEM_ANAHTARI;
 
 const PORT = Number(process.env.PORT ?? "8787");
 const HOST = process.env.HOST ?? "127.0.0.1";
