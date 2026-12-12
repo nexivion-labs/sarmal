@@ -310,16 +310,21 @@ anahtarlı kip bundan etkilenmez.
 - Her istekte dışarıya giden doğrulamada (iç gözlem, `DOGRULAMA_ADRESI`) IP
   sınırını aşmış adres bir dakika doğrulamaya sokulmaz ve doğrudan 429 alır;
   böylece sınırı aşan bir kaynak dış uca istek attıramaz.
+- İç gözlem cevabında `token_type` varsa erişim belirteci türü (`Bearer`,
+  `access_token`) olmalıdır; yenileme belirteci erişim belirteci yerine geçmez.
+- Kaynak adresi eğik çizgiyle bitiyorsa bilgi adresi de eğik çizgiyle biter
+  (RFC 9728 §3.1).
 - Ayarlar (adresler yalnız https):
 
   | Ayar | Ne |
   |---|---|
   | `OAUTH_YAYINCI` | yetkilendirme sunucusunun `iss` değeri |
   | `OAUTH_KAYNAK` | bu sunucunun kaynak adresi, belirteçteki `aud` (ör. `https://<alan>/mcp`) |
-  | `OAUTH_KAPSAM` | gereken kapsam, varsayılan `sarmal:read` |
+  | `OAUTH_KAPSAM` | gereken kapsam, varsayılan `sarmal:read`; boşlukla ayrılmış birden çok kapsamın hepsi istenir |
   | `OAUTH_BICIM` | `jwt` ya da `ic-gozlem` |
   | `OAUTH_JWKS_ADRESI` | `jwt` biçiminde anahtar ucu |
   | `OAUTH_ALGORITMALAR` | izinli imza algoritmaları, varsayılan `RS256,ES256` |
+  | `OAUTH_JWT_TURLERI` | `jwt` biçiminde kabul edilen başlık türü (`typ`), varsayılan `at+jwt` (RFC 9068); erişim belirtecini `JWT` türüyle veren sunucu için `at+jwt,JWT`. `typ`'sız belirteç hiç kabul edilmez |
   | `OAUTH_IC_GOZLEM_ADRESI` | `ic-gozlem` biçiminde iç gözlem ucu |
   | `OAUTH_IC_GOZLEM_ANAHTARI` | iç gözlem ucuna giden istemci anahtarı; **sırdır**, `wrangler secret put` ile girilir |
 

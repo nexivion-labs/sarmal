@@ -31,7 +31,7 @@ export interface OturumOrtami {
   readonly OAUTH_YAYINCI?: string;
   /** Bu sunucunun kaynak kimliği; belirtecin aud alanında aranır. https olmalı, ör. https://<alan>/mcp. */
   readonly OAUTH_KAYNAK?: string;
-  /** Okuma için istenen kapsam; verilmezse "sarmal:read". */
+  /** Okuma için istenen kapsam; boşlukla ayrılmış birden çok kapsamın hepsi istenir. Verilmezse "sarmal:read". */
   readonly OAUTH_KAPSAM?: string;
   /** "jwt" (varsayılan) ya da "ic-gozlem". */
   readonly OAUTH_BICIM?: string;
@@ -39,6 +39,13 @@ export interface OturumOrtami {
   readonly OAUTH_JWKS_ADRESI?: string;
   /** jwt biçiminde kabul edilen imza algoritmaları, virgülle; verilmezse "RS256,ES256". */
   readonly OAUTH_ALGORITMALAR?: string;
+  /**
+   * jwt biçiminde kabul edilen başlık türleri (typ), virgülle; verilmezse
+   * "at+jwt" (RFC 9068 §4). Erişim belirtecini "JWT" türüyle veren bir
+   * yetkilendirme sunucusu için "at+jwt,JWT" yazılır. typ'sız belirteç hiçbir
+   * zaman kabul edilmez.
+   */
+  readonly OAUTH_JWT_TURLERI?: string;
   /** ic-gozlem biçiminde iç gözlem ucu (RFC 7662). https olmalı. */
   readonly OAUTH_IC_GOZLEM_ADRESI?: string;
   /** ic-gozlem ucuna sunucunun kendini tanıttığı anahtar (sır, isteğe bağlı). */
@@ -49,7 +56,12 @@ export interface OturumOrtami {
 export interface OturumAyari {
   readonly yayinci: string;
   readonly kaynak: string;
+  /** İstenen kapsamlar boşlukla birleşik (başlıkta böyle yazılır). */
   readonly kapsam: string;
+  /** İstenen kapsamların her biri; belirteç hepsini taşımalıdır. */
+  readonly kapsamlar: readonly string[];
+  /** Kabul edilen typ değerleri, küçük harfle ve "application/" öneki olmadan. */
+  readonly jwtTurleri: readonly string[];
   readonly bicim: "jwt" | "ic-gozlem";
   readonly jwksAdresi?: string;
   readonly algoritmalar: readonly Algoritma[];
@@ -104,23 +116,34 @@ export function oturumAyariCoz(ortam: OturumOrtami): OturumAyari | { hata: strin
   const algoritmalar = (ortam.OAUTH_ALGORITMALAR ?? "RS256,ES256").split(",").map((a) => a.trim()).filter(Boolean);
   const bilinmeyen = algoritmalar.filter((a) => !DESTEKLENEN.includes(a as Algoritma));
   if (bilinmeyen.length || !algoritmalar.length) eksik.push(`OAUTH_ALGORITMALAR (yalnız ${DESTEKLENEN.join(", ")})`);
+  const jwtTurleri = (ortam.OAUTH_JWT_TURLERI ?? "at+jwt").split(",").map(turYalin).filter(Boolean);
+  if (!jwtTurleri.length || jwtTurleri.some((t) => !/^[a-z0-9.+-]+$/.test(t))) eksik.push("OAUTH_JWT_TURLERI (ör. at+jwt)");
+  const kapsamlar = (ortam.OAUTH_KAPSAM?.trim() || "sarmal:read").split(/\s+/).filter(Boolean);
+  if (kapsamlar.some((k) => /["\\]/.test(k))) eksik.push("OAUTH_KAPSAM (tırnak ve ters eğik çizgi içeremez)");
   if (eksik.length) return { hata: `Oturumlu kip ayarlanmadı: ${eksik.join(", ")} gerekli.` };
   return {
     yayinci, kaynak,
-    kapsam: ortam.OAUTH_KAPSAM?.trim() || "sarmal:read",
+    kapsam: kapsamlar.join(" "), kapsamlar, jwtTurleri,
     bicim, jwksAdresi, icGozlemAdresi,
     icGozlemAnahtari: ortam.OAUTH_IC_GOZLEM_ANAHTARI || undefined,
     algoritmalar: algoritmalar as Algoritma[],
   };
 }
 
+/** typ değerini karşılaştırma için yalınlaştırır (RFC 7515 §4.1.9: "application/" öneki atlanabilir). */
+function turYalin(t: string): string {
+  return t.trim().toLowerCase().replace(/^application\//, "");
+}
+
 /**
  * RFC 9728 korunan kaynak bilgisinin adresi. Kaynak `https://x/mcp` ise bilgi
- * `https://x/.well-known/oauth-protected-resource/mcp` adresindedir.
+ * `https://x/.well-known/oauth-protected-resource/mcp` adresindedir. §3.1
+ * yalnız konaktan sonraki tek eğik çizginin silinmesini ister; yolun sonundaki
+ * eğik çizgi korunur (`https://x/mcp/` → `.../oauth-protected-resource/mcp/`).
  */
 export function kaynakBilgisiAdresi(ayar: Pick<OturumAyari, "kaynak">): string {
   const u = new URL(ayar.kaynak);
-  const yol = u.pathname === "/" ? "" : u.pathname.replace(/\/$/, "");
+  const yol = u.pathname === "/" ? "" : u.pathname;
   return `${u.origin}/.well-known/oauth-protected-resource${yol}`;
 }
 
@@ -134,7 +157,7 @@ export function kaynakBilgisi(ayar: OturumAyari): Record<string, unknown> {
   return {
     resource: ayar.kaynak,
     authorization_servers: [ayar.yayinci],
-    scopes_supported: [ayar.kapsam],
+    scopes_supported: [...ayar.kapsamlar],
     bearer_methods_supported: ["header"],
     resource_name: "Sarmal",
   };
@@ -151,7 +174,7 @@ export function yetkiBasligi(ayar: OturumAyari, hata?: "invalid_token" | "insuff
 
 interface Iddialar {
   iss?: unknown; aud?: unknown; exp?: unknown; nbf?: unknown; sub?: unknown;
-  scope?: unknown; scp?: unknown; active?: unknown;
+  scope?: unknown; scp?: unknown; active?: unknown; token_type?: unknown;
 }
 
 /** Kapsamlar: `scope` boşlukla ayrılmış metin (RFC 9068/7662) ya da `scp` dizisi. */
@@ -174,7 +197,8 @@ function iddiaDenetle(i: Iddialar, ayar: OturumAyari, simdi: number, zorunluExp:
     if (i.exp + SAAT_PAYI <= simdi) return { durum: "gecersiz", neden: "exp" };
   } else if (zorunluExp) return { durum: "gecersiz", neden: "exp" };
   if (typeof i.nbf === "number" && i.nbf - SAAT_PAYI > simdi) return { durum: "gecersiz", neden: "nbf" };
-  if (!kapsamlar(i).includes(ayar.kapsam)) return { durum: "yetersiz-kapsam" };
+  const tasinan = kapsamlar(i);
+  if (!ayar.kapsamlar.every((k) => tasinan.includes(k))) return { durum: "yetersiz-kapsam" };
   return { durum: "gecerli", ozne: typeof i.sub === "string" ? i.sub : undefined };
 }
 
@@ -294,8 +318,9 @@ export function jwtDogrulayici(ayar: OturumAyari, secenek: DogrulayiciSecenek = 
       const alg = baslik.alg;
       if (typeof alg !== "string" || !ayar.algoritmalar.includes(alg as Algoritma)) return { durum: "gecersiz", neden: "alg" };
       if (baslik.crit !== undefined) return { durum: "gecersiz", neden: "crit" };
-      const typ = typeof baslik.typ === "string" ? baslik.typ.toLowerCase() : undefined;
-      if (typ !== undefined && typ !== "jwt" && typ !== "at+jwt" && typ !== "application/at+jwt") return { durum: "gecersiz", neden: "typ" };
+      // RFC 9068 §4: erişim belirteci at+jwt türünü taşır; kimlik belirteci
+      // (typ JWT ya da typ'sız) erişim belirteci yerine geçmesin.
+      if (typeof baslik.typ !== "string" || !ayar.jwtTurleri.includes(turYalin(baslik.typ))) return { durum: "gecersiz", neden: "typ" };
       const kid = typeof baslik.kid === "string" ? baslik.kid : undefined;
 
       // Okunamayan JWKS her istekte yeniden istenmez: anahtar yokken de okuma en çok
@@ -328,6 +353,9 @@ export function jwtDogrulayici(ayar: OturumAyari, secenek: DogrulayiciSecenek = 
 }
 
 // ── İç gözlem bağdaştırıcısı (RFC 7662) ────────────────────────────────────
+
+/** İç gözlem cevabında erişim belirtecini anlatan token_type değerleri (RFC 6749 §7.1, RFC 8693 §3). */
+const ERISIM_TURLERI = new Set(["bearer", "access_token", "urn:ietf:params:oauth:token-type:access_token"]);
 
 /**
  * Opak belirteç doğrulayıcısı. Yetkilendirme sunucusu `active: true` dönmeli;
@@ -364,6 +392,10 @@ export function icGozlemDogrulayici(ayar: OturumAyari, secenek: DogrulayiciSecen
         }
         const j = (await cevap.json()) as Iddialar;
         if (j.active !== true) return { durum: "gecersiz", neden: "active" };
+        // Yenileme belirteci ya da başka tür erişim belirteci yerine geçmesin.
+        if (j.token_type !== undefined && !(typeof j.token_type === "string" && ERISIM_TURLERI.has(j.token_type.toLowerCase()))) {
+          return { durum: "gecersiz", neden: "token_type" };
+        }
         return iddiaDenetle(j, ayar, simdi(), false);
       } catch {
         bekleBitis = saat() + IC_GOZLEM_BEKLEME;
