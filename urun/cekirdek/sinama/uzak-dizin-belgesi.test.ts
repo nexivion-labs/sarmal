@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { uzakKipiAc } from "../src/uzak/kip.ts";
 
@@ -36,6 +36,11 @@ function bolum(metin: string, baslik: string): string {
 }
 const GIZLILIK_TR = bolum(GIZLILIK, "Uzak MCP sunucusu");
 const GIZLILIK_EN = bolum(GIZLILIK, "Remote MCP server");
+/** Satır kırılımlarından bağımsız arama için boşlukları sadeleştirilmiş yüzler. */
+const duz = (m: string): string => m.replace(/\s+/g, " ");
+const DIZIN_DUZ = duz(DIZIN);
+const GIZLILIK_TR_DUZ = duz(GIZLILIK_TR);
+const GIZLILIK_EN_DUZ = duz(GIZLILIK_EN);
 
 type Arac = { name: string; title?: string; annotations?: { readOnlyHint?: boolean } };
 
@@ -80,8 +85,7 @@ test("DIZIN.md araç tablosu: 'Salt okunur' sütunu readOnlyHint ile aynı; say�
   const ipucu = new Map(araclar.map((a) => [a.name, a.annotations?.readOnlyHint === true]));
   for (const s of tablo()) assert.equal(s.saltOkunur, ipucu.get(s.ad), `${s.ad} salt okunur`);
   const salt = araclar.filter((a) => a.annotations?.readOnlyHint === true).length;
-  const duz = DIZIN.replace(/\s+/g, " ");
-  assert.ok(duz.includes(`${araclar.length} aracın ${salt}'ü`) || duz.includes(`${araclar.length} aracın ${salt}'i`),
+  assert.ok(DIZIN_DUZ.includes(`${araclar.length} aracın ${salt}'ü`) || DIZIN_DUZ.includes(`${araclar.length} aracın ${salt}'i`),
     `DIZIN.md "${araclar.length} aracın ${salt}…" sayımını taşımıyor`);
 });
 
@@ -97,11 +101,11 @@ function bag(ad: string): { limit: number; period: number } {
 test("hız sınırı: belgelerdeki IP başına sayı ve pencere kodla aynı", () => {
   const ip = bag("HIZ_SINIRI");
   assert.equal(ip.limit, IP_SINIRI, "wrangler.jsonc HIZ_SINIRI ile isleyici.ts IP_SINIRI ayrışmış");
-  assert.ok(DIZIN.includes(`IP başına dakikada ${IP_SINIRI} istek`), "DIZIN.md IP başına sınırı");
-  assert.ok(GIZLILIK_TR.includes(`IP başına\ndakikada ${IP_SINIRI} istek`) || GIZLILIK_TR.includes(`IP başına dakikada ${IP_SINIRI} istek`), "PRIVACY.md (TR) IP başına sınırı");
-  assert.ok(GIZLILIK_TR.includes(`${ip.period}\nsaniyelik`) || GIZLILIK_TR.includes(`${ip.period} saniyelik`), "PRIVACY.md (TR) pencere");
-  assert.ok(GIZLILIK_EN.replace(/\s+/g, " ").includes(`${IP_SINIRI} requests per minute per IP`), "PRIVACY.md (EN) IP başına sınırı");
-  assert.ok(GIZLILIK_EN.replace(/\s+/g, " ").includes(`${ip.period}-second window`), "PRIVACY.md (EN) pencere");
+  assert.ok(DIZIN_DUZ.includes(`IP başına dakikada ${IP_SINIRI} istek`), "DIZIN.md IP başına sınırı");
+  assert.ok(GIZLILIK_TR_DUZ.includes(`IP başına dakikada ${IP_SINIRI} istek`), "PRIVACY.md (TR) IP başına sınırı");
+  assert.ok(GIZLILIK_TR_DUZ.includes(`${ip.period} saniyelik`), "PRIVACY.md (TR) pencere");
+  assert.ok(GIZLILIK_EN_DUZ.includes(`${IP_SINIRI} requests per minute per IP`), "PRIVACY.md (EN) IP başına sınırı");
+  assert.ok(GIZLILIK_EN_DUZ.includes(`${ip.period}-second window`), "PRIVACY.md (EN) pencere");
 });
 
 test("hız sınırı: wrangler KURESEL_SINIR isleyici.ts ile aynı", () => {
@@ -111,9 +115,10 @@ test("hız sınırı: wrangler KURESEL_SINIR isleyici.ts ile aynı", () => {
 test("hız sınırı: belgeler konum başına ortak sınırı da anlatıyor",
   { todo: "DIZIN.md ve PRIVACY.md yalnız IP başına 10'u anlatıyor; konum başına ortak KURESEL_SINIR (dakikada 50) ve sınırın Cloudflare konumu başına sayıldığı yazılmamış" },
   () => {
-    const ortak = String(KURESEL_SINIR);
-    assert.ok(DIZIN.includes(ortak), "DIZIN.md ortak sınırı anmıyor");
-    assert.ok(GIZLILIK_TR.includes(ortak) && GIZLILIK_EN.includes(ortak), "PRIVACY.md ortak sınırı anmıyor");
+    // Çıplak "50" araması belgedeki özet dizilerinde de eşleşir; tam ifade aranır.
+    assert.ok(DIZIN_DUZ.includes(`dakikada ${KURESEL_SINIR}`), "DIZIN.md ortak sınırı anmıyor");
+    assert.ok(GIZLILIK_TR_DUZ.includes(`dakikada ${KURESEL_SINIR}`), "PRIVACY.md (TR) ortak sınırı anmıyor");
+    assert.ok(GIZLILIK_EN_DUZ.includes(`${KURESEL_SINIR} requests per minute`), "PRIVACY.md (EN) ortak sınırı anmıyor");
   });
 
 // ── "kodla doğrulandı" atıfları ────────────────────────────────────────────
@@ -130,6 +135,19 @@ test("PRIVACY.md'nin 'kodla doğrulandı' diye andığı dosyalar ve adlar yerin
   assert.ok(dosya("dogrulayici.ts").includes("DOGRULAMA_ADRESI"), "dogrulayici.ts DOGRULAMA_ADRESI");
   assert.ok(/"ERISIM_KIPI":\s*"acik"/.test(WRANGLER), "wrangler.jsonc ERISIM_KIPI acik");
   assert.ok(WRANGLER.includes('"observability": { "enabled": true }'), "wrangler.jsonc observability");
+});
+
+test("PRIVACY.md'nin 'src/uzak/ altında tek dış istek dogrulayici.ts içindedir' iddiası koda uyar", () => {
+  // fetch ya da enjekte edilen getir çağrısı yapan kaynak dosyalar sayılır. Yeni bir
+  // dış istek eklenince (ör. oturumlu kipte anahtar kümesi okuma) bu sınama kırmızıya
+  // döner ve gizlilik metninin güncellenmesi gerektiğini söyler.
+  const istekYapanlar = readdirSync(UZAK)
+    .filter((ad) => ad.endsWith(".ts"))
+    .filter((ad) => /\b(?:fetch|getir)\s*\(/.test(readFileSync(`${UZAK}${ad}`, "utf8")))
+    .sort();
+  assert.deepEqual(istekYapanlar, ["dogrulayici.ts"]);
+  assert.ok(GIZLILIK_TR_DUZ.includes("tek dış istek `dogrulayici.ts`"), "PRIVACY.md (TR) iddia değişti; sınamayı güncelle");
+  assert.ok(GIZLILIK_EN_DUZ.includes("the only outbound request under `src/uzak/` is in `dogrulayici.ts`"), "PRIVACY.md (EN) iddia değişti; sınamayı güncelle");
 });
 
 test("DIZIN.md'nin bağlantı verdiği OKU.md ve andığı 'Bağlanma rehberi' bölümü yerinde", () => {
