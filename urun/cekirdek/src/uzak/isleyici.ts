@@ -312,10 +312,24 @@ async function govdeOku(istek: Request): Promise<string | undefined> {
 
 const okuyucuNotu = (duzen: UzakDuzen): string => `${duzen.okuyucu.meta.depo} @ ${duzen.okuyucu.meta.islem.slice(0, 7)}`;
 
+/** Ayarı eksik sunucunun istemciye verdiği tek ileti; ayar adı taşımaz. */
+export const AYAR_EKSIK_ILETISI = "Sunucu henüz ayarlanmadı. Ayrıntı sunucu günlüğündedir.\n";
+
 /** Kabuğun düzeniyle bir Request → Response işleyicisi kurar. */
 export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) => Promise<Response> {
   uzakKokleriniAyarla([duzen.kanonKoku]);
   const dogrulayicilar = new WeakMap<object, Dogrulayici | undefined>();
+  // Eksik ayar istemciye adıyla söylenmez: hangi sırrın ya da ayarın eksik
+  // olduğu saldırgana sunucunun nasıl kurulduğunu anlatır. Ayrıntı yalnız
+  // günlüğe, her ileti yalıtım başına bir kez yazılır.
+  const yazilanAyarHatalari = new Set<string>();
+  const ayarEksik = (ayrinti: string): Response => {
+    if (!yazilanAyarHatalari.has(ayrinti) && yazilanAyarHatalari.size < 100) {
+      yazilanAyarHatalari.add(ayrinti);
+      console.error(`sarmal uzak: sunucu ayarlanmadı: ${ayrinti}`);
+    }
+    return metinYaniti(503, AYAR_EKSIK_ILETISI);
+  };
   const oturumlar = new WeakMap<object, { ayar: OturumAyari; dogrulayici: OturumDogrulayici } | { hata: string }>();
   const oturumAl = (ortam: Ortam) => {
     let o = oturumlar.get(ortam);
@@ -413,7 +427,7 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
         const asim = await sinirla(istek, ortam);
         if (asim) return asim;
         if (acik) return erisimYok();   // açık kipte anahtar beklenmiyor: gönderilen her anahtar yanlıştır
-        return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.\n");
+        return ayarEksik("ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.");
       }
       if (dogrulayici.disariGider && disariKapali(istek)) return sinirAsildi();
       if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return (await sinirla(istek, ortam)) ?? erisimYok();
@@ -462,7 +476,8 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
    * Oturumlu kip (OAuth 2.0 kaynak sunucusu). Belirteç taşımayan ya da geçersiz
    * belirteçli istek hız sınırına sayılır ve 401 alır; 401'in başlığı korunan
    * kaynak bilgisinin adresini taşır (RFC 9728 §5.1). Kapsamı yetmeyen belirteç
-   * 403 alır. Ayar eksikse sunucu 503 ile neyin eksik olduğunu söyler.
+   * 403 alır. Ayar eksikse sunucu genel bir 503 döner; neyin eksik olduğu
+   * yalnız sunucu günlüğüne yazılır.
    */
   async function oturumluIsle(istek: Request, ortam: Ortam, url: URL): Promise<Response> {
     const o = oturumAl(ortam);
@@ -471,7 +486,7 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     }
     const bilgiYolu = url.pathname.startsWith("/.well-known/oauth-protected-resource");
     if (!bilgiYolu && url.pathname !== "/mcp" && url.pathname !== "/mcp/") return metinYaniti(404, "Bulunamadı\n");
-    if ("hata" in o) return metinYaniti(503, `${o.hata}\n`);
+    if ("hata" in o) return ayarEksik(o.hata);
     if (bilgiYolu) {
       if (!kaynakBilgisiYollari(o.ayar).has(url.pathname)) return metinYaniti(404, "Bulunamadı\n");
       if (istek.method !== "GET" && istek.method !== "HEAD") return metinYaniti(405, "Yalnız GET desteklenir\n", { Allow: "GET, HEAD" });

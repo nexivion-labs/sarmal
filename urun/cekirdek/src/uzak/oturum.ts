@@ -107,7 +107,8 @@ const httpsMi = (adres: string): boolean => {
 
 /**
  * Ortamdan oturum ayarını çözer. Eksik ya da hatalı ayar sessizce geçilmez:
- * dönüş `{ hata }` olur ve sunucu 503 ile neyin eksik olduğunu söyler.
+ * dönüş `{ hata }` olur; sunucu genel bir 503 döner ve neyin eksik olduğunu
+ * yalnız günlüğe yazar.
  */
 export function oturumAyariCoz(ortam: OturumOrtami): OturumAyari | { hata: string } {
   const eksik: string[] = [];

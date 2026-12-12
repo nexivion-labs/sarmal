@@ -149,8 +149,17 @@ test("hiçbir yanıt 401 değil: anahtarsız ve yanlış anahtar 403, OAuth keş
     const y = await isle(new Request(`http://yerel${yol}`, { method: "POST", headers: { Authorization: `Bearer ${ANAHTAR}` } }), ORTAM);
     assert.equal(y.status, 404, yol);
   }
-  const ayarsiz = await isle(new Request("http://yerel/mcp", { method: "POST", body: "{}" }), {});
-  assert.equal(ayarsiz.status, 503, "anahtarı ayarlanmamış sunucu kimseye açılmaz");
+  const asil = console.error;
+  const gunluk: string[] = [];
+  console.error = (...p: unknown[]) => { gunluk.push(p.map(String).join(" ")); };
+  try {
+    const ayarsiz = await isle(new Request("http://yerel/mcp", { method: "POST", body: "{}" }), {});
+    assert.equal(ayarsiz.status, 503, "anahtarı ayarlanmamış sunucu kimseye açılmaz");
+    assert.doesNotMatch(await ayarsiz.text(), /ERISIM_ANAHTARI|DOGRULAMA_ADRESI/, "503 ayar adı söylemez");
+    assert.ok(gunluk.some((g) => /ERISIM_ANAHTARI/.test(g)), "eksik ayar günlüğe yazılır");
+  } finally {
+    console.error = asil;
+  }
 });
 
 test("initialize ve tools/list: yazan ve alt süreç açan araçlar yok, dizin uzak biçimi anlatır", async () => {
