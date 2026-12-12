@@ -7,14 +7,15 @@
 //     - indeksteki her cevap motorun aynı çağrıya verdiği cevapla bayt bayt aynı;
 //     - hiçbir yanıt 401 değil: anahtarlı kipte anahtarsız ve yanlış anahtarlı
 //       istek 403 alır, /.well-known yolları 404'tür (Claude OAuth akışına girmez);
-//     - açık kipte anahtarsız istek IP başına sınırla geçer (429), yanlış anahtar 403;
+//     - açık kipte anahtarsız istek IP (IPv6'da /64) başına ve ortak sınırla geçer
+//       (429), yanlış anahtar sınıra sayılır ve 403 alır, toplu istek en çok 10 mesaj;
 //     - salt okunur kip, dizin kilidi, gövde sınırı, doğrulayıcı arayüzü;
 //     - Node kabuğu gövdeyi okumadan önce kimliği denetler.
 // ═══════════════════════════════════════════════════════════════════════════
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { createServer, request as httpIstegi } from "node:http";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn, type ChildProcess } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -23,9 +24,9 @@ import { uzakKipiAc } from "../src/uzak/kip.ts";
 
 uzakKipiAc();
 
-const { indeksUret } = await import("../src/uzak/indeks-uret.ts");
+const { disGirisler, indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { bellekHizSiniri, EN_COK_TOPLU, sinirAnahtari, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const { belirtecAl, disDogrulayici, dogrulayiciKur, esitMi, statikDogrulayici } = await import("../src/uzak/dogrulayici.ts");
 const { isle: motorIsle } = await import("../src/mcp.ts");
 
@@ -196,6 +197,34 @@ test("gövde 256 KB ile sınırlı (beyanlı ve beyansız), bozuk JSON 400, GET 
   }), ORTAM);
   const govde = (await toplu.json()) as unknown[];
   assert.equal(govde.length, 1, "bildirim cevap üretmez");
+  assert.equal(toplu.headers.get("X-Content-Type-Options"), "nosniff");
+  const topluIstek = (n: number): Request => new Request("http://yerel/mcp", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${ANAHTAR}` },
+    body: JSON.stringify(Array.from({ length: n }, (_, i) => ({ jsonrpc: "2.0", id: i + 1, method: "tools/list" }))),
+  });
+  const sinirda = await isle(topluIstek(EN_COK_TOPLU), ORTAM);
+  assert.equal(((await sinirda.json()) as unknown[]).length, EN_COK_TOPLU, "10 mesaj işlenir");
+  const fazla = await isle(topluIstek(EN_COK_TOPLU + 1), ORTAM);
+  assert.equal(fazla.status, 400, "11 mesajlı toplu istek işlenmeden reddedilir");
+  assert.equal(((await fazla.json()) as { error: { code: number } }).error.code, -32600);
+});
+
+test("motor hatası istemciye ayrıntı sızdırmaz", async () => {
+  const hatali = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, motor: () => { throw new Error("gizli ayrıntı /etc/sarmal"); } });
+  const asil = console.error;
+  console.error = () => {};
+  try {
+    const y = await hatali(new Request("http://yerel/mcp", {
+      method: "POST", headers: { Authorization: `Bearer ${ANAHTAR}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 7, method: "tools/list" }),
+    }), ORTAM);
+    const g = (await y.json()) as { id: number; error: { code: number; message: string } };
+    assert.equal(g.id, 7);
+    assert.equal(g.error.code, -32603);
+    assert.doesNotMatch(g.error.message, /gizli|\/etc/);
+  } finally {
+    console.error = asil;
+  }
 });
 
 test("açık kip: anahtarsız istek geçer ve IP başına sınırlanır; anahtar sınırı kaldırır; yanlış anahtar 403", async () => {
@@ -217,9 +246,12 @@ test("açık kip: anahtarsız istek geçer ve IP başına sınırlanır; anahtar
   assert.deepEqual(sorulan, ["203.0.113.7", "203.0.113.7", "203.0.113.7"], "sınırın anahtarı istemcinin IP'sidir");
   assert.equal((await isle(istek(`Bearer ${ANAHTAR}`), ortam)).status, 200, "geçerli anahtar sınıra takılmaz");
   assert.equal(sorulan.length, 3, "anahtarlı istek sınıra sorulmaz");
+  assert.equal((await isle(istek("Bearer yanlis"), ortam)).status, 429, "yanlış anahtar da sınıra sayılır");
+  kalan = 10;
   const yanlis = await isle(istek("Bearer yanlis"), ortam);
   assert.equal(yanlis.status, 403);
   assert.equal(yanlis.headers.get("WWW-Authenticate"), null);
+  assert.equal(sorulan.length, 5);
   const anahtarsizSunucu = await isle(istek("Bearer ne-olursa"), { ERISIM_KIPI: "acik", HIZ_SINIRI: sahteSinir });
   assert.equal(anahtarsizSunucu.status, 403, "anahtar tanımlanmamış açık sunucuya gönderilen anahtar kabul edilmez");
   for (const yol of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/authorize"]) {
@@ -227,6 +259,43 @@ test("açık kip: anahtarsız istek geçer ve IP başına sınırlanır; anahtar
   }
   const kok = await isle(new Request("http://yerel/"), ortam);
   assert.match(await kok.text(), /anahtarsız; IP başına sınırlı/);
+});
+
+test("hız sınırı: IPv6 /64 bloğuna, IPv4 adresine indirgenir; ortak sınır herkesi birlikte sayar", async () => {
+  assert.equal(sinirAnahtari("203.0.113.7"), "203.0.113.7");
+  assert.equal(sinirAnahtari("::ffff:203.0.113.7"), "203.0.113.7");
+  assert.equal(sinirAnahtari("2001:db8:aa:bb:1:2:3:4"), "2001:db8:aa:bb::/64");
+  assert.equal(sinirAnahtari("2001:0DB8:00aa:00bb::9"), "2001:db8:aa:bb::/64", "aynı /64 içindeki adresler aynı anahtarı alır");
+  assert.equal(sinirAnahtari("2001:db8::1"), "2001:db8:0:0::/64");
+  assert.equal(sinirAnahtari("::1"), "0:0:0:0::/64");
+  assert.equal(sinirAnahtari("fe80::1%eth0"), "fe80:0:0:0::/64");
+  assert.equal(sinirAnahtari(null), "bilinmeyen");
+  const sorulan: string[] = [];
+  const ortam = {
+    ERISIM_KIPI: "acik",
+    HIZ_SINIRI: { limit: ({ key }: { key: string }) => { sorulan.push(key); return Promise.resolve({ success: true }); } },
+    KURESEL_SINIR: { limit: ({ key }: { key: string }) => { sorulan.push(key); return Promise.resolve({ success: false }); } },
+  };
+  const y = await isle(new Request("http://yerel/mcp", {
+    method: "POST", headers: { "CF-Connecting-IP": "2001:db8:aa:bb:ffff::1" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  }), ortam);
+  assert.equal(y.status, 429);
+  assert.equal(y.headers.get("Retry-After"), "60");
+  assert.match(((await y.json()) as { error: { message: string } }).error.message, /yoğun/);
+  assert.deepEqual(sorulan, ["2001:db8:aa:bb::/64", "kuresel"], "önce IP, sonra ortak sınır sorulur");
+});
+
+test("indeks üretici: kökün dışında (üstte ya da kardeşte) varlık girişi varsa bulur", () => {
+  const cati = mkdtempSync(join(tmpdir(), "uzak-cati-"));
+  const kok = join(cati, "depo");
+  mkdirSync(join(kok, "alt"), { recursive: true });
+  mkdirSync(join(cati, "kardes"));
+  writeFileSync(join(kok, "depo_anadizin.sar"), "");
+  assert.deepEqual(disGirisler(kok).filter((y) => y.startsWith(cati)), [], "kökün kendi girişi sayılmaz");
+  writeFileSync(join(cati, "kardes", "kardes_anadizin.sar"), "");
+  writeFileSync(join(cati, "cati_anadizin.sar"), "");
+  assert.deepEqual(disGirisler(kok).filter((y) => y.startsWith(cati)).sort(),
+    [join(cati, "cati_anadizin.sar"), join(cati, "kardes", "kardes_anadizin.sar")].sort());
 });
 
 test("bellek hız sınırı: pencere başına sınır, anahtarlar ayrı, pencere dolunca yeniden açılır", async () => {
@@ -297,6 +366,12 @@ test("Node kabuğu: kimlik gövdeden önce denetlenir (403), gövde 256 KB ile s
       surec.stderr!.on("data", (b: Buffer) => { if (b.toString().includes("hazır")) { clearTimeout(sure); tamam(); } });
     });
     const uc = `http://127.0.0.1:${port}/mcp`;
+    const yabanciHost = await new Promise<number>((coz, ret) => {
+      const r = httpIstegi({ host: "127.0.0.1", port, path: "/", headers: { Host: "kotu.example" } }, (y) => { y.resume(); coz(y.statusCode ?? 0); });
+      r.on("error", ret);
+      r.end();
+    });
+    assert.equal(yabanciHost, 421, "izinli olmayan Host başlığı reddedilir");
     const anahtarsiz = await fetch(uc, { method: "POST", body: "x".repeat(1024 * 1024) }).catch(() => undefined);
     assert.equal(anahtarsiz?.status, 403, "anahtarsız istek gövdesi okunmadan reddedilir");
     const buyuk = await fetch(uc, { method: "POST", headers: { Authorization: `Bearer ${ANAHTAR}` }, body: "x".repeat(300 * 1024) }).catch(() => undefined);

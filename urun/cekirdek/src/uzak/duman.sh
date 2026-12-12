@@ -7,11 +7,13 @@
 #              (sonuna /mcp eklenmişse kendisi ayıklar)
 #
 #   Denetler:
-#     1. initialize, tools/list ve bir araç çağrısı (karne) 200 ile döner.
+#     1. initialize, tools/list ve bir araç çağrısı (karne) 200 ile döner;
+#        11 mesajlı toplu istek 400 alır.
 #     2. Hiçbir yanıt 401 değildir; 401 Claude'u OAuth akışına sokar.
 #     3. /.well-known/oauth-protected-resource ve
 #        /.well-known/oauth-authorization-server 404 döner.
-#     4. Dakikada 60'ı aşan anahtarsız istek 429 ve Retry-After alır.
+#     4. IP başına sınırı aşan anahtarsız istek 429 ve Retry-After alır
+#        (sınır dakikada 10; konum başına ortak sınır 50).
 #
 #   Son denetim sınayan adresi bir dakika sınırlar; başka bir şey değiştirmez.
 #   Bir denetim düşerse çıkış kodu 1'dir.
@@ -27,8 +29,8 @@ fi
 KOK=${1%/}
 KOK=${KOK%/mcp}
 UC="$KOK/mcp"
-SINIR=60
-EN_COK=90
+SINIR=10
+EN_COK=40
 
 GECICI=$(mktemp -d) || exit 2
 trap 'rm -rf "$GECICI"' EXIT INT TERM
@@ -72,14 +74,26 @@ else
   dustu "tools/call karne: durum $kod"
 fi
 
+# Toplu istek en çok 10 mesaj taşır; fazlası işlenmeden 400 alır.
+toplu='['
+i=0
+while [ "$i" -lt 11 ]; do
+  i=$((i + 1))
+  [ "$i" -gt 1 ] && toplu="$toplu,"
+  toplu="$toplu{\"jsonrpc\":\"2.0\",\"id\":$i,\"method\":\"ping\"}"
+done
+toplu="$toplu]"
+kod=$(istek POST /mcp "$toplu")
+if [ "$kod" = "400" ]; then basarili "11 mesajlı toplu istek 400"; else dustu "11 mesajlı toplu istek: 400 beklendi, $kod geldi"; fi
+
 # 3. OAuth keşif yolları yayımlanmaz
 for yol in /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp /.well-known/oauth-authorization-server; do
   kod=$(istek GET "$yol")
   if [ "$kod" = "404" ]; then basarili "$yol 404"; else dustu "$yol: 404 beklendi, $kod geldi"; fi
 done
 
-# 4. IP başına hız sınırı: önceki istekler de sayılır; sınır konum başına
-#    olduğundan birkaç fazla istek geçebilir, en çok $EN_COK istek gönderilir.
+# 4. IP başına hız sınırı: önceki istekler de sayılır; sınır konum başına ve
+#    yaklaşık olduğundan birkaç fazla istek geçebilir, en çok $EN_COK istek gönderilir.
 sayac=0
 sinir_kodu=""
 while [ "$sayac" -lt "$EN_COK" ]; do

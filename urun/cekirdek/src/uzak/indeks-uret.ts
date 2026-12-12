@@ -203,15 +203,55 @@ export async function indeksUret(ayar: UretimAyari): Promise<UretimOzeti> {
   return { anahtar, dosya, bayt };
 }
 
+/** Varlık girişi (MIM-3): `*_anadizin.sar` ya da eski `ana.sar`. */
+const girisMi = (ad: string): boolean => ad.endsWith("_anadizin.sar") || ad === "ana.sar";
+
+/**
+ * Kökün dışındaki varlık girişleri: üst dizinlerde ve kardeş dizinlerde. Motor bir
+ * çatı (birden çok kök) içinde koşarsa kardeş kökleri de çözebilir; yayın paketine
+ * başka bir deponun içeriği girmesin diye üretici bunları bulursa durur.
+ */
+export function disGirisler(kok: string): string[] {
+  const bulunan: string[] = [];
+  const oku = (d: string): string[] => { try { return readdirSync(d); } catch { return []; } };
+  const k = resolve(kok);
+  let d = dirname(k);
+  for (let i = 0; i < 12; i++) {
+    for (const g of oku(d)) if (girisMi(g)) bulunan.push(join(d, g));
+    const ust = dirname(d);
+    if (ust === d) break;
+    d = ust;
+  }
+  const ust = dirname(k);
+  for (const kardes of oku(ust)) {
+    const yol = join(ust, kardes);
+    if (yol === k) continue;
+    try { if (!statSync(yol).isDirectory()) continue; } catch { continue; }
+    for (const g of oku(yol)) if (girisMi(g)) bulunan.push(join(yol, g));
+  }
+  return bulunan;
+}
+
 // ── komut satırı
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arg = (ad: string): string | undefined => {
     const i = process.argv.indexOf(`--${ad}`);
     return i > 0 ? process.argv[i + 1] : undefined;
   };
+  // Yayın paketi yalnız GitHub Actions'ta üretilir; yerelde deneme açıkça istenir.
+  if (process.env.GITHUB_ACTIONS !== "true" && !process.argv.includes("--yerel-deneme")) {
+    console.error("✖ Yayın paketi yalnız GitHub Actions'ta üretilir. Yerelde denemek için --yerel-deneme ver; o paket yayımlanmamalıdır.");
+    process.exit(1);
+  }
+  const kok = arg("kok") ?? MOTOR_DEPOSU;
+  const dis = disGirisler(kok);
+  if (dis.length) {
+    console.error(`✖ Kökün dışında varlık girişi var; motor kardeş kökleri çözebilir, paket üretilmedi:\n${dis.map((y) => `  ${y}`).join("\n")}`);
+    process.exit(1);
+  }
   const basla = Date.now();
   const ozet = await indeksUret({
-    kok: arg("kok") ?? MOTOR_DEPOSU,
+    kok,
     cikti: arg("cikti") ?? "dist/uzak-paket",
     depo: arg("depo") ?? "nexivion-labs/sarmal",
     islem: arg("islem") ?? process.env.GITHUB_SHA ?? "yerel",

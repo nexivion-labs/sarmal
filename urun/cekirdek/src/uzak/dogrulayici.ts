@@ -40,8 +40,21 @@ export function belirtecAl(yetki: string | null | undefined): string {
   return m ? m[1]! : "";
 }
 
+/** Metnin SHA-256 özeti (onaltılık, her zaman 64 karakter). */
+async function ozet(metin: string): Promise<string> {
+  const bayt = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(metin)));
+  let hex = "";
+  for (const x of bayt) hex += x.toString(16).padStart(2, "0");
+  return hex;
+}
+
+/**
+ * Sabit anahtarla doğrulama. Karşılaştırma iki tarafın SHA-256 özeti üzerinde
+ * yapılır: özetlerin boyu sabit olduğu için süre anahtarın uzunluğunu da sızdırmaz.
+ */
 export function statikDogrulayici(anahtar: string): Dogrulayici {
-  return { dogrula: async (b) => b !== "" && esitMi(b, anahtar) };
+  const beklenen = ozet(anahtar);
+  return { dogrula: async (b) => b !== "" && esitMi(await ozet(b), await beklenen) };
 }
 
 /**

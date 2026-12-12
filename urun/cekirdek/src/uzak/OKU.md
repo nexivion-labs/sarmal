@@ -25,10 +25,12 @@ deposunu salt okunur sunar.
   alt süreç açtığı için sunulmaz. 18 aracın 15'i uzakta açıktır. `dizin` alanı
   verilmez ya da `nexivion-labs/sarmal` verilir.
 - **Kimlik:** ilk sürüm anahtarsızdır (`ERISIM_KIPI: "acik"`, `wrangler.jsonc`).
-  Anahtarsız istek kabul edilir ve IP başına sınırlanır: her Cloudflare
-  konumunda dakikada 60 istek, aşan **429** alır. Anahtar isteğe bağlıdır;
-  `Authorization: Bearer <anahtar>` başlığıyla gelen geçerli anahtar sınıra
-  takılmaz, yanlış anahtar **403** alır. `ERISIM_KIPI: "anahtarli"` her isteği
+  Anahtarsız istek kabul edilir ve iki sınırla tutulur: her Cloudflare
+  konumunda IP başına (IPv6'da /64 bloğu başına) dakikada 10 istek ve bütün
+  anahtarsız isteklere birlikte dakikada 50 istek. Aşan istek gövdesi okunmadan
+  **429** alır. Anahtar isteğe bağlıdır; `Authorization: Bearer <anahtar>`
+  başlığıyla gelen geçerli anahtar sınırlara takılmaz. Yanlış anahtar da sınıra
+  sayılır ve **403** alır. Toplu JSON-RPC isteği en çok 10 mesaj taşır. `ERISIM_KIPI: "anahtarli"` her isteği
   anahtara bağlar. Sunucu hiçbir zaman 401 dönmez ve
   `/.well-known/oauth-protected-resource` yayımlamaz, çünkü 401 Claude'u OAuth
   akışına sokar. Doğrulama `dogrulayici.ts` arayüzündedir: bugün tek bir sabit
@@ -44,7 +46,8 @@ deposunu salt okunur sunar.
 | Günlük istek | 100.000 | — |
 | Paket boyutu | 64 MiB | ~24 MB, 459 dosya |
 | İstek gövdesi | — | 256 KB; aşan 413 alır |
-| Anahtarsız istek | — | IP başına dakikada 60; aşan 429 alır |
+| Anahtarsız istek | — | IP (IPv6'da /64) başına dakikada 10, konum başına toplam 50; aşan 429 alır |
+| Toplu istek | — | en çok 10 mesaj; fazlası 400 alır |
 
 Dışarıya istek atılmaz; GitHub anahtarı gerekmez. İndeks son yayının
 işlemesini gösterir; depo değişince yeniden yayınlanmalıdır.
@@ -126,8 +129,9 @@ Akış, sırlar kurulana kadar yalnız indeksi doğrular ve hiçbir şey yayıml
    ```
 
    Sınama `initialize`, `tools/list` ve bir araç çağrısının döndüğünü, hiçbir
-   yanıtın 401 olmadığını, OAuth keşif yollarının 404 döndüğünü ve dakikada
-   60'ı aşan isteğin 429 ile `Retry-After` aldığını denetler. Son denetim
+   yanıtın 401 olmadığını, 11 mesajlı toplu isteğin 400 aldığını, OAuth keşif
+   yollarının 404 döndüğünü ve IP sınırını aşan isteğin 429 ile `Retry-After`
+   aldığını denetler. Son denetim
    sınayan adresi bir dakika sınırlar. Yalnız araç listesine bakmak için:
 
    ```sh
@@ -143,11 +147,19 @@ Akış, sırlar kurulana kadar yalnız indeksi doğrular ve hiçbir şey yayıml
    `openssl rand -hex 24` çalıştır ve çıktıyı Cloudflare'e sır olarak gir:
 
    ```sh
-   cd urun/cekirdek
-   npx wrangler secret put ERISIM_ANAHTARI
+   cd urun/cekirdek/uzak-yayin && npm ci && cd ..
+   uzak-yayin/node_modules/.bin/wrangler secret put ERISIM_ANAHTARI
    ```
 
    Anahtar yalnız `Authorization: Bearer` başlığında taşınır; adrese yazılmaz.
+
+8. **Yayından sonra (kalıcı koruma):** worker'daki sınırlar işi sınırlar, ama
+   429 alan istek de Cloudflare'in günlük 100.000 isteğinden düşer; bu yüzden
+   birkaç kaynak sunucuyu o gün herkese kapatabilir. Kalıcı çözüm, sunucuyu
+   kendi alan adına bağlayıp *Security → WAF → Rate limiting rules* altında
+   `/mcp` yoluna IP başına bir hız sınırı kuralı kurmaktır: kurala takılan
+   istek worker'a ulaşmaz ve sayıdan düşmez. Alan adı kesinleşince bu kural
+   kurulur ve adres `UZAK_MCP_ADRESI` depo değişkenine yazılır.
    İstemcide nasıl girileceği *Bağlanma rehberi* bölümündedir.
 
 ## Bağlanma rehberi
@@ -265,6 +277,15 @@ All 15 tools are read-only and work without the `dizin` field.
 - Erişim anahtarı bir paroladır; değiştirmek için `wrangler secret put
   ERISIM_ANAHTARI` komutunu yeniden çalıştır.
 - Kimlik gövde okunmadan önce denetlenir; gövde 256 KB'ta kesilir.
+- Sabit anahtar iki tarafın SHA-256 özeti üzerinden sabit sürede karşılaştırılır.
+- Motorun hata iletisi istemciye dönmez; istemci genel bir ileti alır, ayrıntı
+  günlüğe yazılır. Her yanıt `X-Content-Type-Options: nosniff` taşır.
+- Yayın akışında Cloudflare anahtarı yalnız yayın adımının ortamında durur;
+  wrangler `uzak-yayin/package-lock.json` ile sabitlenir, eylemler işleme
+  özetiyle sabitlenir.
+- Yayın paketi yalnız GitHub Actions'ta üretilir. Üretici kökün üstünde ya da
+  yanında başka bir varlık girişi (`*_anadizin.sar`) bulursa durur, çünkü motor
+  bir çatı içinde kardeş kökleri de çözebilir.
 - Worker dışarıya istek atmaz, diske yazmaz ve alt süreç açmaz. Node kabuğu da
   alt süreçleri süreç başında kapatır ve sırları okuduktan sonra süreç
   ortamından siler.
@@ -276,10 +297,12 @@ All 15 tools are read-only and work without the `dizin` field.
 
 ```sh
 cd urun/cekirdek
-node src/uzak/indeks-uret.ts                         # dist/uzak-paket/ üretir (birkaç dakika)
+node src/uzak/indeks-uret.ts --yerel-deneme          # dist/uzak-paket/ üretir (birkaç dakika; yayımlanmaz)
 ERISIM_KIPI=acik node src/uzak/sunucu.ts             # http://127.0.0.1:8787/mcp
 ```
 
-Workers çalışma ortamıyla denemek için `npx wrangler dev` çalıştır; anahtarı
+Node kabuğu yalnız yerel Host adlarını kabul eder; başka bir adla açılacaksa
+`IZINLI_HOSTLAR` (ör. `sarmal.local:8787`) verilir. Workers çalışma ortamıyla
+denemek için `uzak-yayin/node_modules/.bin/wrangler dev` çalıştır; anahtarı
 denemek için `.dev.vars` dosyasına `ERISIM_ANAHTARI=deneme` yaz. Node 23.6 ya da daha
 yenisi gerekir.

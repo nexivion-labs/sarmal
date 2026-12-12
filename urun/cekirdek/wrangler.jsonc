@@ -38,10 +38,15 @@
     "ERISIM_KIPI": "acik"
   },
 
-  // Anahtarsız isteklerin sınırı: her Cloudflare konumunda IP başına dakikada 60 istek.
+  // Anahtarsız isteklerin sınırları (isleyici.ts: IP_SINIRI, KURESEL_SINIR ile aynı tutulur):
+  //   HIZ_SINIRI   → her Cloudflare konumunda IP (IPv6'da /64) başına dakikada 10 istek;
+  //   KURESEL_SINIR → her konumda bütün anahtarsız isteklere birlikte dakikada 50 istek.
+  // Sınırı aşan istek gövdesi okunmadan 429 alır, ama Cloudflare'in günlük istek
+  // sayısından yine düşer; kalıcı koruma alan adındaki WAF hız sınırı kuralıdır (OKU.md).
   // namespace_id hesap içinde bu sınıra verilmiş sayıdır; başka bir worker'la paylaşılmaz.
   "ratelimits": [
-    { "name": "HIZ_SINIRI", "namespace_id": "29001", "simple": { "limit": 60, "period": 60 } }
+    { "name": "HIZ_SINIRI", "namespace_id": "29001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "KURESEL_SINIR", "namespace_id": "29002", "simple": { "limit": 50, "period": 60 } }
   ],
 
   "observability": { "enabled": true }

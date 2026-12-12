@@ -32,6 +32,16 @@ import { uzakKokleriniAyarla } from "./kip.ts";
 
 /** İstek gövdesinin üst sınırı. */
 export const EN_BUYUK_GOVDE = 256 * 1024;
+/** Bir toplu JSON-RPC isteğindeki en çok mesaj (MCP 2025-06-18 toplu isteği kaldırdı; eski istemciler için küçük bir pay). */
+export const EN_COK_TOPLU = 10;
+/**
+ * Anahtarsız isteklerin sınırları, dakika başına. IP (IPv6'da /64 bloğu) başına 10
+ * istek günde 14.400 eder; ücretsiz planın günlük 100.000 isteğini tek başına bir
+ * kaynak bitiremez. Konum başına 50 istek sunucunun toplam işini sınırlar.
+ * Workers'ta değerler wrangler.jsonc'deki ratelimits bağlarında da yazılıdır.
+ */
+export const IP_SINIRI = 10;
+export const KURESEL_SINIR = 50;
 
 /** Kabuğun işleyiciye bildirdiği düzen. */
 export interface UzakDuzen {
@@ -55,15 +65,17 @@ export interface HizSiniri {
 export interface Ortam extends DogrulamaOrtami {
   /** "acik" ya da "anahtarli" (varsayılan). */
   readonly ERISIM_KIPI?: string;
-  /** Anahtarsız isteklerin IP başına sınırı; verilmezse yalıtım içi bellek sınırı (dakikada 60) kullanılır. */
+  /** Anahtarsız isteklerin IP başına sınırı; verilmezse yalıtım içi bellek sınırı (dakikada IP_SINIRI) kullanılır. */
   readonly HIZ_SINIRI?: HizSiniri;
+  /** Bütün anahtarsız isteklerin ortak sınırı (Workers'ta konum başına); verilmezse dakikada KURESEL_SINIR. */
+  readonly KURESEL_SINIR?: HizSiniri;
 }
 
 /**
  * Yalıtım (ya da süreç) içinde tutulan basit pencere sınırı: her anahtara
  * `sure` milisaniyede en çok `sinir` istek. Bellek, `enCokAnahtar` aşılınca boşaltılır.
  */
-export function bellekHizSiniri(sinir = 60, sure = 60_000, enCokAnahtar = 10_000): HizSiniri {
+export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar = 10_000): HizSiniri {
   const sayac = new Map<string, { bas: number; n: number }>();
   return {
     limit({ key }) {
@@ -80,6 +92,26 @@ export function bellekHizSiniri(sinir = 60, sure = 60_000, enCokAnahtar = 10_000
   };
 }
 
+/**
+ * Hız sınırının anahtarı. IPv6'da bir kişi bütün bir /64 bloğuna sahip olabildiği
+ * için anahtar bloğun önekidir; IPv4'e eşlenmiş IPv6 adresi IPv4 sayılır.
+ */
+export function sinirAnahtari(ham: string | null): string {
+  const ip = (ham ?? "").trim().replace(/%.*$/, "");
+  if (!ip) return "bilinmeyen";
+  const eslenik = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (eslenik) return eslenik[1]!;
+  if (!ip.includes(":")) return ip;
+  const parca = ip.split("::");
+  if (parca.length > 2) return ip.toLowerCase();
+  const bas = parca[0] ? parca[0].split(":") : [];
+  const son = parca.length === 2 && parca[1] ? parca[1].split(":") : [];
+  const dolgu = parca.length === 2 ? Array<string>(Math.max(0, 8 - bas.length - son.length)).fill("0") : [];
+  const tam = [...bas, ...dolgu, ...son];
+  if (tam.length !== 8 || !tam.every((h) => /^[0-9a-f]{1,4}$/i.test(h))) return ip.toLowerCase();
+  return tam.slice(0, 4).map((h) => h.toLowerCase().replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+
 /** Uzak kipte hiç sunulmayan araçlar ve nedenleri. */
 const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
   "durum-guncelle": "durum-guncelle uzak kipte kapalıdır, çünkü uzak sunucu depoya salt okunur erişir. Adım durumunu yerel Sarmal sunucusuyla ya da VS Code eklentisiyle güncelle.",
@@ -89,18 +121,22 @@ const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
 
 const ERISIM_HATASI = "Erişim anahtarı eksik ya da yanlış. İstek `Authorization: Bearer <anahtar>` başlığını taşımalı.";
 const SINIR_HATASI = "Bu adresten çok sık istek geldi; bir dakika sonra yeniden dene. Daha yüksek sınır için erişim anahtarıyla bağlan.";
+const KURESEL_HATASI = "Sunucu şu anda çok yoğun; bir dakika sonra yeniden dene.";
+const IC_HATA = "Sunucuda beklenmeyen bir hata oldu; isteği yeniden dene.";
+/** Her yanıtta: tarayıcı içerik türünü tahmin etmesin. */
+const ORTAK_BASLIK = { "X-Content-Type-Options": "nosniff" } as const;
 
 const metinYaniti = (durum: number, metin: string, ek: Record<string, string> = {}): Response =>
-  new Response(metin, { status: durum, headers: { "Content-Type": "text/plain; charset=utf-8", ...ek } });
+  new Response(metin, { status: durum, headers: { "Content-Type": "text/plain; charset=utf-8", ...ORTAK_BASLIK, ...ek } });
 const jsonYaniti = (govde: unknown, durum = 200, ek: Record<string, string> = {}): Response =>
-  new Response(JSON.stringify(govde), { status: durum, headers: { "Content-Type": "application/json", ...ek } });
+  new Response(JSON.stringify(govde), { status: durum, headers: { "Content-Type": "application/json", ...ORTAK_BASLIK, ...ek } });
 
 /** 403: JSON-RPC hata gövdesiyle; `WWW-Authenticate` başlığı taşımaz. */
 export const erisimYok = (): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: ERISIM_HATASI } }, 403, { Connection: "close" });
-/** 429: IP başına sınır aşıldı. */
-const sinirAsildi = (): Response =>
-  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: SINIR_HATASI } }, 429, { "Retry-After": "60" });
+/** 429: IP başına ya da ortak sınır aşıldı; gövde okunmadan döner. */
+const sinirAsildi = (ileti = SINIR_HATASI): Response =>
+  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: ileti } }, 429, { "Retry-After": "60" });
 
 export type Motor = (i: Istek) => Cevap | null;
 let motorSozu: Promise<Motor> | undefined;
@@ -174,7 +210,8 @@ const okuyucuNotu = (duzen: UzakDuzen): string => `${duzen.okuyucu.meta.depo} @ 
 export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) => Promise<Response> {
   uzakKokleriniAyarla([duzen.kanonKoku]);
   const dogrulayicilar = new WeakMap<object, Dogrulayici | undefined>();
-  const yedekSinir = bellekHizSiniri();
+  const yedekSinir = bellekHizSiniri(IP_SINIRI);
+  const yedekKuresel = bellekHizSiniri(KURESEL_SINIR);
   return async (istek, ortam) => {
     const url = new URL(istek.url);
     const acik = ortam.ERISIM_KIPI === "acik";
@@ -188,15 +225,24 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     if (!dogrulayicilar.has(ortam)) dogrulayicilar.set(ortam, dogrulayiciKur(ortam));
     const dogrulayici = dogrulayicilar.get(ortam);
     const yetki = istek.headers.get("Authorization");
+    // Geçerli anahtar taşımayan her istek (anahtarsız, yanlış anahtarlı ya da ayarsız
+    // sunucuya gelen) önce IP sınırına, sonra ortak sınıra sayılır.
+    const sinirla = async (): Promise<Response | undefined> => {
+      if (!(await (ortam.HIZ_SINIRI ?? yedekSinir).limit({ key: sinirAnahtari(istek.headers.get("CF-Connecting-IP")) })).success) return sinirAsildi();
+      if (!(await (ortam.KURESEL_SINIR ?? yedekKuresel).limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
+      return undefined;
+    };
     if (yetki !== null || !acik) {
       if (!dogrulayici) {
+        const asim = await sinirla();
+        if (asim) return asim;
         if (acik) return erisimYok();   // açık kipte anahtar beklenmiyor: gönderilen her anahtar yanlıştır
         return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.\n");
       }
-      if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return erisimYok();
+      if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return (await sinirla()) ?? erisimYok();
     } else {
-      const ip = istek.headers.get("CF-Connecting-IP") ?? "bilinmeyen";
-      if (!(await (ortam.HIZ_SINIRI ?? yedekSinir).limit({ key: ip })).success) return sinirAsildi();
+      const asim = await sinirla();
+      if (asim) return asim;
     }
     if (istek.method !== "POST") return metinYaniti(405, "Yalnız POST desteklenir\n", { Allow: "POST" });
     if (Number(istek.headers.get("Content-Length") ?? "0") > EN_BUYUK_GOVDE) return metinYaniti(413, "İstek gövdesi 256 KB sınırını aşıyor\n", { Connection: "close" });
@@ -211,15 +257,22 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     }
     const toplu = Array.isArray(govde);
     const mesajlar = (toplu ? govde : [govde]) as Istek[];
+    if (toplu && mesajlar.length > EN_COK_TOPLU) {
+      return jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32600, message: `Toplu istek en çok ${EN_COK_TOPLU} mesaj taşıyabilir.` } }, 400);
+    }
     const isle = duzen.motor ?? await motor();
     const cevaplar: Cevap[] = [];
     for (const m of mesajlar) {
       let c: Cevap | null;
       try { c = mesajIsle(m, isle, duzen.okuyucu); }
-      catch (e) { c = m?.id === undefined || m.id === null ? null : { jsonrpc: "2.0", id: m.id, error: { code: -32603, message: (e as Error).message } }; }
+      catch (e) {
+        // Ayrıntı yalnız günlüğe yazılır; istemci genel bir ileti alır.
+        console.error("sarmal uzak: araç hatası", e);
+        c = m?.id === undefined || m.id === null ? null : { jsonrpc: "2.0", id: m.id, error: { code: -32603, message: IC_HATA } };
+      }
       if (c) cevaplar.push(c);
     }
-    if (cevaplar.length === 0) return new Response(null, { status: 202 });
+    if (cevaplar.length === 0) return new Response(null, { status: 202, headers: ORTAK_BASLIK });
     return jsonYaniti(toplu ? cevaplar : cevaplar[0]);
   };
 }

@@ -10,11 +10,12 @@
 //     - açık kipte IP başına sınır süreç belleğinde tutulur;
 //     - gövde en çok 256 KB, eşzamanlı istek sayısı ve süreler sınırlıdır;
 //     - hiçbir alt süreç açılmaz: child_process işlevleri süreç başında kapatılır;
-//     - sırlar okunduktan sonra process.env'den silinir.
+//     - sırlar okunduktan sonra process.env'den silinir;
+//     - yalnız izinli Host başlıkları kabul edilir (IZINLI_HOSTLAR; yoksa yerel adlar).
 //
 //   Kullanım:
-//     node src/uzak/indeks-uret.ts                       # dist/uzak-paket/ üretir
-//     ERISIM_KIPI=acik node src/uzak/sunucu.ts           # anahtarsız, IP başına dakikada 60 istek
+//     node src/uzak/indeks-uret.ts --yerel-deneme        # dist/uzak-paket/ üretir (yayımlanmaz)
+//     ERISIM_KIPI=acik node src/uzak/sunucu.ts           # anahtarsız, IP başına dakikada 10 istek
 //     ERISIM_ANAHTARI=… node src/uzak/sunucu.ts          # PORT (8787) · UZAK_PAKET (dist/uzak-paket)
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -64,6 +65,17 @@ const ortam: Ortam = {
 delete process.env.ERISIM_ANAHTARI;
 delete process.env.DOGRULAMA_ANAHTARI;
 
+const PORT = Number(process.env.PORT ?? "8787");
+const HOST = process.env.HOST ?? "127.0.0.1";
+/**
+ * Kabul edilen Host başlıkları (DNS yeniden bağlama saldırısına karşı). IZINLI_HOSTLAR
+ * virgülle ayrılmış liste olarak verilebilir; verilmezse yalnız yerel adlar ve HOST.
+ */
+const IZINLI_HOSTLAR = new Set(
+  (process.env.IZINLI_HOSTLAR ?? [HOST, "127.0.0.1", "localhost", "[::1]"].map((h) => `${h}:${PORT}`).join(","))
+    .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean),
+);
+
 /** Aynı anda işlenen en çok istek; fazlası 503 alır. */
 const EN_COK_ES_ZAMANLI = 4;
 /** Bir isteğin işlenmesine tanınan en uzun süre (ms); aşılırsa 504 döner. */
@@ -73,11 +85,13 @@ let etkin = 0;
 
 function bitir(giden: ServerResponse, durum: number, metin: string, ek: Record<string, string> = {}): void {
   if (giden.headersSent) { giden.end(); return; }
-  giden.writeHead(durum, { "Content-Type": "text/plain; charset=utf-8", Connection: "close", ...ek });
+  giden.writeHead(durum, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff", Connection: "close", ...ek });
   giden.end(metin);
 }
 
 async function istegiIsle(gelen: IncomingMessage, giden: ServerResponse): Promise<void> {
+  const host = (gelen.headers.host ?? "").toLowerCase();
+  if (!IZINLI_HOSTLAR.has(host)) { bitir(giden, 421, "Bu sunucu bu adı sunmuyor\n"); if (!gelen.complete) gelen.destroy(); return; }
   const yontem = gelen.method ?? "GET";
   const basliklar = new Headers();
   for (const [ad, deger] of Object.entries(gelen.headers)) {
@@ -87,7 +101,7 @@ async function istegiIsle(gelen: IncomingMessage, giden: ServerResponse): Promis
   basliklar.set("CF-Connecting-IP", gelen.socket.remoteAddress ?? "bilinmeyen");
   // Gövde akış olarak geçer: işleyici kimliği denetlemeden onu okumaz ve 256 KB'ta keser.
   const govdeli = yontem === "POST" || yontem === "PUT" || yontem === "PATCH";
-  const istek = new Request(`http://${gelen.headers.host ?? "localhost"}${gelen.url ?? "/"}`, {
+  const istek = new Request(`http://${host}${gelen.url ?? "/"}`, {
     method: yontem,
     headers: basliklar,
     ...(govdeli ? { body: Readable.toWeb(gelen) as ReadableStream<Uint8Array>, duplex: "half" } : {}),
@@ -120,7 +134,6 @@ sunucu.headersTimeout = 10_000;
 sunucu.requestTimeout = 30_000;
 sunucu.keepAliveTimeout = 5_000;
 
-const PORT = Number(process.env.PORT ?? "8787");
-sunucu.listen(PORT, process.env.HOST ?? "127.0.0.1", () => {
-  process.stderr.write(`sarmal uzak MCP hazır: http://${process.env.HOST ?? "127.0.0.1"}:${PORT}/mcp · ${okuyucu.notu()}\n`);
+sunucu.listen(PORT, HOST, () => {
+  process.stderr.write(`sarmal uzak MCP hazır: http://${HOST}:${PORT}/mcp · ${okuyucu.notu()}\n`);
 });
