@@ -10,8 +10,9 @@
 //     - kök yolu sayılmaz, /mcp'ye gelen GET ve OPTIONS sayılır;
 //     - bağ yoksa yalıtım sayacı yine durdurur;
 //     - Node kabuğunda istemcinin uydurduğu CF-Connecting-IP yok sayılır.
-//   `todo` ile işaretli sınamalar bugünkü kodda bulunan hataları belgeler;
-//   düzeltme gelince işaret kaldırılır.
+//   `todo` ile işaretli sınamalar bugünkü kodda henüz karşılanmayan
+//   beklentileri tutar; ayrıntı açık depoda yazılmaz. Düzeltme gelince işaret
+//   kaldırılır ve sınama düzeltmeyi korur.
 // ═══════════════════════════════════════════════════════════════════════════
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -143,7 +144,7 @@ test("bağ yoksa (Workers kabuğu) yalıtım sayacı yine durdurur ve istek geç
 });
 
 test("bağ hata fırlatırsa işleyici reddedilmez: yanıt 500 değil, yalıtım sayacına ya da açık bir 429/503'e düşer",
-  { todo: "isleyici.ts sinirla(): ortam.HIZ_SINIRI.limit() hatası yakalanmıyor; Workers'ta istek yakalanmamış hatayla (1101/500) biter ve bu davranış OKU.md'de yazılı değil" },
+  { todo: "açık bulgu — ayrıntı depo dışında, Founder'da; düzeltme gelince işaret kalkar" },
   async () => {
     const isle = taze(true);
     const bozuk = { limit: (): Promise<{ success: boolean }> => Promise.reject(new Error("bağ ulaşılamaz")) };
@@ -155,7 +156,7 @@ test("bağ hata fırlatırsa işleyici reddedilmez: yanıt 500 değil, yalıtım
 // ── doğrulama ile sınırın sırası ───────────────────────────────────────────
 
 test("yanlış anahtar: sınırı aşan adres dış doğrulama ucuna yeniden sorulmaz",
-  { todo: "isleyici.ts: dogrulayici.dogrula() sinirla()'dan ÖNCE koşuyor; 429 alan adres her istekte DOGRULAMA_ADRESI'ne yeni bir dış istek açtırır (sınırsız iç gözlem çağrısı)" },
+  { todo: "açık bulgu — ayrıntı depo dışında, Founder'da; düzeltme gelince işaret kalkar" },
   async () => {
     const asilFetch = globalThis.fetch;
     let disCagri = 0;
@@ -181,7 +182,7 @@ test("yanlış anahtar: sınırı aşan adres dış doğrulama ucuna yeniden sor
 // ── yalıtım sayacının belleği ve penceresi ─────────────────────────────────
 
 test("bellek hız sınırı: bellek dolunca boşaltma etkin anahtarın sayacını sıfırlamaz",
-  { todo: "isleyici.ts bellekHizSiniri(): enCokAnahtar aşılınca sayac.clear() süresi dolmamış sayaçları da siler; çok sayıda /64 ile (429 alan istekler de anahtar ekler) sınırı dolmuş adres yeniden açılır. Bellek dolunca ne yapılacağı (yeni anahtarı reddetmek, boşta kalan anahtarı atmak ya da başka bir yol) mimari bir karardır ve bu sınama onu seçmez; yalnız dolmuş sayacın pencere bitmeden açılmadığını ölçer" },
+  { todo: "açık bulgu — ayrıntı depo dışında, Founder'da; düzeltme gelince işaret kalkar" },
   async () => {
     const s = bellekHizSiniri(1, 60_000, 2);
     assert.equal((await s.limit({ key: "a" })).success, true);
@@ -192,7 +193,7 @@ test("bellek hız sınırı: bellek dolunca boşaltma etkin anahtarın sayacın�
   });
 
 test("bellek hız sınırı: pencere sınırında art arda gelen yığın 60 saniyede sınırın iki katını geçiremez",
-  { todo: "isleyici.ts bellekHizSiniri(): sabit pencere; pencerenin son milisaniyesi ile yenisinin ilkinde 2×sınır istek geçer — OKU.md'deki '11. istekte 429' iddiası pencere sınırında tutmaz (düşük önem)" },
+  { todo: "açık bulgu — ayrıntı depo dışında, Founder'da; düzeltme gelince işaret kalkar" },
   async () => {
     const asil = Date.now;
     let simdi = 1_000_000;
