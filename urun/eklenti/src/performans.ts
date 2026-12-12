@@ -37,6 +37,14 @@ export interface TurBilgi {
    */
   kapsam?: readonly string[];
   /**
+   * 🧩 PRF-PK-B01: çapraz denetimin koştuğu yüzey (bugün yalnız "panel").
+   * Tetik alanına kapsam gibi iliştirilir, böylece önce ve sonra süreleri
+   * kipleriyle birlikte okunur: panel kipinde komut satırına ayrılmış
+   * üreticiler koşmadığı için süre tam kipin süresiyle karşılaştırılmaz.
+   * Denetim kapalı turda verilmez.
+   */
+  kip?: string;
+  /**
    * 📄 PRF-KP-A02: turun belgelerinin nereden geldiğinin sayımı ve diskten
    * okunan toplam bayt. Kanal satırının sonuna dikey çizgiyle ayrılmış bir
    * belge bölümü olarak düşer; bölümün biçimi yüzey metinlerinde yaşar. Bölüm
@@ -141,8 +149,9 @@ export class AsamaKronometresi {
  *  adlarıyla (dizin adı · `varlikEtiketi` emsali) ve verildikleri sırayla,
  *  artı işaretiyle bağlanarak basılır. */
 export function tetikEtiketi(bilgi: TurBilgi): string {
-  if (!bilgi.kapsam || bilgi.kapsam.length === 0) return bilgi.tetik;
-  return `${bilgi.tetik} · dar kapsam=${bilgi.kapsam.map(kokAdi).join("+")}`;
+  const kapsam = bilgi.kapsam && bilgi.kapsam.length > 0 ? ` · dar kapsam=${bilgi.kapsam.map(kokAdi).join("+")}` : "";
+  const kip = bilgi.kip ? ` · kip=${bilgi.kip}` : "";
+  return `${bilgi.tetik}${kapsam}${kip}`;
 }
 
 /** Kök yolunun son parçası; iki ayraç da tanınır, çünkü mercek Windows yollarında da koşar. */

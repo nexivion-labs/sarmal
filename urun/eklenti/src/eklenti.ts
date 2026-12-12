@@ -814,7 +814,20 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
       denetlenenKokler,
       (kokYol) => tamDenetimKanonuBul(kokYol, koklar, paketKanonKoku),
       (kokYol, kanon) => {
-        const sonuc = denetimKos(kokYol, { snfYol: kanon.snfYol, bugun, tamListe: true, kirikDosyayiAtla: true });
+        // 🧩 PRF-PK-B01: tur panel yüzeyinde koşar (komut satırına ayrılmış
+        // üreticiler hiç koşmaz; küme kapi-kapsami.ts ilanından gelir) ve .sar
+        // içeriğini turun kendi belgelerinden alır: açık belgenin kaydedilmemiş
+        // metni ve tur başında zaten ayrıştırılıp mevsim çevriminden geçmiş ağaç.
+        // Hangi dosyaların denetime gireceğine yine disk taraması karar verir;
+        // turda olmayan dosya diskten okunur. Aşağıdaki köken süzgeci yerinde
+        // kalır: panel kipinde süzgeç hiçbir tanıyı düşürmez (panel-kipi.test.ts).
+        const sonuc = denetimKos(kokYol, {
+          snfYol: kanon.snfYol, bugun, tamListe: true, kirikDosyayiAtla: true, yuzey: "panel",
+          turKaynagi: (tamYol) => {
+            const belge = doclar.get(tamYol);
+            return belge ? { kaynak: belge.getText(), program: programlar.get(tamYol) } : undefined;
+          },
+        });
         for (const rapor of sonuc.akis) {
           const izinli = rapor.tanilar.filter((t) => {
             const uretici = sonuc.koken.get(t);
@@ -904,6 +917,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     mercek.turBitti({
       tetik, süreMs: Date.now() - turBasi, dosyaSayısı: yollar.length,   // 🛡️ PRF-KP-A05: süzülmüş liste
       kapsam: darKokler,   // 🩹 BKM-DNT-A18: gerçekten denetlenen kökler; adları mercek basar
+      kip: taniKapali ? undefined : "panel",   // 🧩 PRF-PK-B01: çapraz denetimin koştuğu yüzey
       belgeler: { ...belgeSayacı, okunanBayt },
       aşamalar: kron.dök(kron.şimdi() - okumaBitti),   // ⏱️ PNL-A14: aşama süreleri ve bölünmez blok
     });
