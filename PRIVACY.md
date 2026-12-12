@@ -10,13 +10,17 @@
 
 Sarmal hiçbir veri toplamaz. Motor sizin makinenizde koşar, planınız makinenizden
 çıkmaz ve eklenti hiçbir sunucuya bağlanmaz. Hesap açmanız gerekmez, kimlik
-vermeniz gerekmez ve kullanım istatistiği toplanmaz.
+vermeniz gerekmez ve kullanım istatistiği toplanmaz. Bu hüküm yerel kullanım
+içindir: internete açık uzak MCP sunucusu IP adresinizi hız sınırı için işler ve
+ayrıntısı aşağıdaki *Uzak MCP sunucusu* bölümündedir.
 
 ### Hangi veri toplanır
 
-Hiçbiri. Sarmal eklentisi ve Sarmal MCP sunucusu şunların hiçbirini toplamaz:
-kişisel bilgi, dosya içeriği, dosya adı, proje adı, kaynak kod, kullanım
-istatistiği, hata raporu, cihaz kimliği ve ağ adresi.
+Hiçbiri. Sarmal eklentisi ve makinenizde koşan yerel Sarmal MCP sunucusu
+şunların hiçbirini toplamaz: kişisel bilgi, dosya içeriği, dosya adı, proje adı,
+kaynak kod, kullanım istatistiği, hata raporu, cihaz kimliği ve ağ adresi. Uzak
+MCP sunucusu bu listenin dışındadır; onu aşağıdaki *Uzak MCP sunucusu* bölümü
+anlatır.
 
 ### Bu iddia nasıl ölçüldü
 
@@ -62,6 +66,89 @@ dosyası yoktur ve paketlenmiş gövde köprüye ait tek bir satır taşımaz. B
 paragraf, "hiçbir ağ çağrısı yok" cümlesinin arkasındaki tek nüansı gizlememek
 için yazılmıştır.
 
+### Uzak MCP sunucusu
+
+> 🚧 **Taslak.** Uzak sunucu 2026-12-12 tarihinde ilk kez yayımlandı. Hız
+> sınırıyla ilgili tek ölçüm dışında bu bölümdeki hiçbir ifade canlı sunucu
+> üzerinde ölçülmedi. Kaynak kodu okunarak ya da yerel denemeyle
+> doğrulanan ifadeler *(kodla doğrulandı)* diye, ölçülmeyen ifadeler ise
+> **doğrulanmadı** diye işaretlidir.
+
+Yukarıdaki "hiçbir veri toplanmaz" hükmü yerel eklenti ve yerel MCP sunucusu
+içindir. Sarmal'ın ayrıca internete açık, salt okunur bir uzak MCP sunucusu
+vardır ve bu sunucu Cloudflare Workers üzerinde koşar. Sunucunun kaynak kodu
+`urun/cekirdek/src/uzak/` dizinindedir. Bu bölüm o sunucunun gerçekte ne
+yaptığını anlatır.
+
+**Hesap yoktur.** Sunucu kullanıcı hesabı açmaz; ad, e-posta adresi ya da parola
+istemez. Varsayılan kipte istek anahtarsız kabul edilir *(kodla doğrulandı:
+`isleyici.ts` ve `wrangler.jsonc` içindeki `ERISIM_KIPI: acik` ayarı)*.
+Sunucuyu işletenin dağıtabileceği isteğe bağlı bir erişim anahtarı vardır. Bu
+anahtar bir hesap değildir, yalnız hız sınırını kaldırır ve sunucu onu SHA-256
+özeti üzerinden karşılaştırır *(kodla doğrulandı: `dogrulayici.ts`)*.
+
+**IP adresi yalnız hız sınırı için işlenir.** Sunucu, Cloudflare'in ilettiği
+`CF-Connecting-IP` başlığını yalnız hız sınırının anahtarı olarak
+kullanır. IPv6 adreslerinde anahtar olarak adresin /64 öneki alınır. Kod, IP
+adresini bunun dışında hiçbir yerde okumaz, yazmaz ve yanıta koymaz *(kodla
+doğrulandı: `isleyici.ts` içinde `sinirAnahtari` ve `sinirla`)*. Sınır, IP başına
+dakikada 10 istek olarak ayarlıdır ve sayaç Cloudflare'in hız sınırı bağında 60
+saniyelik bir pencereyle tutulur. Yayından sonra yapılan bir ölçümde canlı
+sunucu ardışık 41 isteğin hepsine 200 döndü; yani sınır şu an canlıda
+işlemiyor ve düzeltmesi ayrı bir iştir. Cloudflare'in bu sayacı hangi biçimde ve ne kadar süre
+tuttuğu **doğrulanmadı**.
+
+**Gönderdiğiniz araç girdileri yalnız o isteğin cevabı için işlenir.** Örneğin
+denetlenmek üzere gönderdiğiniz `.sar` metni bellekte denetlenir ve cevap size
+döner. Uzak kip dosya yazan ve alt süreç açan araçları kapatır *(kodla
+doğrulandı: `isleyici.ts` içindeki `KAPALI_ARACLAR`; `iskelet` aracı önceden
+üretilmiş indeksten cevap verir)*. Motorun öteki kod yollarının hiçbirinin diske
+yazmadığı ayrıca **doğrulanmadı**. Sunucu çalışırken dışarıya istek atmaz *(kodla
+doğrulandı: `src/uzak/` altında tek dış istek `dogrulayici.ts` içindedir)*. Tek istisna, `DOGRULAMA_ADRESI` ayarı verildiğinde erişim
+anahtarının o adrese sorulmasıdır; bu ayar varsayılan yapılandırmada yoktur. Bir
+araç hata verirse hata nesnesi Cloudflare günlüğüne yazılır. Bu nesnenin
+girdinizden parça taşıyıp taşımadığı **doğrulanmadı**.
+
+**Sunulan veri herkese açıktır.** Sunucu yalnız bu açık deponun önceden üretilmiş
+indeksini sunar. Özel depo okumaz ve GitHub anahtarı taşımaz *(kodla doğrulandı:
+`worker.ts`)*.
+
+**Cloudflare'in kendi günlükleri vardır.** Sunucunun yapılandırmasında gözlem
+açıktır (`"observability": { "enabled": true }`) ve Cloudflare kendi istek ve
+çağrı günlüklerini tutar. Bu günlüklerin hangi alanları taşıdığı
+(IP adresi, istek başlıkları ya da adres gibi) ve ne kadar süre saklandığı
+**doğrulanmadı**. Cloudflare'in bu günlüklerdeki veri işleyişi Cloudflare'in
+kendi gizlilik politikasına tabidir.
+
+**Üçüncü taraflarla paylaşım.** Sarmal'ın kodu istek verisini hiçbir üçüncü tarafa
+göndermez *(kodla doğrulandı)*. Altyapı sağlayıcısı olarak Cloudflare istekleri
+taşır ve işler; Cloudflare tarafındaki işleyiş **doğrulanmadı**.
+
+**Saklama süresi.** Sarmal'ın kodu hiçbir istek verisini saklamaz *(kodla
+doğrulandı)*. Hız sınırı sayacının ve Cloudflare günlüklerinin saklama süresi
+**doğrulanmadı**.
+
+**Oturumlu kip bu bölümün kapsamı dışındadır.** Ayrı bir taslakta, varsayılan
+olarak kapalı bir oturum açma kipi hazırlanmaktadır. O kip açılmadan önce bu
+bölüm güncellenir.
+
+### KVKK (6698 sayılı Kişisel Verilerin Korunması Kanunu)
+
+> ⚖️ **HUKUK İNCELEMESİ BEKLİYOR.** Aşağıdaki üç başlık bilerek boş
+> bırakılmıştır. Bir hukukçu doldurmadan bu bölüm geçerli sayılmaz.
+
+#### Veri sorumlusu
+
+⚖️ HUKUK İNCELEMESİ BEKLİYOR
+
+#### VERBİS kaydı
+
+⚖️ HUKUK İNCELEMESİ BEKLİYOR
+
+#### Yurt dışına aktarım
+
+⚖️ HUKUK İNCELEMESİ BEKLİYOR
+
 ### İletişim
 
 Gizlilikle ilgili her soru, [`SECURITY.md` → İletişim](SECURITY.md#iletisim) bloğundaki GitHub özel bildirim kanalıyla iletilir: <https://github.com/nexivion-labs/sarmal/security/advisories/new>
@@ -81,13 +168,17 @@ işlemede denetler.
 
 Sarmal collects no data. The engine runs on your machine, your plan never leaves
 it, and the extension connects to no server. No account is required, no identity
-is requested, and no usage statistics are gathered.
+is requested, and no usage statistics are gathered. This applies to local use:
+the internet-facing remote MCP server processes your IP address for rate
+limiting, as described in the *Remote MCP server* section below.
 
 ### What data is collected
 
-None. Neither the Sarmal extension nor the Sarmal MCP server collects any of the
-following: personal information, file contents, file names, project names, source
-code, usage statistics, crash reports, device identifiers, or network addresses.
+None. Neither the Sarmal extension nor the local Sarmal MCP server running on
+your machine collects any of the following: personal information, file contents,
+file names, project names, source code, usage statistics, crash reports, device
+identifiers, or network addresses. The remote MCP server is outside this list; the
+*Remote MCP server* section below describes it.
 
 ### How this claim was measured
 
@@ -132,6 +223,89 @@ package**. The measurement shows this: the package file listing contains no
 bridge file, and the packaged bundle carries not one line belonging to it. This
 paragraph exists so that the single nuance behind "no network calls" is not
 hidden.
+
+### Remote MCP server
+
+> 🚧 **Draft.** The remote server was first published on 2026-12-12. Apart
+> from the one rate-limit measurement, no statement in this section was measured
+> against the live server. Statements checked by reading
+> the source code or by a local run are marked *(verified in code)*; statements
+> that were not measured are marked **unverified**.
+
+The "no data is collected" ruling above covers the local extension and the local
+MCP server. Sarmal also has an internet-facing, read-only remote MCP server that
+runs on Cloudflare Workers. Its source code lives in `urun/cekirdek/src/uzak/`.
+This section describes what that server actually does.
+
+**There are no accounts.** The server creates no user accounts and asks for no
+name, email address or password. In its default mode it accepts requests without
+a key *(verified in code: `isleyici.ts` and the `ERISIM_KIPI: acik` setting in
+`wrangler.jsonc`)*. The operator may hand out an optional access key. That key is
+not an account; it only lifts the rate limit, and the server compares it through
+its SHA-256 digest *(verified in code: `dogrulayici.ts`)*.
+
+**Your IP address is processed only for rate limiting.** The server uses the
+`CF-Connecting-IP` header passed on by Cloudflare only as the key
+of its rate limit. For IPv6 addresses the key is the address's /64 prefix. The
+code does not read, write or return the IP address anywhere else *(verified in
+code: `sinirAnahtari` and `sinirla` in `isleyici.ts`)*. The limit is configured as
+10 requests per minute per IP, and the counter is kept in Cloudflare's
+rate-limit binding with a 60-second window. In a measurement taken after
+publication, the live server answered all of 41 consecutive requests with 200;
+the limit is therefore not working on the live server yet, and its fix is a
+separate piece of work. How and for how long Cloudflare keeps that counter is
+**unverified**.
+
+**Tool inputs you send are processed only to answer that request.** For example,
+a `.sar` text you send for checking is checked in memory and the answer is
+returned to you. Remote mode closes the tools that write files or spawn processes *(verified in
+code: `KAPALI_ARACLAR` in `isleyici.ts`; the `iskelet` tool answers from the
+prebuilt index)*. That no other engine code path writes to disk is
+**unverified**. The server sends no outbound requests while running *(verified in
+code: the only outbound request under `src/uzak/` is in `dogrulayici.ts`)*. The one exception is that, when the
+`DOGRULAMA_ADRESI` setting is given, the access key is checked against that
+address; the default configuration does not set it. If a tool fails, the error
+object is written to the Cloudflare log. Whether that object carries any part of
+your input is **unverified**.
+
+**The data it serves is public.** The server serves only a prebuilt index of
+this public repository. It reads no private repositories and holds no GitHub key
+*(verified in code: `worker.ts`)*.
+
+**Cloudflare keeps its own logs.** Observability is enabled in the server's
+configuration (`"observability": { "enabled": true }`), and Cloudflare keeps its
+own request and invocation logs. Which fields those logs hold
+(such as the IP address, request headers or URL) and how long they are kept is
+**unverified**. Cloudflare's handling of the data in those logs is governed by
+Cloudflare's own privacy policy.
+
+**Sharing with third parties.** Sarmal's code sends request data to no third
+party *(verified in code)*. As the infrastructure provider, Cloudflare carries
+and processes the requests; the handling on Cloudflare's side is **unverified**.
+
+**Retention.** Sarmal's code retains no request data *(verified in code)*. The
+retention of the rate-limit counter and of Cloudflare's logs is **unverified**.
+
+**Sign-in mode is outside this section.** An optional sign-in mode, off by
+default, is being prepared in a separate draft. This section will be updated
+before that mode is turned on.
+
+### KVKK (Turkish Personal Data Protection Law No. 6698)
+
+> ⚖️ **AWAITING LEGAL REVIEW.** The three headings below are intentionally left
+> empty. This section is not valid until a lawyer completes it.
+
+#### Data controller
+
+⚖️ AWAITING LEGAL REVIEW
+
+#### VERBIS registration
+
+⚖️ AWAITING LEGAL REVIEW
+
+#### Cross-border transfer
+
+⚖️ AWAITING LEGAL REVIEW
 
 ### Contact
 
