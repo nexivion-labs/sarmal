@@ -119,7 +119,9 @@ test("hangi istekler sayılır: kök ve bilinmeyen yol sayılmaz; /mcp'ye gelen 
   assert.equal((await isle(istek(ip), { ERISIM_KIPI: "acik" })).status, 200, "kök ve 404 yolları sayaca girmez");
   const kodlar: number[] = [];
   for (let i = 0; i < IP_SINIRI - 1; i++) kodlar.push((await isle(istek(ip, i % 2 ? "GET" : "OPTIONS"), { ERISIM_KIPI: "acik" })).status);
-  assert.ok(kodlar.every((k) => k === 405), "GET ve OPTIONS 405 alır");
+  // Yanıt kodu bu sınamanın konusu değildir (OPTIONS ileride CORS ön isteği olarak
+  // 204 alabilir); ölçülen yalnız bu isteklerin sınıra sayılıp 429 almamasıdır.
+  assert.ok(kodlar.every((k) => k !== 429), "sınır dolmadan GET ve OPTIONS 429 almaz");
   const son = await isle(istek(ip), { ERISIM_KIPI: "acik" });
   assert.equal(son.status, 429, "GET ve OPTIONS da sınıra sayıldığı için POST durur");
 });
@@ -179,7 +181,7 @@ test("yanlış anahtar: sınırı aşan adres dış doğrulama ucuna yeniden sor
 // ── yalıtım sayacının belleği ve penceresi ─────────────────────────────────
 
 test("bellek hız sınırı: bellek dolunca boşaltma etkin anahtarın sayacını sıfırlamaz",
-  { todo: "isleyici.ts bellekHizSiniri(): enCokAnahtar aşılınca sayac.clear() süresi dolmamış sayaçları da siler; çok sayıda /64 ile (429 alan istekler de anahtar ekler) sınırı dolmuş adres yeniden açılır" },
+  { todo: "isleyici.ts bellekHizSiniri(): enCokAnahtar aşılınca sayac.clear() süresi dolmamış sayaçları da siler; çok sayıda /64 ile (429 alan istekler de anahtar ekler) sınırı dolmuş adres yeniden açılır. Bellek dolunca ne yapılacağı (yeni anahtarı reddetmek, boşta kalan anahtarı atmak ya da başka bir yol) mimari bir karardır ve bu sınama onu seçmez; yalnız dolmuş sayacın pencere bitmeden açılmadığını ölçer" },
   async () => {
     const s = bellekHizSiniri(1, 60_000, 2);
     assert.equal((await s.limit({ key: "a" })).success, true);
@@ -211,21 +213,52 @@ test("bellek hız sınırı: pencere sınırında art arda gelen yığın 60 san
 
 // ── Node kabuğu ────────────────────────────────────────────────────────────
 
-test("Node kabuğu (açık kip): istemcinin uydurduğu CF-Connecting-IP ve X-Forwarded-For yok sayılır", async () => {
+/** Boş bir port seçer (işletim sistemine sorarak). */
+async function bosPort(): Promise<number> {
   const bos = createServer();
   await new Promise<void>((tamam) => bos.listen(0, "127.0.0.1", tamam));
   const adres = bos.address();
   const port = typeof adres === "object" && adres ? adres.port : 0;
   await new Promise<void>((tamam) => bos.close(() => tamam()));
-  const surec: ChildProcess = spawn(process.execPath, [fileURLToPath(new URL("../src/uzak/sunucu.ts", import.meta.url))], {
-    env: { PATH: process.env.PATH ?? "", PORT: String(port), UZAK_PAKET: PAKET, ERISIM_KIPI: "acik" },
-    stdio: ["ignore", "ignore", "pipe"],
-  });
-  try {
-    await new Promise<void>((tamam, ret) => {
-      const sure = setTimeout(() => ret(new Error("sunucu açılmadı")), 15_000);
-      surec.stderr!.on("data", (b: Buffer) => { if (b.toString().includes("hazır")) { clearTimeout(sure); tamam(); } });
+  return port;
+}
+
+/** Node kabuğunu açar; "hazır" satırını bekler, çocuk erken çıkarsa yeni portla en çok üç kez dener. */
+async function kabukAc(ortam: Record<string, string>): Promise<{ surec: ChildProcess; port: number }> {
+  let sonHata: Error | undefined;
+  for (let deneme = 0; deneme < 3; deneme++) {
+    const port = await bosPort();
+    const surec: ChildProcess = spawn(process.execPath, [fileURLToPath(new URL("../src/uzak/sunucu.ts", import.meta.url))], {
+      env: { PATH: process.env.PATH ?? "", PORT: String(port), ...ortam },
+      stdio: ["ignore", "ignore", "pipe"],
     });
+    try {
+      await new Promise<void>((tamam, ret) => {
+        let hata = "";
+        const sure = setTimeout(() => ret(new Error(`sunucu açılmadı: ${hata}`)), 30_000);
+        surec.stderr!.on("data", (b: Buffer) => {
+          const m = b.toString();
+          hata += m;
+          if (m.includes("hazır")) { clearTimeout(sure); tamam(); }
+        });
+        surec.once("exit", (kod) => { clearTimeout(sure); ret(new Error(`sunucu ${kod} koduyla çıktı: ${hata}`)); });
+      });
+      return { surec, port };
+    } catch (e) {
+      surec.kill();
+      sonHata = e as Error;
+    }
+  }
+  throw sonHata ?? new Error("sunucu açılmadı");
+}
+
+test("Node kabuğu (açık kip): istemcinin uydurduğu CF-Connecting-IP ve X-Forwarded-For yok sayılır", async () => {
+  // sunucu.ts PORT=0 ile açılınca gerçek portu değil 0'ı yazar ve izinli Host
+  // listesini de 0 ile kurar; bu yüzden boş bir port önceden seçilir. Seçim ile
+  // çocuğun dinlemeye başlaması arasındaki yarışta çocuk erken çıkarsa yeni bir
+  // portla yeniden denenir. Bekleme sabit değildir: çocuk çıkarsa hemen düşer.
+  const { surec, port } = await kabukAc({ UZAK_PAKET: PAKET, ERISIM_KIPI: "acik" });
+  try {
     const kodlar: number[] = [];
     for (let i = 0; i < IP_SINIRI + 1; i++) {
       const y = await fetch(`http://127.0.0.1:${port}/mcp`, {
