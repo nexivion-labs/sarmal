@@ -2223,6 +2223,36 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
           sınır: "Graf serileştiricisinin kendisi değişmez; yalnız MCP yüzü özetler. Yeni bir yazma aracı doğmaz."
           koşu: "2026-09-10 · KAPANDI. Ölçüm ilk dış kullanıcının bildirdiğinden çok daha ağır çıktı: bu deponun tam graf çıktısı dört yüz otuz altı bin altı yüz doksan sekiz karakter ve on dokuz bin yüz doksan dört satırdır, yani bildirilen elli beş bin dokuz yüz on altı karakterin yaklaşık sekiz katıdır. Özet kipiyle canlı araç çıktısı dört bin beş yüz elli beş karaktere indi, yani doksan altı kat küçüldü ve karneyi, kök kademesini, tip dökümünü ve kopuk uçları taşımayı sürdürüyor; ayrıntı kök koduyla istendiğinde tam çıktı dönüyor. Serileştiriciye dokunulmadı ve özet aynı graf çekirdeğinden türetildi, dolayısıyla ikinci bir graf mantığı doğmadı. Nöbet altı yüz Adımlık bir fikstürle kuruldu ve önce tam çıktının sınırı gerçekten aştığını ölçüyor, yoksa özet kipi hiçbir şey kanıtlamazdı. Yazma talimatı üç parçaya açıldı ve iki dilde eşlendi: yalnız durum alanı kilitlidir, öteki bütün alanlar düzenlenip denetimden geçer ve kapı onlar için kapalı değildir, kabul ölçütü ile şema sürümü gibi hüküm niteliğindeki değişiklikler Founder onayı ister. Bu üçüncü parça, dış kullanıcının yazma kapısını tümüyle kapalı sanmasına yol açan tek cümlenin karşılığıdır. Bağımsız kabul denetimi kontrolcü tarafından koşuldu: iki tür denetimi sıfır hata, proje denetimi sıfır hata, çekirdek süiti bin iki yüz yetmiş altıda bin iki yüz yetmiş altı, eklenti süiti altı yüz doksan yedide altı yüz doksan yedi; dört mutasyonun dördü kırmızıya düştü."
         }
+
+        Adım( kod: BKM-MCP-A04, ad: "Uzak MCP Sunucusunun GitHub Depolarını Okuması", durum: geliştirmede, öncelik: p1, bağımlı: [ BKM-MCP-A01 ],
+          referans: [ STR-3 ],
+          onay: "onaylandı — 2026-12-12 · Founder uzak bağlayıcıyı istemiş, ücretsiz Node barındırıcısını seçmiş ve sınamaların bu Adımla plana bağlanmasını onaylamıştır.",
+          üretir: [
+            KOD-MCP,
+            Kod( kod: KOD-UZAK-KIP, dosya: "urun/cekirdek/src/uzak/kip.ts", ne: "🍎 Uzak kip bayrağı — MCP sunucusu bu bayrak açıkken stdio döngüsünü kurmaz ve oturum dizini notunu yazmaz" ),
+            Kod( kod: KOD-UZAK-GITHUB, dosya: "urun/cekirdek/src/uzak/github.ts", ne: "🍎 GitHub okuyucu — deponun arşivini salt okunur anahtarla indirir, arşivi elle açar, depo dışına çıkan yolu reddeder ve sonucu kısa süre önbellekte tutar" ),
+            Kod( kod: KOD-UZAK-ISLEYICI, dosya: "urun/cekirdek/src/uzak/isleyici.ts", ne: "🍎 Uzak MCP işleyicisi — HTTP isteğini erişim anahtarıyla doğrular, dizin alanını izinli depoya çevirir, yazan araçları kapatır ve cevaptaki geçici yolları depo adına döndürür; barındırıcıdan bağımsızdır" ),
+            Kod( kod: KOD-UZAK-SUNUCU, dosya: "urun/cekirdek/src/uzak/sunucu.ts", ne: "🍎 Node HTTP kabuğu — işleyiciyi sürekli çalışan bir Node sürecinde koşturur; ücretsiz Render planında on altı aracın tamamı açıktır" ),
+            Kod( kod: KOD-UZAK-WORKER, dosya: "urun/cekirdek/src/uzak/worker.ts", ne: "🍎 Cloudflare Workers kabuğu — aynı işleyiciyi Workers üzerinde koşturur; alt süreç açılamadığı için proje denetimi orada kapalıdır" ),
+            Kod( kod: KOD-SNM-UZAK-SUNUCU, dosya: "urun/cekirdek/sinama/uzak-sunucu.test.ts", ne: "🍎 Uzak sunucu nöbeti — GitHub yerine yerel bir HTTP sunucusu konur; arşiv ayrıştırması, erişim anahtarı, salt okunur araç listesi, dizin çevirisi ve önbellek, yazan aracın reddi ile yerel ya da izinsiz yolun reddi ölçülür" )
+          ],
+          ne: "🌐 Sarmal'ın MCP sunucusu yalnız Founder'ın kendi makinesinde stdio ile koşmaktadır; Claude'un web, mobil ve terminal yüzlerinden ulaşılamaz. Bu Adım aynı araç gövdesini uzak bir HTTP sunucusu olarak açar. Sunucu plan ve çalışma depolarını yerel diskten değil GitHub'dan, salt okunur bir anahtarla okur; anahtar koda girmez, barındırıcının gizli ortam değişkeninde yaşar." ) {
+          görev: [
+            "MCP sunucusunun araç gövdesini dışa aç ve uzak kipte stdio döngüsünü kapat; yerel davranış değişmesin.",
+            "GitHub arşivini indirip geçici dizine açan, dış bağımlılık taşımayan bir okuyucu yaz.",
+            "Barındırıcıdan bağımsız bir işleyici yaz: erişim anahtarı, izinli depo listesi, dizin çevirisi, yazan araçların kapatılması ve cevaptaki geçici yolların depo adına dönmesi.",
+            "İşleyiciyi bir Node HTTP kabuğuyla ve bir Workers kabuğuyla sar; kurulum adımlarını Türkçe olarak OKU.md dosyasına yaz.",
+            "Uzak sunucuyu GitHub yerine yerel bir HTTP sunucusuyla uçtan uca sınayan nöbeti kur."
+          ]
+          kabul: [
+            "Nöbet yedi sınamanın yedisinde yeşildir ve çekirdek süitinde koşar.",
+            "Yerel stdio sunucusunun davranışı değişmemiştir; var olan MCP sınamaları yeşil kalır ve depo denetimi sıfır hata ile sıfır uyarı verir.",
+            "Founder sunucuyu barındırıcıya kurmuş ve Claude'a özel bağlayıcı olarak eklemiştir; en az bir aracın Claude üzerinden GitHub'daki plan deposunu okuduğu görülmüştür."
+          ]
+          dokunulmaz: [ "GitHub anahtarı ve erişim anahtarı hiçbir dosyaya yazılmaz; yalnız barındırıcının gizli ortam değişkeninde yaşar." ]
+          sınır: "Uzak sunucu salt okunurdur: durum-guncelle ve dogus kapalıdır, iskelet dosya üretmez. Barındırıcıya kurulum ve hesap açma Founder'ın işidir; bu Adım hiçbir şeyi yayına almaz."
+          koşu: Koşum( kod: KSM-BKM-MCP-A04, tarih: 2026-12-12, kanıt: "uzak sunucu nöbeti 7/7 · Node kabuğu yerelde uçtan uca koştu, on altı araç listelendi · Workers kabuğu yerel Workers ortamında koştu · taslak PR #29", ne: "Uzak sunucu yazılmış ve yerelde uçtan uca sınanmıştır. Node kabuğu on altı aracın tamamını açar, Workers kabuğu ise alt süreç açamadığı için proje denetimini kapatır. Adım, Founder sunucuyu kurup Claude'a bağlayıcı olarak ekleyene kadar geliştirmede kalır." )
+        }
         Adım( kod: BKM-KRR-A01, durum: tamamlandı, bağımlı: [], üretir: [KOD-KARARLAR, KOD-KARARLAR-NOBET],
           // KAPANIŞ 2026-07-12: 90/90 karar → yasa/kararlar/ 9 dosya (8 küme + defter_cercevesi: rezerve numara yeri +
           // tematik küme kararının kendisi — indekste kümesizdi, beyanlı); kanonik metinler belge bloklarında AYNEN
