@@ -97,6 +97,15 @@ payını iki katına çıkarırdı.
   anahtarsız istek bir nesne isteği, kabul edilen her istek bir satır yazımıdır;
   worker'ın kendi günlük 100.000 istek payı bu sayıları aşmaz. Süre payının
   gerçek tüketimi ölçülmedi (doğrulanmadı).
+- **Depo temizliği:** nesne ilk kabulde penceresi kapanınca çalışacak tek bir
+  alarm kurar. Alarm çalıştığında pencerede kabul kalmamışsa nesnenin bütün
+  deposu `deleteAll` ile silinir; kalmışsa alarm en yeni kabulün penceresinin
+  sonuna kurulur. Belgeye göre boş bir SQLite nesnesi bile yaklaşık 12 KB
+  depo tutar ve bu, `deleteAll` çağrılana kadar kalır; temizlik olmasa depo
+  sunucuya gelen farklı adres sayısıyla büyürdü. Bedeli, son pencerede istek
+  atan her adres için bir alarm çağrısı (nesne isteği sayılır) ve birkaç satır
+  yazımıdır (`setAlarm` bir satır yazımı sayılır). Alarmın eski tarz `fetch`
+  sınıfında çalıştığı Cloudflare'de denenmedi (doğrulanmadı).
 - **Yayında ne değişir:** `wrangler deploy` hesapta yeni bir Durable Object ad
   alanı açar. Bu, Founder'ın onayını bekleyen bir karardır.
 - **Gecikme:** nesne dünyada tek bir yerde durduğu için her anahtarsız istek

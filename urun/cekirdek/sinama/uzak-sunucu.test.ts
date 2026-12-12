@@ -394,9 +394,11 @@ test("hız sınırı: Workers kabuğunda bağ yoksa yalıtım bunu bir kez günl
 /**
  * Sahte Durable Object ad alanı: her ada bir SayacNesnesi ve kalıcı bir depo.
  * `unut` nesneleri bellekten atar (Cloudflare'in nesneyi boşta kapatması), depo kalır.
+ * Her adın tek alarmı `alarmlar`da durur; `alarmCalistir` onu Cloudflare gibi tetikler.
  */
 function sahteSayac(saat: () => number) {
   const depolar = new Map<string, Map<string, unknown>>();
+  const alarmlar = new Map<string, number>();
   const nesneler = new Map<string, InstanceType<typeof SayacNesnesi>>();
   let yazma = 0;
   let cagri = 0;
@@ -406,20 +408,30 @@ function sahteSayac(saat: () => number) {
     return {
       get: <T,>(k: string) => Promise.resolve(structuredClone(m.get(k)) as T | undefined),
       put: <T,>(k: string, d: T) => { yazma++; m.set(k, structuredClone(d)); return Promise.resolve(); },
+      deleteAll: () => { m.clear(); return Promise.resolve(); },
+      getAlarm: () => Promise.resolve(alarmlar.get(ad) ?? null),
+      setAlarm: (z: number) => { alarmlar.set(ad, z); return Promise.resolve(); },
     };
+  };
+  const nesneAl = (ad: string) => {
+    let n = nesneler.get(ad);
+    if (!n) { n = new SayacNesnesi({ storage: depo(ad) }, {}, saat); nesneler.set(ad, n); }
+    return n;
   };
   const adAlani = {
     idFromName: (ad: string): unknown => ({ ad }),
     get: (kimlik: never) => {
       cagri++;
-      const ad = (kimlik as { ad: string }).ad;
-      let n = nesneler.get(ad);
-      if (!n) { n = new SayacNesnesi({ storage: depo(ad) }, {}, saat); nesneler.set(ad, n); }
-      const nesne = n;
+      const nesne = nesneAl((kimlik as { ad: string }).ad);
       return { fetch: (r: Request) => nesne.fetch(r) };
     },
   };
-  return { adAlani, unut: () => nesneler.clear(), yazma: () => yazma, cagri: () => cagri };
+  // Cloudflare alarmı tetiklerken onu düşürür; işleyici gerekirse yeniden kurar.
+  const alarmCalistir = (ad: string) => { alarmlar.delete(ad); return nesneAl(ad).alarm(); };
+  return {
+    adAlani, unut: () => nesneler.clear(), yazma: () => yazma, cagri: () => cagri,
+    alarm: (ad: string) => alarmlar.get(ad), alarmCalistir, depo: (ad: string) => depolar.get(ad),
+  };
 }
 
 test("kayan pencere: sınıra kadar kabul, ret pencereye eklenmez, en eski kabul düşünce yer açılır", () => {
@@ -509,7 +521,10 @@ test("kesin sayaç: cevap vermez, hata ya da bozuk yanıt dönerse öteki katman
 });
 
 test("kesin sayaç nesnesi: yalnız POST, geçerli sınır ve pencere kabul eder", async () => {
-  const n = new SayacNesnesi({ storage: { get: () => Promise.resolve(undefined), put: () => Promise.resolve() } }, {}, () => 0);
+  const n = new SayacNesnesi({ storage: {
+    get: () => Promise.resolve(undefined), put: () => Promise.resolve(), deleteAll: () => Promise.resolve(),
+    getAlarm: () => Promise.resolve(null), setAlarm: () => Promise.resolve(),
+  } }, {}, () => 0);
   const gonder = (govde: unknown, yontem = "POST") => n.fetch(new Request("https://sayac/", yontem === "POST" ? { method: "POST", body: typeof govde === "string" ? govde : JSON.stringify(govde) } : { method: yontem }));
   assert.equal((await gonder(null, "GET")).status, 405);
   assert.equal((await gonder("{bozuk")).status, 400);
@@ -651,4 +666,48 @@ test("Node kabuğu: kimlik gövdeden önce denetlenir (403), gövde 256 KB ile s
   } finally {
     surec.kill();
   }
+});
+
+test("kesin sayaç temizliği: alarm penceresi kapanmış nesnenin deposunu siler, etkin nesneyi korur", async () => {
+  let simdi = 0;
+  const sayac = sahteSayac(() => simdi);
+  const sor = () => kesinSayacaSor(sayac.adAlani, "198.51.100.7", 10);
+  for (const t of [0, 1_000, 2_000]) { simdi = t; assert.equal((await sor())?.kabul, true); }
+  assert.equal(sayac.alarm("198.51.100.7"), PENCERE_MS, "ilk kabulde tek alarm kurulur, sonraki kabuller yeniden kurmaz");
+  assert.equal(sayac.yazma(), 3, "alarm her kabulde yeniden kurulmaz");
+
+  // Alarm çalıştığında pencerede hâlâ iki kabul var: depo kalır, alarm en yeninin sonuna kayar.
+  simdi = PENCERE_MS;
+  await sayac.alarmCalistir("198.51.100.7");
+  assert.ok(sayac.depo("198.51.100.7")?.size, "etkin nesnenin kaydı silinmez");
+  assert.equal(sayac.alarm("198.51.100.7"), 2_000 + PENCERE_MS);
+
+  // Nesne bellekten atılsa da alarm, pencereyi depodaki kayıttan bilir ve depoyu tümüyle siler.
+  sayac.unut();
+  simdi = 2_000 + PENCERE_MS;
+  await sayac.alarmCalistir("198.51.100.7");
+  assert.equal(sayac.depo("198.51.100.7")?.size, 0, "penceresi kapanan nesnenin deposu silinir");
+  assert.equal(sayac.alarm("198.51.100.7"), undefined, "boş nesne alarm kurmaz");
+
+  // Silinmiş nesneye yeni istek sıfırdan sayılır ve temizlik alarmı yeniden kurulur.
+  simdi = 100_000;
+  assert.equal((await sor())?.kabul, true);
+  assert.equal(sayac.alarm("198.51.100.7"), 100_000 + PENCERE_MS);
+});
+
+test("kesin sayaç temizliği: alarm isteğin bildirdiği pencereyi kullanır, reddedilen istek alarm kurmaz", async () => {
+  let simdi = 0;
+  const sayac = sahteSayac(() => simdi);
+  const nesne = sayac.adAlani.get(sayac.adAlani.idFromName("k") as never);
+  const gonder = (sinir: number) => nesne.fetch(new Request("https://sayac/", { method: "POST", body: JSON.stringify({ sinir, pencere: 5_000 }) }));
+  assert.equal(((await (await gonder(1)).json()) as { kabul: boolean }).kabul, true);
+  assert.equal(sayac.alarm("k"), 5_000, "alarm kısa pencerenin sonuna kurulur");
+  sayac.unut();
+  simdi = 1_000;
+  assert.equal(((await (await gonder(1)).json()) as { kabul: boolean }).kabul, false, "sayım depodan sürer");
+  assert.equal(sayac.yazma(), 1, "ret depoya yazmaz");
+  sayac.unut();
+  simdi = 5_000;
+  await sayac.alarmCalistir("k");
+  assert.equal(sayac.depo("k")?.size, 0, "yeniden kurulan nesne de pencereyi kayıttan okur ve siler");
 });

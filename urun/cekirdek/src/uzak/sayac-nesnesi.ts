@@ -13,6 +13,12 @@
 //   deposuna yazılır; nesne bellekten atılıp yeniden kurulsa da sayım sürer.
 //   Reddedilen istek depoya yazılmaz, böylece aşırı istek yazma bedeli doğurmaz.
 //
+//   Temizlik: ilk kabulde nesne, penceresi kapanınca çalışacak bir alarm kurar.
+//   Alarm çalıştığında pencerede kabul kalmamışsa nesnenin bütün deposu silinir
+//   (`deleteAll`); kalmışsa alarm en yeni kabulün penceresinin sonuna kurulur.
+//   Böylece depo yalnız son pencerede istek atmış adresleri tutar ve sunucuya
+//   gelen farklı adres sayısıyla sonsuza dek büyümez.
+//
 //   Nesne eski tarz `fetch` arayüzüyle konuşur ve `cloudflare:workers` modülünü
 //   içe almaz; bu sayede aynı sınıf Node'da sahte bir depoyla sınanır.
 //   Bağ ve göç wrangler.jsonc'de, işleyicideki kullanım isleyici.ts'te yazılıdır.
@@ -23,6 +29,12 @@ export const PENCERE_MS = 60_000;
 /** Bir nesneye istenebilecek en büyük sınır; sahte ya da bozuk isteğin belleği şişirmesini önler. */
 export const EN_BUYUK_SINIR = 1_000;
 const DEPO_ANAHTARI = "zamanlar";
+
+/** Depodaki kayıt: kabul zamanları ve onları sayan pencere (alarm penceresi bilmek için). */
+interface SayacKaydi {
+  readonly zamanlar: readonly number[];
+  readonly pencere: number;
+}
 
 /** Kayan pencere kararı. */
 export interface PencereKarari {
@@ -50,6 +62,12 @@ export function pencereKarari(zamanlar: readonly number[], simdi: number, sinir:
 export interface NesneDeposu {
   get<T>(anahtar: string): Promise<T | undefined>;
   put<T>(anahtar: string, deger: T): Promise<void>;
+  /** Nesnenin bütün deposunu siler; Cloudflare bunu nesnenin depo ücretini bitirmek için önerir. */
+  deleteAll(): Promise<void>;
+  /** Kurulu alarmın zamanı (epoch ms) ya da `null`. */
+  getAlarm(): Promise<number | null>;
+  /** Tek alarmı kurar; kurulu alarm varsa yerine geçer. */
+  setAlarm(zaman: number): Promise<void>;
 }
 
 /** Cloudflare'in nesne kurucusuna verdiği durum (yalnız kullanılan alan). */
@@ -81,10 +99,28 @@ export class SayacNesnesi {
   readonly #depo: NesneDeposu;
   readonly #saat: () => number;
   #zamanlar: readonly number[] | undefined;
+  #pencere = PENCERE_MS;
+  /** Kurulu alarm: `undefined` bilinmiyor (depodan sorulur), `null` yok. */
+  #alarm: number | null | undefined;
 
   constructor(durum: NesneDurumu, _ortam?: unknown, saat: () => number = Date.now) {
     this.#depo = durum.storage;
     this.#saat = saat;
+  }
+
+  /**
+   * Kaydı bir kez okur. Okuma beklenirken gelen ikinci olay ilkinin kararını ezmesin diye
+   * atama ancak hâlâ boşsa yapılır; çağıran, beklemeden sonra `#zamanlar`ı yeniden okur.
+   */
+  async #yukle(): Promise<void> {
+    if (this.#zamanlar === undefined) {
+      const okunan = await this.#depo.get<SayacKaydi | number[]>(DEPO_ANAHTARI);
+      if (this.#zamanlar === undefined) {
+        if (Array.isArray(okunan)) this.#zamanlar = okunan;
+        else if (okunan) { this.#zamanlar = okunan.zamanlar; this.#pencere = okunan.pencere; }
+        else this.#zamanlar = [];
+      }
+    }
   }
 
   async fetch(istek: Request): Promise<Response> {
@@ -95,16 +131,48 @@ export class SayacNesnesi {
     if (!tamSayiMi(govde.sinir, 1, EN_BUYUK_SINIR) || !tamSayiMi(pencere, 1_000, 3_600_000)) {
       return new Response("Geçersiz sınır ya da pencere\n", { status: 400 });
     }
-    // Depo beklenirken nesne başka olay işlemez (Cloudflare giriş kapısı); okuma bir kez yapılır.
-    // Okuma beklenirken gelen ikinci istek ilkinin kararını ezmesin diye atama ancak hâlâ boşsa yapılır.
-    if (this.#zamanlar === undefined) {
-      const okunan = (await this.#depo.get<number[]>(DEPO_ANAHTARI)) ?? [];
-      this.#zamanlar ??= okunan;
-    }
-    const karar = pencereKarari(this.#zamanlar, this.#saat(), govde.sinir, pencere);
+    // Depo beklenirken nesne başka olay işlemez (Cloudflare giriş kapısı).
+    const simdi = this.#saat();
+    await this.#yukle();
+    const karar = pencereKarari(this.#zamanlar!, simdi, govde.sinir, pencere);
     this.#zamanlar = karar.zamanlar;
-    if (karar.kabul) await this.#depo.put(DEPO_ANAHTARI, karar.zamanlar);
+    if (karar.kabul) {
+      this.#pencere = pencere;
+      const kayit: SayacKaydi = { zamanlar: karar.zamanlar, pencere };
+      await this.#depo.put(DEPO_ANAHTARI, kayit);
+      // Alarm yalnız kurulu değilse kurulur: her kabulde yeniden kurmak her kabulü iki satır yazımına çıkarırdı.
+      if (this.#alarm === undefined) this.#alarm = await this.#depo.getAlarm();
+      if (this.#alarm === null) {
+        const zaman = simdi + pencere;
+        await this.#depo.setAlarm(zaman);
+        this.#alarm = zaman;
+      }
+    }
     const yanit: SayacYaniti = { kabul: karar.kabul, sonra: karar.sonra };
     return new Response(JSON.stringify(yanit), { headers: { "Content-Type": "application/json" } });
+  }
+
+  /**
+   * Cloudflare alarmı: penceresi kapanmış kabulleri atar. Kabul kalmadıysa nesnenin
+   * deposunu siler; kaldıysa alarmı en yeni kabulün penceresinin sonuna kurar.
+   * Hata olursa bellekteki alarm bilgisi unutulur; Cloudflare alarmı yeniden dener,
+   * denemeler biterse sonraki kabul alarmı depodan sorup yeniden kurar.
+   */
+  async alarm(): Promise<void> {
+    this.#alarm = undefined;
+    await this.#yukle();
+    const simdi = this.#saat();
+    const pencere = this.#pencere;
+    const kalan = this.#zamanlar!.filter((z) => z > simdi - pencere && z <= simdi);
+    if (kalan.length === 0) {
+      await this.#depo.deleteAll();
+      this.#zamanlar = [];
+      this.#alarm = null;
+      return;
+    }
+    this.#zamanlar = kalan;
+    const zaman = kalan[kalan.length - 1]! + pencere;
+    await this.#depo.setAlarm(zaman);
+    this.#alarm = zaman;
   }
 }
