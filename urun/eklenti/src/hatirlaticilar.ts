@@ -24,7 +24,8 @@ import {
   type SatirIsareti, type YuzeyKaydi, type ProjeKumesi, type YuzeyDosyaKumesi,
   panelRozeti,
   // ✅ KYN-YUZ-A03: ateşlemiş hatırlatıcının kapatılması — karar SAF çekirdekte
-  hatirlaticiKapatilabilir, hatirlaticiDurumAlani, hatirlaticiKapatmaAraligi,
+  hatirlaticiKapatilabilir, hatirlaticiDurumAlani, hatirlaticiKapatmaAraligi, hatirlaticiGeriAlmaAraligi,
+  HATIRLATICI_GERI_ALMA_MS,
   BAGLAM_HATIRLATICI, BAGLAM_HATIRLATICI_ATESLEDI,
 } from "./yuzey-cekirdek.ts";
 import {
@@ -77,6 +78,8 @@ export class Hatirlaticilar implements vscode.TreeDataProvider<PanelOge> {
   private degisti = new vscode.EventEmitter<PanelOge | void>();
   readonly onDidChangeTreeData = this.degisti.event;
   private kumeler: ProjeKumesi[] = [];
+  /** Son başarılı kapatmanın geri alma penceresi (PNL-A29). Süre dolunca yazım yapılmaz. */
+  private geriAlma?: { dosya: string; satir: number; eskiSatir: string; yeniSatir: string; kod: string; bitis: number };
 
   /**
    * Panelde yaşayan kayıt sayısı — durum çubuğu bu sayıyı okur.
@@ -347,9 +350,48 @@ export class Hatirlaticilar implements vscode.TreeDataProvider<PanelOge> {
       return false;
     }
     await doc.save();
+    this.geriAlma = {
+      dosya: secili.kayit.dosya, satir: sonuc.satir, eskiSatir: sonuc.eskiSatir, yeniSatir: sonuc.yeniSatir,
+      kod: g.satirKodu, bitis: Date.now() + HATIRLATICI_GERI_ALMA_MS,
+    };
     vscode.window.setStatusBarMessage(HATIRLATICI_KAPATMA_METINLERI.kapatildi(g.satirKodu), 4000);
     // AYNI TURDA TAZELEME: kullanıcı ikinci bir tarama beklemez.
     turIste?.("hatırlatıcı-kapatma");
+    return true;
+  }
+
+  /**
+   * Son kapatmayı geri alır (PNL-A29). Pencere dolmuşsa ya da satır arada değişmişse
+   * dosyaya dokunulmaz. Yazım kapatmayla aynı kapıdandır: tek satır, bayt doğrulaması.
+   */
+  async geriAl(oge: unknown, turIste?: (tetik: string) => void, simdi = Date.now()): Promise<boolean> {
+    const anlik = this.geriAlma;
+    const secili = oge as PanelOge | undefined;
+    const kod = secili?.tur === "kayıt" ? kayitGorunumu(secili.kayit).satirKodu : anlik?.kod ?? "";
+    if (!anlik || simdi > anlik.bitis || (secili?.tur === "kayıt" && kod !== anlik.kod)) {
+      void vscode.window.showWarningMessage(HATIRLATICI_KAPATMA_METINLERI.sureDoldu(kod || anlik?.kod || ""));
+      return false;
+    }
+    const doc = await vscode.workspace.openTextDocument(anlik.dosya);
+    const sonuc = hatirlaticiGeriAlmaAraligi(doc.getText(), anlik);
+    if (sonuc.tur !== "aralık") {
+      void vscode.window.showErrorMessage(HATIRLATICI_KAPATMA_METINLERI.geriAlinamadi(anlik.kod, sonuc.tur === "doğrulanamadı" ? sonuc.neden : ""));
+      return false;
+    }
+    if (doc.lineAt(sonuc.satir).text !== sonuc.eskiSatir) {
+      void vscode.window.showErrorMessage(HATIRLATICI_KAPATMA_METINLERI.geriAlinamadi(anlik.kod, HATIRLATICI_KAPATMA_METINLERI.belgeDegisti));
+      return false;
+    }
+    const duzenle = new vscode.WorkspaceEdit();
+    duzenle.replace(doc.uri, new vscode.Range(sonuc.satir, 0, sonuc.satir, sonuc.eskiSatir.length), sonuc.yeniSatir);
+    if (!await vscode.workspace.applyEdit(duzenle)) {
+      void vscode.window.showErrorMessage(HATIRLATICI_KAPATMA_METINLERI.geriAlinamadi(anlik.kod, HATIRLATICI_KAPATMA_METINLERI.yazilamadi));
+      return false;
+    }
+    await doc.save();
+    this.geriAlma = undefined;
+    vscode.window.setStatusBarMessage(HATIRLATICI_KAPATMA_METINLERI.geriAlindi(anlik.kod), 4000);
+    turIste?.("hatırlatıcı-geri-alma");
     return true;
   }
 

@@ -515,7 +515,11 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     // ikinci bir yazım yolu doğmaz. Tazeleme gövdenin KENDİ denetim kilidinden
     // istenir; panel kendi taramasını kurmaz.
     vscode.commands.registerCommand("sarmal.hatirlaticiKapat", async (oge: unknown) => {
-      await hatirlaticilar?.kapat(oge, (t) => denetimKilidi.iste(t));
+      return await hatirlaticilar?.kapat(oge, (t) => denetimKilidi.iste(t)) ?? false;
+    }),
+    // PNL-A29: kapatmanın kısa penceresi. Komut paletine düşmez; yalnız panelin geri alma düğmesi çağırır.
+    vscode.commands.registerCommand("sarmal.hatirlaticiGeriAl", async (oge: unknown) => {
+      return await hatirlaticilar?.geriAl(oge, (t) => denetimKilidi.iste(t)) ?? false;
     }),
     // ✍️ EKL-F6-A09 · KANON İŞARETÇİSİNİ YAZ. İşaretçiden önce doğmuş ağaçlara
     // işaretçiyi yazan yol budur. Karar saf çekirdektedir (kanon-kesif.ts): kabuk

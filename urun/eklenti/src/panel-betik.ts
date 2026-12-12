@@ -191,6 +191,13 @@ svg.ik{background:none}
 .ey:hover{background:var(--vscode-toolbar-hoverBackground)}
 .ey:focus-visible{outline:1px solid var(--vscode-focusBorder)}
 .ey svg{width:14px;height:14px}
+/* PNL-A29: kapatma yazmadan önce panelin içinde onay ister; geri alma aynı yerde kısa süre durur. */
+.htr-onay{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 8px 4px calc(var(--d,1) * 12px + 18px);padding:4px 8px;
+  border:1px solid var(--vscode-widget-border,rgba(128,128,128,.35));border-radius:4px;font-size:12px}
+.htr-onay p{margin:0;flex:1 1 12em;color:var(--vscode-foreground)}
+.htr-onay button{font:inherit;cursor:pointer;border:1px solid var(--vscode-button-border,transparent);border-radius:3px;padding:1px 8px}
+.htr-onay button[data-htr="onayla"]{background:var(--vscode-button-background);color:var(--vscode-button-foreground)}
+.htr-onay button[data-htr="vazgec"],.htr-onay button[data-htr="geri"]{background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
 .don{animation:don 1.2s linear infinite;transform-origin:50% 50%}
 @keyframes don{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.don{animation:none}}
@@ -226,6 +233,8 @@ export const PANEL_BETIGI = `
   'use strict';
   var api = acquireVsCodeApi();
   var seciliSatir = '';
+  /** PNL-A29: kapatmadan sonra aynı satırda duran geri alma; ağaç yenilenince yeniden basılır. */
+  var geri = null;
   var $ = function (id) { return document.getElementById(id); };
   function gonder(m) { api.postMessage(m); }
   // Tren betiği (tren-betik.ts) eklentiye yalnız bu köprüden ileti gönderir; webview API'si bir kez alınabilir.
@@ -479,6 +488,7 @@ export const PANEL_BETIGI = `
       bekleyenDallariUygula(m.gec);
       secimiGeriYukle(odak);
       alanOdaginiGeriYukle(alanB);
+      if (m.sekme === 'makinist') hatirlaticiGeriUygula();
     } else if (m.tip === 'sekmeSec') {
       // Eklentinin seçtirdiği sekme (yerleşik komut, onay kapısı, durum çubuğu sayacı). Eklentiye henüz
       // ulaşmamış daha yeni bir kullanıcı geçişi varsa uygulanmaz; eklenti o geçişi işleyince seçimi alır.
@@ -487,6 +497,7 @@ export const PANEL_BETIGI = `
       stilEkle(m.sekme, m.ikonStili, true);
       parcaYaz(m.sekme, m.kimlik, m.html);
       if (m.kimlik !== 'graf') bekleyenDallariUygula(m.gec);
+      if (m.sekme === 'makinist') hatirlaticiGeriUygula();
     } else if (m.tip === 'satir') {
       stilEkle(m.sekme, m.ikonStili, false);
       var sp = sekmePaneli(m.sekme);
@@ -537,6 +548,8 @@ export const PANEL_BETIGI = `
       sinamaSurukle(m.ad, m.hedef, m.once);
     } else if (m.tip === 'sinamaDalAc') {
       sinamaDalAc(m.id, m.aralik);
+    } else if (m.tip === 'hatirlaticiGeriAlSun') {
+      hatirlaticiGeriSun(m);
     } else if (m.tip === 'sinamaSerit') {
       gonder({ tip: 'sinamaRapor', kayitlar: seritDurumu() });
     } else if (m.tip === 'git') {
@@ -744,6 +757,54 @@ export const PANEL_BETIGI = `
     else gec(satir);
   }
 
+  function htrDugme(sinif, metin, ipucu) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('data-htr', sinif);
+    b.textContent = metin || '';
+    if (ipucu) b.title = ipucu;
+    return b;
+  }
+  function hatirlaticiOnayAc(sat, ey) {
+    var eski = document.querySelector('.htr-onay');
+    if (eski) eski.remove();
+    var kutu = document.createElement('div');
+    kutu.className = 'htr-onay';
+    kutu.setAttribute('data-satir', sat.getAttribute('data-id') || '');
+    kutu.style.setProperty('--d', sat.getAttribute('data-d') || '0');
+    var p = document.createElement('p');
+    p.textContent = ey.getAttribute('data-onay-metni') || '';
+    kutu.appendChild(p);
+    kutu.appendChild(htrDugme('onayla', ey.getAttribute('data-onayla')));
+    kutu.appendChild(htrDugme('vazgec', ey.getAttribute('data-vazgec')));
+    sat.insertAdjacentElement('afterend', kutu);
+  }
+  function hatirlaticiGeriUygula() {
+    if (!geri || Date.now() > geri.bitis) { geri = null; return; }
+    var eski = document.querySelector('.htr-onay');
+    if (eski) eski.remove();
+    var sat = document.querySelector('.sat[data-id="' + kacirSel(geri.id) + '"]');
+    if (!sat) return;
+    var kutu = document.createElement('div');
+    kutu.className = 'htr-onay';
+    kutu.setAttribute('data-satir', geri.id);
+    kutu.style.setProperty('--d', sat.getAttribute('data-d') || '0');
+    var p = document.createElement('p');
+    p.textContent = geri.metin;
+    kutu.appendChild(p);
+    kutu.appendChild(htrDugme('geri', geri.etiket, geri.ipucu));
+    sat.insertAdjacentElement('afterend', kutu);
+  }
+  function hatirlaticiGeriSun(m) {
+    var sure = Number(m.ms);
+    geri = {
+      id: String(m.id || ''), bitis: Date.now() + (sure > 0 ? sure : 0),
+      metin: String(m.metin || ''), etiket: String(m.etiket || ''), ipucu: String(m.ipucu || ''),
+    };
+    hatirlaticiGeriUygula();
+    if (sure > 0) setTimeout(function () { if (geri && Date.now() > geri.bitis) { geri = null; var k = document.querySelector('.htr-onay'); if (k) k.remove(); } }, sure + 30);
+  }
+
   document.addEventListener('click', function (e) {
     // Gölge kök içindeki bağlar (Mini Graf): yalnız command: bağı iletilir, gezinti yapılmaz.
     // TEK YOL (PNL-A05): üç görünümün düğüm bağı da buradan eklentinin komut köprüsüne gider.
@@ -779,6 +840,18 @@ export const PANEL_BETIGI = `
       return;
     }
     if (t.closest('.kademe')) return;
+    var htr = t.closest('[data-htr]');
+    if (htr) {
+      e.stopPropagation();
+      var kutu = htr.closest('.htr-onay');
+      var hid = kutu ? kutu.getAttribute('data-satir') : '';
+      var tur = htr.getAttribute('data-htr');
+      if (tur === 'onayla') gonder({ tip: 'hatirlaticiOnay', id: hid });
+      else if (tur === 'geri') gonder({ tip: 'hatirlaticiGeriAl', id: hid });
+      if (tur !== 'onayla' && kutu) kutu.remove();
+      if (tur === 'geri') geri = null;
+      return;
+    }
     var sat = t.closest('.sat');
     if (!sat) return;
     var id = sat.getAttribute('data-id');
@@ -790,7 +863,14 @@ export const PANEL_BETIGI = `
       return;
     }
     var ey = t.closest('.ey');
-    if (ey) { e.stopPropagation(); gonder({ tip: 'eylem', id: id, komut: ey.getAttribute('data-komut') }); return; }
+    if (ey) {
+      e.stopPropagation();
+      var komut = ey.getAttribute('data-komut');
+      // PNL-A29: kapatma düğmesi tek tıklamada eylem göndermez; önce panelin içinde onay şeridi açılır.
+      if (komut === 'sarmal.hatirlaticiKapat') { hatirlaticiOnayAc(sat, ey); return; }
+      gonder({ tip: 'eylem', id: id, komut: komut });
+      return;
+    }
     var kt = t.closest('input.kt');
     if (kt) { sec(sat); gonder({ tip: 'isaretle', id: id, deger: kt.checked }); return; }
     if (t.closest('.ok')) { sec(sat); gec(sat); return; }

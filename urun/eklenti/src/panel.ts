@@ -76,6 +76,8 @@ import {
   type UretilenSatir, type UretimSecenekleri, type PanelSatiri, BINA_TEPESI_KIMLIGI,
 } from "./panel-cekirdek.ts";
 import { BAGLAM } from "./bolum-cekirdek.ts";
+import { HATIRLATICI_GERI_ALMA_MS } from "./yuzey-cekirdek.ts";
+import { PANEL_METINLERI } from "./yuzey-metinleri.ts";
 import { trenGitKonumu, trenSemaGorunumNormalle, trenSemaHtml, type TrenSemaGorunumu } from "./tren-gorunum.ts";
 
 /**
@@ -1114,8 +1116,27 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
       }
       case "eylem": {
         const komut = typeof m.komut === "string" ? m.komut : "";
+        // PNL-A29: kapatma düğmesinin tek iletisi dosyaya yazmaz. Yazım onay iletisindedir.
+        if (komut === "sarmal.hatirlaticiKapat") return;
         if (!kayit || !EYLEM_KOMUTLARI.has(komut) || !kayit.u.satir.eylemler.some((e) => e.komut === komut)) return;
         await vscode.commands.executeCommand(komut, kayit.u.oge);
+        return;
+      }
+      case "hatirlaticiOnay": {
+        if (!kayit?.u.satir.eylemler.some((e) => e.komut === "sarmal.hatirlaticiKapat")) return;
+        const oldu = await vscode.commands.executeCommand("sarmal.hatirlaticiKapat", kayit.u.oge);
+        if (oldu === true) {
+          this.yaz({
+            tip: "hatirlaticiGeriAlSun", id, ms: HATIRLATICI_GERI_ALMA_MS,
+            metin: PANEL_METINLERI.hatirlaticiGeriMetni, etiket: PANEL_METINLERI.hatirlaticiGeriAl,
+            ipucu: PANEL_METINLERI.hatirlaticiGeriAlIpucu,
+          });
+        }
+        return;
+      }
+      case "hatirlaticiGeriAl": {
+        if (!kayit?.u.satir.eylemler.some((e) => e.komut === "sarmal.hatirlaticiKapat")) return;
+        await vscode.commands.executeCommand("sarmal.hatirlaticiGeriAl", kayit.u.oge);
         return;
       }
       case "komut": {
