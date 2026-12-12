@@ -70,9 +70,20 @@ sokulmadan 429 alır (yalıtım sayacı doluysa da doğrulamaya gidilmez); böyl
 **claude.ai adresleri:** claude.ai bağlayıcıları Anthropic'in paylaşılan
 çıkış adreslerinden gelir (`ANTHROPIC_CIKIS_ARALIKLARI`, kaynak:
 https://platform.claude.com/docs/en/api/ip-addresses). Bu adreslerden gelen
-istek IP sınırına sayılmaz, yalnız ortak sınıra sayılır; yoksa tek bir yoğun
-sohbet o konumdaki bütün claude.ai kullanıcılarını 429'a kilitlerdi. Anthropic
-aralıkları değiştirirse sabit güncellenmelidir.
+istek IP sınırına ve genel ortak sınıra sayılmaz; kendi ortak kovasına sayılır
+(**claude.ai kovası**, dakikada `ANTHROPIC_SINIRI` = 200). IP sınırında tek bir
+yoğun sohbet o konumdaki bütün claude.ai kullanıcılarını 429'a kilitlerdi; genel
+kovada ise Anthropic hesabı olan tek bir kullanıcı claude.ai dışındaki herkesi de
+düşürebilirdi. Ayrı kova bu iki trafiği birbirinden yalıtır. Kova bütün claude.ai
+kullanıcılarınca paylaşılır, bu yüzden genel kovadan büyüktür. Bu bir erişim
+denetimi değildir: adresler bütün Anthropic müşterilerince paylaşılır, kimliği
+`ERISIM_KIPI` denetler. Anthropic aralıkları değiştirirse sabit güncellenmelidir.
+
+claude.ai kovası iki katmanda sayılır: yalıtım sayacı (dakikada 200) ve bağ.
+Kendi bağı (`ANTHROPIC_SINIRI`, dakikada 200) `wrangler.jsonc`'de **bugün
+yoktur**; yeni bir bağdır ve Founder kararıyla eklenir. O bağ yokken kova
+`KURESEL_SINIR` bağına `anthropic` anahtarıyla sorulur: genel kovadan yine
+ayrıdır, fakat yalıtımlar arası tavanı o bağın sınırıdır (dakikada 50).
 
 **Ortak sınır kota koruması değildir, CPU korumasıdır.** Yalıtım sayacı yalıtım
 başına, bağ konum başına ve gecikmeli sayar; 429 alan istek de worker'a ulaştığı
