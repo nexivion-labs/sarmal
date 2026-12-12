@@ -130,6 +130,19 @@ button{font:inherit;color:inherit}
   .bas.araya{padding-top:6px}
 }
 .bos{margin:0;padding:8px 12px;color:var(--vscode-descriptionForeground)}
+/* AYARLAR · GÖRÜNÜM (PNL-A10) */
+.ayar-gorunum{padding:2px 0 12px}
+.ayar-grup{padding:2px 12px 10px}
+.ayar-grup h3{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--vscode-descriptionForeground)}
+.ayar-secenekler{display:flex;flex-wrap:wrap;gap:6px}
+.ayar-sec{font:inherit;font-size:12px;cursor:pointer;padding:3px 10px;border-radius:4px;color:var(--vscode-foreground);
+  background:var(--vscode-input-background);border:1px solid var(--vscode-widget-border,rgba(128,128,128,.35))}
+.ayar-sec[aria-pressed="true"]{border-color:var(--vscode-focusBorder);box-shadow:inset 0 0 0 1px var(--vscode-focusBorder)}
+.ayar-sec:hover{background:var(--vscode-list-hoverBackground)}
+.ayar-sec:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:1px}
+/* Makinist satır yüksekliği (PNL-A10). Standart, bugünkü 22 pikseldir. */
+#makinist-agac[data-gorunum="sik"] .sat{height:18px}
+#makinist-agac[data-gorunum="genis"] .sat{height:28px}
 .kardes{margin:0;padding:8px 12px}
 .kardes a{color:var(--vscode-textLink-foreground);text-decoration:none;cursor:pointer}
 .kardes a:hover{text-decoration:underline}
@@ -548,6 +561,13 @@ export const PANEL_BETIGI = `
       sinamaSurukle(m.ad, m.hedef, m.once);
     } else if (m.tip === 'sinamaDalAc') {
       sinamaDalAc(m.id, m.aralik);
+    } else if (m.tip === 'trenSemaGorunum') {
+      ayarSeciminiYaz('tren', m.ad);
+    } else if (m.tip === 'makinistGorunum') {
+      makinistGorunumYaz(m.ad);
+      ayarSeciminiYaz('makinist', m.ad);
+    } else if (m.tip === 'miniGrafGorunum') {
+      ayarSeciminiYaz('miniGraf', m.ad);
     } else if (m.tip === 'hatirlaticiGeriAlSun') {
       hatirlaticiGeriSun(m);
     } else if (m.tip === 'sinamaSerit') {
@@ -574,6 +594,7 @@ export const PANEL_BETIGI = `
     if (p.querySelector('#tren-agac')) return 'tren';
     if (p.querySelector('#makinist-agac')) return 'makinist';
     if (p.querySelector('#sinyaller-agac')) return 'sinyaller';
+    if (p.querySelector('#ayarlar-gorunum')) return 'ayarlar';
     var bos = p.querySelector('[data-bos-sekme]');
     return bos ? bos.getAttribute('data-bos-sekme') : '';
   }
@@ -795,6 +816,21 @@ export const PANEL_BETIGI = `
     kutu.appendChild(htrDugme('geri', geri.etiket, geri.ipucu));
     sat.insertAdjacentElement('afterend', kutu);
   }
+  function diziAyar(grup, secilen) {
+    var dugmeler = grup.querySelectorAll('[data-gorunum-ad]');
+    for (var i = 0; i < dugmeler.length; i++) dugmeler[i].setAttribute('aria-pressed', dugmeler[i] === secilen ? 'true' : 'false');
+  }
+  function ayarSeciminiYaz(yuz, ad) {
+    var grup = document.querySelector('.ayar-grup[data-yuz="' + kacirSel(yuz) + '"]');
+    if (!grup || typeof ad !== 'string') return;
+    var secilen = grup.querySelector('[data-gorunum-ad="' + kacirSel(ad) + '"]');
+    if (secilen) diziAyar(grup, secilen);
+  }
+  function makinistGorunumYaz(ad) {
+    var k = document.getElementById('makinist-agac');
+    if (!k || ['sik', 'standart', 'genis'].indexOf(ad) < 0) return;
+    k.setAttribute('data-gorunum', ad);
+  }
   function hatirlaticiGeriSun(m) {
     var sure = Number(m.ms);
     geri = {
@@ -840,6 +876,14 @@ export const PANEL_BETIGI = `
       return;
     }
     if (t.closest('.kademe')) return;
+    var secenek = t.closest('[data-gorunum-yuz]');
+    if (secenek) {
+      e.preventDefault();
+      var grup = secenek.closest('[data-yuz]');
+      if (grup) diziAyar(grup, secenek);
+      gonder({ tip: 'gorunumSec', yuz: secenek.getAttribute('data-gorunum-yuz'), ad: secenek.getAttribute('data-gorunum-ad') });
+      return;
+    }
     var htr = t.closest('[data-htr]');
     if (htr) {
       e.stopPropagation();

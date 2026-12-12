@@ -19,9 +19,10 @@
 //        köke taşınmasını (stil seçicileri) saf işlevlerle karara bağlar.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { PANEL_METINLERI, SINYAL_METINLERI, TREN_METINLERI } from "./yuzey-metinleri.ts";
+import { AYAR_METINLERI, PANEL_METINLERI, SINYAL_METINLERI, TREN_METINLERI } from "./yuzey-metinleri.ts";
 import { BINA_STILI, binaBasligiHtml, type BinaBasligi } from "./bina-gorunum.ts";   // PNL-A31: binanın tepesi (ad ve logo)
-import { GORUNUM_KAPAT_KOMUTU, GORUNUM_SEC_KOMUTU } from "./minigraf-gorunum.ts";
+import { GORUNUM_KAPAT_KOMUTU, GORUNUM_SEC_KOMUTU, type GrafGorunumu } from "./minigraf-gorunum.ts";
+import { TREN_SEMA_GORUNUMLERI, type TrenSemaGorunumu } from "./tren-gorunum.ts";
 import { PANEL_BETIGI, PANEL_STILI } from "./panel-betik.ts";
 import { TREN_BETIGI, TREN_STILI } from "./tren-betik.ts";
 import { TREN_CANLI_BETIGI, TREN_CANLI_STILI } from "./tren-canli-betik.ts";
@@ -605,9 +606,35 @@ export function trenBolumuHtml(sema: TrenSemaParcalari, agac: string, bos: boole
   return `${yuva}<div class="tren-duzen"><div class="tr-sol">${sema.sema}</div><div class="tr-yan">${sema.profil}${is}${kardes}</div></div>`;
 }
 
-/** Makinist sekmesi: dört açılır grup. */
-export function makinistBolumuHtml(agac: string): string {
-  return `<div id="makinist-agac" role="tree" aria-label="${kacir(PANEL_METINLERI.sekmeAdi("makinist"))}">${agac}</div>`;
+/** Makinist satır yüksekliği (PNL-A10). Varsayılan bugünkü 22 pikselik satırdır. */
+export const MAKINIST_GORUNUMLERI = ["sik", "standart", "genis"] as const;
+export type MakinistGorunumu = (typeof MAKINIST_GORUNUMLERI)[number];
+export function makinistGorunumNormalle(v: unknown): MakinistGorunumu {
+  return (MAKINIST_GORUNUMLERI as readonly unknown[]).includes(v) ? v as MakinistGorunumu : "standart";
+}
+
+/** Makinist sekmesi: dört açılır grup. Görünüm yalnız kabın niteliğidir (PNL-A10). */
+export function makinistBolumuHtml(agac: string, gorunum: MakinistGorunumu = "standart"): string {
+  return `<div id="makinist-agac" role="tree" data-gorunum="${makinistGorunumNormalle(gorunum)}" aria-label="${kacir(PANEL_METINLERI.sekmeAdi("makinist"))}">${agac}</div>`;
+}
+
+/** Ayarlar sekmesinin Görünüm bölümü (PNL-A10). Her yüz kendi seçeneklerini taşır; seçili olan basılıdır. */
+export interface AyarGorunumu { miniGraf: GrafGorunumu; tren: TrenSemaGorunumu; makinist: MakinistGorunumu }
+/** Mini Graf sırası Founder'ın saydığı sıradır: ağaç, ilerleme, klasik. */
+const AYAR_SECENEKLERI: Record<keyof AyarGorunumu, readonly string[]> = {
+  miniGraf: ["agac", "ilerleme", "klasik"],
+  tren: TREN_SEMA_GORUNUMLERI,
+  makinist: MAKINIST_GORUNUMLERI,
+};
+export function ayarlarGorunumHtml(secili: AyarGorunumu): string {
+  const gruplar = (Object.keys(AYAR_SECENEKLERI) as Array<keyof AyarGorunumu>).map((yuz) => {
+    const dugmeler = AYAR_SECENEKLERI[yuz].map((ad) => {
+      const basili = secili[yuz] === ad;
+      return `<button type="button" class="ayar-sec" data-gorunum-yuz="${yuz}" data-gorunum-ad="${ad}" aria-pressed="${basili ? "true" : "false"}">${kacir(AYAR_METINLERI.secenek(yuz, ad))}</button>`;
+    }).join("");
+    return `<div class="ayar-grup" data-yuz="${yuz}"><h3>${kacir(AYAR_METINLERI.yuz(yuz))}</h3><div class="ayar-secenekler" role="radiogroup">${dugmeler}</div></div>`;
+  }).join("");
+  return `<section id="ayarlar-gorunum" class="ayar-gorunum"><h2 class="bas">${kacir(AYAR_METINLERI.baslik.toLocaleUpperCase(PANEL_METINLERI.dil))}</h2>${gruplar}</section>`;
 }
 
 /**
