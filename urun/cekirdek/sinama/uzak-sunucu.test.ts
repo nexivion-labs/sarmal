@@ -317,6 +317,51 @@ test("hız sınırı iki katmanlı: geciken bağ yalıtım sayacını aşamaz, b
   assert.equal(ortakKodlar[50], 429);
 });
 
+test("hız sınırı: bağ hata verirse istek 500 almaz, yalıtım sayacı karar verir", async () => {
+  const asil = console.error;
+  const yazilan: string[] = [];
+  console.error = (...p: unknown[]) => { yazilan.push(String(p[0])); };
+  try {
+    const taze = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const bozuk = { limit: () => Promise.reject(new Error("bağ çöktü")) };
+    const ortam = { ERISIM_KIPI: "acik", HIZ_SINIRI: bozuk, KURESEL_SINIR: bozuk };
+    const kodlar: number[] = [];
+    for (let i = 0; i < 11; i++) {
+      kodlar.push((await taze(new Request("http://yerel/mcp", {
+        method: "POST", headers: { "CF-Connecting-IP": "198.51.100.77" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+      }), ortam)).status);
+    }
+    assert.deepEqual(kodlar, [...Array(10).fill(200), 429]);
+    assert.equal(yazilan.filter((y) => /bağı hata verdi/.test(y)).length, 1, "hata yalıtım başına bir kez yazılır");
+  } finally {
+    console.error = asil;
+  }
+});
+
+test("hız sınırı: dış doğrulamada sınırı aşan adres doğrulamaya sokulmaz", async () => {
+  const asilFetch = globalThis.fetch;
+  let n = 0;
+  globalThis.fetch = (async () => { n++; return new Response(JSON.stringify({ active: false }), { status: 200 }); }) as typeof fetch;
+  try {
+    const taze = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const ortam = { ERISIM_KIPI: "anahtarli", DOGRULAMA_ADRESI: "https://yetki.ornek.test/dogrula" };
+    const istek = (): Request => new Request("http://yerel/mcp", {
+      method: "POST", headers: { "CF-Connecting-IP": "198.51.100.88", Authorization: "Bearer yanlis" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+    const kodlar: number[] = [];
+    for (let i = 0; i < 13; i++) kodlar.push((await taze(istek(), ortam)).status);
+    assert.deepEqual(kodlar, [...Array(10).fill(403), 429, 429, 429]);
+    assert.equal(n, 10, "sınır dolduktan sonra dış uca istek gitmez");
+  } finally {
+    globalThis.fetch = asilFetch;
+  }
+});
+
+test("doğrulayıcı: yalnız dış uca giden doğrulayıcı dışarı gider diye işaretlidir", () => {
+  assert.equal(disDogrulayici("https://yetki.ornek.test/dogrula").disariGider, true);
+  assert.notEqual(statikDogrulayici("gizli").disariGider, true);
+});
+
 test("hız sınırı: Workers kabuğunda bağ yoksa yalıtım bunu bir kez günlüğe yazar", async () => {
   const asil = console.warn;
   const yazilan: string[] = [];
@@ -500,7 +545,32 @@ test("bellek hız sınırı: pencere başına sınır, anahtarlar ayrı, pencere
   const kucuk = bellekHizSiniri(1, 60_000, 2);
   await kucuk.limit({ key: "x" });
   await kucuk.limit({ key: "y" });
-  assert.equal((await kucuk.limit({ key: "z" })).success, true, "bellek dolunca sayaç boşaltılır, yeni anahtar geçer");
+  assert.equal((await kucuk.limit({ key: "z" })).success, false, "bellek sınırı dolmuş sayaçlarla doluysa yeni anahtar sayılmadan reddedilir");
+  assert.equal((await kucuk.limit({ key: "x" })).success, false, "dolmuş sayaç bellek baskısıyla açılmaz");
+  const genis = bellekHizSiniri(2, 60_000, 2);
+  await genis.limit({ key: "x" });
+  await genis.limit({ key: "y" });
+  assert.equal((await genis.limit({ key: "z" })).success, true, "sınırı dolmamış en eski anahtar bırakılır, yeni anahtar geçer");
+});
+
+test("bellek hız sınırı: kayan pencere, pencere kıyısında sınırın iki katı geçmez", async () => {
+  const asil = Date.now;
+  let simdi = 1_000_000;
+  Date.now = () => simdi;
+  try {
+    const s = bellekHizSiniri(10, 60_000);
+    let gecen = 0;
+    for (let i = 0; i < 10; i++) if ((await s.limit({ key: "a" })).success) gecen++;
+    simdi += 59_999;
+    for (let i = 0; i < 10; i++) if ((await s.limit({ key: "a" })).success) gecen++;
+    assert.equal(gecen, 10);
+    assert.equal(s.dolu("a"), true);
+    simdi += 1;
+    assert.equal(s.dolu("a"), false, "en eski istekler pencereden çıkınca yer açılır");
+    assert.equal((await s.limit({ key: "a" })).success, true);
+  } finally {
+    Date.now = asil;
+  }
 });
 
 // ── doğrulayıcı ────────────────────────────────────────────────────────────
