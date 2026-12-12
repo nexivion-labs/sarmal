@@ -68,6 +68,18 @@ hata yalıtım başına bir kez günlüğe yazılır. Doğrulama dış uca gidiy
 (`DOGRULAMA_ADRESI`), IP sınırını aşan adres bir dakika boyunca doğrulamaya
 sokulmadan 429 alır (yalıtım sayacı doluysa da doğrulamaya gidilmez); böylece sınıra takılan kaynak dış uca istek attıramaz.
 
+**claude.ai adresleri:** claude.ai bağlayıcıları Anthropic'in paylaşılan
+çıkış adreslerinden gelir (`ANTHROPIC_CIKIS_ARALIKLARI`, kaynak:
+https://platform.claude.com/docs/en/api/ip-addresses). Bu adreslerden gelen
+istek IP sınırına sayılmaz, yalnız ortak sınıra sayılır; yoksa tek bir yoğun
+sohbet o konumdaki bütün claude.ai kullanıcılarını 429'a kilitlerdi. Anthropic
+aralıkları değiştirirse sabit güncellenmelidir.
+
+**Ortak sınır kota koruması değildir, CPU korumasıdır.** Yalıtım sayacı yalıtım
+başına, bağ konum başına ve gecikmeli sayar; 429 alan istek de worker'a ulaştığı
+için Cloudflare'in günlük istek kotasından düşer. Günlük kotayı korumanın kalıcı
+yolu aşağıdaki WAF kuralıdır: kurala takılan istek worker'a hiç ulaşmaz.
+
 İlk yayının duman sınamasında (2026-12-12) bağlar takılıyken tek adresten
 art arda 40 ek istek on saniyede geçti: her `curl` yeni bağlantı açtığı için
 istekler konumdaki farklı makinelere dağıldı ve bağ henüz eşlenmemişti.

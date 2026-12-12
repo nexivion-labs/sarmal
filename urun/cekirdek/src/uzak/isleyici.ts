@@ -190,6 +190,43 @@ export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar =
  * Hız sınırının anahtarı. IPv6'da bir kişi bütün bir /64 bloğuna sahip olabildiği
  * için anahtar bloğun önekidir; IPv4'e eşlenmiş IPv6 adresi IPv4 sayılır.
  */
+/**
+ * Anthropic'in giden (çıkış) IPv4 aralıkları: claude.ai bağlayıcılarının MCP
+ * çağrıları bu adreslerden gelir ve bütün Anthropic müşterileri bunları paylaşır.
+ * Kaynak: https://platform.claude.com/docs/en/api/ip-addresses (2026-12-12'de
+ * okundu; sayfa adreslerin habersiz değişmeyeceğini söyler, IPv6 aralığı yok).
+ * Bu adreslerden gelen istek IP sınırına sayılmaz, yalnız ortak sınıra sayılır:
+ * aksi hâlde tek bir yoğun sohbet o konumdaki bütün claude.ai kullanıcılarını
+ * 429'a kilitler. CF-Connecting-IP Cloudflare'de istemcice sahtelenemez.
+ */
+export const ANTHROPIC_CIKIS_ARALIKLARI: readonly string[] = ["160.79.104.0/21", "153.61.208.0/20"];
+
+function ipv4Sayi(ip: string): number | undefined {
+  const p = ip.split(".");
+  if (p.length !== 4) return undefined;
+  let n = 0;
+  for (const parca of p) {
+    if (!/^\d{1,3}$/.test(parca) || Number(parca) > 255) return undefined;
+    n = n * 256 + Number(parca);
+  }
+  return n;
+}
+
+/** Adres (IPv4 ya da IPv4'e eşlenmiş IPv6) Anthropic'in çıkış aralıklarından birinde mi. */
+export function anthropicCikisiMi(ham: string | null, araliklar: readonly string[] = ANTHROPIC_CIKIS_ARALIKLARI): boolean {
+  const ip = (ham ?? "").trim().replace(/^::ffff:/i, "");
+  const n = ipv4Sayi(ip);
+  if (n === undefined) return false;
+  return araliklar.some((a) => {
+    const [ag, onekHam] = a.split("/");
+    const taban = ipv4Sayi(ag ?? "");
+    const onek = Number(onekHam);
+    if (taban === undefined || !Number.isInteger(onek) || onek < 0 || onek > 32) return false;
+    const blok = 2 ** (32 - onek);
+    return Math.floor(n / blok) === Math.floor(taban / blok);
+  });
+}
+
 export function sinirAnahtari(ham: string | null): string {
   const ip = (ham ?? "").trim().replace(/%.*$/, "");
   if (!ip) return "bilinmeyen";
@@ -365,7 +402,9 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     const yetki = istek.headers.get("Authorization");
     // Geçerli anahtar taşımayan her istek (anahtarsız, yanlış anahtarlı ya da ayarsız
     // sunucuya gelen) önce IP sınırına, sonra ortak sınıra sayılır.
-    const ipAnahtari = sinirAnahtari(istek.headers.get("CF-Connecting-IP"));
+    const hamIp = istek.headers.get("CF-Connecting-IP");
+    const ipAnahtari = sinirAnahtari(hamIp);
+    const ortakCikis = anthropicCikisiMi(hamIp);
     const sinirla = async (): Promise<Response | undefined> => {
       if (duzen.bagBeklenir && acik && !bagUyarisiYazildi) {
         const eksik = (["HIZ_SINIRI", "KURESEL_SINIR", "SINIR_SAYACI"] as const).filter((b) => !ortam[b]);
@@ -374,17 +413,20 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
           console.warn(`sarmal uzak: hız sınırı bağı yok (${eksik.join(" / ")}); eksik katman yerine öteki katmanlar sayıyor.`);
         }
       }
-      // 1. Hızlı yol: yalıtımın kendi sayacı (dış istek yok).
-      if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari);
-      // 2. Kesin sayaç: bütün yalıtımlar için tek yerde sayar; cevap yoksa atlanır.
-      const kesin = await kesinSayacaSor(ortam.SINIR_SAYACI, ipAnahtari, IP_SINIRI);
-      if (kesin && !kesin.kabul) return engelle(ipAnahtari, kesin.sonra || 60);
-      if (ortam.SINIR_SAYACI && !kesin && !sayacUyarisiYazildi) {
-        sayacUyarisiYazildi = true;
-        console.warn("sarmal uzak: kesin sayaç cevap vermedi; istek yalıtım sayacı ve Cloudflare bağıyla sayıldı.");
+      // Anthropic'in paylaşılan çıkış adresleri IP katmanlarına (kesin sayaç dâhil) sayılmaz, yalnız ortak sınıra sayılır.
+      if (!ortakCikis) {
+        // 1. Hızlı yol: yalıtımın kendi sayacı (dış istek yok).
+        if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari);
+        // 2. Kesin sayaç: bütün yalıtımlar için tek yerde sayar; cevap yoksa atlanır.
+        const kesin = await kesinSayacaSor(ortam.SINIR_SAYACI, ipAnahtari, IP_SINIRI);
+        if (kesin && !kesin.kabul) return engelle(ipAnahtari, kesin.sonra || 60);
+        if (ortam.SINIR_SAYACI && !kesin && !sayacUyarisiYazildi) {
+          sayacUyarisiYazildi = true;
+          console.warn("sarmal uzak: kesin sayaç cevap vermedi; istek yalıtım sayacı ve Cloudflare bağıyla sayıldı.");
+        }
+        // 3. Cloudflare bağı (gecikmeli eşlenir; kesin sayaç yokken asıl konum geneli katmandır).
+        if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
       }
-      // 3. Cloudflare bağı (gecikmeli eşlenir; kesin sayaç yokken asıl konum geneli katmandır).
-      if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
       if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
       if (ortam.KURESEL_SINIR && !(await bagaSor(ortam.KURESEL_SINIR, "kuresel"))) return sinirAsildi(KURESEL_HATASI);
       return undefined;

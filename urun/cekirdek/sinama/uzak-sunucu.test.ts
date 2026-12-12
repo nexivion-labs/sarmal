@@ -29,7 +29,7 @@ uzakKipiAc();
 
 const { disGirisler, indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { bellekHizSiniri, EN_COK_TOPLU, kesinSayacaSor, sinirAnahtari, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { anthropicCikisiMi, bellekHizSiniri, EN_COK_TOPLU, IP_SINIRI, KURESEL_SINIR, kesinSayacaSor, sinirAnahtari, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const { EN_BUYUK_SINIR, PENCERE_MS, pencereKarari, SayacNesnesi } = await import("../src/uzak/sayac-nesnesi.ts");
 const { belirtecAl, disDogrulayici, dogrulayiciKur, esitMi, statikDogrulayici } = await import("../src/uzak/dogrulayici.ts");
 const { isle: motorIsle } = await import("../src/mcp.ts");
@@ -360,6 +360,29 @@ test("hız sınırı: dış doğrulamada sınırı aşan adres doğrulamaya soku
 test("doğrulayıcı: yalnız dış uca giden doğrulayıcı dışarı gider diye işaretlidir", () => {
   assert.equal(disDogrulayici("https://yetki.ornek.test/dogrula").disariGider, true);
   assert.notEqual(statikDogrulayici("gizli").disariGider, true);
+});
+
+test("hız sınırı: Anthropic çıkış adresleri IP kovasına sayılmaz, yalnız ortak sınıra sayılır", async () => {
+  assert.equal(anthropicCikisiMi("160.79.104.1"), true);
+  assert.equal(anthropicCikisiMi("160.79.111.254"), true);
+  assert.equal(anthropicCikisiMi("160.79.112.0"), false);
+  assert.equal(anthropicCikisiMi("153.61.223.9"), true);
+  assert.equal(anthropicCikisiMi("153.61.224.0"), false);
+  assert.equal(anthropicCikisiMi("::ffff:160.79.105.5"), true);
+  assert.equal(anthropicCikisiMi("2001:db8::1"), false);
+  assert.equal(anthropicCikisiMi("160.79.104"), false);
+  assert.equal(anthropicCikisiMi(null), false);
+  const taze = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+  const ortam = { ERISIM_KIPI: "acik" };
+  const gonder = async (ip: string): Promise<number> => (await taze(new Request("http://yerel/mcp", {
+    method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  }), ortam)).status;
+  const kodlar: number[] = [];
+  for (let i = 0; i < IP_SINIRI + 5; i++) kodlar.push(await gonder("160.79.104.10"));
+  assert.ok(kodlar.every((k) => k === 200), "paylaşılan çıkış adresi IP sınırına takılmaz");
+  const ortakKalan: number[] = [];
+  for (let i = 0; i < KURESEL_SINIR; i++) ortakKalan.push(await gonder("160.79.104.11"));
+  assert.equal(ortakKalan.at(-1), 429, "ortak sınır yine işler");
 });
 
 test("hız sınırı: Workers kabuğunda bağ yoksa yalıtım bunu bir kez günlüğe yazar", async () => {
@@ -710,4 +733,17 @@ test("kesin sayaç temizliği: alarm isteğin bildirdiği pencereyi kullanır, r
   simdi = 5_000;
   await sayac.alarmCalistir("k");
   assert.equal(sayac.depo("k")?.size, 0, "yeniden kurulan nesne de pencereyi kayıttan okur ve siler");
+});
+
+test("kesin sayaç: Anthropic'in paylaşılan çıkış adresi kesin sayaca da sorulmaz", async () => {
+  const sayac = sahteSayac(() => 0);
+  const isleyici = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+  const ortam = { ERISIM_KIPI: "acik", SINIR_SAYACI: sayac.adAlani };
+  const gonder = async (ip: string): Promise<number> => (await isleyici(new Request("http://yerel/mcp", {
+    method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  }), ortam)).status;
+  for (let i = 0; i < IP_SINIRI + 2; i++) assert.equal(await gonder("160.79.104.20"), 200);
+  assert.equal(sayac.cagri(), 0, "paylaşılan çıkış adresi için nesne kurulmaz");
+  assert.equal(await gonder("203.0.113.90"), 200);
+  assert.equal(sayac.cagri(), 1, "sıradan adres kesin sayaca sorulur");
 });
