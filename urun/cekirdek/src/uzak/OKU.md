@@ -51,7 +51,8 @@ deposunu salt okunur sunar.
 
 ### Hız sınırı nasıl sayılır
 
-Sınır iki katmanlıdır ve istek ikisini birlikte geçmelidir:
+Sınır iki temel katmandan ve isteğe bağlı üçüncü bir katmandan oluşur; istek
+kurulu katmanların hepsini birlikte geçmelidir:
 
 1. **Yalıtım sayacı:** her worker yalıtımı kendi belleğinde kesin sayar. Aynı
    yalıtıma düşen ani istek yığını 11. istekte 429 alır.
@@ -65,17 +66,49 @@ art arda 40 ek istek on saniyede geçti: her `curl` yeni bağlantı açtığı i
 istekler konumdaki farklı makinelere dağıldı ve bağ henüz eşlenmemişti.
 Yalıtım sayacı bağlantısını açık tutan istemcileri (MCP istemcileri böyledir)
 keser, fakat her isteğe yeni bağlantı açan bir istemci farklı yalıtımlara
-dağılabilir. Konum genelinde kesin sınır için iki yol vardır; ikisi de ayrı
-karardır ve bu sürümde kurulu değildir:
+dağılabilir. Bu açığı kapatan isteğe bağlı üçüncü katman kesin sayaçtır:
 
-- **Durable Object sayacı:** her anahtar için tek bir nesne sayar, bu yüzden
-  sayım kesindir. Ücretsiz planda SQLite tabanlı Durable Object vardır, fakat
-  `wrangler.jsonc`'ye yeni bir bağ ve göç (migration) eklemek gerekir.
-- **WAF hız sınırı kuralı:** sunucu kendi alan adına bağlanınca kurulur
-  (aşağıda adım 8). Kurala takılan istek worker'a hiç ulaşmaz.
+3. **Kesin sayaç** (`SINIR_SAYACI`, `sayac-nesnesi.ts`): her IP ya da IPv6 /64
+   bloğu için tek bir Durable Object sayar. Cloudflare ada bağlı nesneyi tek bir
+   yerde çalıştırır ve ona gelen istekleri sırayla işler; bu yüzden sayım
+   yalıtımlardan ve konumlardan bağımsız olarak kesindir ve her isteğe yeni
+   bağlantı açan istemci de 11. istekte 429 alır. Pencere kayan penceredir ve
+   `Retry-After` gerçek bekleme süresini söyler. Yalnız kabul edilen istek
+   nesnenin deposuna yazılır.
 
-Worker başlarken bağ bulamazsa (açık kipte) günlüğe bir kez
-`hız sınırı bağı yok` yazar; yayının bağları taşıyıp taşımadığı
+Sıra şudur: yalıtım sayacı (hızlı yol, dış istek yok) → kesin sayaç →
+Cloudflare bağı. Ortak sınır (`KURESEL_SINIR`) kesin sayaca sorulmaz; tek bir
+ortak nesne her isteğin darboğazı olur ve ücretsiz planın günlük nesne isteği
+payını iki katına çıkarırdı.
+
+#### Kesin sayaç
+
+- **Ücretsiz planda:** yalnız SQLite tabanlı Durable Object kurulabilir; bu
+  yüzden göç `new_sqlite_classes` ile yazılmıştır. Ücretsiz planın günlük payı
+  (Cloudflare fiyat sayfası, 2026-12-12 okundu) 100.000 nesne isteği, 13.000
+  GB-s süre ve 100.000 SQL satır yazımıdır. Yalıtım sayacını geçen her
+  anahtarsız istek bir nesne isteği, kabul edilen her istek bir satır yazımıdır;
+  worker'ın kendi günlük 100.000 istek payı bu sayıları aşmaz. Süre payının
+  gerçek tüketimi ölçülmedi (doğrulanmadı).
+- **Yayında ne değişir:** `wrangler deploy` hesapta yeni bir Durable Object ad
+  alanı açar. Bu, Founder'ın onayını bekleyen bir karardır.
+- **Gecikme:** nesne dünyada tek bir yerde durduğu için her anahtarsız istek
+  oraya bir gidiş dönüş ekler; süresi ölçülmedi (doğrulanmadı).
+- **Güvenli geri düşme:** bağ yoksa, nesne hata verirse, 2 saniyede cevap
+  vermezse ya da günlük pay dolarsa istek yalıtım sayacı ve Cloudflare bağıyla
+  karara bağlanır; sunucu kapanmaz. Bu durum yalıtım başına bir kez günlüğe
+  `kesin sayaç cevap vermedi` diye yazılır.
+- **Kaldırmak:** `durable_objects` bağını silip `migrations` listesine
+  `{ "tag": "v2-sinir-sayaci-kaldir", "deleted_classes": ["SayacNesnesi"] }`
+  eklemek gerekir; sınıfın dışa aktarımı bu göçten sonra kaldırılır. Nesnelerin
+  deposu bu göçle silinir.
+
+Konum genelinde kesin sınır için öteki yol **WAF hız sınırı kuralıdır**: sunucu
+kendi alan adına bağlanınca kurulur (aşağıda adım 8) ve kurala takılan istek
+worker'a hiç ulaşmaz. İki yol birbirini dışlamaz.
+
+Worker açık kipte bir bağ bulamazsa (`HIZ_SINIRI`, `KURESEL_SINIR` ya da
+`SINIR_SAYACI`) günlüğe bir kez eksik bağların adıyla `hız sınırı bağı yok` yazar; yayının bağları taşıyıp taşımadığı
 Cloudflare gözleminden okunur. `wrangler deploy` çıktısı da bağları listeler.
 
 Dışarıya istek atılmaz; GitHub anahtarı gerekmez. İndeks son yayının

@@ -29,6 +29,7 @@ import type { Cevap, Istek } from "../mcp.ts";
 import { belirtecAl, dogrulayiciKur, type DogrulamaOrtami, type Dogrulayici } from "./dogrulayici.ts";
 import type { AracSonucu, IndeksOkuyucu } from "./indeks.ts";
 import { uzakKokleriniAyarla } from "./kip.ts";
+import { PENCERE_MS, type SayacIstegi, type SayacYaniti } from "./sayac-nesnesi.ts";
 
 /** İstek gövdesinin üst sınırı. */
 export const EN_BUYUK_GOVDE = 256 * 1024;
@@ -67,6 +68,18 @@ export interface HizSiniri {
   limit(secenek: { key: string }): Promise<{ success: boolean }>;
 }
 
+/**
+ * Kesin sayacın (Durable Object) ad alanı bağının kullanılan yüzü: ada bağlı nesneyi
+ * bulur ve ona istek atar. Workers'ta `SINIR_SAYACI` bağıdır (sayac-nesnesi.ts).
+ */
+export interface SayacAdAlani {
+  idFromName(ad: string): unknown;
+  get(kimlik: never): { fetch(istek: Request): Promise<Response> };
+}
+
+/** Kesin sayaç bu sürede cevap vermezse istek öteki katmanlarla karara bağlanır. */
+export const SAYAC_ZAMAN_ASIMI_MS = 2_000;
+
 /** Cloudflare'in worker'a verdiği ortam (sırlar, vars ve bağlar); Node kabuğu da aynısını kurar. */
 export interface Ortam extends DogrulamaOrtami {
   /** "acik" ya da "anahtarli" (varsayılan). */
@@ -78,6 +91,39 @@ export interface Ortam extends DogrulamaOrtami {
   readonly HIZ_SINIRI?: HizSiniri;
   /** Bütün anahtarsız isteklerin ortak sınırı (Workers'ta konum başına); yalıtım içi KURESEL_SINIR her zaman önce sorulur. */
   readonly KURESEL_SINIR?: HizSiniri;
+  /**
+   * İsteğe bağlı kesin IP sayacı (Durable Object). Varsa yalıtım sayacını geçen
+   * istek bu nesneye de sorulur; nesne bütün yalıtımlar ve konumlar için tek
+   * yerde saydığı için her isteğe yeni bağlantı açan istemci de sınıra takılır.
+   * Bağ yoksa ya da nesne cevap vermezse öteki katmanlar karar verir.
+   */
+  readonly SINIR_SAYACI?: SayacAdAlani;
+}
+
+/**
+ * Kesin sayaca sorar. Nesne cevap vermez, hata ya da geçersiz yanıt dönerse
+ * undefined döner; çağıran bu durumda öteki katmanlara güvenir (sayaç sunucuyu
+ * kapatmaz). Ad alanı yoksa da undefined döner.
+ */
+export async function kesinSayacaSor(
+  adAlani: SayacAdAlani | undefined, anahtar: string, sinir: number, zamanAsimi = SAYAC_ZAMAN_ASIMI_MS,
+): Promise<SayacYaniti | undefined> {
+  if (!adAlani) return undefined;
+  let sure: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const nesne = adAlani.get(adAlani.idFromName(anahtar) as never);
+    const govde: SayacIstegi = { sinir, pencere: PENCERE_MS };
+    const zamanAsti = new Promise<undefined>((coz) => { sure = setTimeout(() => coz(undefined), zamanAsimi); });
+    const yanit = await Promise.race([nesne.fetch(new Request("https://sayac/", { method: "POST", body: JSON.stringify(govde) })), zamanAsti]);
+    if (!yanit || !yanit.ok) return undefined;
+    const g = (await yanit.json()) as Partial<SayacYaniti>;
+    if (typeof g.kabul !== "boolean") return undefined;
+    return { kabul: g.kabul, sonra: typeof g.sonra === "number" && g.sonra > 0 ? Math.ceil(g.sonra) : 0 };
+  } catch {
+    return undefined;
+  } finally {
+    if (sure !== undefined) clearTimeout(sure);
+  }
 }
 
 /**
@@ -144,8 +190,8 @@ const jsonYaniti = (govde: unknown, durum = 200, ek: Record<string, string> = {}
 export const erisimYok = (): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: ERISIM_HATASI } }, 403, { Connection: "close" });
 /** 429: IP başına ya da ortak sınır aşıldı; gövde okunmadan döner. */
-const sinirAsildi = (ileti = SINIR_HATASI): Response =>
-  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: ileti } }, 429, { "Retry-After": "60" });
+const sinirAsildi = (ileti = SINIR_HATASI, sonra = 60): Response =>
+  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: ileti } }, 429, { "Retry-After": String(sonra) });
 
 export type Motor = (i: Istek) => Cevap | null;
 let motorSozu: Promise<Motor> | undefined;
@@ -226,9 +272,15 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
   // hepsi geçti. Bu yüzden her istek önce yalıtımın kendi kesin sayacına sorulur
   // (aynı yalıtıma düşen ani yığın 11. istekte durur), sonra bağa (yalıtımlar ve
   // makineler arası, gecikmeli). Katmanlar ancak birlikte geçilir.
+  // İsteğe bağlı üçüncü katman SINIR_SAYACI bağıdır (Durable Object): her IP için
+  // tek bir nesne sayar, bu yüzden her isteğe yeni bağlantı açan istemci de 11.
+  // istekte durur. Ortak sınır bu nesneye sorulmaz; çünkü tek bir ortak nesne her
+  // isteğin darboğazı olurdu ve ücretsiz planın günlük nesne isteği payını iki
+  // katına çıkarırdı.
   const yalitimSiniri = bellekHizSiniri(IP_SINIRI);
   const yalitimKuresel = bellekHizSiniri(KURESEL_SINIR);
   let bagUyarisiYazildi = false;
+  let sayacUyarisiYazildi = false;
   return async (istek, ortam) => {
     const url = new URL(istek.url);
     const acik = ortam.ERISIM_KIPI === "acik";
@@ -245,12 +297,24 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     // Geçerli anahtar taşımayan her istek (anahtarsız, yanlış anahtarlı ya da ayarsız
     // sunucuya gelen) önce IP sınırına, sonra ortak sınıra sayılır.
     const sinirla = async (): Promise<Response | undefined> => {
-      if (duzen.bagBeklenir && acik && !bagUyarisiYazildi && (!ortam.HIZ_SINIRI || !ortam.KURESEL_SINIR)) {
-        bagUyarisiYazildi = true;
-        console.warn("sarmal uzak: hız sınırı bağı yok (HIZ_SINIRI / KURESEL_SINIR); yalnız yalıtım içi sayaç çalışıyor.");
+      if (duzen.bagBeklenir && acik && !bagUyarisiYazildi) {
+        const eksik = (["HIZ_SINIRI", "KURESEL_SINIR", "SINIR_SAYACI"] as const).filter((b) => !ortam[b]);
+        if (eksik.length > 0) {
+          bagUyarisiYazildi = true;
+          console.warn(`sarmal uzak: hız sınırı bağı yok (${eksik.join(" / ")}); eksik katman yerine öteki katmanlar sayıyor.`);
+        }
       }
       const anahtar = sinirAnahtari(istek.headers.get("CF-Connecting-IP"));
+      // 1. Hızlı yol: yalıtımın kendi sayacı (dış istek yok).
       if (!(await yalitimSiniri.limit({ key: anahtar })).success) return sinirAsildi();
+      // 2. Kesin sayaç: bütün yalıtımlar için tek yerde sayar; cevap yoksa atlanır.
+      const kesin = await kesinSayacaSor(ortam.SINIR_SAYACI, anahtar, IP_SINIRI);
+      if (kesin && !kesin.kabul) return sinirAsildi(SINIR_HATASI, kesin.sonra || 60);
+      if (ortam.SINIR_SAYACI && !kesin && !sayacUyarisiYazildi) {
+        sayacUyarisiYazildi = true;
+        console.warn("sarmal uzak: kesin sayaç cevap vermedi; istek yalıtım sayacı ve Cloudflare bağıyla sayıldı.");
+      }
+      // 3. Cloudflare bağı (gecikmeli eşlenir; kesin sayaç yokken asıl konum geneli katmandır).
       if (ortam.HIZ_SINIRI && !(await ortam.HIZ_SINIRI.limit({ key: anahtar })).success) return sinirAsildi();
       if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
       if (ortam.KURESEL_SINIR && !(await ortam.KURESEL_SINIR.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);

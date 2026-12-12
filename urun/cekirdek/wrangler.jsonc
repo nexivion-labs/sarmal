@@ -42,7 +42,7 @@
   //   HIZ_SINIRI   → her Cloudflare konumunda IP (IPv6'da /64) başına dakikada 10 istek;
   //   KURESEL_SINIR → her konumda bütün anahtarsız isteklere birlikte dakikada 50 istek.
   // Bu bağlar gecikmeli eşlenir; isleyici.ts önce yalıtımın kendi kesin sayacına
-  // sorar, sonra bağa (iki katman, OKU.md "Hız sınırı nasıl sayılır").
+  // sorar, sonra kesin sayaca (SINIR_SAYACI, aşağıda) ve bağa (OKU.md "Hız sınırı nasıl sayılır").
   // Sınırı aşan istek gövdesi okunmadan 429 alır, ama Cloudflare'in günlük istek
   // sayısından yine düşer; kalıcı koruma alan adındaki WAF hız sınırı kuralıdır (OKU.md).
   // namespace_id hesap içinde bu sınıra verilmiş sayıdır; başka bir worker'la paylaşılmaz.
@@ -50,6 +50,17 @@
     { "name": "HIZ_SINIRI", "namespace_id": "29001", "simple": { "limit": 10, "period": 60 } },
     { "name": "KURESEL_SINIR", "namespace_id": "29002", "simple": { "limit": 50, "period": 60 } }
   ],
+
+  // Kesin IP sayacı (isteğe bağlı üçüncü katman, sayac-nesnesi.ts): her IP ya da
+  // IPv6 /64 bloğu için tek bir Durable Object sayar; her isteğe yeni bağlantı açan
+  // istemci de 11. istekte 429 alır. Ücretsiz planda yalnız SQLite tabanlı nesne
+  // kurulabildiği için göç new_sqlite_classes ile yazılır. Bu bağ ve göç yayında
+  // hesapta yeni bir nesne ad alanı açar; kaldırmak için bağ silinir ve
+  // deleted_classes içeren ikinci bir göç eklenir (OKU.md "Kesin sayaç").
+  "durable_objects": {
+    "bindings": [{ "name": "SINIR_SAYACI", "class_name": "SayacNesnesi" }]
+  },
+  "migrations": [{ "tag": "v1-sinir-sayaci", "new_sqlite_classes": ["SayacNesnesi"] }],
 
   "observability": { "enabled": true }
 }
