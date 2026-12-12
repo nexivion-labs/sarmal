@@ -31,9 +31,10 @@ deposunu salt okunur sunar.
   **429** alır. Anahtar isteğe bağlıdır; `Authorization: Bearer <anahtar>`
   başlığıyla gelen geçerli anahtar sınırlara takılmaz. Yanlış anahtar da sınıra
   sayılır ve **403** alır. Toplu JSON-RPC isteği en çok 10 mesaj taşır. `ERISIM_KIPI: "anahtarli"` her isteği
-  anahtara bağlar. Sunucu hiçbir zaman 401 dönmez ve
+  anahtara bağlar. Bu iki kipte sunucu hiçbir zaman 401 dönmez ve
   `/.well-known/oauth-protected-resource` yayımlamaz, çünkü 401 Claude'u OAuth
-  akışına sokar. Doğrulama `dogrulayici.ts` arayüzündedir: bugün tek bir sabit
+  akışına sokar. Üçüncü kip `"oturumlu"` ileride hesabıyla giriş için hazırdır
+  (aşağıda "Oturumlu kip"). Doğrulama `dogrulayici.ts` arayüzündedir: bugün tek bir sabit
   anahtar (`ERISIM_ANAHTARI`), ileride `DOGRULAMA_ADRESI` ayarıyla verilen bir dış
   doğrulama ucu (RFC 7662 biçiminde, yalnız https).
 
@@ -270,6 +271,57 @@ take a setting like this (field names vary by client):
 A stdio-only client can use a bridge command such as `npx mcp-remote <address>`.
 All 15 tools are read-only and work without the `dizin` field.
 
+A third access mode, `ERISIM_KIPI: "oturumlu"`, is built but off. In it Sarmal
+is an OAuth 2.0 resource server: requests without a token get 401 with
+`WWW-Authenticate` pointing to the RFC 9728 metadata at
+`/.well-known/oauth-protected-resource/mcp`, and tokens are checked against a
+configured issuer, either as JWTs with a JWKS endpoint (RS256, ES256) or as
+opaque tokens through RFC 7662 introspection. The open and keyed modes are
+unchanged. Settings are listed under "Oturumlu kip".
+
+## Oturumlu kip (hazır, kapalı)
+
+`ERISIM_KIPI: "oturumlu"` seçildiğinde Sarmal bir OAuth 2.0 **kaynak
+sunucusu** olur: belirteci kendisi vermez, yalnız bir yetkilendirme sunucusunun
+verdiği belirteci denetler (`src/uzak/oturum.ts`). Bugün kapalıdır; açık ve
+anahtarlı kip bundan etkilenmez.
+
+- Belirteçsiz istek **401** alır. `WWW-Authenticate` başlığı RFC 9728 bilgi
+  adresini (`resource_metadata`) ve gereken kapsamı (`scope`) taşır; Claude bu
+  başlıkla giriş akışını başlatır.
+- Bilgi adresi `/.well-known/oauth-protected-resource/mcp` (ve kök yolu)
+  yalnız bu kipte yayımlanır: `resource`, `authorization_servers`,
+  `scopes_supported`, `bearer_methods_supported`.
+- Geçersiz belirteç **401** `error="invalid_token"`, kapsamı eksik belirteç
+  **403** `error="insufficient_scope"` alır. Belirteçsiz ve geçersiz istekler
+  IP sınırına sayılır.
+- Belirteç biçimi ayardan seçilir, tek biçim varsayılmaz:
+  - `jwt` (varsayılan): RFC 9068 erişim belirteci, `OAUTH_JWKS_ADRESI`
+    ucundaki anahtarlarla Web Crypto üzerinden doğrulanır. Yalnız RS256 ve
+    ES256 kabul edilir (`none` ve HS kapalı). `iss`, `aud`, `exp`, `nbf` ve
+    kapsam denetlenir; saat payı 60 saniyedir. Anahtarlar 10 dakika saklanır,
+    bilinmeyen `kid` gelince en çok dakikada bir yeniden okunur.
+  - `ic-gozlem`: opak belirteç (ör. önekli bir anahtar) RFC 7662 iç gözlem
+    ucuna sorulur; `active`, `iss`, `aud` ve kapsam aynı kurallarla denetlenir.
+- Ayarlar (adresler yalnız https):
+
+  | Ayar | Ne |
+  |---|---|
+  | `OAUTH_YAYINCI` | yetkilendirme sunucusunun `iss` değeri |
+  | `OAUTH_KAYNAK` | bu sunucunun kaynak adresi, belirteçteki `aud` (ör. `https://<alan>/mcp`) |
+  | `OAUTH_KAPSAM` | gereken kapsam, varsayılan `sarmal:read` |
+  | `OAUTH_BICIM` | `jwt` ya da `ic-gozlem` |
+  | `OAUTH_JWKS_ADRESI` | `jwt` biçiminde anahtar ucu |
+  | `OAUTH_ALGORITMALAR` | izinli imza algoritmaları, varsayılan `RS256,ES256` |
+  | `OAUTH_IC_GOZLEM_ADRESI` | `ic-gozlem` biçiminde iç gözlem ucu |
+  | `OAUTH_IC_GOZLEM_ANAHTARI` | iç gözlem ucuna giden istemci anahtarı; **sırdır**, `wrangler secret put` ile girilir |
+
+  Eksik ya da yanlış ayar istekte **503** ile adıyla söylenir; kip sessizce
+  açılmaz.
+- Açmadan önce gerekenler (hesap tarafı): belirteç veren bir yetkilendirme
+  sunucusu (PKCE, istemci kaydı ve Claude'un dönüş adresi), yayıncı adresi,
+  anahtar ya da iç gözlem ucu, belirteç biçimi, `aud` değeri ve kapsam adı.
+
 ## Güvenlik notları
 
 - Sunucu yalnız açık depodaki bilgiyi sunar; bu yüzden ilk sürüm anahtarsızdır.
@@ -286,7 +338,9 @@ All 15 tools are read-only and work without the `dizin` field.
 - Yayın paketi yalnız GitHub Actions'ta üretilir. Üretici kökün üstünde ya da
   yanında başka bir varlık girişi (`*_anadizin.sar`) bulursa durur, çünkü motor
   bir çatı içinde kardeş kökleri de çözebilir.
-- Worker dışarıya istek atmaz, diske yazmaz ve alt süreç açmaz. Node kabuğu da
+- Worker açık ve anahtarlı kipte dışarıya istek atmaz; oturumlu kipte yalnız
+  ayardaki anahtar ya da iç gözlem ucuna gider. Hiçbir kipte diske yazmaz ve
+  alt süreç açmaz. Uzak kipte her araç `readOnlyHint: true` ilan edilir. Node kabuğu da
   alt süreçleri süreç başında kapatır ve sırları okuduktan sonra süreç
   ortamından siler.
 - Özel depolar (müşteri depoları gibi) bu hizmete eklenmez. Gerekirse ayrı bir
