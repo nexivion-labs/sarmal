@@ -28,7 +28,7 @@ const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
 const { AYAR_EKSIK_ILETISI, bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const {
   icGozlemDogrulayici, jwtDogrulayici, kaynakBilgisi, kaynakBilgisiAdresi, oturumAyariCoz, yetkiBasligi,
-  IC_GOZLEM_BEKLEME, JWKS_ONBELLEK, JWKS_YENIDEN_OKUMA,
+  IC_GOZLEM_BEKLEME, JWKS_ONBELLEK, JWKS_YENIDEN_OKUMA, KULLANICI_SINIRI,
 } = await import("../src/uzak/oturum.ts");
 type OturumAyari = import("../src/uzak/oturum.ts").OturumAyari;
 type Ortam = import("../src/uzak/isleyici.ts").Ortam;
@@ -209,6 +209,38 @@ test("oturumlu kip: geçersiz belirteç 401 invalid_token alır", async () => {
   }
   // Süre payı: 60 saniyeden az geçmiş belirteç hâlâ geçer.
   assert.equal((await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${await belirtec(rsa, { exp: SIMDI - 30 })}` }))).status, 200);
+});
+
+test("oturumlu kip: geçerli belirteç sahibi başına dakikada 60 istek; başka sahip ve sub'suz belirteç ayrı sayılır", async () => {
+  assert.equal(KULLANICI_SINIRI, 60);
+  const kos = sunucu(jwksUcu(() => [rsa.jwk]).getir);
+  const ali = await belirtec(rsa, { sub: "ali" });
+  const kodlar: number[] = [];
+  for (let i = 0; i < KULLANICI_SINIRI + 1; i++) kodlar.push((await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${ali}` }))).status);
+  assert.deepEqual(kodlar, [...Array(KULLANICI_SINIRI).fill(200), 429]);
+  const asim = await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${await belirtec(rsa, { sub: "ali", jti: "baska" })}` }));
+  assert.equal(asim.status, 429, "aynı sahibin yeni belirteci sınırı sıfırlamaz");
+  assert.equal(asim.headers.get("Retry-After"), "60");
+  assert.equal((await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${await belirtec(rsa, { sub: "ayse" })}` }))).status, 200, "başka sahip etkilenmez");
+  const subsuz = await belirtec(rsa, { sub: undefined });
+  assert.equal((await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${subsuz}` }))).status, 200, "sub'suz belirteç kendi özetiyle sayılır");
+});
+
+test("oturumlu kip: OAUTH_KULLANICI_SINIRI ayarı; 0 kapatır, küçük değer uygulanır, bozuk değer reddedilir", async () => {
+  const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, oturum: { getir: jwksUcu(() => [rsa.jwk]).getir, simdi: () => SIMDI } });
+  const b = await belirtec(rsa, { sub: "veli" });
+  const say = async (ortam: Ortam, n: number): Promise<number[]> => {
+    const k: number[] = [];
+    for (let i = 0; i < n; i++) k.push((await isle(istek("/mcp", { govde: INIT, yetki: `Bearer ${b}` }), ortam)).status);
+    return k;
+  };
+  assert.deepEqual(await say({ ...OTURUM_ORTAMI, OAUTH_KULLANICI_SINIRI: "2" } as Ortam, 3), [200, 200, 429]);
+  assert.ok((await say({ ...OTURUM_ORTAMI, OAUTH_KULLANICI_SINIRI: "0" } as Ortam, KULLANICI_SINIRI + 5)).every((k) => k === 200), "0 sınırı kapatır");
+  for (const bozuk of ["-1", "on", "1.5", "100000"]) {
+    assert.ok("hata" in oturumAyariCoz({ ...OTURUM_ORTAMI, OAUTH_KULLANICI_SINIRI: bozuk }), bozuk);
+  }
+  const varsayilan = oturumAyariCoz(OTURUM_ORTAMI);
+  assert.ok(!("hata" in varsayilan) && varsayilan.kullaniciSiniri === KULLANICI_SINIRI);
 });
 
 test("oturumlu kip: kapsamı eksik belirteç 403 insufficient_scope alır", async () => {

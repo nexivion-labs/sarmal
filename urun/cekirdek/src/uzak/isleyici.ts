@@ -149,6 +149,18 @@ export const erisimYok = (): Response =>
 const sinirAsildi = (ileti = SINIR_HATASI): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: ileti } }, 429, { "Retry-After": "60" });
 
+const KULLANICI_HATASI = "Bu hesap için dakikalık istek sınırı aşıldı; bir dakika sonra yeniden dene.";
+
+/**
+ * Kullanıcı sınırının anahtarı: yayıncı ve sub. sub taşımayan belirteçte
+ * belirtecin SHA-256 özeti kullanılır; belirtecin kendisi bellekte tutulmaz.
+ */
+async function sahipAnahtari(ayar: OturumAyari, ozne: string | undefined, belirtec: string): Promise<string> {
+  if (ozne) return `sub ${ayar.yayinci} ${ozne}`;
+  const ozet = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(belirtec)));
+  return `belirtec ${Array.from(ozet, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** 401 (oturumlu kip): korunan kaynak bilgisinin adresini `WWW-Authenticate` başlığında taşır. */
 const oturumGerekli = (ayar: OturumAyari, hata?: "invalid_token"): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: OTURUM_HATASI } }, 401, { "WWW-Authenticate": yetkiBasligi(ayar, hata) });
@@ -245,12 +257,16 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     }
     return metinYaniti(503, AYAR_EKSIK_ILETISI);
   };
-  const oturumlar = new WeakMap<object, { ayar: OturumAyari; dogrulayici: OturumDogrulayici } | { hata: string }>();
+  type Oturum = { ayar: OturumAyari; dogrulayici: OturumDogrulayici; kullaniciSayaci?: HizSiniri };
+  const oturumlar = new WeakMap<object, Oturum | { hata: string }>();
   const oturumAl = (ortam: Ortam) => {
     let o = oturumlar.get(ortam);
     if (!o) {
       const ayar = oturumAyariCoz(ortam);
-      o = "hata" in ayar ? ayar : { ayar, dogrulayici: oturumDogrulayiciKur(ayar, duzen.oturum) };
+      o = "hata" in ayar ? ayar : {
+        ayar, dogrulayici: oturumDogrulayiciKur(ayar, duzen.oturum),
+        kullaniciSayaci: ayar.kullaniciSiniri > 0 ? bellekHizSiniri(ayar.kullaniciSiniri) : undefined,
+      };
       oturumlar.set(ortam, o);
     }
     return o;
@@ -377,6 +393,9 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     const sonuc = await o.dogrulayici.dogrula(belirtec);
     if (sonuc.durum === "gecersiz") return (await sinir()) ?? oturumGerekli(o.ayar, "invalid_token");
     if (sonuc.durum === "yetersiz-kapsam") return (await sinir()) ?? kapsamYetmez(o.ayar);
+    if (o.kullaniciSayaci && !(await o.kullaniciSayaci.limit({ key: await sahipAnahtari(o.ayar, sonuc.ozne, belirtec) })).success) {
+      return sinirAsildi(KULLANICI_HATASI);
+    }
     return govdeIsle(istek);
   }
 }
