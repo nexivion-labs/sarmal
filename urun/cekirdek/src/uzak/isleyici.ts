@@ -152,6 +152,9 @@ export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar =
  * Bu adreslerden gelen istek IP sınırına sayılmaz, yalnız ortak sınıra sayılır:
  * aksi hâlde tek bir yoğun sohbet o konumdaki bütün claude.ai kullanıcılarını
  * 429'a kilitler. CF-Connecting-IP Cloudflare'de istemcice sahtelenemez.
+ * Bu muafiyet erişim denetimi DEĞİLDİR: bu adreslerden gelen istek hangi
+ * Anthropic müşterisinden geldiğini göstermez, yalnız claude.ai trafiğinin
+ * ortak IP kovasına kilitlenmemesi içindir. Kimlik ERISIM_KIPI ile denetlenir.
  */
 export const ANTHROPIC_CIKIS_ARALIKLARI: readonly string[] = ["160.79.104.0/21", "153.61.208.0/20"];
 
