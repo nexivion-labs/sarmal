@@ -98,8 +98,20 @@ export interface DenetimSecenek {
    * eşitlik nöbetinin mutasyonları içindir (sinama/panel-kipi.test.ts): nöbet
    * bir panel üreticisi düşürülmüş ya da komut satırına ayrılmış bir üretici
    * panele alınmış bir ilanla koşar ve kırmızıyı görür.
+   *
+   * İÇ KULLANIM: eklenti ve komut satırı bu alanı vermez; kamu sözleşmesinin
+   * parçası değildir ve haber verilmeden değişebilir.
+   * @internal
    */
   ilan?: readonly KapiGirdisi[];
+  /**
+   * 🧪 PRF-PK-A06 · İÇ KULLANIM. Verilirse turun sorduğu her üretici için bir kez
+   * çağrılır: üreticinin adı ve koşup koşmadığı. Yalnız eşitlik nöbetinin, panel
+   * kipinde koşum anında atlanan kümeyi ilandan değil koşumdan ölçmesi içindir;
+   * akışı, sayaçları ve tanıları değiştirmez. Eklenti ve komut satırı vermez.
+   * @internal
+   */
+  kosumGozlemi?: (uretici: string, kostu: boolean) => void;
   /**
    * PROGRAM ENJEKSİYONU (PRF-PK-A03). Çağıran turun kendi ayrıştırdığı dosyaları
    * `programYukuKur` (denetci.ts) ile kurup verirse `programlariYukle` koşmaz ve
@@ -231,7 +243,11 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // PRF-PK-A02: panel kipinde koşacak üreticiler ilandan okunur; tam kipte hepsi koşar.
   // Üretici bir thunk olarak verilir ki atlandığında hiç çağrılmasın.
   const panelKumesi = secenek.yuzey === "panel" ? panelCaprazUreticiKumesi(secenek.ilan) : undefined;
-  const kosar = (uretici: string): boolean => panelKumesi === undefined || panelKumesi.has(uretici);
+  const kosar = (uretici: string): boolean => {
+    const kostu = panelKumesi === undefined || panelKumesi.has(uretici);
+    secenek.kosumGozlemi?.(uretici, kostu);
+    return kostu;
+  };
   const koklendir = (uretici: string, uret: () => Tani[]): Tani[] => {
     if (!kosar(uretici)) return [];
     const tanilar = uret();

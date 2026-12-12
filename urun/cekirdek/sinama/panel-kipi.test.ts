@@ -220,3 +220,58 @@ test("PRF-PK-A06: güvenlik nöbetleri panel kipinde koşar, atlanan küme incel
   const atlanan = KAPI_KAPSAMI.filter((g) => !g.yuzeyler.includes("panel")).map((g) => g.uretici).sort();
   assert.deepEqual(atlanan, ATLANAN_INCELENMIS, "panelden atlanan üretici kümesi değişti: güvenlik incelemesi yenilenmeli");
 });
+
+// ── PRF-PK-A06 · koşum anında atlanan küme ────────────────────────────────
+// İlan dışında, panel kipinde koşum anında da atlanan beş üretici vardır.
+// Hiçbiri güvenlik üreticisi değildir ve hiçbirinin panele düşen bir tanısı
+// kaybolmaz:
+//   - `dogrula` (söz dizimi ve şema doğrulayıcısı) ve `fazVadeTanilari` panele
+//     açık belge başına `tanilaCekirdek` yolundan ulaşır (`PER_DOSYA_PANEL_YOLU`);
+//     çapraz turda koşmaları aynı tanıyı iki kez yazdırırdı. Panelde yine koşarlar.
+//   - `orkestrasyonTanilari` (tanı sözleşmesi uyumsuzluğu, sahte tam yeşil vb.)
+//     tam koşumun çıkış kodunu yargılar; anlamı komut satırı ve CI kapısıdır,
+//     panel kapı değildir. CI denetimi tam kipte koşar ve bu hükümleri korur.
+//   - `gozlemOzeti` tanıları tek satıra katlayan gösterim özetidir; tam kipte de
+//     panel süzgecinden geçmez.
+//   - `denetimKos` yalnız giriş dosyası ayrıştırılamayınca tek bir
+//     "giriş-ayrıştırılamıyor" tanısı basar; panel aynı kırığı dosyanın kendi
+//     söz dizimi tanısıyla gösterir.
+// Sınama kümeyi ilandan değil koşumdan ölçer (`kosumGozlemi`): koşum anında
+// atlanan her üretici incelenmiş listede olmalı, güvenlik nöbetleri koşmuş olmalı.
+const KOSUMDA_DA_ATLANAN = ["denetimKos", "dogrula", "fazVadeTanilari", "gozlemOzeti", "orkestrasyonTanilari"];
+const INCELENMIS_TUM_ATLANAN: ReadonlySet<string> = new Set([...ATLANAN_INCELENMIS, ...KOSUMDA_DA_ATLANAN]);
+
+function kosumKumeleri(kok: string, ek: Partial<DenetimSecenek> = {}): { kosan: Set<string>; atlanan: Set<string> } {
+  const kosan = new Set<string>(), atlanan = new Set<string>();
+  denetimKos(kok, { ...TEMEL, yuzey: "panel", ...ek, kosumGozlemi: (u, k) => (k ? kosan : atlanan).add(u) });
+  return { kosan, atlanan };
+}
+
+for (const [ad, kok] of [["örnek çalışma alanı", ORNEK], ["motorun kendi deposu", MOTOR_KOKU]] as const) {
+  test(`PRF-PK-A06 (${ad}): koşum anında atlanan her üretici incelenmiş listededir, güvenlik nöbetleri koşar`, () => {
+    const { kosan, atlanan } = kosumKumeleri(kok);
+    for (const u of atlanan) assert.ok(INCELENMIS_TUM_ATLANAN.has(u), `${u} panel kipinde koşum anında atlandı ama incelenmiş listede yok`);
+    for (const u of ["dogrula", "fazVadeTanilari", "orkestrasyonTanilari"]) assert.ok(atlanan.has(u), `${u} koşum anında sorulmalı ve atlanmalıydı`);
+    for (const u of ["stratejiTanilari", "gizliBagimlilikTanilari"]) assert.ok(kosan.has(u), `${u} panel kipinde koşmadı`);
+    for (const u of KOSUMDA_DA_ATLANAN) assert.ok(!panelCaprazUreticiKumesi().has(u), `${u} panel kümesine girmiş: inceleme yenilenmeli`);
+    // Tam kip hiçbir üreticiyi atlamaz.
+    const tamAtlanan = new Set<string>();
+    denetimKos(kok, { ...TEMEL, kosumGozlemi: (u, k) => { if (!k) tamAtlanan.add(u); } });
+    assert.deepEqual([...tamAtlanan], []);
+  });
+}
+
+test("PRF-PK-A06: giriş dosyası kırıkken koşum anında atlanan `denetimKos` de incelenmiş listededir", () => {
+  const giris = diskTara(ORNEK).girdiler.find((g) => g.tur === "dosya" && g.yol.endsWith("_anadizin.sar"));
+  assert.ok(giris);
+  const girisYol = join(ORNEK, giris.yol);
+  const { atlanan } = kosumKumeleri(ORNEK, { turKaynagi: (y) => y === girisYol ? { kaynak: ")(" } : undefined });
+  assert.ok(atlanan.has("denetimKos"), "kırık giriş dosyası `denetimKos` tanısını sormalıydı");
+  for (const u of atlanan) assert.ok(INCELENMIS_TUM_ATLANAN.has(u), `${u} incelenmiş listede yok`);
+});
+
+test("PRF-PK-A06 mutasyon: bir güvenlik nöbeti panelden düşünce koşum ölçümü kırmızıya döner", () => {
+  const { atlanan } = kosumKumeleri(ORNEK, { ilan: panelsiz(KAPI_KAPSAMI, "stratejiTanilari") });
+  assert.ok(atlanan.has("stratejiTanilari"));
+  assert.ok(!INCELENMIS_TUM_ATLANAN.has("stratejiTanilari"), "incelenmiş liste güvenlik nöbetini içermemeli");
+});
