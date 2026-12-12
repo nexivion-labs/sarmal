@@ -113,7 +113,6 @@ Akış, sırlar kurulana kadar yalnız indeksi doğrular ve hiçbir şey yayıml
    `uzak-mcp` ortamını kur, *Required reviewers* altına kendini ekle ve
    *Deployment branches* ayarını `main` ile sınırla. Ortamın sırlarına
    `CLOUDFLARE_API_TOKEN` (2. adım) ve `CLOUDFLARE_ACCOUNT_ID` (1. adım) gir.
-   Her yayını ayrıca onaylamak istersen *Required reviewers* altına kendini ekle.
 4. **Yayınla:** `main` dalına her birleştirmede `uzak-mcp` akışı indeksi üretir
    ve `wrangler deploy` çalıştırır; elle yayın için *Actions → uzak-mcp → Run
    workflow* ile `main` dalını seç. Sırlar kurulu değilse yayın adımı atlanır.
@@ -137,16 +136,8 @@ Akış, sırlar kurulana kadar yalnız indeksi doğrular ve hiçbir şey yayıml
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
    ```
 
-6. **Claude'a ekle:**
-   - claude.ai: *Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle* formuna adres
-     olarak `https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp` girilir.
-     Gelişmiş ayarlardaki OAuth alanları boş bırakılır. Web'de eklenen bağlayıcı
-     mobil uygulamada da görünür.
-   - Terminaldeki Claude Code:
-
-     ```sh
-     claude mcp add --transport http sarmal https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp
-     ```
+6. **Claude'a ekle:** istemciye göre adımlar aşağıdaki *Bağlanma rehberi*
+   bölümündedir.
 
 7. **İsteğe bağlı anahtar:** sınırsız erişim için terminalde
    `openssl rand -hex 24` çalıştır ve çıktıyı Cloudflare'e sır olarak gir:
@@ -157,9 +148,115 @@ Akış, sırlar kurulana kadar yalnız indeksi doğrular ve hiçbir şey yayıml
    ```
 
    Anahtar yalnız `Authorization: Bearer` başlığında taşınır; adrese yazılmaz.
-   Claude Code'da `--header "Authorization: Bearer $ERISIM_ANAHTARI"` eklenir.
-   claude.ai formunda istek başlığı (Request headers) bölümü yalnız bazı
-   kuruluşlarda görünür.
+   İstemcide nasıl girileceği *Bağlanma rehberi* bölümündedir.
+
+## Bağlanma rehberi
+
+Adres alan adı kesinleşene kadar yer tutucudur:
+`https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp`. Sunucu kimlik doğrulaması
+istemez; isteğe bağlı anahtar (Kurulum 7. adım) varsa her istemcide
+`Authorization: Bearer <anahtar>` başlığı olarak girilir, adrese yazılmaz.
+
+### claude.ai (web, masaüstü, mobil)
+
+1. *Customize → Connectors* sayfasında **+ Add → Add custom connector** seç.
+2. Adresi `/mcp` yoluyla birlikte gir ve **Continue**'ya bas.
+3. Önerilen adı denetle. **Sign-in method** altında **No sign-in** seç.
+   Anahtar kullanılıyorsa **API key** seç, anahtarı yapıştır ve *Send as*
+   olarak **Authorization: Bearer** seç.
+4. **Add**'e bas. Sohbette sol alttaki **+ → Connectors** altından Sarmal'ı aç.
+
+Ücretsiz planda tek özel bağlayıcı eklenebilir. Team ve Enterprise planlarında
+bağlayıcıyı *Organization settings → Connectors → Add → Custom → Web* yolundan
+sahip ekler; üyeler *Customize → Connectors* sayfasında **Connect**'e basar.
+Web'de eklenen bağlayıcı mobil uygulamada da çalışır.
+
+### Claude Code (terminal)
+
+```sh
+claude mcp add --transport http --scope user sarmal https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp
+```
+
+`--scope user` bağlayıcıyı tüm projelerde açar; verilmezse yalnız o projede
+açılır. Anahtar kullanılıyorsa komutun sonuna
+`--header "Authorization: Bearer $ERISIM_ANAHTARI"` eklenir. `claude mcp list`
+bağlantıyı gösterir; Claude Code içinde `/mcp` aynı bilgiyi verir.
+
+### Öteki MCP istemcileri
+
+Sunucu MCP'nin Streamable HTTP aktarımını konuşur: istekler `POST /mcp`
+ile gelir ve cevap JSON'dur. `GET /mcp` akış açmaz, 405 döner; eski SSE
+aktarımı yoktur. Uzak HTTP sunucusu kabul eden istemcilerde ayar çoğunlukla
+şöyledir (alan adları istemciden istemciye değişir):
+
+```json
+{
+  "mcpServers": {
+    "sarmal": {
+      "type": "http",
+      "url": "https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp"
+    }
+  }
+}
+```
+
+Yalnız stdio konuşan bir istemci için `npx mcp-remote <adres>` gibi bir köprü
+komutu kullanılabilir. 15 aracın hepsi salt okunurdur ve `dizin` alanı
+verilmeden çalışır.
+
+## Connecting (English)
+
+The address is a placeholder until the domain is settled:
+`https://sarmal-mcp.<account-subdomain>.workers.dev/mcp`. The server needs no
+authentication. If the optional key is set (setup step 7), every client sends
+it as an `Authorization: Bearer <key>` header, never in the address.
+
+### claude.ai (web, desktop, mobile)
+
+1. Open *Customize → Connectors* and choose **+ Add → Add custom connector**.
+2. Enter the address including the `/mcp` path and press **Continue**.
+3. Check the suggested name. Under **Sign-in method** choose **No sign-in**.
+   With a key, choose **API key**, paste it and set *Send as* to
+   **Authorization: Bearer**.
+4. Press **Add**. In a chat, turn Sarmal on under **+ → Connectors** at the
+   lower left.
+
+The Free plan allows one custom connector. On Team and Enterprise plans an
+owner adds it under *Organization settings → Connectors → Add → Custom → Web*,
+and members press **Connect** on *Customize → Connectors*. A connector added on
+the web also works in the mobile apps.
+
+### Claude Code (terminal)
+
+```sh
+claude mcp add --transport http --scope user sarmal https://sarmal-mcp.<account-subdomain>.workers.dev/mcp
+```
+
+`--scope user` makes it available in every project; without it the server is
+added to the current project only. With a key, append
+`--header "Authorization: Bearer $ERISIM_ANAHTARI"`. `claude mcp list` shows the
+connection; `/mcp` inside Claude Code shows the same.
+
+### Other MCP clients
+
+The server speaks MCP's Streamable HTTP transport: requests are `POST /mcp`
+and answers are JSON. `GET /mcp` opens no stream and returns 405; the legacy
+SSE transport is not offered. Clients that accept a remote HTTP server usually
+take a setting like this (field names vary by client):
+
+```json
+{
+  "mcpServers": {
+    "sarmal": {
+      "type": "http",
+      "url": "https://sarmal-mcp.<account-subdomain>.workers.dev/mcp"
+    }
+  }
+}
+```
+
+A stdio-only client can use a bridge command such as `npx mcp-remote <address>`.
+All 15 tools are read-only and work without the `dizin` field.
 
 ## Güvenlik notları
 
