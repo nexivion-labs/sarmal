@@ -834,3 +834,56 @@ test("KÖK KURALI (kaynak): kabuğun aidiyet sorusu yalnız çekirdeğin evren �
   assert.ok(/goruntuCozucu\.sıra !== g\.sıra/.test(dilim), "çözücü görüntünün sıra numarasına bağlı değil; bayat kimlik taşınır");
   assert.equal((dilim.match(/diskYuruyusu/g) ?? []).length, 2, "disk yedeği hem tursuz hâlde hem evren dışı için verilmeli (iki anma)");
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🧩 PRF-PK-B01 / B02 NÖBETLERİ — TUR PANEL YÜZEYİNDE VE TURUN KAYNAĞIYLA KOŞAR
+//   Panel kipinin kendisi çekirdekte eşitlik nöbetiyle ölçülür
+//   (cekirdek/sinama/panel-kipi.test.ts). Burada ölçülen, eklentinin o kipi
+//   gerçekten istediğidir: tek `denetimKos` çağrısı panel yüzeyini ve turun
+//   kaynağını geçirir. Parametre kaldırılırsa tur sessizce tam kipe döner ve
+//   süre kazancı kaybolur; bu nöbet o dönüşü kırmızıya çevirir.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Eklenti kaynağındaki `denetimKos(` çağrılarının argüman metinleri (parantez dengesiyle). */
+function denetimKosCagrilari(kaynak: string): string[] {
+  const cagrilar: string[] = [];
+  let i = kaynak.indexOf("denetimKos(");
+  while (i !== -1) {
+    let derinlik = 0;
+    let j = i + "denetimKos".length;
+    for (; j < kaynak.length; j++) {
+      if (kaynak[j] === "(") derinlik++;
+      else if (kaynak[j] === ")" && --derinlik === 0) break;
+    }
+    cagrilar.push(kaynak.slice(i, j + 1));
+    i = kaynak.indexOf("denetimKos(", j);
+  }
+  return cagrilar;
+}
+
+/** Nöbetin kararı: tek çağrı var ve panel yüzeyi ile turun kaynağını geçiriyor. */
+function panelTuruBagli(kaynak: string): boolean {
+  const cagrilar = denetimKosCagrilari(kaynak);
+  return cagrilar.length === 1 && /yuzey:\s*"panel"/.test(cagrilar[0]) && /turKaynagi:/.test(cagrilar[0]);
+}
+
+test("PRF-PK-B02: eklentinin tek denetimKos çağrısı panel yüzeyini ve turun kaynağını geçirir", () => {
+  assert.ok(panelTuruBagli(EKLENTI_KAYNAGI), "eklenti turu panel kipine bağlı değil");
+});
+
+test("PRF-PK-B02 mutasyonu: yüzey parametresi kaldırılınca nöbet kırmızıya döner", () => {
+  const yuzeysiz = EKLENTI_KAYNAGI.replace(/yuzey:\s*"panel",?/, "");
+  assert.notEqual(yuzeysiz, EKLENTI_KAYNAGI, "mutasyon kaynağa uygulanamadı");
+  assert.equal(panelTuruBagli(yuzeysiz), false);
+  const kaynaksiz = EKLENTI_KAYNAGI.replace(/turKaynagi:/, "yokKaynak:");
+  assert.equal(panelTuruBagli(kaynaksiz), false);
+  const ikinci = `${EKLENTI_KAYNAGI}\ndenetimKos(kok, {});\n`;
+  assert.equal(panelTuruBagli(ikinci), false, "ikinci, mühürsüz bir çağrı nöbetten kaçamaz");
+});
+
+test("PRF-PK-B01: kanal satırı tur kipini yazar, kapsamla birlikte okunur", () => {
+  assert.equal(tetikEtiketi({ tetik: "başlangıç", süreMs: 1, dosyaSayısı: 1, kip: "panel" }), "başlangıç · kip=panel");
+  assert.equal(tetikEtiketi({ tetik: "sar-olayı", süreMs: 1, dosyaSayısı: 1, kapsam: ["/depo/sarmal"], kip: "panel" }),
+               "sar-olayı · dar kapsam=sarmal · kip=panel");
+  assert.equal(tetikEtiketi({ tetik: "ayar", süreMs: 1, dosyaSayısı: 1 }), "ayar", "denetim kapalı turda kip yazılmaz");
+});
