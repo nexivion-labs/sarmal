@@ -19,7 +19,7 @@ denetler, biçimlendirir ve başka yüzlere yansıtır.
 
 ## Kullanmadan önce gerekenler
 
-- Hesap gerekmez; sunucu varsayılan kipte anahtarsız istek kabul eder.
+- Hesap gerekmez; yayındaki yapılandırma (`ERISIM_KIPI: acik`) anahtarsız istek kabul eder.
 - Anahtarsız istekler iki sınırla tutulacak biçimde ayarlıdır:
   IP başına dakikada 10 istek ve bütün anahtarsız isteklere birlikte dakikada 50 istek.
   `wrangler.jsonc` açıklamasına göre ikisi de Cloudflare konumu başına sayılır;
@@ -65,7 +65,10 @@ yanında yazılıdır.
 birebir aynıdır. İndeks `node src/uzak/indeks-uret.ts --yerel-deneme` ile
 üretildi (459 dosya, 173 saniye). Sunucu `ERISIM_KIPI=acik node
 src/uzak/sunucu.ts` ile açıldı. Her komutun çağıracağı araç, `curl` ile tek bir
-JSON-RPC `tools/call` isteği olarak gönderildi. Süreler `curl` aracının
+JSON-RPC `tools/call` isteği olarak gönderildi; 1., 2. ve 3. komutun `id`
+değeri sırasıyla 1, 2 ve 3'tür. SHA-256 özeti bu `id` değerini de taşıyan
+yanıtın tamamınındır, bu yüzden aynı özeti almak için çağrıyı aynı `id` ile
+göndermek gerekir. Süreler `curl` aracının
 `time_total` değeridir ve tek ölçümdür.
 
 Şunlar **doğrulanmadı**: komutlar Claude üzerinden koşulmadı, bu yüzden Claude'un
