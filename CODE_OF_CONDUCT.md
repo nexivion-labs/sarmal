@@ -70,7 +70,7 @@ de geçerlidir.
 ## 6. Bildirme
 
 Kural ihlali gördüğünüzde ya da yaşadığınızda
-[`SECURITY.md` → İletişim](SECURITY.md#iletisim) adresine yazın. Bildirimler gizli tutulur;
+[`SECURITY.md` → İletişim](SECURITY.md#iletisim) bloğundaki özel bildirim kanalıyla yazın. Bildirimler gizli tutulur;
 bildiren kişinin kimliği onun açık izni olmadan paylaşılmaz.
 
 Bildiriminizde olayın ne olduğunu, nerede geçtiğini ve varsa bağlantısını yazın. Yanıt süresi
@@ -169,7 +169,7 @@ public space — writing from an official account, or presenting the project at 
 
 ## 6. Reporting
 
-If you witness or experience a violation, write to the address in
+If you witness or experience a violation, write through the private reporting channel in
 [`SECURITY.md` → Contact](SECURITY.md#iletisim). Reports are kept confidential, and a
 reporter's identity is not shared without their explicit permission.
 
