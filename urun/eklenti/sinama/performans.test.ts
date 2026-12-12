@@ -881,9 +881,22 @@ test("PRF-PK-B02 mutasyonu: yüzey parametresi kaldırılınca nöbet kırmızı
   assert.equal(panelTuruBagli(ikinci), false, "ikinci, mühürsüz bir çağrı nöbetten kaçamaz");
 });
 
+test("PRF-PK-B01: eklenti turu, turdan ve diskten gelen .sar sayısını sayar ve merceğe verir", () => {
+  const [cagri] = denetimKosCagrilari(EKLENTI_KAYNAGI);
+  assert.ok(cagri);
+  assert.match(cagri, /turKaynagiSayaci\.diskten\+\+/, "diske düşen dosya sayılmıyor");
+  assert.match(cagri, /turKaynagiSayaci\.turdan\+\+/, "turdan gelen dosya sayılmıyor");
+  assert.match(EKLENTI_KAYNAGI, /mercek\.turBitti\(\{[\s\S]*?turKaynagi:\s*taniKapali \? undefined : turKaynagiSayaci/, "sayaç merceğe verilmiyor");
+});
+
 test("PRF-PK-B01: kanal satırı tur kipini yazar, kapsamla birlikte okunur", () => {
   assert.equal(tetikEtiketi({ tetik: "başlangıç", süreMs: 1, dosyaSayısı: 1, kip: "panel" }), "başlangıç · kip=panel");
   assert.equal(tetikEtiketi({ tetik: "sar-olayı", süreMs: 1, dosyaSayısı: 1, kapsam: ["/depo/sarmal"], kip: "panel" }),
                "sar-olayı · dar kapsam=sarmal · kip=panel");
   assert.equal(tetikEtiketi({ tetik: "ayar", süreMs: 1, dosyaSayısı: 1 }), "ayar", "denetim kapalı turda kip yazılmaz");
+  // 🧩 PRF-PK-B01: turdan ve diskten gelen .sar sayısı tetik alanına düşer.
+  assert.equal(tetikEtiketi({ tetik: "sar-olayı", süreMs: 1, dosyaSayısı: 1, kip: "panel", turKaynagi: { turdan: 12, diskten: 3 } }),
+               "sar-olayı · kip=panel · turdan=12/15");
+  assert.equal(tetikEtiketi({ tetik: "başlangıç", süreMs: 1, dosyaSayısı: 1, kip: "panel", turKaynagi: { turdan: 0, diskten: 0 } }),
+               "başlangıç · kip=panel · turdan=0/0");
 });

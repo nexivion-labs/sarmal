@@ -13,7 +13,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { denetimKos, type DenetimSonucu, type DenetimSecenek } from "../src/denetim.ts";
@@ -177,6 +178,10 @@ for (const [ad, kok] of [["örnek çalışma alanı", ORNEK], ["motorun kendi de
   test(`tur kaynağı (${ad}): turun ağaçlarıyla panel akışı disk yoluyla birebir, ağaçlar ikinci turda da aynı akışı verir`, () => {
     const disk = denetimKos(kok, { ...TEMEL, yuzey: "panel" });
     const harita = turHaritasi(kok);
+    // Paylaşılan ağaç nesneleri denetimden önce ve sonra JSON olarak aynı kalmalı:
+    // eklenti aynı ağaçları tur görüntüsüne ve sonraki turlara da verir.
+    const anlik = (): string => JSON.stringify([...harita].map(([y, v]) => [y, v.program ?? null]));
+    const once = anlik();
     const sorulan: string[] = [];
     const turKaynagi = (tamYol: string): { kaynak: string; program?: Program } | undefined => { sorulan.push(tamYol); return harita.get(tamYol); };
     const ilk = denetimKos(kok, { ...TEMEL, yuzey: "panel", turKaynagi });
@@ -184,6 +189,7 @@ for (const [ad, kok] of [["örnek çalışma alanı", ORNEK], ["motorun kendi de
     assert.ok(sorulan.length > 0 && sorulan.every((y) => harita.has(y)), "işlev yalnız diskteki .sar yolları için sorulur");
     const ikinci = denetimKos(kok, { ...TEMEL, yuzey: "panel", turKaynagi });
     assert.deepEqual(satirlar(ikinci), satirlar(disk), "denetim turun ağaçlarını kalıcı biçimde değiştirmez");
+    assert.equal(anlik(), once, "paylaşılan ağaçlar denetim sırasında değişmemeli (JSON anlık görüntüsü)");
   });
 }
 
@@ -275,3 +281,41 @@ test("PRF-PK-A06 mutasyon: bir güvenlik nöbeti panelden düşünce koşum öl�
   assert.ok(atlanan.has("stratejiTanilari"));
   assert.ok(!INCELENMIS_TUM_ATLANAN.has("stratejiTanilari"), "incelenmiş liste güvenlik nöbetini içermemeli");
 });
+
+// ── PRF-PK-B01 · kaydedilmemiş metin (davranış beyanı) ────────────────────
+// Panel turu açık belgenin KAYDEDİLMEMİŞ metnini çapraz denetime verir. Beyan:
+// panelin çapraz tanıları editördeki metne göredir, diskteki metne göre değil.
+// Kaydedilmemiş bir değişiklik varken panel, komut satırının (diskin) ve bir
+// önceki turun gösterdiğinden farklı tanı gösterebilir; bu bilinçlidir. Ölçüt:
+// kaydedilmemiş metinle koşan tur, aynı metin kaydedilmiş olsaydı diskten koşan
+// turla birebirdir. Belge kaydedilince iki yol yeniden aynı akışı verir.
+function kaydedilmisKopya(kok: string, etiket: string, metin: string): string {
+  const kopya = mkdtempSync(join(tmpdir(), "panel-kipi-b01-"));
+  cpSync(kok, kopya, { recursive: true });
+  writeFileSync(join(kopya, etiket), metin);
+  return kopya;
+}
+const kokluSatirlar = (s: DenetimSonucu, kok: string): string[] => satirlar(s).map((x) => x.split(kok).join("<kök>"));
+
+for (const [ad, degistir] of [
+  ["söz dizimi bozuk", (k: string) => `${k}\n)(`],
+  ["dosya boşaltılmış", () => ""],
+] as const) {
+  test(`PRF-PK-B01 (${ad}): kaydedilmemiş metinle tur, o metin kaydedilmiş olsaydı diskten koşan turla birebirdir`, () => {
+    const harita = turHaritasi(ORNEK);
+    const hedef = [...harita].find(([y, v]) => y.slice(ORNEK.length + 1).includes("/") && !v.kaynak.includes("bilerek-hatalı"));
+    assert.ok(hedef);
+    const [hedefYol, hedefDeger] = hedef;
+    const etiket = hedefYol.slice(ORNEK.length + 1);
+    const tampon = degistir(hedefDeger.kaynak);
+    const panel = denetimKos(ORNEK, { ...TEMEL, yuzey: "panel", turKaynagi: (y) => y === hedefYol ? { kaynak: tampon } : harita.get(y) });
+    const kopya = kaydedilmisKopya(ORNEK, etiket, tampon);
+    try {
+      const kayitli = denetimKos(kopya, { ...TEMEL, yuzey: "panel" });
+      assert.deepEqual(kokluSatirlar(panel, ORNEK), kokluSatirlar(kayitli, kopya));
+      assert.deepEqual(panel.kirikDosyalar, kayitli.kirikDosyalar);
+    } finally { rmSync(kopya, { recursive: true, force: true }); }
+    const disk = denetimKos(ORNEK, { ...TEMEL, yuzey: "panel" });
+    assert.notDeepEqual(satirlar(panel), satirlar(disk), "değişiklik panel akışını değiştirmeli; yoksa beyan ölçülmez");
+  });
+}

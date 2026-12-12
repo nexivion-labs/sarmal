@@ -669,6 +669,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
       tamDenetimSonucu([], [], true);   // 📦 EKL-F6-A09: kapalı denetimde "koşmadı" işareti bayat kalmaz
     }
     const turBasi = Date.now();   // 🔬 PRF-A01: tur süresi mercekten okunur
+    const turKaynagiSayaci = { turdan: 0, diskten: 0 };   // 🧩 PRF-PK-B01: çapraz turun .sar içeriği nereden geldi
     // 🎯 PNL-A26: çapraz tanıların tazeliği okumadan ÖNCE damgalanır; tur sürerken gelen değişiklik
     // daha büyük bir an alır ve kökü bayat bırakır (tutucu). Turu tetikleyen değişen yollar da deftere
     // yazılır: tur çökerse kökleri bayat kalır, bitince hesaplanan kökler tazelenir.
@@ -821,11 +822,20 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
         // Hangi dosyaların denetime gireceğine yine disk taraması karar verir;
         // turda olmayan dosya diskten okunur. Aşağıdaki köken süzgeci yerinde
         // kalır: panel kipinde süzgeç hiçbir tanıyı düşürmez (panel-kipi.test.ts).
+        // BEYAN: panelin çapraz tanıları editördeki metne göredir. Kaydedilmemiş
+        // değişiklik varken panel komut satırından (diskten) ve önceki turdan
+        // farklı tanı gösterebilir; tur, o metin kaydedilmiş olsaydı diskten
+        // koşacak turla birebirdir (panel-kipi.test.ts PRF-PK-B01 nöbeti).
+        // Yol anahtarı turun haritasıyla tutmazsa (NFC/NFD, sembolik bağ) dosya
+        // sessizce diskten okunur; bu yüzden turdan ve diskten gelen sayısı
+        // mercek satırına düşer (`turKaynagiSayaci`).
         const sonuc = denetimKos(kokYol, {
           snfYol: kanon.snfYol, bugun, tamListe: true, kirikDosyayiAtla: true, yuzey: "panel",
           turKaynagi: (tamYol) => {
             const belge = doclar.get(tamYol);
-            return belge ? { kaynak: belge.getText(), program: programlar.get(tamYol) } : undefined;
+            if (!belge) { turKaynagiSayaci.diskten++; return undefined; }
+            turKaynagiSayaci.turdan++;
+            return { kaynak: belge.getText(), program: programlar.get(tamYol) };
           },
         });
         for (const rapor of sonuc.akis) {
@@ -918,6 +928,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
       tetik, süreMs: Date.now() - turBasi, dosyaSayısı: yollar.length,   // 🛡️ PRF-KP-A05: süzülmüş liste
       kapsam: darKokler,   // 🩹 BKM-DNT-A18: gerçekten denetlenen kökler; adları mercek basar
       kip: taniKapali ? undefined : "panel",   // 🧩 PRF-PK-B01: çapraz denetimin koştuğu yüzey
+      turKaynagi: taniKapali ? undefined : turKaynagiSayaci,   // 🧩 PRF-PK-B01: turdan ve diskten gelen .sar sayısı
       belgeler: { ...belgeSayacı, okunanBayt },
       aşamalar: kron.dök(kron.şimdi() - okumaBitti),   // ⏱️ PNL-A14: aşama süreleri ve bölünmez blok
     });

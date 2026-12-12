@@ -45,6 +45,14 @@ export interface TurBilgi {
    */
   kip?: string;
   /**
+   * 🧩 PRF-PK-B01: çapraz turun .sar içeriğinin kaç dosyada turun kendi
+   * belgelerinden, kaçında diskten geldiği (bütün kökler toplamı). Yol anahtarı
+   * turun haritasıyla tutmazsa (NFC/NFD, sembolik bağ) dosya sessizce diskten
+   * okunur; tetik alanında `turdan=x/y` olarak görünür ki bu düşüş okunsun.
+   * Denetim kapalı turda verilmez.
+   */
+  turKaynagi?: { turdan: number; diskten: number };
+  /**
    * 📄 PRF-KP-A02: turun belgelerinin nereden geldiğinin sayımı ve diskten
    * okunan toplam bayt. Kanal satırının sonuna dikey çizgiyle ayrılmış bir
    * belge bölümü olarak düşer; bölümün biçimi yüzey metinlerinde yaşar. Bölüm
@@ -151,7 +159,8 @@ export class AsamaKronometresi {
 export function tetikEtiketi(bilgi: TurBilgi): string {
   const kapsam = bilgi.kapsam && bilgi.kapsam.length > 0 ? ` · dar kapsam=${bilgi.kapsam.map(kokAdi).join("+")}` : "";
   const kip = bilgi.kip ? ` · kip=${bilgi.kip}` : "";
-  return `${bilgi.tetik}${kapsam}${kip}`;
+  const tur = bilgi.turKaynagi ? ` · turdan=${bilgi.turKaynagi.turdan}/${bilgi.turKaynagi.turdan + bilgi.turKaynagi.diskten}` : "";
+  return `${bilgi.tetik}${kapsam}${kip}${tur}`;
 }
 
 /** Kök yolunun son parçası; iki ayraç da tanınır, çünkü mercek Windows yollarında da koşar. */
