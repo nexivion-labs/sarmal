@@ -326,6 +326,11 @@ test("doğrulayıcı: Bearer biçimi, sabit süreli karşılaştırma, statik an
   assert.equal(dogrulayiciKur({}), undefined);
 });
 
+test("doğrulayıcı: yalnız dış uca giden doğrulayıcı dışarı gider diye işaretlidir", () => {
+  assert.equal(disDogrulayici("https://yetki.ornek.test/dogrula").disariGider, true);
+  assert.notEqual(statikDogrulayici("gizli").disariGider, true);
+});
+
 test("doğrulayıcı: dış uç yalnız https, aktif belirteç ve kapsam ister; ağ hatası kapıyı kapatır", async () => {
   assert.throws(() => disDogrulayici("http://dogrula.example/introspect"), /https/);
   const gelen: Array<{ adres: string; govde: string; yetki: string | null }> = [];

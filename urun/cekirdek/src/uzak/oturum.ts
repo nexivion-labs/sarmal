@@ -66,6 +66,8 @@ export type OturumSonucu =
 /** Belirteç biçiminden bağımsız doğrulayıcı. Hata fırlatmaz. */
 export interface OturumDogrulayici {
   dogrula(belirtec: string): Promise<OturumSonucu>;
+  /** Her doğrulama dışarıya istek atıyorsa (iç gözlem) true; işleyici sınırı aşmış adresi o zaman doğrulamaya sokmaz. */
+  readonly disariGider?: boolean;
 }
 
 export type Algoritma = "RS256" | "ES256";
@@ -75,6 +77,8 @@ export const SAAT_PAYI = 60;
 /** JWKS önbellek süresi ve bilinmeyen anahtarda yeniden okuma aralığı, milisaniye. */
 export const JWKS_ONBELLEK = 10 * 60_000;
 export const JWKS_YENIDEN_OKUMA = 60_000;
+/** İç gözlem ucu ulaşılamadığında ya da 5xx döndüğünde uca yeniden gidilmeden önce beklenen süre (ms). */
+export const IC_GOZLEM_BEKLEME = 10_000;
 
 const httpsMi = (adres: string): boolean => {
   try { return new URL(adres).protocol === "https:"; } catch { return false; }
@@ -239,8 +243,11 @@ export function jwtDogrulayici(ayar: OturumAyari, secenek: DogrulayiciSecenek = 
   let anahtarlar: Jwk[] | undefined;
   let okundu = -Infinity;
   const ithal = new Map<string, Promise<CryptoKey | undefined>>();
+  let okuma: Promise<void> | undefined;
 
-  const jwksOku = async (): Promise<void> => {
+  // Aynı anda gelen istekler tek okumayı paylaşır; okuma bitmeden ikincisi başlamaz.
+  const jwksOku = (): Promise<void> => (okuma ??= jwksGetir().finally(() => { okuma = undefined; }));
+  const jwksGetir = async (): Promise<void> => {
     okundu = saat();
     try {
       const cevap = await getir(ayar.jwksAdresi!, {
@@ -291,7 +298,11 @@ export function jwtDogrulayici(ayar: OturumAyari, secenek: DogrulayiciSecenek = 
       if (typ !== undefined && typ !== "jwt" && typ !== "at+jwt" && typ !== "application/at+jwt") return { durum: "gecersiz", neden: "typ" };
       const kid = typeof baslik.kid === "string" ? baslik.kid : undefined;
 
-      if (!anahtarlar || saat() - okundu >= JWKS_ONBELLEK) await jwksOku();
+      // Okunamayan JWKS her istekte yeniden istenmez: anahtar yokken de okuma en çok
+      // JWKS_YENIDEN_OKUMA aralıkla denenir (olumsuz önbellek).
+      const gecen = saat() - okundu;
+      if (anahtarlar ? gecen >= JWKS_ONBELLEK : gecen >= JWKS_YENIDEN_OKUMA) await jwksOku();
+      else if (okuma) await okuma;
       let liste = adaylar(alg as Algoritma, kid);
       if (!liste.length && saat() - okundu >= JWKS_YENIDEN_OKUMA) {
         await jwksOku();
@@ -326,9 +337,15 @@ export function jwtDogrulayici(ayar: OturumAyari, secenek: DogrulayiciSecenek = 
 export function icGozlemDogrulayici(ayar: OturumAyari, secenek: DogrulayiciSecenek = {}): OturumDogrulayici {
   const getir = secenek.getir ?? fetch;
   const simdi = secenek.simdi ?? (() => Math.floor(Date.now() / 1000));
+  const saat = secenek.saat ?? Date.now;
+  // Uç ulaşılamadıysa ya da 5xx döndüyse IC_GOZLEM_BEKLEME boyunca uca gidilmez;
+  // belirteç bu sürede geçersiz sayılır (kapı kapalı kalır).
+  let bekleBitis = -Infinity;
   return {
+    disariGider: true,
     async dogrula(belirtec) {
       if (!belirtec) return { durum: "gecersiz", neden: "boş" };
+      if (saat() < bekleBitis) return { durum: "gecersiz", neden: "iç gözlem bekleniyor" };
       try {
         const cevap = await getir(ayar.icGozlemAdresi!, {
           method: "POST",
@@ -341,11 +358,15 @@ export function icGozlemDogrulayici(ayar: OturumAyari, secenek: DogrulayiciSecen
           redirect: "error",
           signal: AbortSignal.timeout(5_000),
         });
-        if (!cevap.ok) return { durum: "gecersiz", neden: `iç gözlem ${cevap.status}` };
+        if (!cevap.ok) {
+          if (cevap.status >= 500) bekleBitis = saat() + IC_GOZLEM_BEKLEME;
+          return { durum: "gecersiz", neden: `iç gözlem ${cevap.status}` };
+        }
         const j = (await cevap.json()) as Iddialar;
         if (j.active !== true) return { durum: "gecersiz", neden: "active" };
         return iddiaDenetle(j, ayar, simdi(), false);
       } catch {
+        bekleBitis = saat() + IC_GOZLEM_BEKLEME;
         return { durum: "gecersiz", neden: "iç gözlem ulaşılamadı" };
       }
     },

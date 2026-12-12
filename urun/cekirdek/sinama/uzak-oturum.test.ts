@@ -28,7 +28,7 @@ const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
 const { bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const {
   icGozlemDogrulayici, jwtDogrulayici, kaynakBilgisiAdresi, oturumAyariCoz, yetkiBasligi,
-  JWKS_ONBELLEK, JWKS_YENIDEN_OKUMA,
+  IC_GOZLEM_BEKLEME, JWKS_ONBELLEK, JWKS_YENIDEN_OKUMA,
 } = await import("../src/uzak/oturum.ts");
 type OturumAyari = import("../src/uzak/oturum.ts").OturumAyari;
 type Ortam = import("../src/uzak/isleyici.ts").Ortam;
@@ -325,6 +325,67 @@ test("iç gözlem: oturumlu kipte opak belirteçle uçtan uca", async () => {
   const ortam = { ...OTURUM_ORTAMI, OAUTH_BICIM: "ic-gozlem", OAUTH_IC_GOZLEM_ADRESI: IC_GOZLEM, OAUTH_JWKS_ADRESI: undefined } as Ortam;
   assert.equal((await isle(istek("/mcp", { govde: INIT, yetki: "Bearer opak-iyi" }), ortam)).status, 200);
   assert.equal((await isle(istek("/mcp", { govde: INIT, yetki: "Bearer opak-kotu" }), ortam)).status, 401);
+});
+
+// ── Dış uca giden doğrulamanın sınırları ─────────────────────────────────
+
+test("JWKS okunamazsa her istekte yeniden istenmez; eşzamanlı istekler tek okumayı paylaşır", async () => {
+  let n = 0;
+  let kapali = true;
+  const getir = (async () => {
+    n++;
+    await new Promise((t) => setTimeout(t, 5));
+    if (kapali) throw new Error("ulaşılamadı");
+    return new Response(JSON.stringify({ keys: [rsa.jwk] }), { status: 200 });
+  }) as typeof fetch;
+  let saat = 0;
+  const d = jwtDogrulayici(ayar(), { getir, simdi: () => SIMDI, saat: () => saat });
+  const b = await belirtec(rsa);
+  const ilk = await Promise.all([d.dogrula(b), d.dogrula(b), d.dogrula(b)]);
+  assert.ok(ilk.every((s) => s.durum === "gecersiz"));
+  assert.equal(n, 1, "eşzamanlı üç istek tek okuma yapar");
+  for (let k = 0; k < 5; k++) { saat += 1_000; await d.dogrula(b); }
+  assert.equal(n, 1, "başarısız okuma aralık dolmadan yinelenmez");
+  kapali = false;
+  saat += JWKS_YENIDEN_OKUMA;
+  assert.equal((await d.dogrula(b)).durum, "gecerli");
+  assert.equal(n, 2);
+});
+
+test("iç gözlem ucu ulaşılamazsa ya da 5xx dönerse bekleme süresince uca gidilmez", async () => {
+  let n = 0;
+  let durum = 503;
+  const getir = (async () => { n++; return new Response("{}", { status: durum }); }) as typeof fetch;
+  let saat = 0;
+  const d = icGozlemDogrulayici(ayar({ OAUTH_BICIM: "ic-gozlem", OAUTH_IC_GOZLEM_ADRESI: IC_GOZLEM }), { getir, simdi: () => SIMDI, saat: () => saat });
+  assert.equal(d.disariGider, true);
+  assert.equal((await d.dogrula("x")).durum, "gecersiz");
+  for (let k = 0; k < 5; k++) { saat += 1_000; assert.equal((await d.dogrula("x")).durum, "gecersiz"); }
+  assert.equal(n, 1, "bekleme süresince uca gidilmez");
+  durum = 404;
+  saat += IC_GOZLEM_BEKLEME;
+  await d.dogrula("x");
+  await d.dogrula("x");
+  assert.equal(n, 3, "4xx beklemeye sokmaz: belirtecin kendisi reddedildi");
+});
+
+test("iç gözlemde sınırı aşan adres doğrulamaya sokulmaz: 429 dış uca istek attırmaz", async () => {
+  let n = 0;
+  const getir = (async (_a: string | URL | Request, s?: RequestInit) => {
+    n++;
+    const t = new URLSearchParams(String(s?.body)).get("token");
+    return new Response(JSON.stringify(t === "opak-iyi" ? { active: true, iss: YAYINCI, aud: KAYNAK, scope: "sarmal:read" } : { active: false }), { status: 200 });
+  }) as typeof fetch;
+  const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, oturum: { getir, simdi: () => SIMDI } });
+  const ortam = { ...OTURUM_ORTAMI, OAUTH_BICIM: "ic-gozlem", OAUTH_IC_GOZLEM_ADRESI: IC_GOZLEM, OAUTH_JWKS_ADRESI: undefined,
+    HIZ_SINIRI: bellekHizSiniri(2), KURESEL_SINIR: bellekHizSiniri(1000) } as Ortam;
+  const kotu = (): Request => istek("/mcp", { govde: INIT, yetki: "Bearer opak-kotu" });
+  const kodlar: number[] = [];
+  for (let k = 0; k < 6; k++) kodlar.push((await isle(kotu(), ortam)).status);
+  assert.deepEqual(kodlar, [401, 401, 429, 429, 429, 429]);
+  assert.equal(n, 3, "sınır aşıldıktan sonra uca istek gitmez");
+  assert.equal((await isle(istek("/mcp", { govde: INIT, yetki: "Bearer opak-iyi" }), ortam)).status, 429, "engel süresince aynı adres doğrulanmaz");
+  assert.equal(n, 3);
 });
 
 // ── Öteki kipler değişmez ──────────────────────────────────────────────────

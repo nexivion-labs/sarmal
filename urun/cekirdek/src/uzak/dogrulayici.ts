@@ -13,6 +13,8 @@
 export interface Dogrulayici {
   /** Belirteç geçerli mi? Hata fırlatmaz; ulaşılamayan dış uç "geçersiz" sayılır. */
   dogrula(belirtec: string): Promise<boolean>;
+  /** Her doğrulama dışarıya istek atıyorsa true; işleyici sınırı aşmış adresi o zaman doğrulamaya sokmaz. */
+  readonly disariGider?: boolean;
 }
 
 /** Sunucunun doğrulama için okuduğu sırlar ve ayarlar. */
@@ -67,6 +69,7 @@ export function disDogrulayici(adres: string, ayar: { istemciAnahtari?: string; 
   const getir = ayar.getir ?? fetch;
   const kapsam = ayar.kapsam ?? "sarmal:read";
   return {
+    disariGider: true,
     dogrula: async (b) => {
       if (!b) return false;
       try {

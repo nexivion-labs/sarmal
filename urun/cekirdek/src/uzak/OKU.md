@@ -300,9 +300,16 @@ anahtarlı kip bundan etkilenmez.
     ucundaki anahtarlarla Web Crypto üzerinden doğrulanır. Yalnız RS256 ve
     ES256 kabul edilir (`none` ve HS kapalı). `iss`, `aud`, `exp`, `nbf` ve
     kapsam denetlenir; saat payı 60 saniyedir. Anahtarlar 10 dakika saklanır,
-    bilinmeyen `kid` gelince en çok dakikada bir yeniden okunur.
+    bilinmeyen `kid` gelince en çok dakikada bir yeniden okunur. Okunamayan
+    JWKS de en çok dakikada bir yeniden istenir; aynı anda gelen istekler tek
+    okumayı paylaşır.
   - `ic-gozlem`: opak belirteç (ör. önekli bir anahtar) RFC 7662 iç gözlem
     ucuna sorulur; `active`, `iss`, `aud` ve kapsam aynı kurallarla denetlenir.
+    Uç ulaşılamazsa ya da 5xx dönerse 10 saniye uca gidilmez ve belirteçler
+    geçersiz sayılır.
+- Her istekte dışarıya giden doğrulamada (iç gözlem, `DOGRULAMA_ADRESI`) IP
+  sınırını aşmış adres bir dakika doğrulamaya sokulmaz ve doğrudan 429 alır;
+  böylece sınırı aşan bir kaynak dış uca istek attıramaz.
 - Ayarlar (adresler yalnız https):
 
   | Ayar | Ne |
