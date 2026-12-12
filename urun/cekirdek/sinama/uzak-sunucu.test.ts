@@ -9,6 +9,7 @@
 //       istek 403 alır, /.well-known yolları 404'tür (Claude OAuth akışına girmez);
 //     - açık kipte anahtarsız istek IP (IPv6'da /64) başına ve ortak sınırla geçer
 //       (429), yanlış anahtar sınıra sayılır ve 403 alır, toplu istek en çok 10 mesaj;
+//     - sınır iki katmanlıdır: geciken Cloudflare bağı yalıtımın kesin sayacını aşamaz;
 //     - salt okunur kip, dizin kilidi, gövde sınırı, doğrulayıcı arayüzü;
 //     - Node kabuğu gövdeyi okumadan önce kimliği denetler.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -283,6 +284,58 @@ test("hız sınırı: IPv6 /64 bloğuna, IPv4 adresine indirgenir; ortak sınır
   assert.equal(y.headers.get("Retry-After"), "60");
   assert.match(((await y.json()) as { error: { message: string } }).error.message, /yoğun/);
   assert.deepEqual(sorulan, ["2001:db8:aa:bb::/64", "kuresel"], "önce IP, sonra ortak sınır sorulur");
+});
+
+test("hız sınırı iki katmanlı: geciken bağ yalıtım sayacını aşamaz, bağın reddi yine 429", async () => {
+  // Üretim belirtisi (2026-12-12): bağ takılıyken tek adresten 41 istek geçti, çünkü
+  // Cloudflare bağı sayacı yerelde tutar ve gecikmeli eşler. Burada bağ her isteğe
+  // "geç" der (gecikmenin en kötü hâli); yalıtım sayacı 11. istekte durdurmalıdır.
+  const taze = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+  let bagaSorulan = 0;
+  const gecikenBag = { limit: () => { bagaSorulan++; return Promise.resolve({ success: true }); } };
+  const ortam = { ERISIM_KIPI: "acik", HIZ_SINIRI: gecikenBag, KURESEL_SINIR: gecikenBag };
+  const istek = (ip: string): Request => new Request("http://yerel/mcp", {
+    method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  });
+  const kodlar: number[] = [];
+  for (let i = 0; i < 12; i++) kodlar.push((await taze(istek("198.51.100.9"), ortam)).status);
+  assert.deepEqual(kodlar, [...Array(10).fill(200), 429, 429], "yalıtım sayacı dakikada IP_SINIRI isteği geçirir");
+  assert.equal((await taze(istek("198.51.100.10"), ortam)).status, 200, "başka adres kendi sayacıyla geçer");
+  assert.equal(bagaSorulan, 11 * 2, "yalıtım sayacını geçen her istek bağa da sorulur (IP ve ortak)");
+  // Bağın kendisi reddederse yalıtım sayacı boş olsa bile 429.
+  const reddeden = { limit: () => Promise.resolve({ success: false }) };
+  const ret = await taze(istek("198.51.100.11"), { ERISIM_KIPI: "acik", HIZ_SINIRI: reddeden, KURESEL_SINIR: gecikenBag });
+  assert.equal(ret.status, 429);
+  // Ortak sınır da yalıtımda kesin sayılır: bağ geçirse de 51. anahtarsız istek durur.
+  const ortak = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+  const ortakKodlar: number[] = [];
+  for (let i = 0; i < 51; i++) ortakKodlar.push((await ortak(istek(`192.0.2.${i}`), ortam)).status);
+  assert.equal(ortakKodlar.filter((k) => k === 200).length, 50);
+  assert.equal(ortakKodlar[50], 429);
+});
+
+test("hız sınırı: Workers kabuğunda bağ yoksa yalıtım bunu bir kez günlüğe yazar", async () => {
+  const asil = console.warn;
+  const yazilan: string[] = [];
+  console.warn = (...p: unknown[]) => { yazilan.push(p.join(" ")); };
+  try {
+    const istek = (): Request => new Request("http://yerel/mcp", {
+      method: "POST", headers: { "CF-Connecting-IP": "203.0.113.200" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+    const workers = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, bagBeklenir: true });
+    await workers(istek(), { ERISIM_KIPI: "acik" });
+    await workers(istek(), { ERISIM_KIPI: "acik" });
+    assert.equal(yazilan.length, 1, "uyarı yalıtım başına bir kez");
+    assert.match(yazilan[0], /hız sınırı bağı yok/);
+    const bag = { limit: () => Promise.resolve({ success: true }) };
+    const bagli = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, bagBeklenir: true });
+    await bagli(istek(), { ERISIM_KIPI: "acik", HIZ_SINIRI: bag, KURESEL_SINIR: bag });
+    const node = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    await node(istek(), { ERISIM_KIPI: "acik" });
+    assert.equal(yazilan.length, 1, "bağ varken ya da Node kabuğunda uyarı yazılmaz");
+  } finally {
+    console.warn = asil;
+  }
 });
 
 test("indeks üretici: kökün dışında (üstte ya da kardeşte) varlık girişi varsa bulur", () => {
