@@ -76,7 +76,7 @@ function bitir(giden: ServerResponse, durum: number, metin: string, ek: Record<s
 }
 
 /** Gövdeyi sınırla okur; sınır aşılırsa undefined döner ve bağlantı kapanır. */
-async function govdeOku(gelen: IncomingMessage): Promise<Buffer | undefined> {
+async function govdeOku(gelen: IncomingMessage): Promise<Buffer<ArrayBuffer> | undefined> {
   const parcalar: Buffer[] = [];
   let boyut = 0;
   for await (const parca of gelen) {
@@ -102,7 +102,7 @@ async function istegiIsle(gelen: IncomingMessage, giden: ServerResponse): Promis
   if (Number.isFinite(beyan) && beyan > EN_BUYUK_GOVDE) { bitir(giden, 413, "İstek gövdesi çok büyük\n"); return; }
 
   // Yalnız yetkili MCP POST'unun gövdesi okunur; geri kalanı gövdesiz işlenir.
-  let govde: Buffer | undefined;
+  let govde: Buffer<ArrayBuffer> | undefined;
   if (mcpUcu && yontem === "POST") {
     govde = await govdeOku(gelen);
     if (!govde) { bitir(giden, 413, "İstek gövdesi çok büyük\n"); return; }
