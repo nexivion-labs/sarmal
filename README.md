@@ -185,7 +185,7 @@ npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --met
 
 ## Gizlilik Politikası
 
-Sarmal hiçbir veri toplamaz: motor sizin makinenizde koşar, planınız makinenizden çıkmaz ve eklenti hiçbir sunucuya bağlanmaz. Eklenti ile MCP sunucusu kişisel bilgi, dosya içeriği ya da kullanım istatistiği toplamaz; üçüncü taraflarla paylaşılan ya da saklanan hiçbir veri yoktur. Politikanın tam metni, iddianın nasıl ölçüldüğü ve iletişim adresi [PRIVACY.md](https://github.com/nexivion-labs/sarmal/blob/main/PRIVACY.md) dosyasındadır.
+Sarmal'ın yerel parçaları hiçbir veri toplamaz: motor sizin makinenizde koşar, planınız makinenizden çıkmaz, eklenti hiçbir sunucuya bağlanmaz ve yerel MCP sunucusu kişisel bilgi, dosya içeriği ya da kullanım istatistiği toplamaz. İnternete açık ve salt okunur olan uzak MCP sunucusu Cloudflare Workers üzerinde koşar; hesap açtırmaz ve açık kipte oturum açmanızı istemez. Bu sunucu IP adresinizi (IPv6'da adresin /64 önekini) yalnız hız sınırının anahtarı olarak kullanır; sayaç sunucunun belleğinde ve Cloudflare'in hız sınırı altyapısında tutulur, Sarmal'ın kodu adresi kendi dosyalarına yazmaz ve başka hiçbir yere göndermez, sunucu da varsayılan yapılandırmada çalışırken ne GitHub'a ne de başka bir dış hizmete istek atar. Barındırıcı olarak Cloudflare her isteği taşır ve sunucunun yapılandırmasında gözlem açık olduğu için istek kayıtlarını ve sunucunun günlük çıktısını kendi tarafında tutar; bu kayıtların hangi alanları taşıdığı ve ne kadar süre saklandığı doğrulanmadı. Politikanın tam metni, iddiaların nasıl ölçüldüğü ve iletişim adresi [PRIVACY.md](https://github.com/nexivion-labs/sarmal/blob/main/PRIVACY.md) dosyasındadır.
 
 ## İlk beş dakika
 

@@ -177,7 +177,7 @@ npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --met
 
 ## Privacy Policy
 
-Sarmal collects no data: the engine runs on your machine, your plan never leaves it, and the extension connects to no server. Neither the extension nor the MCP server collects personal information, file contents or usage statistics, and no data is shared with third parties or retained. The full policy, how its claim was measured and the contact address are in [PRIVACY.md](https://github.com/nexivion-labs/sarmal/blob/main/PRIVACY.md).
+Sarmal's local parts collect no data: the engine runs on your machine, your plan never leaves it, the extension connects to no server, and the local MCP server collects no personal information, file contents or usage statistics. The internet-facing, read-only remote MCP server runs on Cloudflare Workers; it creates no accounts and requires no sign-in in its open mode. That server uses your IP address (for IPv6, the address's /64 prefix) only as the key of its rate limit; the counter is kept in the server's memory and in Cloudflare's rate-limiting infrastructure, Sarmal's code neither writes the address to its own files nor sends it anywhere else, and in its default configuration the server calls neither GitHub nor any other outside service while running. As the host, Cloudflare carries every request, and because observability is enabled in the server's configuration it keeps request logs and the server's log output on its side; which fields those logs hold and how long they are kept is not verified. The full policy, how its claims were measured and the contact address are in [PRIVACY.md](https://github.com/nexivion-labs/sarmal/blob/main/PRIVACY.md).
 
 ## First five minutes
 

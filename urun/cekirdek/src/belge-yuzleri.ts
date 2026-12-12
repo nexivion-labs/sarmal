@@ -390,8 +390,12 @@ function mcpYonergesiEn(o: BelgeOlgulari): string {
 // ── Gizlilik Politikası bölümü (EKL-F6-A03) ──────────────────────────────────
 // Dizinin gönderim belgesi, yerel bağlayıcıların giriş belgesinde "Privacy
 // Policy" başlıklı bir bölüm ister ve eksikliği anında ret sebebi sayar. Bölüm
-// yalnız PRIVACY.md dosyasının zaten söylediğini özetler ve yeni bir iddia
-// taşımaz; politikanın tek yetkili metni o dosyadır. Bağlantı, dizinin şart
+// PRIVACY.md dosyasını özetler; politikanın tek yetkili metni o dosyadır. Yerel
+// parçalar veri toplamaz; uzak MCP sunucusunun IP adresini yalnız hız sınırı
+// için kullandığı ve Cloudflare'in kendi kayıtlarını tuttuğu ayrıca söylenir.
+// Kaynak: src/uzak/isleyici.ts (sinirAnahtari, sinirla) ve wrangler.jsonc
+// (ERISIM_KIPI, ratelimits, observability). Ölçülmemiş her iddia
+// "doğrulanmadı" / "not verified" diye işaretlenir. Bağlantı, dizinin şart
 // koştuğu biçimde HTTPS adresidir. Politikaya bağlanan cümle README'de yalnız
 // bu bölümde durur; MCP yönergesindeki eski bağlantı buraya taşınmıştır.
 const GIZLILIK_POLITIKASI_ADRESI = "https://github.com/nexivion-labs/sarmal/blob/main/PRIVACY.md";
@@ -400,7 +404,7 @@ function gizlilikBolumu(): string {
   return [
     "## Gizlilik Politikası",
     "",
-    `Sarmal hiçbir veri toplamaz: motor sizin makinenizde koşar, planınız makinenizden çıkmaz ve eklenti hiçbir sunucuya bağlanmaz. Eklenti ile MCP sunucusu kişisel bilgi, dosya içeriği ya da kullanım istatistiği toplamaz; üçüncü taraflarla paylaşılan ya da saklanan hiçbir veri yoktur. Politikanın tam metni, iddianın nasıl ölçüldüğü ve iletişim adresi [PRIVACY.md](${GIZLILIK_POLITIKASI_ADRESI}) dosyasındadır.`,
+    `Sarmal'ın yerel parçaları hiçbir veri toplamaz: motor sizin makinenizde koşar, planınız makinenizden çıkmaz, eklenti hiçbir sunucuya bağlanmaz ve yerel MCP sunucusu kişisel bilgi, dosya içeriği ya da kullanım istatistiği toplamaz. İnternete açık ve salt okunur olan uzak MCP sunucusu Cloudflare Workers üzerinde koşar; hesap açtırmaz ve açık kipte oturum açmanızı istemez. Bu sunucu IP adresinizi (IPv6'da adresin /64 önekini) yalnız hız sınırının anahtarı olarak kullanır; sayaç sunucunun belleğinde ve Cloudflare'in hız sınırı altyapısında tutulur, Sarmal'ın kodu adresi kendi dosyalarına yazmaz ve başka hiçbir yere göndermez, sunucu da varsayılan yapılandırmada çalışırken ne GitHub'a ne de başka bir dış hizmete istek atar. Barındırıcı olarak Cloudflare her isteği taşır ve sunucunun yapılandırmasında gözlem açık olduğu için istek kayıtlarını ve sunucunun günlük çıktısını kendi tarafında tutar; bu kayıtların hangi alanları taşıdığı ve ne kadar süre saklandığı doğrulanmadı. Politikanın tam metni, iddiaların nasıl ölçüldüğü ve iletişim adresi [PRIVACY.md](${GIZLILIK_POLITIKASI_ADRESI}) dosyasındadır.`,
   ].join("\n");
 }
 
@@ -408,7 +412,7 @@ function gizlilikBolumuEn(): string {
   return [
     "## Privacy Policy",
     "",
-    `Sarmal collects no data: the engine runs on your machine, your plan never leaves it, and the extension connects to no server. Neither the extension nor the MCP server collects personal information, file contents or usage statistics, and no data is shared with third parties or retained. The full policy, how its claim was measured and the contact address are in [PRIVACY.md](${GIZLILIK_POLITIKASI_ADRESI}).`,
+    `Sarmal's local parts collect no data: the engine runs on your machine, your plan never leaves it, the extension connects to no server, and the local MCP server collects no personal information, file contents or usage statistics. The internet-facing, read-only remote MCP server runs on Cloudflare Workers; it creates no accounts and requires no sign-in in its open mode. That server uses your IP address (for IPv6, the address's /64 prefix) only as the key of its rate limit; the counter is kept in the server's memory and in Cloudflare's rate-limiting infrastructure, Sarmal's code neither writes the address to its own files nor sends it anywhere else, and in its default configuration the server calls neither GitHub nor any other outside service while running. As the host, Cloudflare carries every request, and because observability is enabled in the server's configuration it keeps request logs and the server's log output on its side; which fields those logs hold and how long they are kept is not verified. The full policy, how its claims were measured and the contact address are in [PRIVACY.md](${GIZLILIK_POLITIKASI_ADRESI}).`,
   ].join("\n");
 }
 
