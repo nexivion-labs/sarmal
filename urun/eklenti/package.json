@@ -366,10 +366,22 @@
         "sarmal.trenSemaGorunum": {
           "type": "string",
           "enum": [
-            "seritler"
+            "seritler",
+            "sutunlar",
+            "izgara"
           ],
           "default": "seritler",
           "description": "%config.trainChartView%"
+        },
+        "sarmal.makinistGorunum": {
+          "type": "string",
+          "enum": [
+            "sik",
+            "standart",
+            "genis"
+          ],
+          "default": "standart",
+          "description": "%config.driverView%"
         },
         "sarmal.agacCizgileri": {
           "type": "boolean",

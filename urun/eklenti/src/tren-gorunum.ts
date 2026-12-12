@@ -49,14 +49,11 @@ function metinKac(s: string): string {
 // ── GÖRÜNÜMLER ──────────────────────────────────────────────────────────────
 
 /**
- * Şirket şemasının görünümleri (Founder 2026-10-28 · PNL-A11). Founder üç görünüme (şeritler, sütunlar, kart
- * ızgarası) hükmetmiştir; kullanım sınırı yüzünden bu turda yalnız varsayılan olan şeritler yazılmıştır, öteki
- * ikisi bu listeye ve stile eklenecektir. Bütün görünümler AYNI HTML'i paylaşır; görünüm yalnız şemanın
- * kabındaki `data-gorunum` niteliğidir ve dizilişi stil belirler (tren-betik.ts), bu yüzden görünümler aynı
- * ajan ve bağ kümesini çizer ve ayar değişince içerik yeniden üretilmeden geçilir. Ayarın adı
- * `sarmal.trenSemaGorunum`dur (package.json); Ayarlar sekmesinin Görünüm bölümü (PNL-A10) aynı adı okur.
+ * Şirket şemasının görünümleri (Founder 2026-10-28 · PNL-A11 · PNL-A10). Üç görünüm aynı HTML'i paylaşır;
+ * görünüm yalnız şemanın kabındaki `data-gorunum` niteliğidir ve dizilişi stil belirler (tren-betik.ts).
+ * Ayarın adı `sarmal.trenSemaGorunum`dur; Ayarlar sekmesinin Görünüm bölümü aynı adı yazar.
  */
-export const TREN_SEMA_GORUNUMLERI = ["seritler"] as const;
+export const TREN_SEMA_GORUNUMLERI = ["seritler", "sutunlar", "izgara"] as const;
 export type TrenSemaGorunumu = (typeof TREN_SEMA_GORUNUMLERI)[number];
 /** Ayardan okunan değer güvenilmez: bilinmeyen ya da bozuk değer varsayılana (şeritler) düşer. */
 export function trenSemaGorunumNormalle(v: unknown): TrenSemaGorunumu {
@@ -134,7 +131,8 @@ export function trenSemasi(o: TrenOzeti): TrenSemasi {
       .filter((a) => !goruldu.has(a.kod) && !apexMi(a)).map(grupKur);
     return { etmen: e, astlar, yoneticisiz: !ust.has(e.kod) };
   };
-  const apexler = ajanlar.filter(apexMi).map((e) => { goruldu.add(e.kod); return { etmen: e, astlar: [], yoneticisiz: !ust.has(e.kod) }; });
+  // PNL-A29: tepe koltuğunun yöneticisi Makinist'teki insandır; şemada yöneticisi yok sayılmaz.
+  const apexler = ajanlar.filter(apexMi).map((e) => { goruldu.add(e.kod); return { etmen: e, astlar: [], yoneticisiz: false }; });
 
   // Departmanlar: ilanın kaynak sırası; ilansız ajanlar sona.
   const depAnahtari = (r: TrenRaf | undefined): string => (r ? `${r.dosya}:${r.satir}:${r.kod}` : "");
@@ -157,7 +155,7 @@ export function trenSemasi(o: TrenOzeti): TrenSemasi {
   for (const d of depler.values()) d.ajan = d.gruplar.reduce((n, g) => n + say(g), 0);
   const departmanlar = [...depler.values()].sort((a, b) =>
     (a.raf ? 0 : 1) - (b.raf ? 0 : 1) || (a.raf?.dosya ?? "").localeCompare(b.raf?.dosya ?? "") || (a.raf?.satir ?? 0) - (b.raf?.satir ?? 0));
-  const yoneticisiz = ajanlar.filter((e) => !apexMi(e) && !ust.has(e.kod)).length;
+  const yoneticisiz = yoneticisizAjanlar(ajanlar, ust).length;
   const kokGruplar = departmanlar.flatMap((d) => d.gruplar);
   const isAkisi = kaynakSirasi
     .filter((e) => !apexMi(e) && isAkisiAjaniMi(e) && apexMi(kodla.get(ust.get(e.kod) ?? "") ?? e))
@@ -239,7 +237,16 @@ function sinirIsaretleri(e: TrenEtmeni): string {
     + (e.alanlar.sinir ? `<i class="tr-isr tr-kalkan" title="${kac(TREN_METINLERI.sinirIpucu(e.alanlar.sinir.deger))}"></i>` : "");
 }
 
-/** Ajan kutusu: ad, yetki rozeti, ekip sayısı ve ikinci satırda ekip adı ya da kod; kökte "yöneticisi yok". */
+/**
+ * Yöneticisi yok sayılan ajanlar (PNL-A29). Tepe koltuğu dışarıdadır; yöneticisi
+ * Makinist'teki insandır. Kalanlar, `yönetir` kenarıyla bir kayıtlı ajana bağlanmayan
+ * kayıtlı ajanlardır. Sayı bu listenin uzunluğudur ve rozetin ipucu aynı kapsamı söyler.
+ */
+export function yoneticisizAjanlar(ajanlar: readonly TrenEtmeni[], ust: ReadonlyMap<string, string>): TrenEtmeni[] {
+  return ajanlar.filter((e) => e.tur !== "apex" && !ust.has(e.kod));
+}
+
+/** Ajan kutusu: ad, yetki rozeti, ekip sayısı ve ikinci satırda ekip adı ya da kod; kökte "yöneticisi yok". Tepe koltuğu bu rozeti taşımaz. */
 function kutuHtml(g: SemaGrubu, ustKod: string): string {
   const e = g.etmen;
   const n = say(g);
@@ -250,7 +257,8 @@ function kutuHtml(g: SemaGrubu, ustKod: string): string {
     + (n ? `<span class="rz-n" title="${kac(TREN_METINLERI.ekipSayisi(n))}">${n}</span>` : "")
     + yetkiRozeti(e)
     + `</span></span><span class="aj-alt"><span class="aj-alt-m">${kac(ikinci)}</span>${sinirIsaretleri(e)}${makinisteBagliMi(e) ? makinistIsareti() : ""}`
-    + (g.yoneticisiz ? `<span class="rz-y">${kac(TREN_METINLERI.yoneticisiYok)}</span>` : "")
+    + (g.yoneticisiz && e.tur !== "apex"
+      ? `<span class="rz-y" title="${kac(TREN_METINLERI.yoneticisizIpucu)}">${kac(TREN_METINLERI.yoneticisiYok)}</span>` : "")
     + `</span></button>`;
 }
 
@@ -427,7 +435,7 @@ export function trenSemaHtml(o: TrenOzeti, gorunum: TrenSemaGorunumu = "seritler
   }
   const lejant = `<span class="lej">${(["apex", "yönetici", "uzman"] as const).map((t) =>
     `<span><i class="${t === "apex" ? "t-a" : t === "yönetici" ? "t-y" : "t-u"}"></i>${kac(TREN_METINLERI.turAdi(t))}</span>`).join("")}`
-    + `<span><span class="rz-y">${kac(TREN_METINLERI.yoneticisiYok)}</span> ${s.sayac.yoneticisiz}</span></span>`;
+    + `<span><span class="rz-y" title="${kac(TREN_METINLERI.yoneticisizIpucu)}">${kac(TREN_METINLERI.yoneticisiYok)}</span> ${s.sayac.yoneticisiz}</span></span>`;
   const apex = s.apexler.length
     ? `<div class="tr-apex-kutular">${s.apexler.map((g) => kutuHtml(g, "")).join("")}</div>`
     : `<div class="tr-apex-yuva">${kac(TREN_METINLERI.liderYok)}${makinistIsareti()}</div>`;

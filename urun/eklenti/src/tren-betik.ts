@@ -77,7 +77,7 @@ svg.tr-iplik{position:absolute;left:0;top:0;overflow:visible;pointer-events:none
   color:var(--vscode-textLink-foreground);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--vscode-textLink-foreground) 50%,transparent)}
 .tr-apex-kutular{display:flex;gap:10px}
 .tr-apex-kutular .ajan{min-width:200px}
-/* GÖRÜNÜMLER (Founder 2026-10-28): aynı HTML, kaptaki data-gorunum niteliğine göre diziliş; bu turda yalnız şeritler. */
+/* GÖRÜNÜMLER (Founder 2026-10-28 · PNL-A10): aynı HTML, kaptaki data-gorunum niteliğine göre diziliş. */
 .tr-depler{position:relative;z-index:1;display:flex}
 .tr-dep-bas{display:flex;align-items:baseline;gap:6px;margin:0 0 6px;font-size:10px;line-height:14px;font-weight:600;letter-spacing:.06em;
   text-transform:uppercase;color:var(--vscode-descriptionForeground);white-space:nowrap;overflow:hidden}
@@ -99,6 +99,16 @@ svg.tr-iplik{position:absolute;left:0;top:0;overflow:visible;pointer-events:none
   .tr-sema[data-gorunum="seritler"] .tr-dep{flex-direction:column;gap:4px}
   .tr-sema[data-gorunum="seritler"] .tr-dep-bas{flex:none;flex-direction:row}
 }
+/* Sütunlar: her departman yan yana bir sütun, ekipler alt alta. */
+.tr-sema[data-gorunum="sutunlar"] .tr-depler{flex-direction:row;align-items:flex-start;gap:12px}
+.tr-sema[data-gorunum="sutunlar"] .tr-dep{flex:1 1 180px;min-width:160px;display:flex;flex-direction:column;gap:6px}
+.tr-sema[data-gorunum="sutunlar"] .tr-izgara{display:flex;flex-direction:column;gap:6px}
+.tr-sema[data-gorunum="sutunlar"] .tr-izgara>.tr-grup{width:auto}
+/* Kart ızgarası: departman adı üstte, kartlar akan ızgarada. */
+.tr-sema[data-gorunum="izgara"] .tr-depler{flex-direction:column;gap:12px}
+.tr-sema[data-gorunum="izgara"] .tr-dep{display:flex;flex-direction:column;gap:6px}
+.tr-sema[data-gorunum="izgara"] .tr-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.tr-sema[data-gorunum="izgara"] .tr-izgara>.tr-grup{width:auto}
 .ajan,.cip{position:relative;z-index:1;font:inherit;color:var(--vscode-foreground);text-align:left;cursor:pointer;min-width:0;
   border:1px solid var(--vscode-widget-border,rgba(128,128,128,.35));background:var(--vscode-editorWidget-background,transparent);border-radius:4px;
   transition:border-color .12s,background-color .12s,box-shadow .12s}
@@ -422,7 +432,7 @@ export const TREN_BETIGI = `
   // üretilmez, kap niteliği değişir ve iplikler yeni dizilişe göre yeniden ölçülür.
   function gorunumYaz(ad) {
     var s = sema();
-    if (!s || ['seritler'].indexOf(ad) < 0) return;
+    if (!s || ['seritler', 'sutunlar', 'izgara'].indexOf(ad) < 0) return;
     s.setAttribute('data-gorunum', ad);
     iplikCiz('');
   }

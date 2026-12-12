@@ -1498,12 +1498,19 @@ test("İKİNCİ TARAMA KURULMAZ: iki panel de özeti KENDİ elindeki kümeden ve
     // sonraki kaynak üstünde koşar; gövdenin kendi disiplini (tek yazar kapısı,
     // bayt doğrulaması, tazelemenin gövdenin KENDİ kilidinden istenmesi) kendi
     // nöbetindedir: sinama/hatirlatici-kapatma.test.ts.
-    const veriYolu = kaynak.replace(/\n  async kapat\([\s\S]*?\n  \}\n/, "\n");
+    // PNL-A29: geri alma da kullanıcının başlattığı tek satırlık yazımdır; besleme taraması değildir.
+    const veriYolu = kaynak
+      .replace(/\n  async kapat\([\s\S]*?\n  \}\n/, "\n")
+      .replace(/\n  async geriAl\([\s\S]*?\n  \}\n/, "\n");
     if (kaynak.includes("  async kapat(")) {
       assert.notEqual(veriYolu, kaynak,
         `${ad} kapatma gövdesi kaynaktan ayrılamadı; nöbet yanlış metni ölçüyor`);
       assert.ok(!veriYolu.includes("async kapat("),
         `${ad} kapatma gövdesinin yalnız bir kısmı ayrıldı; ölçüm eksik koşar`);
+    }
+    if (kaynak.includes("  async geriAl(")) {
+      assert.ok(!veriYolu.includes("async geriAl("),
+        `${ad} geri alma gövdesinin yalnız bir kısmı ayrıldı; ölçüm eksik koşar`);
     }
     for (const yasak of ["findFiles", "readFile", "openTextDocument", "createFileSystemWatcher"]) {
       assert.ok(!veriYolu.includes(yasak), `${ad} tür özeti için ikinci bir tarama kurmuş: ${yasak}`);

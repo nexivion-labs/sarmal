@@ -1066,6 +1066,9 @@ export function meyveKokleri(
 /** Kapatma eyleminin yazdığı tek değer — enum kanondan gelir, burada icat edilmez. */
 export const HATIRLATICI_KAPALI_DEGERI = "tamamlandı";
 
+/** Kapatmanın aynı yerden geri alınabildiği süre (PNL-A29). Pencere dolunca dosyaya ikinci bir yazım yapılmaz. */
+export const HATIRLATICI_GERI_ALMA_MS = 8000;
+
 /** Ateşleme tanısının kanonik kimliği — iki yüzey de bu tek sabiti okur. */
 export const ATESLEMIS_TANI = "ateşlemiş-hatırlatıcı";
 
@@ -1139,6 +1142,22 @@ export function hatirlaticiKapatmaAraligi(
     return { tur: "doğrulanamadı", neden: "değişim satır sınırını aştı" };
   }
   return { tur: "aralık", satir: satirNo, yeniSatir, eskiSatir };
+}
+
+/**
+ * Kapatmanın tersi (PNL-A29). Yazım yalnız kapatmanın ürettiği satır hâlâ duruyorsa
+ * yapılır; satır arada değişmişse dosyaya dokunulmaz. Dönen aralığın yeni satırı,
+ * kapatmadan önceki satırın kendisidir.
+ */
+export function hatirlaticiGeriAlmaAraligi(
+  kaynak: string,
+  anlik: { readonly satir: number; readonly eskiSatir: string; readonly yeniSatir: string },
+): HatirlaticiKapatmasi {
+  const guncel = kaynak.split("\n")[anlik.satir];
+  if (guncel === undefined) return { tur: "doğrulanamadı", neden: "kayıt satırı kaynakta yok" };
+  if (guncel !== anlik.yeniSatir) return { tur: "doğrulanamadı", neden: "belge ölçümden sonra değişti" };
+  if (anlik.eskiSatir.includes("\n")) return { tur: "doğrulanamadı", neden: "değişim satır sınırını aştı" };
+  return { tur: "aralık", satir: anlik.satir, yeniSatir: anlik.eskiSatir, eskiSatir: guncel };
 }
 
 /**

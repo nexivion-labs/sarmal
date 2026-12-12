@@ -1,7 +1,7 @@
 Sarmal
 Copyright 2026 Nexivion Labs
 
-This product includes software developed at Nexivion Labs (https://nexivionlabs.io).
+This product includes software developed at Nexivion Labs.
 
 Sarmal is licensed under the Apache License, Version 2.0; see LICENSE.md.
 The third-party assets listed below are distributed under their own terms.

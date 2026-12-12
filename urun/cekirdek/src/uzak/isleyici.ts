@@ -149,6 +149,18 @@ export const erisimYok = (): Response =>
 const sinirAsildi = (ileti = SINIR_HATASI): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: ileti } }, 429, { "Retry-After": "60" });
 
+const KULLANICI_HATASI = "Bu hesap için dakikalık istek sınırı aşıldı; bir dakika sonra yeniden dene.";
+
+/**
+ * Kullanıcı sınırının anahtarı: yayıncı ve sub. sub taşımayan belirteçte
+ * belirtecin SHA-256 özeti kullanılır; belirtecin kendisi bellekte tutulmaz.
+ */
+async function sahipAnahtari(ayar: OturumAyari, ozne: string | undefined, belirtec: string): Promise<string> {
+  if (ozne) return `sub ${ayar.yayinci} ${ozne}`;
+  const ozet = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(belirtec)));
+  return `belirtec ${Array.from(ozet, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** 401 (oturumlu kip): korunan kaynak bilgisinin adresini `WWW-Authenticate` başlığında taşır. */
 const oturumGerekli = (ayar: OturumAyari, hata?: "invalid_token"): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: OTURUM_HATASI } }, 401, { "WWW-Authenticate": yetkiBasligi(ayar, hata) });
@@ -227,22 +239,67 @@ async function govdeOku(istek: Request): Promise<string | undefined> {
 
 const okuyucuNotu = (duzen: UzakDuzen): string => `${duzen.okuyucu.meta.depo} @ ${duzen.okuyucu.meta.islem.slice(0, 7)}`;
 
+/** Ayarı eksik sunucunun istemciye verdiği tek ileti; ayar adı taşımaz. */
+export const AYAR_EKSIK_ILETISI = "Sunucu henüz ayarlanmadı. Ayrıntı sunucu günlüğündedir.\n";
+
 /** Kabuğun düzeniyle bir Request → Response işleyicisi kurar. */
 export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) => Promise<Response> {
   uzakKokleriniAyarla([duzen.kanonKoku]);
   const dogrulayicilar = new WeakMap<object, Dogrulayici | undefined>();
-  const oturumlar = new WeakMap<object, { ayar: OturumAyari; dogrulayici: OturumDogrulayici } | { hata: string }>();
+  // Eksik ayar istemciye adıyla söylenmez: hangi sırrın ya da ayarın eksik
+  // olduğu saldırgana sunucunun nasıl kurulduğunu anlatır. Ayrıntı yalnız
+  // günlüğe, her ileti yalıtım başına bir kez yazılır.
+  const yazilanAyarHatalari = new Set<string>();
+  const ayarEksik = (ayrinti: string): Response => {
+    if (!yazilanAyarHatalari.has(ayrinti) && yazilanAyarHatalari.size < 100) {
+      yazilanAyarHatalari.add(ayrinti);
+      console.error(`sarmal uzak: sunucu ayarlanmadı: ${ayrinti}`);
+    }
+    return metinYaniti(503, AYAR_EKSIK_ILETISI);
+  };
+  type Oturum = { ayar: OturumAyari; dogrulayici: OturumDogrulayici; kullaniciSayaci?: HizSiniri };
+  const oturumlar = new WeakMap<object, Oturum | { hata: string }>();
   const oturumAl = (ortam: Ortam) => {
     let o = oturumlar.get(ortam);
     if (!o) {
       const ayar = oturumAyariCoz(ortam);
-      o = "hata" in ayar ? ayar : { ayar, dogrulayici: oturumDogrulayiciKur(ayar, duzen.oturum) };
+      o = "hata" in ayar ? ayar : {
+        ayar, dogrulayici: oturumDogrulayiciKur(ayar, duzen.oturum),
+        kullaniciSayaci: ayar.kullaniciSiniri > 0 ? bellekHizSiniri(ayar.kullaniciSiniri) : undefined,
+      };
       oturumlar.set(ortam, o);
     }
     return o;
   };
   const yedekSinir = bellekHizSiniri(IP_SINIRI);
   const yedekKuresel = bellekHizSiniri(KURESEL_SINIR);
+  // IP sınırını aşmış adresin süresi dolana kadar (yalıtım içi) bitiş anı.
+  // Doğrulayıcı her istekte dışarıya gidiyorsa (iç gözlem, DOGRULAMA_ADRESI) bu
+  // adresten gelen kimlikli istek doğrulamaya sokulmadan 429 alır; böylece
+  // sınırı aşan bir kaynak dış uca istek attıramaz. Yerel doğrulayıcılarda
+  // (sabit anahtar, JWT) geçerli kimlik sınıra takılmaz; JWT'nin JWKS okuması
+  // zaten aralıkla sınırlıdır (oturum.ts).
+  const engelliler = new Map<string, number>();
+  const ENGEL_SURESI = 60_000;
+  const ipAnahtari = (istek: Request): string => sinirAnahtari(istek.headers.get("CF-Connecting-IP"));
+  const engelliMi = (istek: Request): boolean => {
+    const bitis = engelliler.get(ipAnahtari(istek));
+    if (bitis === undefined) return false;
+    if (Date.now() < bitis) return true;
+    engelliler.delete(ipAnahtari(istek));
+    return false;
+  };
+  /** Geçerli kimlik taşımayan isteği IP ve ortak sınıra sayar; aşılan sınırda 429 döner. */
+  const sinirla = async (istek: Request, ortam: Ortam): Promise<Response | undefined> => {
+    const anahtar = ipAnahtari(istek);
+    if (!(await (ortam.HIZ_SINIRI ?? yedekSinir).limit({ key: anahtar })).success) {
+      if (engelliler.size >= 10_000) engelliler.clear();
+      engelliler.set(anahtar, Date.now() + ENGEL_SURESI);
+      return sinirAsildi();
+    }
+    if (!(await (ortam.KURESEL_SINIR ?? yedekKuresel).limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
+    return undefined;
+  };
   return async (istek, ortam) => {
     const url = new URL(istek.url);
     const acik = ortam.ERISIM_KIPI === "acik";
@@ -259,21 +316,17 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     const yetki = istek.headers.get("Authorization");
     // Geçerli anahtar taşımayan her istek (anahtarsız, yanlış anahtarlı ya da ayarsız
     // sunucuya gelen) önce IP sınırına, sonra ortak sınıra sayılır.
-    const sinirla = async (): Promise<Response | undefined> => {
-      if (!(await (ortam.HIZ_SINIRI ?? yedekSinir).limit({ key: sinirAnahtari(istek.headers.get("CF-Connecting-IP")) })).success) return sinirAsildi();
-      if (!(await (ortam.KURESEL_SINIR ?? yedekKuresel).limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
-      return undefined;
-    };
     if (yetki !== null || !acik) {
       if (!dogrulayici) {
-        const asim = await sinirla();
+        const asim = await sinirla(istek, ortam);
         if (asim) return asim;
         if (acik) return erisimYok();   // açık kipte anahtar beklenmiyor: gönderilen her anahtar yanlıştır
-        return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.\n");
+        return ayarEksik("ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.");
       }
-      if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return (await sinirla()) ?? erisimYok();
+      if (dogrulayici.disariGider && engelliMi(istek)) return sinirAsildi();
+      if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return (await sinirla(istek, ortam)) ?? erisimYok();
     } else {
-      const asim = await sinirla();
+      const asim = await sinirla(istek, ortam);
       if (asim) return asim;
     }
     return govdeIsle(istek);
@@ -317,7 +370,8 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
    * Oturumlu kip (OAuth 2.0 kaynak sunucusu). Belirteç taşımayan ya da geçersiz
    * belirteçli istek hız sınırına sayılır ve 401 alır; 401'in başlığı korunan
    * kaynak bilgisinin adresini taşır (RFC 9728 §5.1). Kapsamı yetmeyen belirteç
-   * 403 alır. Ayar eksikse sunucu 503 ile neyin eksik olduğunu söyler.
+   * 403 alır. Ayar eksikse sunucu genel bir 503 döner; neyin eksik olduğu
+   * yalnız sunucu günlüğüne yazılır.
    */
   async function oturumluIsle(istek: Request, ortam: Ortam, url: URL): Promise<Response> {
     const o = oturumAl(ortam);
@@ -326,22 +380,22 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     }
     const bilgiYolu = url.pathname.startsWith("/.well-known/oauth-protected-resource");
     if (!bilgiYolu && url.pathname !== "/mcp" && url.pathname !== "/mcp/") return metinYaniti(404, "Bulunamadı\n");
-    if ("hata" in o) return metinYaniti(503, `${o.hata}\n`);
+    if ("hata" in o) return ayarEksik(o.hata);
     if (bilgiYolu) {
       if (!kaynakBilgisiYollari(o.ayar).has(url.pathname)) return metinYaniti(404, "Bulunamadı\n");
       if (istek.method !== "GET" && istek.method !== "HEAD") return metinYaniti(405, "Yalnız GET desteklenir\n", { Allow: "GET, HEAD" });
       return jsonYaniti(kaynakBilgisi(o.ayar), 200, { "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
     }
-    const sinir = async (): Promise<Response | undefined> => {
-      if (!(await (ortam.HIZ_SINIRI ?? yedekSinir).limit({ key: sinirAnahtari(istek.headers.get("CF-Connecting-IP")) })).success) return sinirAsildi();
-      if (!(await (ortam.KURESEL_SINIR ?? yedekKuresel).limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
-      return undefined;
-    };
+    const sinir = (): Promise<Response | undefined> => sinirla(istek, ortam);
     const belirtec = belirtecAl(istek.headers.get("Authorization"));
     if (!belirtec) return (await sinir()) ?? oturumGerekli(o.ayar);
+    if (o.dogrulayici.disariGider && engelliMi(istek)) return sinirAsildi();
     const sonuc = await o.dogrulayici.dogrula(belirtec);
     if (sonuc.durum === "gecersiz") return (await sinir()) ?? oturumGerekli(o.ayar, "invalid_token");
     if (sonuc.durum === "yetersiz-kapsam") return (await sinir()) ?? kapsamYetmez(o.ayar);
+    if (o.kullaniciSayaci && !(await o.kullaniciSayaci.limit({ key: await sahipAnahtari(o.ayar, sonuc.ozne, belirtec) })).success) {
+      return sinirAsildi(KULLANICI_HATASI);
+    }
     return govdeIsle(istek);
   }
 }

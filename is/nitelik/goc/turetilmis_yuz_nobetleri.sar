@@ -34,8 +34,8 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `urun/cekirdek/src/tani-sicili.ts` | `ec83e9a4ee63f4130e3fcb287d644dbbafdfad35c4b7ec09a230fb2a6afb485c` |
 | `urun/cekirdek/src/mcp-metinleri.ts` | `cc57bb2fa7b8c303466bb03a93c0a21baab54fdebaa60bb1e20157ac5783b557` |
 | `urun/cekirdek/src/dil-baglami.ts` | `37212e330b73a9cf577f69ecab5134bab257b1c6403f03e169e2df5467980f69` |
-| `urun/eklenti/package.nls.tr.json` | `84e3ee9418184a59c3526371c1faf394b461fe985273910f8f7d948382cd01d9` |
-| `urun/eklenti/package.nls.json` | `91b3cc72e89a95eba55964be2ae530773c1d287e1898f360e16cfa694d76e902` |
+| `urun/eklenti/package.nls.tr.json` | `e12e134454d80c56389b7962cd058af0e1a8c2a4ee30c941d79b728804e8efb3` |
+| `urun/eklenti/package.nls.json` | `c93f9f3912508578966f659e7f6610c0c1990181e73cfb0661ea601bd3ff8cc5` |
 | `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `32424d20614a6fc0dd9080e2f4db247a0bbdb88370461ca6d35450661559fecd` |
 
 Tazeleme notları aşağıdadır ve tabloyu bölmemeleri için buraya toplanmıştır;

@@ -24,20 +24,20 @@
 
 | | |
 |---|---|
-| **Adres · Address** | **fatih@nexivionlabs.io** |
+| **Kanal · Channel** | **GitHub özel güvenlik bildirimi · GitHub private vulnerability reporting:** <https://github.com/nexivion-labs/sarmal/security/advisories/new> |
 | **İlk yanıt · First response** | 7 gün içinde · within 7 days |
 | **İlk değerlendirme · Initial assessment** | 30 gün içinde · within 30 days |
 | **Kapanana kadar durum bildirimi · Status updates until closed** | 30 günde bir · every 30 days |
 
 Sarmal'ın bakımı **tek kişilik bir ekip** tarafından yapılmaktadır ve yukarıdaki süreler bu
-gerçeğe göre seçilmiştir; abartılmamış, tutulabilir sözlerdir. Adanmış bir güvenlik adresi
-(`security@…`) **henüz açılmamıştır**; açılana kadar bütün güvenlik bildirimleri yukarıdaki
-adrese gider.
+gerçeğe göre seçilmiştir; abartılmamış, tutulabilir sözlerdir. Bildirim GitHub'ın özel
+güvenlik bildirimi kanalıyla yapılır; bildirim yalnız bakımcıya görünür ve herkese açık bir
+iz bırakmaz. Bunun için bir GitHub hesabı yeterlidir.
 
 Sarmal is maintained by **a one-person team**, and the timeframes above were chosen to match
-that reality — they are deliberately modest and meant to be kept. A dedicated security
-address (`security@…`) **has not been opened yet**; until it is, all security reports go to
-the address above.
+that reality — they are deliberately modest and meant to be kept. Reports go through GitHub's
+private vulnerability reporting channel; a report is visible only to the maintainer and
+leaves no public trace. A GitHub account is all that is needed.
 
 ---
 
@@ -46,7 +46,7 @@ the address above.
 ## 1. Bir açık bulduysanız
 
 **Genel bir konu açmayın, tartışma başlatmayın ve işleme mesajında anlatmayın.** Bulguyu
-yukarıdaki [İletişim](#iletisim) adresine e-posta ile gönderin.
+yukarıdaki [İletişim](#iletisim) bloğundaki özel bildirim kanalıyla gönderin.
 
 Raporunuzda şunlar varsa değerlendirme hızlanır:
 
@@ -160,7 +160,7 @@ gerekmez. Yeniden üretme adımları yeter.
 ## 1. If you found a vulnerability
 
 **Do not open a public issue, do not start a discussion, and do not describe it in a commit
-message.** Send the finding by email to the address in [Contact](#iletisim) above.
+message.** Send the finding through the private reporting channel in [Contact](#iletisim) above.
 
 Your report will be assessed faster if it includes:
 
