@@ -54,6 +54,12 @@ export interface UzakDuzen {
    * ödemez. Verilmezse motor ilk istekte tembel yüklenir (Node kabuğu, sınamalar).
    */
   readonly motor?: Motor;
+  /**
+   * Kabuk Cloudflare'in hız sınırı bağlarını bekliyor mu (Workers kabuğu: evet).
+   * Bekleniyor ve açık kipte bağ yoksa yalıtım bunu bir kez günlüğe yazar; böylece
+   * yayının bağları gerçekten taşıyıp taşımadığı Cloudflare günlüğünden okunur.
+   */
+  readonly bagBeklenir?: boolean;
 }
 
 /** Cloudflare'in hız sınırı bağının (ratelimits) yüzü; Node kabuğu ve sınamalar bellekHizSiniri kullanır. */
@@ -65,9 +71,12 @@ export interface HizSiniri {
 export interface Ortam extends DogrulamaOrtami {
   /** "acik" ya da "anahtarli" (varsayılan). */
   readonly ERISIM_KIPI?: string;
-  /** Anahtarsız isteklerin IP başına sınırı; verilmezse yalıtım içi bellek sınırı (dakikada IP_SINIRI) kullanılır. */
+  /**
+   * Anahtarsız isteklerin IP başına konum geneli sınırı (Cloudflare bağı). Yalıtım
+   * içi bellek sınırı (dakikada IP_SINIRI) bağ olsa da olmasa da önce sorulur.
+   */
   readonly HIZ_SINIRI?: HizSiniri;
-  /** Bütün anahtarsız isteklerin ortak sınırı (Workers'ta konum başına); verilmezse dakikada KURESEL_SINIR. */
+  /** Bütün anahtarsız isteklerin ortak sınırı (Workers'ta konum başına); yalıtım içi KURESEL_SINIR her zaman önce sorulur. */
   readonly KURESEL_SINIR?: HizSiniri;
 }
 
@@ -210,8 +219,16 @@ const okuyucuNotu = (duzen: UzakDuzen): string => `${duzen.okuyucu.meta.depo} @ 
 export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) => Promise<Response> {
   uzakKokleriniAyarla([duzen.kanonKoku]);
   const dogrulayicilar = new WeakMap<object, Dogrulayici | undefined>();
-  const yedekSinir = bellekHizSiniri(IP_SINIRI);
-  const yedekKuresel = bellekHizSiniri(KURESEL_SINIR);
+  // İki katmanlı sınır. Cloudflare'in hız sınırı bağı sayacı her makinede yerel
+  // önbellekte tutar ve konumla arka planda, gecikmeli eşler; belgesi onu
+  // "izin verici, sonunda tutarlı" diye tanımlar. Üretimde ölçülen belirti
+  // (2026-12-12): tek adresten art arda 41 istek, dakikada 10 sınırına rağmen
+  // hepsi geçti. Bu yüzden her istek önce yalıtımın kendi kesin sayacına sorulur
+  // (aynı yalıtıma düşen ani yığın 11. istekte durur), sonra bağa (yalıtımlar ve
+  // makineler arası, gecikmeli). Katmanlar ancak birlikte geçilir.
+  const yalitimSiniri = bellekHizSiniri(IP_SINIRI);
+  const yalitimKuresel = bellekHizSiniri(KURESEL_SINIR);
+  let bagUyarisiYazildi = false;
   return async (istek, ortam) => {
     const url = new URL(istek.url);
     const acik = ortam.ERISIM_KIPI === "acik";
@@ -228,8 +245,15 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     // Geçerli anahtar taşımayan her istek (anahtarsız, yanlış anahtarlı ya da ayarsız
     // sunucuya gelen) önce IP sınırına, sonra ortak sınıra sayılır.
     const sinirla = async (): Promise<Response | undefined> => {
-      if (!(await (ortam.HIZ_SINIRI ?? yedekSinir).limit({ key: sinirAnahtari(istek.headers.get("CF-Connecting-IP")) })).success) return sinirAsildi();
-      if (!(await (ortam.KURESEL_SINIR ?? yedekKuresel).limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
+      if (duzen.bagBeklenir && acik && !bagUyarisiYazildi && (!ortam.HIZ_SINIRI || !ortam.KURESEL_SINIR)) {
+        bagUyarisiYazildi = true;
+        console.warn("sarmal uzak: hız sınırı bağı yok (HIZ_SINIRI / KURESEL_SINIR); yalnız yalıtım içi sayaç çalışıyor.");
+      }
+      const anahtar = sinirAnahtari(istek.headers.get("CF-Connecting-IP"));
+      if (!(await yalitimSiniri.limit({ key: anahtar })).success) return sinirAsildi();
+      if (ortam.HIZ_SINIRI && !(await ortam.HIZ_SINIRI.limit({ key: anahtar })).success) return sinirAsildi();
+      if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
+      if (ortam.KURESEL_SINIR && !(await ortam.KURESEL_SINIR.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
       return undefined;
     };
     if (yetki !== null || !acik) {
