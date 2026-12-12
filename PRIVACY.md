@@ -64,7 +64,7 @@ için yazılmıştır.
 
 ### İletişim
 
-Gizlilikle ilgili her soru için: <fatih@nexivionlabs.io>
+Gizlilikle ilgili her soru, [`SECURITY.md` → İletişim](SECURITY.md#iletisim) bloğundaki GitHub özel bildirim kanalıyla iletilir: <https://github.com/nexivion-labs/sarmal/security/advisories/new>
 
 ### Bu politika değişirse
 
@@ -135,7 +135,7 @@ hidden.
 
 ### Contact
 
-For any privacy question: <fatih@nexivionlabs.io>
+Any privacy question is sent through the GitHub private reporting channel in [`SECURITY.md` → Contact](SECURITY.md#iletisim): <https://github.com/nexivion-labs/sarmal/security/advisories/new>
 
 ### If this policy changes
 

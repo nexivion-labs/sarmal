@@ -33,6 +33,7 @@ import {
 } from "../src/yuzey-cekirdek.ts";
 import { HATIRLATICI_KAPATMA_METINLERI } from "../src/yuzey-metinleri.ts";
 import { satirEylemleri, satirHtml } from "../src/panel-cekirdek.ts";
+import { PANEL_BETIGI } from "../src/panel-betik.ts";
 
 const oku = (u: string): string => readFileSync(fileURLToPath(new URL(u, import.meta.url)), "utf8");
 
@@ -281,6 +282,40 @@ test("PANEL: eylem düğmesi YALNIZ ateşlemiş hatırlatıcı satırında belir
     assert.equal(satirEylemleri(yabanci).some((e) => e.komut === KAPATMA_KOMUTU), false,
       `kapatma '${String(yabanci)}' satırına sızıyor — eylem kendi satırının dışına taşmış`);
   }
+});
+
+test("PNL-A29: kapatma düğmesinin ipucu dosyaya yazacağını ve durumun tamamlandı olacağını söyler", () => {
+  const ad = satirEylemleri(BAGLAM_HATIRLATICI_ATESLEDI).find((e) => e.komut === KAPATMA_KOMUTU)?.ad ?? "";
+  assert.match(ad, /[Dd]osyaya yazar/, "ipucu dosyaya yazılacağını söylemiyor; onay işareti okundu sanılıyor");
+  assert.match(ad, /tamamlandı/, "ipucu durumun tamamlandı olacağını söylemiyor");
+});
+
+test("PNL-A29: tek tıklama onay şeridini açar, yazım onay iletisinden sonra olur ve geri alma aynı yerden istenir", () => {
+  assert.match(PANEL_BETIGI, /hatirlaticiOnay/, "betik panel içinde onay istemiyor");
+  assert.match(PANEL_BETIGI, /hatirlaticiGeriAl/, "betik kapatılan hatırlatıcıyı aynı yerden geri almayı sunmuyor");
+  const dal = PANEL_BETIGI.slice(PANEL_BETIGI.indexOf("sarmal.hatirlaticiKapat"));
+  assert.ok(dal.includes("hatirlaticiOnay") && dal.indexOf("hatirlaticiOnay") < dal.indexOf("tip: 'eylem'"),
+    "kapatma düğmesi onaydan önce eylem iletisi gönderiyor");
+});
+
+test("PNL-A29: geri alma kapatılan satırı önceki metne döndürür ve arada değişmiş satıra yazmaz", async () => {
+  const m = await import("../src/yuzey-cekirdek.ts");
+  const geriAl = (m as { hatirlaticiGeriAlmaAraligi?: (kaynak: string, anlik: { satir: number; eskiSatir: string; yeniSatir: string }) => { tur: string; yeniSatir?: string } }).hatirlaticiGeriAlmaAraligi;
+  assert.equal(typeof geriAl, "function", "geri alma aralığı yok; kapatma geri alınamıyor");
+  const kapanis = kapat(KAYNAK, "HTR-ATESLEDI");
+  assert.equal(kapanis.tur, "aralık");
+  if (kapanis.tur !== "aralık" || !geriAl) return;
+  const satirlar = KAYNAK.split("\n");
+  satirlar[kapanis.satir] = kapanis.yeniSatir;
+  const kapali = satirlar.join("\n");
+  const geri = geriAl(kapali, kapanis);
+  assert.equal(geri.tur, "aralık");
+  if (geri.tur !== "aralık" || geri.yeniSatir === undefined) return;
+  const donen = kapali.split("\n");
+  donen[kapanis.satir] = geri.yeniSatir;
+  assert.equal(donen.join("\n"), KAYNAK, "geri alma dosyayı önceki hâline döndürmedi");
+  const red = geriAl(kapali.replace("HTR-ATESLEDI", "HTR-BASKA"), kapanis);
+  assert.equal(red.tur, "doğrulanamadı", "arada değişmiş satıra geri alma yazdı");
 });
 
 test("PANEL: eylem satırın üzerine gelince beliren düğmedir ve HTML'de komutuyla basılır; kopyalama onunla yan yana kalır", () => {

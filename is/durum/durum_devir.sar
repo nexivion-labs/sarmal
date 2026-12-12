@@ -181,7 +181,7 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-05", oturum: 127,
         kurulum bölümü pakete girmiş, 1151f48 işlemesiyle PR #14 Founder'ın talimatıyla inceleme şartı atlanarak
         ana dala birleşmiştir (on denetimin onu yeşil). Ana dal ile mağazadaki sürüm aynıdır. İçeriği ana dala
         girmiş beş uzak dal silinmiştir; #11, #12 ve #13 içlerinde ana dala girmemiş iş taşıdığı için Founder
-        kararını beklemektedir. Yayıncı profili logo, tanım ve bağlantılarla doldurulmuş, nexivionlabs.io alan adı
+        kararını beklemektedir. Yayıncı profili logo, tanım ve bağlantılarla doldurulmuş, kurumun alan adı
         Cloudflare'de TXT kaydıyla doğrulanmış ve onay mağaza ekibine gitmiştir. Mağazadan temiz kurulum komut
         satırından ölçülmüştür; EKL-F6-A01 yalnız kurulan sürümün temiz pencerede bir .sar dosyasını boyadığının
         Founder gözüyle görülmesini beklediği için geliştirmededir. Mağaza ekran görüntüleri MGZ-A07'dedir.
@@ -383,7 +383,7 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-05", oturum: 127,
         ana dala birleştirmeyi Founder yapar.
 
         🧭 ARA DEVİR · OTURUM 113 (2026-10-01) · MARKETPLACE YAYINCISI DOĞDU.
-        Founder nexivionlabs@outlook.com ile Microsoft hesabı açmış, Visual Studio Marketplace'te
+        Founder bir Microsoft hesabı açmış, Visual Studio Marketplace'te
         nexivion-labs kimlikli Nexivion Labs yayıncısı oluşturulmuştur; kimlik package.json ile birebir
         aynıdır. Alan adı altı aydan eskidir, doğrulanmış yayıncı rozeti için eklentinin altı ay mağazada
         yaşaması beklenir. Eklenti güncel kaynaktan geçici klasörde yeniden paketlenmiş (1.102 dosya,

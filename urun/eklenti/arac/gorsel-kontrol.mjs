@@ -512,8 +512,13 @@ try {
         }
       }
       if (d.sekme === "ayarlar") {
-        kontrol(`${etiket}: ${d.sekme} sekmesi boş bölüm olarak doğar ve boş durum cümlesi görünür`,
-          !!dz.bosSekme && dz.bosSekme.metin.length > 0 && dz.bosSekme.gen > 0, JSON.stringify(dz.bosSekme));
+        const gorunum = await p.evaluate(() => {
+          const k = document.querySelector("#ayarlar-gorunum");
+          const yuzler = k ? [...k.querySelectorAll("[data-yuz]")].map((x) => x.getAttribute("data-yuz")) : [];
+          return { var: !!k, yuzler, gen: k ? k.getBoundingClientRect().width : 0 };
+        });
+        kontrol(`${etiket}: Ayarlar sekmesi Görünüm bölümünde Mini Graf, Tren ve Makinist seçeneklerini taşır (PNL-A10)`,
+          gorunum.var && gorunum.gen > 0 && gorunum.yuzler.join() === "miniGraf,tren,makinist", JSON.stringify(gorunum));
       }
       // Projede Dur ya da Dikkat işareti taşıyan Ray satırı yoksa değişke ölçülemez; komut çökmez, kontrol düşer.
       if (d.ad === "sinyal-git" && !d.isaretSatiri) {
