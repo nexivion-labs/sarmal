@@ -50,6 +50,54 @@ deposunu salt okunur sunar.
 | Anahtarsız istek | — | IP (IPv6'da /64) başına dakikada 10, konum başına toplam 50; aşan 429 alır |
 | Toplu istek | — | en çok 10 mesaj; fazlası 400 alır |
 
+### Hız sınırı nasıl sayılır
+
+Sınır iki katmanlıdır ve istek ikisini birlikte geçmelidir:
+
+1. **Yalıtım sayacı:** her worker yalıtımı kendi belleğinde kesin sayar. Aynı
+   yalıtıma düşen ani istek yığını 11. istekte 429 alır. Pencere kayandır:
+   herhangi bir 60 saniyede en çok 10 istek geçer, reddedilen istek sayılmaz ve
+   sınırı dolmuş sayaç bellek dolsa da pencere bitmeden silinmez.
+2. **Cloudflare bağı** (`HIZ_SINIRI`, `KURESEL_SINIR`): yalıtımlar ve
+   makineler arasında, konum başına sayar. Cloudflare bu sayacı her makinede
+   yerel önbellekte tutar ve arka planda gecikmeli eşler; belgesi bağı
+   "izin verici, sonunda tutarlı, kesin sayım için değil" diye tanımlar.
+
+Bağın kendisi hata verirse istek 500 almaz: karar yalıtım sayacına kalır ve
+hata yalıtım başına bir kez günlüğe yazılır. Doğrulama dış uca gidiyorsa
+(`DOGRULAMA_ADRESI`), IP sınırını aşan adres bir dakika boyunca doğrulamaya
+sokulmadan 429 alır (yalıtım sayacı doluysa da doğrulamaya gidilmez); böylece sınıra takılan kaynak dış uca istek attıramaz.
+
+**claude.ai adresleri:** claude.ai bağlayıcıları Anthropic'in paylaşılan
+çıkış adreslerinden gelir (`ANTHROPIC_CIKIS_ARALIKLARI`, kaynak:
+https://platform.claude.com/docs/en/api/ip-addresses). Bu adreslerden gelen
+istek IP sınırına sayılmaz, yalnız ortak sınıra sayılır; yoksa tek bir yoğun
+sohbet o konumdaki bütün claude.ai kullanıcılarını 429'a kilitlerdi. Anthropic
+aralıkları değiştirirse sabit güncellenmelidir.
+
+**Ortak sınır kota koruması değildir, CPU korumasıdır.** Yalıtım sayacı yalıtım
+başına, bağ konum başına ve gecikmeli sayar; 429 alan istek de worker'a ulaştığı
+için Cloudflare'in günlük istek kotasından düşer. Günlük kotayı korumanın kalıcı
+yolu aşağıdaki WAF kuralıdır: kurala takılan istek worker'a hiç ulaşmaz.
+
+İlk yayının duman sınamasında (2026-12-12) bağlar takılıyken tek adresten
+art arda 40 ek istek on saniyede geçti: her `curl` yeni bağlantı açtığı için
+istekler konumdaki farklı makinelere dağıldı ve bağ henüz eşlenmemişti.
+Yalıtım sayacı bağlantısını açık tutan istemcileri (MCP istemcileri böyledir)
+keser, fakat her isteğe yeni bağlantı açan bir istemci farklı yalıtımlara
+dağılabilir. Konum genelinde kesin sınır için iki yol vardır; ikisi de ayrı
+karardır ve bu sürümde kurulu değildir:
+
+- **Durable Object sayacı:** her anahtar için tek bir nesne sayar, bu yüzden
+  sayım kesindir. Ücretsiz planda SQLite tabanlı Durable Object vardır, fakat
+  `wrangler.jsonc`'ye yeni bir bağ ve göç (migration) eklemek gerekir.
+- **WAF hız sınırı kuralı:** sunucu kendi alan adına bağlanınca kurulur
+  (aşağıda adım 8). Kurala takılan istek worker'a hiç ulaşmaz.
+
+Worker başlarken bağ bulamazsa (açık kipte) günlüğe bir kez
+`hız sınırı bağı yok` yazar; yayının bağları taşıyıp taşımadığı
+Cloudflare gözleminden okunur. `wrangler deploy` çıktısı da bağları listeler.
+
 Dışarıya istek atılmaz; GitHub anahtarı gerekmez. İndeks son yayının
 işlemesini gösterir; depo değişince yeniden yayınlanmalıdır.
 

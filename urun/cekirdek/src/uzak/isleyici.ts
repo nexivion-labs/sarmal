@@ -63,6 +63,12 @@ export interface UzakDuzen {
   readonly motor?: Motor;
   /** Oturumlu kipte belirteç doğrulayıcısının getiricisi ve saati; sınamalar enjekte eder. */
   readonly oturum?: DogrulayiciSecenek;
+  /**
+   * Kabuk Cloudflare'in hız sınırı bağlarını bekliyor mu (Workers kabuğu: evet).
+   * Bekleniyor ve açık kipte bağ yoksa yalıtım bunu bir kez günlüğe yazar; böylece
+   * yayının bağları gerçekten taşıyıp taşımadığı Cloudflare günlüğünden okunur.
+   */
+  readonly bagBeklenir?: boolean;
 }
 
 /** Cloudflare'in hız sınırı bağının (ratelimits) yüzü; Node kabuğu ve sınamalar bellekHizSiniri kullanır. */
@@ -70,33 +76,75 @@ export interface HizSiniri {
   limit(secenek: { key: string }): Promise<{ success: boolean }>;
 }
 
+/** Yalıtım içi sayaç; `dolu` sayacı ilerletmeden sınırın dolup dolmadığını söyler. */
+export interface BellekHizSiniri extends HizSiniri {
+  dolu(key: string): boolean;
+}
+
 /** Cloudflare'in worker'a verdiği ortam (sırlar, vars ve bağlar); Node kabuğu da aynısını kurar. */
 export interface Ortam extends DogrulamaOrtami, OturumOrtami {
   /** "acik", "anahtarli" (varsayılan) ya da "oturumlu". */
   readonly ERISIM_KIPI?: string;
-  /** Anahtarsız isteklerin IP başına sınırı; verilmezse yalıtım içi bellek sınırı (dakikada IP_SINIRI) kullanılır. */
+  /**
+   * Anahtarsız isteklerin IP başına konum geneli sınırı (Cloudflare bağı). Yalıtım
+   * içi bellek sınırı (dakikada IP_SINIRI) bağ olsa da olmasa da önce sorulur.
+   */
   readonly HIZ_SINIRI?: HizSiniri;
-  /** Bütün anahtarsız isteklerin ortak sınırı (Workers'ta konum başına); verilmezse dakikada KURESEL_SINIR. */
+  /** Bütün anahtarsız isteklerin ortak sınırı (Workers'ta konum başına); yalıtım içi KURESEL_SINIR her zaman önce sorulur. */
   readonly KURESEL_SINIR?: HizSiniri;
 }
 
 /**
- * Yalıtım (ya da süreç) içinde tutulan basit pencere sınırı: her anahtara
- * `sure` milisaniyede en çok `sinir` istek. Bellek, `enCokAnahtar` aşılınca boşaltılır.
+ * Yalıtım (ya da süreç) içinde tutulan kayan pencere sınırı: her anahtara
+ * herhangi bir `sure` milisaniyede en çok `sinir` istek. Reddedilen istek
+ * sayılmaz. Bellekte en çok `enCokAnahtar` anahtar tutulur.
  */
-export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar = 10_000): HizSiniri {
-  const sayac = new Map<string, { bas: number; n: number }>();
+export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar = 10_000): BellekHizSiniri {
+  // Kayan pencere: her anahtar son `sure` içinde geçen isteklerin anlarını
+  // tutar (en çok `sinir` tane). Sabit pencerede pencerenin son anı ile
+  // yenisinin ilk anında sınırın iki katı geçerdi.
+  const gecenler = new Map<string, number[]>();
+  const ayikla = (dizi: number[], simdi: number): number[] => {
+    let i = 0;
+    while (i < dizi.length && simdi - dizi[i]! >= sure) i++;
+    return i ? dizi.slice(i) : dizi;
+  };
+  const guncel = (key: string, simdi: number): number[] | undefined => {
+    const eski = gecenler.get(key);
+    if (!eski) return undefined;
+    const dizi = ayikla(eski, simdi);
+    if (dizi.length === 0) { gecenler.delete(key); return undefined; }
+    if (dizi !== eski) gecenler.set(key, dizi);
+    return dizi;
+  };
+  // Bellek dolunca önce süresi dolanlar, sonra sınırı dolmamış en eski anahtar
+  // bırakılır; sınırı dolmuş sayaç pencere bitmeden silinmez. Hepsi dolmuşsa
+  // yeni anahtar sayılmadan reddedilir (bu yalnız binlerce ayrı kaynak aynı
+  // anda sınırdayken olur ve en geç `sure` sonunda çözülür).
+  const yerAc = (simdi: number): boolean => {
+    for (const key of [...gecenler.keys()]) guncel(key, simdi);
+    if (gecenler.size < enCokAnahtar) return true;
+    for (const [key, dizi] of gecenler) {
+      if (dizi.length < sinir) { gecenler.delete(key); return true; }
+    }
+    return false;
+  };
   return {
     limit({ key }) {
       const simdi = Date.now();
-      let k = sayac.get(key);
-      if (!k || simdi - k.bas >= sure) {
-        if (!k && sayac.size >= enCokAnahtar) sayac.clear();
-        k = { bas: simdi, n: 0 };
-        sayac.set(key, k);
+      let dizi = guncel(key, simdi);
+      if (!dizi) {
+        if (gecenler.size >= enCokAnahtar && !yerAc(simdi)) return Promise.resolve({ success: false });
+        dizi = [];
+        gecenler.set(key, dizi);
       }
-      k.n++;
-      return Promise.resolve({ success: k.n <= sinir });
+      if (dizi.length >= sinir) return Promise.resolve({ success: false });
+      dizi.push(simdi);
+      return Promise.resolve({ success: true });
+    },
+    dolu(key) {
+      const dizi = guncel(key, Date.now());
+      return dizi !== undefined && dizi.length >= sinir;
     },
   };
 }
@@ -105,6 +153,43 @@ export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar =
  * Hız sınırının anahtarı. IPv6'da bir kişi bütün bir /64 bloğuna sahip olabildiği
  * için anahtar bloğun önekidir; IPv4'e eşlenmiş IPv6 adresi IPv4 sayılır.
  */
+/**
+ * Anthropic'in giden (çıkış) IPv4 aralıkları: claude.ai bağlayıcılarının MCP
+ * çağrıları bu adreslerden gelir ve bütün Anthropic müşterileri bunları paylaşır.
+ * Kaynak: https://platform.claude.com/docs/en/api/ip-addresses (2026-12-12'de
+ * okundu; sayfa adreslerin habersiz değişmeyeceğini söyler, IPv6 aralığı yok).
+ * Bu adreslerden gelen istek IP sınırına sayılmaz, yalnız ortak sınıra sayılır:
+ * aksi hâlde tek bir yoğun sohbet o konumdaki bütün claude.ai kullanıcılarını
+ * 429'a kilitler. CF-Connecting-IP Cloudflare'de istemcice sahtelenemez.
+ */
+export const ANTHROPIC_CIKIS_ARALIKLARI: readonly string[] = ["160.79.104.0/21", "153.61.208.0/20"];
+
+function ipv4Sayi(ip: string): number | undefined {
+  const p = ip.split(".");
+  if (p.length !== 4) return undefined;
+  let n = 0;
+  for (const parca of p) {
+    if (!/^\d{1,3}$/.test(parca) || Number(parca) > 255) return undefined;
+    n = n * 256 + Number(parca);
+  }
+  return n;
+}
+
+/** Adres (IPv4 ya da IPv4'e eşlenmiş IPv6) Anthropic'in çıkış aralıklarından birinde mi. */
+export function anthropicCikisiMi(ham: string | null, araliklar: readonly string[] = ANTHROPIC_CIKIS_ARALIKLARI): boolean {
+  const ip = (ham ?? "").trim().replace(/^::ffff:/i, "");
+  const n = ipv4Sayi(ip);
+  if (n === undefined) return false;
+  return araliklar.some((a) => {
+    const [ag, onekHam] = a.split("/");
+    const taban = ipv4Sayi(ag ?? "");
+    const onek = Number(onekHam);
+    if (taban === undefined || !Number.isInteger(onek) || onek < 0 || onek > 32) return false;
+    const blok = 2 ** (32 - onek);
+    return Math.floor(n / blok) === Math.floor(taban / blok);
+  });
+}
+
 export function sinirAnahtari(ham: string | null): string {
   const ip = (ham ?? "").trim().replace(/%.*$/, "");
   if (!ip) return "bilinmeyen";
@@ -241,34 +326,71 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     }
     return o;
   };
-  const yedekSinir = bellekHizSiniri(IP_SINIRI);
-  const yedekKuresel = bellekHizSiniri(KURESEL_SINIR);
+  // İki katmanlı sınır. Cloudflare'in hız sınırı bağı sayacı her makinede yerel
+  // önbellekte tutar ve konumla arka planda, gecikmeli eşler; belgesi onu
+  // "izin verici, sonunda tutarlı" diye tanımlar. Üretimde ölçülen belirti
+  // (2026-12-12): tek adresten art arda 41 istek, dakikada 10 sınırına rağmen
+  // hepsi geçti. Bu yüzden her istek önce yalıtımın kendi kesin sayacına sorulur
+  // (aynı yalıtıma düşen ani yığın 11. istekte durur), sonra bağa (yalıtımlar ve
+  // makineler arası, gecikmeli). Katmanlar ancak birlikte geçilir.
+  const yalitimSiniri = bellekHizSiniri(IP_SINIRI);
+  const yalitimKuresel = bellekHizSiniri(KURESEL_SINIR);
+  let bagUyarisiYazildi = false;
+  let bagHatasiYazildi = false;
+  // Bağın kendisi hata verirse istek 500 almaz: yalıtım sayacı zaten sorulmuştur
+  // ve karar ona kalır. Hata yalıtım başına bir kez günlüğe yazılır.
+  const bagaSor = async (bag: HizSiniri, key: string): Promise<boolean> => {
+    try {
+      return (await bag.limit({ key })).success;
+    } catch (e) {
+      if (!bagHatasiYazildi) { bagHatasiYazildi = true; console.error("sarmal uzak: hız sınırı bağı hata verdi; yalıtım sayacıyla sürülüyor.", e); }
+      return true;
+    }
+  };
   // IP sınırını aşmış adresin süresi dolana kadar (yalıtım içi) bitiş anı.
-  // Doğrulayıcı her istekte dışarıya gidiyorsa (iç gözlem, DOGRULAMA_ADRESI) bu
-  // adresten gelen kimlikli istek doğrulamaya sokulmadan 429 alır; böylece
-  // sınırı aşan bir kaynak dış uca istek attıramaz. Yerel doğrulayıcılarda
-  // (sabit anahtar, JWT) geçerli kimlik sınıra takılmaz; JWT'nin JWKS okuması
-  // zaten aralıkla sınırlıdır (oturum.ts).
+  // Doğrulayıcı her istekte dışarıya gidiyorsa (DOGRULAMA_ADRESI) bu adresten
+  // gelen kimlikli istek doğrulamaya sokulmadan 429 alır; böylece sınırı aşan
+  // bir kaynak dış uca istek attıramaz. Sabit anahtarda geçerli kimlik sınıra
+  // takılmaz.
   const engelliler = new Map<string, number>();
   const ENGEL_SURESI = 60_000;
-  const ipAnahtari = (istek: Request): string => sinirAnahtari(istek.headers.get("CF-Connecting-IP"));
-  const engelliMi = (istek: Request): boolean => {
-    const bitis = engelliler.get(ipAnahtari(istek));
+  const engelliMi = (anahtar: string): boolean => {
+    const bitis = engelliler.get(anahtar);
     if (bitis === undefined) return false;
     if (Date.now() < bitis) return true;
-    engelliler.delete(ipAnahtari(istek));
+    engelliler.delete(anahtar);
     return false;
   };
-  /** Geçerli kimlik taşımayan isteği IP ve ortak sınıra sayar; aşılan sınırda 429 döner. */
+  const engelle = (anahtar: string): Response => {
+    if (engelliler.size >= 10_000) engelliler.clear();
+    engelliler.set(anahtar, Date.now() + ENGEL_SURESI);
+    return sinirAsildi();
+  };
+  /**
+   * Geçerli kimlik taşımayan isteği IP ve ortak sınıra sayar; aşılan sınırda 429
+   * döner. Anahtarlı, açık ve oturumlu kip aynı iki katmanlı sınırı kullanır.
+   */
   const sinirla = async (istek: Request, ortam: Ortam): Promise<Response | undefined> => {
-    const anahtar = ipAnahtari(istek);
-    if (!(await (ortam.HIZ_SINIRI ?? yedekSinir).limit({ key: anahtar })).success) {
-      if (engelliler.size >= 10_000) engelliler.clear();
-      engelliler.set(anahtar, Date.now() + ENGEL_SURESI);
-      return sinirAsildi();
+    if (duzen.bagBeklenir && ortam.ERISIM_KIPI !== "anahtarli" && !bagUyarisiYazildi && (!ortam.HIZ_SINIRI || !ortam.KURESEL_SINIR)) {
+      bagUyarisiYazildi = true;
+      console.warn("sarmal uzak: hız sınırı bağı yok (HIZ_SINIRI / KURESEL_SINIR); yalnız yalıtım içi sayaç çalışıyor.");
     }
-    if (!(await (ortam.KURESEL_SINIR ?? yedekKuresel).limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
+    const hamIp = istek.headers.get("CF-Connecting-IP");
+    if (!anthropicCikisiMi(hamIp)) {
+      const ipAnahtari = sinirAnahtari(hamIp);
+      if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari);
+      if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
+    }
+    if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
+    if (ortam.KURESEL_SINIR && !(await bagaSor(ortam.KURESEL_SINIR, "kuresel"))) return sinirAsildi(KURESEL_HATASI);
     return undefined;
+  };
+  /** Doğrulama dışarı gidiyorsa: adres engelliyse ya da yalıtım sayacı doluysa doğrulamaya sokulmaz. */
+  const disariKapali = (istek: Request): boolean => {
+    const hamIp = istek.headers.get("CF-Connecting-IP");
+    if (anthropicCikisiMi(hamIp)) return false;
+    const ipAnahtari = sinirAnahtari(hamIp);
+    return engelliMi(ipAnahtari) || yalitimSiniri.dolu(ipAnahtari);
   };
   return async (istek, ortam) => {
     const url = new URL(istek.url);
@@ -293,7 +415,7 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
         if (acik) return erisimYok();   // açık kipte anahtar beklenmiyor: gönderilen her anahtar yanlıştır
         return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.\n");
       }
-      if (dogrulayici.disariGider && engelliMi(istek)) return sinirAsildi();
+      if (dogrulayici.disariGider && disariKapali(istek)) return sinirAsildi();
       if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return (await sinirla(istek, ortam)) ?? erisimYok();
     } else {
       const asim = await sinirla(istek, ortam);
@@ -358,7 +480,7 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     const sinir = (): Promise<Response | undefined> => sinirla(istek, ortam);
     const belirtec = belirtecAl(istek.headers.get("Authorization"));
     if (!belirtec) return (await sinir()) ?? oturumGerekli(o.ayar);
-    if (o.dogrulayici.disariGider && engelliMi(istek)) return sinirAsildi();
+    if (o.dogrulayici.disariGider && disariKapali(istek)) return sinirAsildi();
     const sonuc = await o.dogrulayici.dogrula(belirtec);
     if (sonuc.durum === "gecersiz") return (await sinir()) ?? oturumGerekli(o.ayar, "invalid_token");
     if (sonuc.durum === "yetersiz-kapsam") return (await sinir()) ?? kapsamYetmez(o.ayar);

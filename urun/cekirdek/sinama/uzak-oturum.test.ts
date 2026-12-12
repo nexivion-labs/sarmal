@@ -25,7 +25,7 @@ uzakKipiAc();
 
 const { indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { bellekHizSiniri, IP_SINIRI, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const {
   icGozlemDogrulayici, jwtDogrulayici, kaynakBilgisi, kaynakBilgisiAdresi, oturumAyariCoz, yetkiBasligi,
   IC_GOZLEM_BEKLEME, JWKS_ONBELLEK, JWKS_YENIDEN_OKUMA,
@@ -107,10 +107,14 @@ function ayar(ek: Record<string, string> = {}): OturumAyari {
 }
 
 const INIT = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
-const istek = (yol: string, secenek: { yetki?: string; govde?: string; yontem?: string } = {}): Request =>
+const istek = (yol: string, secenek: { yetki?: string; govde?: string; yontem?: string; ip?: string } = {}): Request =>
   new Request(`https://sarmal.ornek.test${yol}`, {
     method: secenek.yontem ?? (secenek.govde !== undefined ? "POST" : "GET"),
-    headers: { "Content-Type": "application/json", ...(secenek.yetki ? { Authorization: secenek.yetki } : {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(secenek.yetki ? { Authorization: secenek.yetki } : {}),
+      ...(secenek.ip ? { "CF-Connecting-IP": secenek.ip } : {}),
+    },
     body: secenek.govde,
   });
 
@@ -202,13 +206,26 @@ test("oturumlu kip: geçersiz belirteç 401 invalid_token alır", async () => {
     "bozuk": "abc.def",
     "oynanmış gövde": (await belirtec(rsa)).replace(/\.([^.]+)\./, (_m, g: string) => `.${g.slice(0, -2)}AA.`),
   };
+  // Her örnek ayrı adresten gelir: geçersiz belirteç IP sınırına sayılır ve
+  // yalıtım sayacı bağ ne derse desin 11. istekte durdurur.
+  let n = 0;
   for (const [ad, b] of Object.entries(ornekler)) {
-    const y = await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${b}` }));
+    const y = await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${b}`, ip: `198.51.100.${++n}` }));
     assert.equal(y.status, 401, ad);
     assert.equal(y.headers.get("WWW-Authenticate"), `Bearer error="invalid_token", resource_metadata="${BILGI}", scope="sarmal:read"`, ad);
   }
   // Süre payı: 60 saniyeden az geçmiş belirteç hâlâ geçer.
   assert.equal((await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${await belirtec(rsa, { exp: SIMDI - 30 })}` }))).status, 200);
+});
+
+test("oturumlu kip: iki katmanlı sınır; bağ gevşek olsa da yalıtım sayacı durdurur, claude.ai adresi kovaya sayılmaz", async () => {
+  const kos = sunucu(jwksUcu(() => [rsa.jwk]).getir);
+  const kodlar: number[] = [];
+  for (let i = 0; i < IP_SINIRI + 2; i++) kodlar.push((await kos(istek("/mcp", { govde: INIT, yetki: "Bearer bozuk", ip: "203.0.113.9" }))).status);
+  assert.deepEqual(kodlar, [...Array(IP_SINIRI).fill(401), 429, 429]);
+  const claude: number[] = [];
+  for (let i = 0; i < IP_SINIRI + 2; i++) claude.push((await kos(istek("/mcp", { govde: INIT, yetki: "Bearer bozuk", ip: "160.79.104.20" }))).status);
+  assert.ok(claude.every((k) => k === 401), "Anthropic çıkış adresi IP kovasına sayılmaz");
 });
 
 test("oturumlu kip: kapsamı eksik belirteç 403 insufficient_scope alır", async () => {
