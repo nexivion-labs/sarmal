@@ -19,12 +19,13 @@ denetler, biçimlendirir ve başka yüzlere yansıtır.
 
 ## Kullanmadan önce gerekenler
 
-- Hesap gerekmez; sunucu varsayılan kipte anahtarsız istek kabul eder.
+- Hesap gerekmez; yayındaki yapılandırma (`ERISIM_KIPI: acik`) anahtarsız istek kabul eder.
 - Anahtarsız istekler iki sınırla tutulacak biçimde ayarlıdır:
   IP başına dakikada 10 istek ve bütün anahtarsız isteklere birlikte dakikada 50 istek.
   `wrangler.jsonc` açıklamasına göre ikisi de Cloudflare konumu başına sayılır;
-  bu **doğrulanmadı**. Yayından sonraki bir ölçüme göre IP başına sınır canlıda
-  henüz işlemiyor.
+  bu **doğrulanmadı**. Canlıdaki iki ölçüm birbirini tutmuyor: ilkinde 41
+  isteğin hepsi 200 aldı, sonraki yayının duman sınamasında 23. ek istek 429
+  aldı. Sınır işliyor, fakat dakikada 10 değerinden gevşek sayıyor.
 - Sunucu yalnız açık depoyu okur. Kullanıcının kendi deposunu okumaz.
 
 ## Araçlar
@@ -64,7 +65,10 @@ yanında yazılıdır.
 birebir aynıdır. İndeks `node src/uzak/indeks-uret.ts --yerel-deneme` ile
 üretildi (459 dosya, 173 saniye). Sunucu `ERISIM_KIPI=acik node
 src/uzak/sunucu.ts` ile açıldı. Her komutun çağıracağı araç, `curl` ile tek bir
-JSON-RPC `tools/call` isteği olarak gönderildi. Süreler `curl` aracının
+JSON-RPC `tools/call` isteği olarak gönderildi; 1., 2. ve 3. komutun `id`
+değeri sırasıyla 1, 2 ve 3'tür. SHA-256 özeti bu `id` değerini de taşıyan
+yanıtın tamamınındır, bu yüzden aynı özeti almak için çağrıyı aynı `id` ile
+göndermek gerekir. Süreler `curl` aracının
 `time_total` değeridir ve tek ölçümdür.
 
 Şunlar **doğrulanmadı**: komutlar Claude üzerinden koşulmadı, bu yüzden Claude'un
@@ -167,7 +171,7 @@ depoya yazılmaz; kurucu onu başvuru formuna kendisi girer.
 
 ## Henüz eksik olanlar
 
-- Canlı sunucudaki hız sınırının düzeltilmesi.
+- Canlı sunucudaki hız sınırının neden gevşek ve tutarsız saydığının anlaşılması.
 - IP başına sınırın claude.ai kullanıcılarına etkisi. Anthropic'in belgesine
   göre claude.ai bağlayıcıları Anthropic'in altyapısından bağlanır; bu yüzden
   claude.ai üzerinden gelen bütün kullanıcılar aynı çıkış adreslerinden

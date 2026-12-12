@@ -72,7 +72,7 @@ için yazılmıştır.
 ### Uzak MCP sunucusu
 
 > 🚧 **Taslak.** Uzak sunucu 2026-12-12 tarihinde ilk kez yayımlandı. Hız
-> sınırıyla ilgili tek ölçüm dışında bu bölümdeki hiçbir ifade canlı sunucu
+> sınırıyla ilgili iki ölçüm dışında bu bölümdeki hiçbir ifade canlı sunucu
 > üzerinde ölçülmedi. Kaynak kodu okunarak ya da yerel denemeyle
 > doğrulanan ifadeler *(kodla doğrulandı)* diye, ölçülmeyen ifadeler ise
 > **doğrulanmadı** diye işaretlidir.
@@ -91,8 +91,10 @@ vardır ve bu sunucu Cloudflare Workers üzerinde koşar. Sunucunun kaynak kodu
 yaptığını anlatır.
 
 **Hesap yoktur.** Sunucu kullanıcı hesabı açmaz; ad, e-posta adresi ya da parola
-istemez. Varsayılan kipte istek anahtarsız kabul edilir *(kodla doğrulandı:
-`isleyici.ts` ve `wrangler.jsonc` içindeki `ERISIM_KIPI: acik` ayarı)*.
+istemez. Yayındaki yapılandırmada istek anahtarsız kabul edilir; bu,
+`wrangler.jsonc` içindeki `ERISIM_KIPI: acik` ayarından gelir. Ayar verilmezse
+kodun varsayılanı anahtarlı kiptir ve her istek geçerli bir anahtar ister *(kodla
+doğrulandı: `isleyici.ts`)*.
 Sunucuyu işletenin dağıtabileceği isteğe bağlı bir erişim anahtarı vardır. Bu
 anahtar bir hesap değildir, yalnız hız sınırını kaldırır ve sunucu onu SHA-256
 özeti üzerinden karşılaştırır *(kodla doğrulandı: `dogrulayici.ts`)*.
@@ -107,10 +109,20 @@ sınırının anahtarı olarak kullanır. IPv6 adreslerinde anahtar olarak adres
 adresini bunun dışında hiçbir yerde okumaz, yazmaz ve yanıta koymaz *(kodla
 doğrulandı: `isleyici.ts` içinde `sinirAnahtari` ve `sinirla`)*. Sınır, IP başına
 dakikada 10 istek olarak ayarlıdır ve sayaç Cloudflare'in hız sınırı bağında 60
-saniyelik bir pencereyle tutulur. Yayından sonra yapılan bir ölçümde canlı
-sunucu ardışık 41 isteğin hepsine 200 döndü; yani sınır şu an canlıda
-işlemiyor ve düzeltmesi ayrı bir iştir. Cloudflare'in bu sayacı hangi biçimde ve ne kadar süre
-tuttuğu **doğrulanmadı**.
+saniyelik bir pencereyle tutulur. Canlı sunucuda iki ölçüm yapıldı ve sonuçları
+birbirini tutmuyor. İlk yayından sonraki ölçümde ardışık 41 isteğin hepsi 200
+aldı. 2026-12-12 tarihli sonraki yayının duman sınamasında ise sınırı aşan istek
+23. ek istekte 429 ve `Retry-After` aldı. Yani sınır canlıda işliyor, fakat
+dakikada 10 değerinden gevşek ve tutarsız sayıyor; bunun nedeni
+**doğrulanmadı**. Cloudflare'in bu sayacı hangi biçimde ve ne kadar süre
+tuttuğu da **doğrulanmadı**.
+
+Cloudflare'in hız sınırı bağı tanımlı değilse, örneğin sunucu Node kabuğunda
+çalışırken, sayaç sunucunun kendi belleğinde tutulur. Bu sayaç IP adresini
+(IPv6'da /64 önekini) anahtar olarak bellekte saklar, 10.000 farklı anahtara
+ulaşınca tümüyle boşaltılır ve süreç yeniden başlayınca silinir; diske yazılmaz
+*(kodla doğrulandı: `isleyici.ts` içinde `bellekHizSiniri`)*. Yayındaki
+yapılandırmada iki bağ da tanımlıdır.
 
 Bundan ayrı olarak bütün anahtarsız isteklere birlikte uygulanan ortak bir sınır
 vardır: dakikada 50 istek. Bu sınırın anahtarı IP adresi değil, tek bir sabit
@@ -154,12 +166,14 @@ istekler kaydedilir; bu sunucunun yapılandırması oranı değiştirmez. Günl�
 <https://developers.cloudflare.com/workers/observability/logs/workers-logs/> Cloudflare'in bu günlüklerdeki veri işleyişi Cloudflare'in
 kendi gizlilik politikasına tabidir.
 
-**Üçüncü taraflarla paylaşım.** Sarmal'ın kodu istek verisini hiçbir üçüncü tarafa
-göndermez *(kodla doğrulandı)*. Altyapı sağlayıcısı olarak Cloudflare istekleri
+**Üçüncü taraflarla paylaşım.** Sarmal'ın kodu istek verisini, yukarıdaki
+`DOGRULAMA_ADRESI` istisnası dışında, hiçbir üçüncü tarafa göndermez *(kodla
+doğrulandı)*. Altyapı sağlayıcısı olarak Cloudflare istekleri
 taşır ve işler; Cloudflare tarafındaki işleyiş **doğrulanmadı**.
 
-**Saklama süresi.** Sarmal'ın kodu hiçbir istek verisini saklamaz *(kodla
-doğrulandı)*. Cloudflare günlükleri, Cloudflare'in belgesine
+**Saklama süresi.** Sarmal'ın kodu istek verisini kalıcı olarak saklamaz; bağ
+tanımlı değilken kullanılan bellek sayacı yalnız IP anahtarını ve yalnız bellekte
+tutar *(kodla doğrulandı)*. Cloudflare günlükleri, Cloudflare'in belgesine
 göre en çok 7 gün saklanır. Hız sınırı sayacının saklama süresi
 **doğrulanmadı**.
 
@@ -263,7 +277,7 @@ hidden.
 ### Remote MCP server
 
 > 🚧 **Draft.** The remote server was first published on 2026-12-12. Apart
-> from the one rate-limit measurement, no statement in this section was measured
+> from the two rate-limit measurements, no statement in this section was measured
 > against the live server. Statements checked by reading
 > the source code or by a local run are marked *(verified in code)*; statements
 > that were not measured are marked **unverified**.
@@ -281,9 +295,10 @@ runs on Cloudflare Workers. Its source code lives in `urun/cekirdek/src/uzak/`.
 This section describes what that server actually does.
 
 **There are no accounts.** The server creates no user accounts and asks for no
-name, email address or password. In its default mode it accepts requests without
-a key *(verified in code: `isleyici.ts` and the `ERISIM_KIPI: acik` setting in
-`wrangler.jsonc`)*. The operator may hand out an optional access key. That key is
+name, email address or password. In the published configuration it accepts
+requests without a key; this comes from the `ERISIM_KIPI: acik` setting in
+`wrangler.jsonc`. Without that setting the code defaults to keyed mode, where
+every request needs a valid key *(verified in code: `isleyici.ts`)*. The operator may hand out an optional access key. That key is
 not an account; it only lifts the rate limit, and the server compares it through
 its SHA-256 digest *(verified in code: `dogrulayici.ts`)*.
 
@@ -297,11 +312,20 @@ of its rate limit. For IPv6 addresses the key is the address's /64 prefix. The
 code does not read, write or return the IP address anywhere else *(verified in
 code: `sinirAnahtari` and `sinirla` in `isleyici.ts`)*. The limit is configured as
 10 requests per minute per IP, and the counter is kept in Cloudflare's
-rate-limit binding with a 60-second window. In a measurement taken after
-publication, the live server answered all of 41 consecutive requests with 200;
-the limit is therefore not working on the live server yet, and its fix is a
-separate piece of work. How and for how long Cloudflare keeps that counter is
-**unverified**.
+rate-limit binding with a 60-second window. Two measurements were taken on the
+live server and they disagree. After the first publication, all of 41
+consecutive requests got 200. In the smoke test of the later publication on
+2026-12-12, the over-limit request got 429 and `Retry-After` on the 23rd extra
+request. So the limit does work on the live server, but it counts more loosely
+than 10 per minute and not consistently; the reason is **unverified**. How and
+for how long Cloudflare keeps that counter is also **unverified**.
+
+If Cloudflare's rate-limit binding is not defined, for example when the server
+runs in the Node shell, the counter is kept in the server's own memory. That
+counter holds the IP address (for IPv6, its /64 prefix) as a key in memory, is
+cleared entirely once it reaches 10,000 distinct keys, and is lost when the
+process restarts; it is not written to disk *(verified in code: `bellekHizSiniri`
+in `isleyici.ts`)*. In the published configuration both bindings are defined.
 
 Separately, a shared limit applies to all keyless requests together: 50 requests
 per minute. Its key is a single fixed value, not an IP address *(verified in
@@ -346,11 +370,13 @@ was read from the documentation (2026-12-12), not measured on the live account.
 Source: <https://developers.cloudflare.com/workers/observability/logs/workers-logs/> Cloudflare's handling of the data in those logs is governed by
 Cloudflare's own privacy policy.
 
-**Sharing with third parties.** Sarmal's code sends request data to no third
-party *(verified in code)*. As the infrastructure provider, Cloudflare carries
+**Sharing with third parties.** Apart from the `DOGRULAMA_ADRESI` exception
+above, Sarmal's code sends request data to no third party *(verified in code)*. As the infrastructure provider, Cloudflare carries
 and processes the requests; the handling on Cloudflare's side is **unverified**.
 
-**Retention.** Sarmal's code retains no request data *(verified in code)*. According to
+**Retention.** Sarmal's code does not store request data permanently; the
+in-memory counter used when no binding is defined holds only the IP key, and only
+in memory *(verified in code)*. According to
 Cloudflare's documentation, Cloudflare's logs are kept for at most 7 days. The
 retention of the rate-limit counter is **unverified**.
 
