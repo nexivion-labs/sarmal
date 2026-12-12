@@ -1,116 +1,117 @@
 # Sarmal uzak MCP sunucusu
 
-Bu klasör, Sarmal MCP sunucusunu yerel diske bağlı kalmadan çalıştırır. Sunucu
-depoları GitHub API'sinden salt okunur bir anahtarla okur ve Claude'a özel
-bağlayıcı (custom connector) olarak eklenir. Böylece web, mobil uygulama ve
-terminaldeki Claude aynı Sarmal araçlarını kullanır.
+Bu klasör Sarmal MCP sunucusunu yerel diske bağlı kalmadan sunar. Sunucu
+Cloudflare Workers'ın ücretsiz planında çalışır ve Claude'a özel bağlayıcı
+(custom connector) olarak eklenir. Böylece web, mobil uygulama ve terminaldeki
+Claude aynı Sarmal araçlarını kullanır. Yalnız açık `nexivion-labs/sarmal`
+deposunu salt okunur sunar.
 
 ## Nasıl çalışır
 
-- `isleyici.ts` platformdan bağımsız çekirdektir: MCP isteğini alır, istenen
-  çalışma deposunu GitHub'dan arşiv olarak indirip geçici dizine açar ve
-  `mcp.ts` içindeki araç gövdesini çağırır. Araç gövdesi yerel sunucuyla aynıdır.
-- `sunucu.ts` bu çekirdeği sürekli çalışan bir Node HTTP sunucusu olarak
-  çalıştırır. Önerilen barındırma budur.
-- `worker.ts` aynı çekirdeği Cloudflare Workers'ta çalıştırır. Workers'ın
-  ücretsiz planındaki istek başına 10 ms CPU sınırı bu motora yetmediği için
-  yalnız ücretli planda anlamlıdır (bkz. `urun/cekirdek/wrangler.jsonc`).
-- Araçlarda `dizin` alanına yerel yol değil `sahip/depo` ya da
-  `sahip/depo/alt/klasör` verilir. Verilmezse `VARSAYILAN_DEPO` kullanılır.
-- Uzak kip salt okunurdur. `durum-guncelle` ve `dogus` dosya yazdığı için sunulmaz;
-  `iskelet` yalnız önizleme verir. Uzak sunucu hiçbir alt süreç açmadığı için
-  `denetle-proje` da sunulmaz; tek dosya için `denetle` aracı çalışır. Böylece
-  18 aracın 15'i uzakta açıktır.
+- **İndeks:** Workers ücretsiz planı istek başına 10 ms CPU tanır; motoru her
+  istekte tüm depo üzerinde koşturmak buna sığmaz. Bu yüzden depoya bağlı
+  araçların (`gezin` · `etki` · `sef` · `graf` · `karne` · `iskelet` · `bul` ·
+  `denetle { yol }`) cevapları GitHub Actions'ta önceden üretilir
+  (`indeks-uret.ts`). Cevaplar motorun yerelde vereceği metnin birebir aynısıdır
+  ve 64 kovaya bölünmüş JSON dosyalarında durur; bir istek yalnız ilgili kovayı
+  açar. Her cevabın sonunda indeksin hangi işlemeden üretildiği yazar.
+- **Canlı araçlar:** depoya bakmayan araçlar (`kurallar` · `siniflama` · `ogret`
+  · `kavram` · `basla` · `bicimle` · `prizma` · `denetle { kaynak }`) motorla
+  canlı koşar ve paketteki kanon kopyasını okur.
+- **Kabuklar:** `isleyici.ts` platformdan bağımsız çekirdektir. `worker.ts`
+  onu Workers'ta, `sunucu.ts` aynı paketle Node'da çalıştırır (yerel deneme ve
+  sınama için).
+- **Salt okunur:** `durum-guncelle` ve `dogus` dosya yazdığı, `denetle-proje`
+  alt süreç açtığı için sunulmaz. 18 aracın 15'i uzakta açıktır. `dizin` alanı
+  verilmez ya da `nexivion-labs/sarmal` verilir.
+- **Kimlik:** istek `Authorization: Bearer <anahtar>` başlığını taşır. Anahtar
+  yoksa ya da yanlışsa yanıt **403**'tür; sunucu hiçbir zaman 401 dönmez ve
+  `/.well-known/oauth-protected-resource` yayımlamaz, çünkü 401 Claude'u OAuth
+  akışına sokar. Doğrulama `dogrulayici.ts` arayüzündedir: bugün tek bir sabit
+  anahtar (`ERISIM_ANAHTARI`), ileride `DOGRULAMA_ADRESI` ayarıyla verilen bir dış
+  doğrulama ucu (RFC 7662 biçiminde, yalnız https).
 
-## Neden Render
+## Sınırlar
 
-Render'ın ücretsiz web hizmeti sürekli çalışan bir Node süreci verir: istek
-başına CPU süresi sınırı yoktur ve disk istekler arasında kalır. Render korumalı
-ana dala yapılan her itmede hizmeti yeniden yayınladığı için kanon da depoyla
-eş kalır. Barındırıcı değişirse kod aynı kalır; aşağıdaki güvenlik kuralları her
-barındırıcı için geçerlidir. Ücretsiz planın iki bedeli vardır:
+| Sınır | Ücretsiz plan | Bu sunucu |
+|---|---|---|
+| CPU | istek başına 10 ms | kova araması ~0,1 ms; `graf { kok }` ve `bul` ilk istekte 6–20 ms, sonra 2 ms altı |
+| Günlük istek | 100.000 | — |
+| Paket boyutu | 64 MiB | ~24 MB, 459 dosya |
+| İstek gövdesi | — | 256 KB; aşan 413 alır |
 
-- Hizmet 15 dakika istek almazsa uykuya geçer; uyanması yaklaşık bir dakika
-  sürer. Uzun bir aradan sonraki ilk çağrı zaman aşımına uğrayabilir; ikinci
-  deneme çalışır.
-- Ücretsiz hizmete 0,1 CPU ayrılır; depo tarayan araçlar birkaç saniye sürebilir.
-  Her ay 750 ücretsiz çalışma saati vardır, uyuyan hizmet saat harcamaz.
+Dışarıya istek atılmaz; GitHub anahtarı gerekmez. İndeks son yayının
+işlemesini gösterir; depo değişince yeniden yayınlanmalıdır.
 
-## Kurulum adımları
+## Kurulum adımları (kurucu)
 
-1. **GitHub anahtarı:** GitHub'da *Settings → Developer settings → Fine-grained
-   tokens* altında yeni bir anahtar oluştur. *Resource owner* olarak
-   `nexivion-labs` seç, yalnız okunacak depoları işaretle ve *Repository
-   permissions → Contents* iznini **Read-only** yap. Kuruluş ayarı gerektiriyorsa
-   anahtarı kuruluşta onayla.
-2. **Erişim anahtarı:** terminalde `openssl rand -hex 24` çalıştır ve çıktıyı
-   sakla. Bu, sunucunun adresine eklenen paroladır.
-3. **Render hesabı:** <https://render.com> adresinden hesap aç.
-4. **Ana dalı koru:** GitHub'da depo ayarlarında *Branches → Branch protection*
-   altında `main` için birleştirmeden önce inceleme isteyen bir kural kur.
-   Sunucu yalnız bu dalın kodunu çalıştırır; başka bir daldan yayın yapılmaz.
-5. **Web hizmeti oluştur:** Render panelinde *New → Web Service* seç, depo olarak
-   `https://github.com/nexivion-labs/sarmal` adresini gir ve şu ayarları yap:
-   - **Branch:** `main` (yalnız korumalı ana dal; otomatik yayın yalnız bu daldan)
-   - **Runtime:** Node
-   - **Build Command:** `node --version`
-   - **Start Command:** `node urun/cekirdek/src/uzak/sunucu.ts`
-   - **Instance Type:** Free
-6. **Ortam değişkenlerini gir** (*Environment* bölümü):
+Bu adımları yalnız kurucu yapar; ajanlar hesap, anahtar ya da yayın oluşturmaz.
 
-   | Ad | Değer |
-   |---|---|
-   | `NODE_VERSION` | `24` |
-   | `GITHUB_TOKEN` | 1. adımdaki anahtar |
-   | `ERISIM_ANAHTARI` | 2. adımdaki anahtar |
-   | `CALISMA_DEPOLARI` | okunacak depolar, virgülle ve `sahip/depo` biçiminde: `sahip/depo1,sahip/depo2` |
-   | `VARSAYILAN_DEPO` | `dizin` verilmediğinde bakılacak depo, `sahip/depo` biçiminde |
-
-   İsteğe bağlı: `SARMAL_DEPO` (varsayılan `nexivion-labs/sarmal`) ve
-   `ONBELLEK_SANIYE` (çalışma deposunun diskte tutulduğu süre, varsayılan 60).
-7. **Dene:** yayın bitince Render `https://<hizmet-adı>.onrender.com` biçiminde bir
-   adres verir. Aşağıdaki komut araç listesini döndürmelidir. Anahtar adreste
-   değil başlıkta gider, böylece kabuk geçmişine ve sunucu kayıtlarına düşmez.
+1. **Cloudflare hesabı:** <https://dash.cloudflare.com> adresinde ücretsiz hesap
+   aç. *Workers & Pages* sayfasında hesap kimliğini (Account ID) not et.
+2. **Cloudflare API anahtarı:** *My Profile → API Tokens → Create Token* altında
+   *Edit Cloudflare Workers* şablonunu seç ve yalnız bu hesapla sınırla.
+3. **GitHub ortamı:** depo ayarlarında *Environments → New environment* ile
+   `uzak-mcp` ortamını kur, *Required reviewers* altına kendini ekle ve
+   *Deployment branches* ayarını `main` ile sınırla. Ortamın sırlarına
+   `CLOUDFLARE_API_TOKEN` (2. adım) ve `CLOUDFLARE_ACCOUNT_ID` (1. adım) gir.
+4. **Erişim anahtarı:** terminalde `openssl rand -hex 24` çalıştır ve çıktıyı
+   sakla. Bu bağlayıcının parolasıdır. Cloudflare'e yalnız bir kez girilir:
 
    ```sh
-   curl -s https://<hizmet-adı>.onrender.com/mcp \
+   cd urun/cekirdek
+   npx wrangler secret put ERISIM_ANAHTARI
+   ```
+
+   (İlk yayından önce worker yoksa wrangler onu boş olarak oluşturmayı sorar.)
+5. **Yayınla:** GitHub'da *Actions → uzak-mcp → Run workflow* ile `main` dalını
+   seç. `indeks` işi paketi üretir; `yayin` işi senin onayını bekler ve onaydan
+   sonra `wrangler deploy` çalıştırır. Adres
+   `https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp` biçimindedir.
+6. **Dene:** aşağıdaki komut araç listesini döndürmelidir. Anahtar adreste değil
+   başlıkta gider.
+
+   ```sh
+   curl -s https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp \
      -H "Authorization: Bearer $ERISIM_ANAHTARI" \
      -H 'Content-Type: application/json' \
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
    ```
 
-8. **Claude'a ekle:** terminaldeki Claude Code anahtarı başlıkta taşır:
+7. **Claude'a ekle:**
+   - Terminaldeki Claude Code:
 
-   ```sh
-   claude mcp add --transport http sarmal https://<hizmet-adı>.onrender.com/mcp \
-     --header "Authorization: Bearer $ERISIM_ANAHTARI"
-   ```
+     ```sh
+     claude mcp add --transport http sarmal https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp \
+       --header "Authorization: Bearer $ERISIM_ANAHTARI"
+     ```
 
-   claude.ai'deki *Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle* formu başlık
-   almaz. Orada adres olarak `https://<hizmet-adı>.onrender.com/mcp/<ERISIM_ANAHTARI>`
-   girilir; bu adres paroladır ve paylaşılmaz. Web'de eklenen bağlayıcı mobil
-   uygulamada da görünür.
+   - claude.ai: *Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle* formunda istek
+     başlığı (Request headers) bölümü varsa `Authorization` adıyla
+     `Bearer <ERISIM_ANAHTARI>` değeri girilir. Gelişmiş ayarlardaki OAuth
+     alanları boş bırakılır. Web'de eklenen bağlayıcı mobil uygulamada da
+     görünür. Anahtar adrese yazılmaz; sunucu adresteki anahtarı kabul etmez.
 
 ## Güvenlik notları
 
-- Erişim anahtarı bir paroladır. Başlık gönderebilen her istemcide anahtarı
-  `Authorization: Bearer` başlığında taşı; adres biçimini yalnız başlık almayan
-  claude.ai formunda kullan. Anahtarı değiştirmek için barındırıcıda
-  `ERISIM_ANAHTARI` değerini yenile.
-- Sunucu anahtarı gövdeyi okumadan önce denetler; gövde en çok 256 KB olur, aynı
-  anda en çok dört istek işlenir ve bir istek en çok 60 saniye sürer.
-- Sunucu hiçbir alt süreç açmaz (git dahil) ve sırları okuduktan sonra süreç
-  ortamından siler. GitHub API adresi kodda sabittir.
-- Sunucu yalnız `CALISMA_DEPOLARI` ve `SARMAL_DEPO` listesindeki depoları okur;
-  GitHub anahtarı da yalnız okuma iznine sahip olmalıdır.
+- Erişim anahtarı bir paroladır; değiştirmek için `wrangler secret put
+  ERISIM_ANAHTARI` komutunu yeniden çalıştır.
+- Kimlik gövde okunmadan önce denetlenir; gövde 256 KB'ta kesilir.
+- Worker dışarıya istek atmaz, diske yazmaz ve alt süreç açmaz. Node kabuğu da
+  alt süreçleri süreç başında kapatır ve sırları okuduktan sonra süreç
+  ortamından siler.
 - Özel depolar (müşteri depoları gibi) bu hizmete eklenmez. Gerekirse ayrı bir
-  hizmet, ayrı bir GitHub anahtarı ve ayrı bir erişim anahtarıyla kurulur.
+  hizmet ve ayrı bir anahtarla kurulur. Kişi başı anahtar ve üyelik ayrı bir
+  işin konusudur; bu sunucuda yalnız doğrulayıcı arayüzü vardır.
 
 ## Yerelde deneme
 
 ```sh
-PORT=8787 GITHUB_TOKEN=... ERISIM_ANAHTARI=... node urun/cekirdek/src/uzak/sunucu.ts
+cd urun/cekirdek
+node src/uzak/indeks-uret.ts                         # dist/uzak-paket/ üretir (birkaç dakika)
+ERISIM_ANAHTARI=deneme node src/uzak/sunucu.ts       # http://127.0.0.1:8787/mcp
 ```
 
-Sunucu `http://localhost:8787/mcp` adresinde açılır; anahtar `Authorization: Bearer` başlığıyla gönderilir. Node 23.6
-ya da daha yenisi gerekir.
+Workers çalışma ortamıyla denemek için `.dev.vars` dosyasına
+`ERISIM_ANAHTARI=deneme` yazıp `npx wrangler dev` çalıştır. Node 23.6 ya da daha
+yenisi gerekir.

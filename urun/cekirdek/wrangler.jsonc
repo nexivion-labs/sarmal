@@ -1,28 +1,34 @@
 // Sarmal uzak MCP sunucusu — Cloudflare Workers ayarı (kurulum adımları: src/uzak/OKU.md)
-// Sırlar bu dosyaya YAZILMAZ; `npx wrangler secret put GITHUB_TOKEN` ve
-// `npx wrangler secret put ERISIM_ANAHTARI` komutlarıyla Cloudflare'e girilir.
+//
+// Worker depoya bağlı araçları önceden üretilmiş indeksten cevaplar. İndeks
+// paketi `node src/uzak/indeks-uret.ts` ile bu klasörde dist/uzak-paket/ altına
+// üretilir (depoya girmez; dist/ .gitignore'dadır ve motorun taramasına girmez) ve wrangler onu metin modülleri olarak
+// worker'a gömer. Worker çalışırken dışarı istek atmaz.
+//
+// Sır bu dosyaya YAZILMAZ: `npx wrangler secret put ERISIM_ANAHTARI`.
 {
   "name": "sarmal-mcp",
   "main": "src/uzak/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
 
-  // Motor kanon dosyalarını kendi konumuna göre çözer (../../../oz/...). Worker
-  // tek pakete derlendiği için bu konum, kanon anlık görüntüsünün yazıldığı
-  // /tmp/sarmal köküne sabitlenir (worker.ts içindeki KANON_KOKU ile aynı).
-  "define": {
-    "import.meta.url": "\"file:///tmp/sarmal/urun/cekirdek/src/mcp.ts\""
-  },
+  // dist/uzak-paket/ altındaki dosyalar worker'ın sanal dosya sisteminde
+  // /bundle/dist/uzak-paket/ altında okunur (worker.ts).
+  "base_dir": ".",
+  "find_additional_modules": true,
+  "rules": [
+    { "type": "Text", "globs": ["dist/uzak-paket/**/*.json", "dist/uzak-paket/**/*.sar", "dist/uzak-paket/**/*.md", "dist/uzak-paket/**/*.txt"], "fallthrough": false },
+    // Varsayılan kurallar node_modules içindeki .js dosyalarını da modül olarak
+    // eklerdi; JS modülleri yalnız paketleyicinin izlediği içe aktarmalardan gelir.
+    { "type": "ESModule", "globs": ["dist/uzak-paket/**/*.mjs"], "fallthrough": false },
+    { "type": "CommonJS", "globs": ["dist/uzak-paket/**/*.cjs"], "fallthrough": false }
+  ],
 
-  "vars": {
-    // Kanonun (yasa · sınıflama · öğreti) okunduğu depo; "sahip/depo" ya da "sahip/depo@dal".
-    "SARMAL_DEPO": "nexivion-labs/sarmal",
-    // Araçların okuyabildiği çalışma depoları, virgülle ayrılır. SARMAL_DEPO kendiliğinden izinlidir.
-    "CALISMA_DEPOLARI": "nexivion-labs/sarmal",
-    // `dizin` verilmediğinde bakılan depo.
-    "VARSAYILAN_DEPO": "nexivion-labs/sarmal",
-    // İndirilen depo arşivinin aynı yalıtımda bellekte tutulduğu süre (saniye).
-    "ONBELLEK_SANIYE": "60"
+  // Motor kanon dosyalarını kendi konumuna göre çözer (../../../oz/...). Worker
+  // tek pakete derlendiği için bu konum paketteki kanon kopyasına sabitlenir:
+  // /bundle/dist/uzak-paket/kanon/ + urun/cekirdek/src/mcp.ts.
+  "define": {
+    "import.meta.url": "\"file:///bundle/dist/uzak-paket/kanon/urun/cekirdek/src/mcp.ts\""
   },
 
   "observability": { "enabled": true }

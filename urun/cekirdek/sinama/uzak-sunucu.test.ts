@@ -1,174 +1,250 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // uzak-sunucu.test.ts — 🌐 uzak MCP yüzü (src/uzak/)
 //
-//   Uzak sunucu depoları GitHub tarball'u olarak indirir, geçici dizine açar ve
-//   mcp.ts içindeki araç gövdesini HTTP üzerinden çağırır. Bu süit GitHub'ın
-//   yerine yerel bir HTTP sunucusu koyar ve şunları ölçer: tar ayrıştırması,
-//   erişim anahtarı, salt okunur kip (yazan araçlar listede yok), dizin çevirisi
-//   ve yanıtlardaki geçici yolların "sahip/depo/..." biçimine dönmesi.
+//   Uzak sunucu depoya bağlı araçları ön-hesaplı indeksten cevaplar. Bu süit
+//   örnek bir çalışma alanı (ogreti/ornek/altin_yol) için indeksi üretir ve
+//   şunları ölçer:
+//     - indeksteki her cevap motorun aynı çağrıya verdiği cevapla bayt bayt aynı;
+//     - hiçbir yanıt 401 değil: anahtarsız ve yanlış anahtarlı istek 403 alır,
+//       /.well-known yolları 404'tür (Claude OAuth akışına girmez);
+//     - salt okunur kip, dizin kilidi, gövde sınırı, doğrulayıcı arayüzü;
+//     - Node kabuğu gövdeyi okumadan önce kimliği denetler.
 // ═══════════════════════════════════════════════════════════════════════════
-import { test, before, after } from "node:test";
+import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { createServer, type Server } from "node:http";
-import { gzipSync } from "node:zlib";
-import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { createServer } from "node:http";
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { spawn, type ChildProcess } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { uzakKipiAc } from "../src/uzak/kip.ts";
-import { tarAc, depoCoz } from "../src/uzak/github.ts";
-import { anahtarDogru, uzakIsleyici, type Ortam } from "../src/uzak/isleyici.ts";
 
 uzakKipiAc();
 
-/** Sınama için en küçük ustar arşivi: her dosyaya bir başlık, 512 bayta dolgu. */
-function tarYap(onek: string, dosyalar: Record<string, string>): Uint8Array {
-  const kodla = new TextEncoder();
-  const bloklar: Uint8Array[] = [];
-  const alanYaz = (b: Uint8Array, bas: number, metin: string): void => { b.set(kodla.encode(metin), bas); };
-  for (const [ad, icerik] of Object.entries(dosyalar)) {
-    const veri = kodla.encode(icerik);
-    const baslik = new Uint8Array(512);
-    alanYaz(baslik, 0, `${onek}/${ad}`);
-    alanYaz(baslik, 100, "0000644\0");
-    alanYaz(baslik, 124, veri.length.toString(8).padStart(11, "0") + "\0");
-    alanYaz(baslik, 156, "0");
-    alanYaz(baslik, 257, "ustar\0");
-    bloklar.push(baslik, veri, new Uint8Array((512 - (veri.length % 512)) % 512));
-  }
-  bloklar.push(new Uint8Array(1024));
-  const toplam = new Uint8Array(bloklar.reduce((n, b) => n + b.length, 0));
-  let konum = 0;
-  for (const b of bloklar) { toplam.set(b, konum); konum += b.length; }
-  return toplam;
+const { indeksUret } = await import("../src/uzak/indeks-uret.ts");
+const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
+const { uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { belirtecAl, disDogrulayici, dogrulayiciKur, esitMi, statikDogrulayici } = await import("../src/uzak/dogrulayici.ts");
+const { isle: motorIsle } = await import("../src/mcp.ts");
+
+const MOTOR_KOKU = fileURLToPath(new URL("../../../", import.meta.url)).replace(/\/+$/, "");
+const ORNEK = resolve(MOTOR_KOKU, "ogreti/ornek/altin_yol");
+const DEPO = "nexivion-labs/ornek";
+const PAKET = join(mkdtempSync(join(tmpdir(), "uzak-paket-")), "uzak-paket");
+const ANAHTAR = "gizli-anahtar";
+
+type Sonuc = { content: Array<{ type: string; text: string }>; isError: boolean };
+let okuyucu: InstanceType<typeof IndeksOkuyucu>;
+let isle: (istek: Request, ortam: Record<string, string | undefined>) => Promise<Response>;
+
+/** Motorun cevabı, indeks üreticisinin yaptığı gibi yerel kök "sahip/depo" biçimine çevrilmiş. */
+function motorCevabi(name: string, args: Record<string, unknown>): Sonuc {
+  const c = motorIsle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) as { result: Sonuc };
+  const sade = (t: string): string => t.split(`${ORNEK}/`).join(`${DEPO}/`).split(ORNEK).join(DEPO);
+  return JSON.parse(sade(JSON.stringify(c.result))) as Sonuc;
 }
 
-const DENEME_SAR = 'Proje( kod: PRJ-UZAK-DENEME, ne: "uzak sunucu sınaması için en küçük proje" )\n';
-let sunucu: Server;
-let ortam: Ortam;
-let indirmeSayisi = 0;
-let isle: (istek: Request, ortam: Ortam) => Promise<Response>;
-const DEPO_KOKU = join(mkdtempSync(join(tmpdir(), "uzak-sinama-")), "depo");
+/** Bir aracın indeksteki bütün anahtarları. */
+function anahtarlar(arac: string): string[] {
+  const klasor = join(PAKET, "indeks", arac);
+  return readdirSync(klasor).flatMap((d) => Object.keys(JSON.parse(readFileSync(join(klasor, d), "utf8")) as object)).sort();
+}
 
 before(async () => {
-  const arsiv = gzipSync(tarYap("nexivion-labs-deneme-abc123", { "ana.sar": DENEME_SAR }));
-  sunucu = createServer((q, r) => {
-    if (q.url?.startsWith("/repos/nexivion-labs/deneme/tarball")) { indirmeSayisi += 1; r.writeHead(200); r.end(arsiv); return; }
-    r.writeHead(404); r.end();
-  });
-  await new Promise<void>((tamam) => sunucu.listen(0, "127.0.0.1", tamam));
-  const adres = sunucu.address();
-  const port = typeof adres === "object" && adres ? adres.port : 0;
-  ortam = {
-    GITHUB_TOKEN: "sinama",
-    ERISIM_ANAHTARI: "gizli-anahtar",
-    SARMAL_DEPO: "nexivion-labs/sarmal",
-    CALISMA_DEPOLARI: "nexivion-labs/deneme",
-    VARSAYILAN_DEPO: "nexivion-labs/deneme",
-    ONBELLEK_SANIYE: "600",
-  };
-  // GitHub adresi ortamdan okunmaz; sınama yerel sunucuyu yalnız koddan verir.
-  isle = uzakIsleyici({
-    kanonKoku: fileURLToPath(new URL("../../../", import.meta.url)).replace(/\/+$/, ""),
-    depoKoku: DEPO_KOKU,
-    kanonuIndir: false,
-    herIstekteYaz: false,
-    altSurecVar: false,
-    sinamaApiTabani: `http://127.0.0.1:${port}`,
-  });
+  await indeksUret({ kok: ORNEK, cikti: PAKET, depo: DEPO, islem: "abc1234def", zaman: "2026-12-12T00:00:00Z" });
+  okuyucu = new IndeksOkuyucu({ oku: (y) => { try { return readFileSync(join(PAKET, y), "utf8"); } catch { return undefined; } } });
+  okuyucu.isit();
+  isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
 });
-after(() => { sunucu.close(); });
 
+// ── indeks = motor ─────────────────────────────────────────────────────────
+
+test("indeks: gezin ve etki her KOD için motorla bayt bayt aynı", () => {
+  const kodlar = anahtarlar("gezin");
+  assert.ok(kodlar.length > 10, `örnekte yeterli KOD yok: ${kodlar.length}`);
+  for (const kod of kodlar) {
+    assert.deepEqual(okuyucu.cagir("gezin", { kod }), motorCevabi("gezin", { dizin: ORNEK, kod }), `gezin ${kod}`);
+    assert.deepEqual(okuyucu.cagir("etki", { kod }), motorCevabi("etki", { dizin: ORNEK, kod }), `etki ${kod}`);
+  }
+});
+
+test("indeks: graf { kok } her kök için motorla bayt bayt aynı; kök verilmezse özet", () => {
+  for (const kok of anahtarlar("graf")) {
+    assert.deepEqual(okuyucu.cagir("graf", { kok }), motorCevabi("graf", { dizin: ORNEK, kok }), `graf ${kok}`);
+  }
+  assert.deepEqual(okuyucu.cagir("graf", {}), motorCevabi("graf", { dizin: ORNEK }));
+});
+
+test("indeks: sef, karne, iskelet ve denetle { yol } motorla aynı", () => {
+  for (const adim of anahtarlar("sef")) assert.deepEqual(okuyucu.cagir("sef", { adim }), motorCevabi("sef", { dizin: ORNEK, adim }), `sef ${adim}`);
+  assert.deepEqual(okuyucu.cagir("karne", {}), motorCevabi("karne", { dizin: ORNEK }));
+  assert.deepEqual(okuyucu.cagir("iskelet", {}), motorCevabi("iskelet", { dizin: ORNEK }));
+  for (const anahtar of anahtarlar("denetle")) {
+    const [yol, agac] = anahtar.split("#");
+    assert.deepEqual(okuyucu.cagir("denetle", { yol: `${DEPO}/${yol}`, agac: agac === "agac" }),
+      motorCevabi("denetle", { yol: join(ORNEK, yol!), agac: agac === "agac" }), `denetle ${anahtar}`);
+  }
+});
+
+test("indeks: bul her aramada motorla aynı (Türkçe küçük harf, 50 sonuç sınırı, boş sonuç)", () => {
+  for (const metin of ["a", "e", "API", "İ", "ı", "yol", "altin", "hiç-geçmeyen-bir-söz", ""]) {
+    assert.deepEqual(okuyucu.cagir("bul", { metin }), motorCevabi("bul", { dizin: ORNEK, metin }), `bul "${metin}"`);
+  }
+});
+
+test("indeks: boş argüman motorla aynı; bilinmeyen KOD, yabancı dizin ve '..' anlaşılır hata verir", () => {
+  for (const [arac, alan] of [["gezin", "kod"], ["etki", "kod"], ["sef", "adim"]] as const) {
+    assert.deepEqual(okuyucu.cagir(arac, { [alan]: "" }), motorCevabi(arac, { dizin: ORNEK, [alan]: "" }), arac);
+    const yok = okuyucu.cagir(arac, { [alan]: "YOK-BOYLE-BIR-KOD" })!;
+    assert.equal(yok.isError, true);
+    assert.match(yok.content[0]!.text, /uzak indekste yok/);
+  }
+  const yabanci = okuyucu.cagir("gezin", { kod: "A", dizin: "baska/depo" })!;
+  assert.match(yabanci.content[0]!.text, /yalnız nexivion-labs\/ornek deposunun kökünü/);
+  const kod = anahtarlar("gezin")[0];
+  for (const dizin of [DEPO, `${DEPO}/`, ".", "", "NEXIVION-LABS/Ornek"]) {
+    assert.deepEqual(okuyucu.cagir("gezin", { kod, dizin }), okuyucu.cagir("gezin", { kod }), `dizin "${dizin}"`);
+  }
+  assert.match(okuyucu.cagir("denetle", { yol: "../yasa/x.sar" })!.content[0]!.text, /depo dışına/);
+  assert.equal(okuyucu.cagir("denetle", { kaynak: "x" }), undefined, "kaynak verilen denetle canlı koşar");
+  assert.equal(okuyucu.cagir("kurallar", {}), undefined, "indekslenmeyen araç canlı koşar");
+});
+
+test("indeks: sürümü uyuşmayan ya da eksik paket açılmaz", () => {
+  assert.throws(() => new IndeksOkuyucu({ oku: () => undefined }), /meta\.json yok/);
+  assert.throws(() => new IndeksOkuyucu({ oku: () => JSON.stringify({ surum: 99 }) }), /sürümü 99/);
+});
+
+// ── HTTP yüzü ──────────────────────────────────────────────────────────────
+
+const ORTAM = { ERISIM_ANAHTARI: ANAHTAR };
 let kimlik = 0;
 // Yanıt gövdesi JSON-RPC'nin serbest biçimli sonucudur; sınama alanları tek tek okur.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function cagir(method: string, params: unknown, anahtar = "gizli-anahtar"): Promise<{ status: number; govde: any }> {
-  const yanit = await isle(new Request(`http://yerel/mcp/${anahtar}`, {
+async function cagir(method: string, params: unknown, yetki: string | null = `Bearer ${ANAHTAR}`): Promise<{ status: number; basliklar: Headers; govde: any }> {
+  const yanit = await isle(new Request("http://yerel/mcp", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(yetki ? { Authorization: yetki } : {}) },
     body: JSON.stringify({ jsonrpc: "2.0", id: ++kimlik, method, params }),
-  }), ortam);
+  }), ORTAM);
   const metin = await yanit.text();
   const json = (yanit.headers.get("Content-Type") ?? "").includes("json");
-  return { status: yanit.status, govde: json && metin ? JSON.parse(metin) : metin };
+  return { status: yanit.status, basliklar: yanit.headers, govde: json && metin ? JSON.parse(metin) : metin };
 }
 const aracMetni = (g: { result: { content: Array<{ text: string }> } }): string => g.result.content[0]!.text;
 
-test("tarAc: GitHub önekini atar, yalnız düz dosyaları döner, depo dışına çıkan yolu reddeder", () => {
-  const dosyalar = tarAc(tarYap("sahip-depo-sha", { "a.sar": "x", "alt/b.txt": "yy", "../kacak.txt": "z" }));
-  assert.deepEqual(dosyalar.map(([yol, veri]) => [yol, veri.length]), [["a.sar", 1], ["alt/b.txt", 2]]);
+test("hiçbir yanıt 401 değil: anahtarsız ve yanlış anahtar 403, OAuth keşif yolları 404", async () => {
+  for (const yetki of [null, "Bearer yanlis", "Basic eA==", `Bearer ${ANAHTAR}x`]) {
+    const y = await cagir("initialize", {}, yetki);
+    assert.equal(y.status, 403, String(yetki));
+    assert.equal(y.basliklar.get("WWW-Authenticate"), null);
+    assert.equal(y.govde.error.code, -32001);
+  }
+  for (const yol of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-authorization-server", "/authorize", "/register", "/token", `/mcp/${ANAHTAR}`]) {
+    const y = await isle(new Request(`http://yerel${yol}`, { method: "POST", headers: { Authorization: `Bearer ${ANAHTAR}` } }), ORTAM);
+    assert.equal(y.status, 404, yol);
+  }
+  const ayarsiz = await isle(new Request("http://yerel/mcp", { method: "POST", body: "{}" }), {});
+  assert.equal(ayarsiz.status, 503, "anahtarı ayarlanmamış sunucu kimseye açılmaz");
 });
 
-test("depoCoz: 'sahip/depo' ve 'sahip/depo@dal' biçimlerini çözer, bozuk biçimi reddeder", () => {
-  assert.deepEqual(depoCoz("nexivion-labs/sarmal"), { sahip: "nexivion-labs", ad: "sarmal" });
-  assert.deepEqual(depoCoz("nexivion-labs/sarmal@gelistirme"), { sahip: "nexivion-labs", ad: "sarmal", dal: "gelistirme" });
-  assert.equal(depoCoz("tek-parca"), undefined);
-});
-
-test("erişim anahtarı yanlışsa 401 döner ve hiçbir araç koşmaz", async () => {
-  const y = await cagir("tools/list", {}, "yanlis");
-  assert.equal(y.status, 401);
-});
-
-test("tools/list salt okunurdur: dosya yazan araçlar listede yoktur, dizin alanı uzak biçimi anlatır", async () => {
+test("initialize ve tools/list: yazan ve alt süreç açan araçlar yok, dizin uzak biçimi anlatır", async () => {
+  const ilk = await cagir("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "sinama", version: "1" } });
+  assert.equal(ilk.status, 200);
+  assert.match(ilk.govde.result.instructions, /Uzak kip: .*nexivion-labs\/ornek.*abc1234/s);
   const y = await cagir("tools/list", {});
   const adlar: string[] = y.govde.result.tools.map((a: { name: string }) => a.name);
-  assert.ok(!adlar.includes("durum-guncelle") && !adlar.includes("dogus"), adlar.join(","));
-  assert.ok(!adlar.includes("denetle-proje"), "uzak kipte alt süreç açılmaz, denetle-proje sunulmaz");
+  assert.equal(adlar.length, 15, adlar.join(","));
+  for (const kapali of ["durum-guncelle", "dogus", "denetle-proje"]) assert.ok(!adlar.includes(kapali), kapali);
   const gezin = y.govde.result.tools.find((a: { name: string }) => a.name === "gezin");
-  assert.match(gezin.inputSchema.properties.dizin.description, /sahip\/depo/);
+  assert.match(gezin.inputSchema.properties.dizin.description, /^Uzak kip: verilmez ya da "nexivion-labs\/ornek"/);
 });
 
-test("gezin çalışma deposunu GitHub'dan okur ve yolu 'sahip/depo/...' biçiminde gösterir; ikinci çağrı önbellekten gelir", async () => {
-  const once = indirmeSayisi;
-  const y = await cagir("tools/call", { name: "gezin", arguments: { dizin: "nexivion-labs/deneme", kod: "PRJ-UZAK-DENEME" } });
-  const metin = aracMetni(y.govde);
-  assert.match(metin, /nexivion-labs\/deneme\/ana\.sar/);
-  assert.ok(!metin.includes("uzak-sinama-"), "geçici kök yanıta sızmaz");
-  await cagir("tools/call", { name: "gezin", arguments: { kod: "PRJ-UZAK-DENEME" } });   // dizinsiz → varsayılan depo
-  assert.equal(indirmeSayisi - once, 1, "önbellek süresi içinde depo yeniden indirilmez");
+test("tools/call: indeksli cevap işleme notunu taşır, canlı araç kanondan koşar, kapalı araç gerekçe verir", async () => {
+  const kod = anahtarlar("gezin")[0]!;
+  const g = await cagir("tools/call", { name: "gezin", arguments: { kod } });
+  assert.deepEqual(g.govde.result.content.slice(0, -1), motorCevabi("gezin", { dizin: ORNEK, kod }).content);
+  assert.match(g.govde.result.content.at(-1).text, /📇 Uzak indeks: nexivion-labs\/ornek @ abc1234/);
+  const k = await cagir("tools/call", { name: "kurallar", arguments: { dizin: "/etc" } });
+  assert.equal(k.govde.result.isError, false, aracMetni(k.govde));
+  assert.match(aracMetni(k.govde), /kanon/);
+  const d = await cagir("tools/call", { name: "denetle", arguments: { kaynak: "Adım X-A01 {\n}\n" } });
+  assert.match(aracMetni(d.govde), /DENETİM \(1 hata/);
+  const yaz = await cagir("tools/call", { name: "durum-guncelle", arguments: { kod: "X", durum: "tamamlandı" } });
+  assert.equal(yaz.govde.result.isError, true);
+  assert.match(aracMetni(yaz.govde), /salt okunur/);
 });
 
-test("yazan araç çağrılırsa salt okunur gerekçesiyle reddedilir", async () => {
-  const y = await cagir("tools/call", { name: "durum-guncelle", arguments: { kod: "X", durum: "tamamlandı" } });
-  assert.equal(y.govde.result.isError, true);
-  assert.match(aracMetni(y.govde), /salt okunur/);
+test("gövde 256 KB ile sınırlı (beyanlı ve beyansız), bozuk JSON 400, GET 405, toplu istek desteklenir", async () => {
+  const buyuk = "x".repeat(300 * 1024);
+  const beyanli = await isle(new Request("http://yerel/mcp", { method: "POST", headers: { Authorization: `Bearer ${ANAHTAR}` }, body: buyuk }), ORTAM);
+  assert.equal(beyanli.status, 413);
+  const akis = new ReadableStream<Uint8Array>({ start(c) { for (let i = 0; i < 40; i++) c.enqueue(new Uint8Array(10 * 1024)); c.close(); } });
+  const beyansiz = await isle(new Request("http://yerel/mcp", { method: "POST", headers: { Authorization: `Bearer ${ANAHTAR}` }, body: akis, duplex: "half" } as RequestInit), ORTAM);
+  assert.equal(beyansiz.status, 413);
+  const bozuk = await isle(new Request("http://yerel/mcp", { method: "POST", headers: { Authorization: `Bearer ${ANAHTAR}` }, body: "{" }), ORTAM);
+  assert.equal(bozuk.status, 400);
+  const get = await isle(new Request("http://yerel/mcp", { headers: { Authorization: `Bearer ${ANAHTAR}` } }), ORTAM);
+  assert.equal(get.status, 405);
+  const toplu = await isle(new Request("http://yerel/mcp", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${ANAHTAR}` },
+    body: JSON.stringify([{ jsonrpc: "2.0", id: 1, method: "tools/list" }, { jsonrpc: "2.0", method: "notifications/initialized" }]),
+  }), ORTAM);
+  const govde = (await toplu.json()) as unknown[];
+  assert.equal(govde.length, 1, "bildirim cevap üretmez");
 });
 
-test("yerel mutlak yol ve izinsiz depo reddedilir", async () => {
-  const yerel = await cagir("tools/call", { name: "gezin", arguments: { dizin: "/Users/biri/proje", kod: "A" } });
-  assert.match(aracMetni(yerel.govde), /yerel diski göremez/);
-  const izinsiz = await cagir("tools/call", { name: "gezin", arguments: { dizin: "nexivion-labs/gizli", kod: "A" } });
-  assert.match(aracMetni(izinsiz.govde), /izinli değil/);
+// ── doğrulayıcı ────────────────────────────────────────────────────────────
+
+test("doğrulayıcı: Bearer biçimi, sabit süreli karşılaştırma, statik anahtar", async () => {
+  assert.equal(belirtecAl("Bearer abc"), "abc");
+  assert.equal(belirtecAl("bearer   abc  "), "abc");
+  assert.equal(belirtecAl("Basic abc"), "");
+  assert.equal(belirtecAl(null), "");
+  assert.equal(esitMi("abc", "abc"), true);
+  assert.equal(esitMi("abc", "abd"), false);
+  assert.equal(esitMi("abc", "abcd"), false);
+  const s = statikDogrulayici("gizli");
+  assert.equal(await s.dogrula("gizli"), true);
+  assert.equal(await s.dogrula(""), false);
+  assert.equal(dogrulayiciKur({}), undefined);
 });
 
-test("anahtar başlıkta ya da yolda kabul edilir; boş ya da yanlış anahtar reddedilir", () => {
-  assert.equal(anahtarDogru("/mcp", "Bearer gizli", "gizli"), true);
-  assert.equal(anahtarDogru("/mcp/gizli", undefined, "gizli"), true);
-  assert.equal(anahtarDogru("/mcp", "Bearer yanlis", "gizli"), false);
-  assert.equal(anahtarDogru("/mcp", undefined, "gizli"), false);
-  assert.equal(anahtarDogru("/mcp/gizli", undefined, undefined), false);
+test("doğrulayıcı: dış uç yalnız https, aktif belirteç ve kapsam ister; ağ hatası kapıyı kapatır", async () => {
+  assert.throws(() => disDogrulayici("http://dogrula.example/introspect"), /https/);
+  const gelen: Array<{ adres: string; govde: string; yetki: string | null }> = [];
+  const sahte = (cevap: unknown, durum = 200): typeof fetch => (async (adres: string | URL | Request, ayar?: RequestInit) => {
+    gelen.push({ adres: String(adres), govde: String(ayar?.body), yetki: new Headers(ayar?.headers).get("Authorization") });
+    return new Response(JSON.stringify(cevap), { status: durum, headers: { "Content-Type": "application/json" } });
+  }) as typeof fetch;
+  const adres = "https://dogrula.example/introspect";
+  assert.equal(await disDogrulayici(adres, { getir: sahte({ active: true, scope: "sarmal:read" }), istemciAnahtari: "ist" }).dogrula("b1"), true);
+  assert.equal(gelen[0]!.adres, adres);
+  assert.equal(gelen[0]!.govde, "token=b1");
+  assert.equal(gelen[0]!.yetki, "Bearer ist");
+  assert.equal(await disDogrulayici(adres, { getir: sahte({ active: false }) }).dogrula("b1"), false);
+  assert.equal(await disDogrulayici(adres, { getir: sahte({ active: true, scope: "baska" }) }).dogrula("b1"), false);
+  assert.equal(await disDogrulayici(adres, { getir: sahte({ active: true }, 500) }).dogrula("b1"), false);
+  const kopuk = (async () => { throw new Error("ağ yok"); }) as typeof fetch;
+  assert.equal(await disDogrulayici(adres, { getir: kopuk }).dogrula("b1"), false);
+  assert.equal(await disDogrulayici(adres, { getir: sahte({ active: true }) }).dogrula(""), false, "boş belirteç dışarı sorulmaz");
+  const kurulu = dogrulayiciKur({ DOGRULAMA_ADRESI: adres, ERISIM_ANAHTARI: "x" });
+  assert.ok(kurulu && kurulu !== undefined);
 });
 
-test("sembolik bağla depo kökünün dışına uzanan yol reddedilir", async () => {
-  await cagir("tools/call", { name: "gezin", arguments: { dizin: "nexivion-labs/deneme", kod: "PRJ-UZAK-DENEME" } });
-  const disari = mkdtempSync(join(tmpdir(), "uzak-disari-"));
-  mkdirSync(join(DEPO_KOKU, "nexivion-labs", "deneme"), { recursive: true });
-  symlinkSync(disari, join(DEPO_KOKU, "nexivion-labs", "deneme", "kacis"));
-  const y = await cagir("tools/call", { name: "gezin", arguments: { dizin: "nexivion-labs/deneme/kacis", kod: "A" } });
-  assert.equal(y.govde.result.isError, true);
-  assert.match(aracMetni(y.govde), /kökünün dışına çıkamaz/);
-});
+// ── Node kabuğu ────────────────────────────────────────────────────────────
 
-test("Node kabuğu: anahtar gövdeden önce denetlenir, gövde 256 KB ile sınırlıdır, denetle-proje yoktur", async () => {
+test("Node kabuğu: kimlik gövdeden önce denetlenir (403), gövde 256 KB ile sınırlı, araçlar indeksten gelir", async () => {
   const bos = createServer();
   await new Promise<void>((tamam) => bos.listen(0, "127.0.0.1", tamam));
   const adres = bos.address();
   const port = typeof adres === "object" && adres ? adres.port : 0;
   await new Promise<void>((tamam) => bos.close(() => tamam()));
   const surec: ChildProcess = spawn(process.execPath, [fileURLToPath(new URL("../src/uzak/sunucu.ts", import.meta.url))], {
-    env: { PATH: process.env.PATH ?? "", PORT: String(port), GITHUB_TOKEN: "sinama", ERISIM_ANAHTARI: "gizli-anahtar" },
+    env: { PATH: process.env.PATH ?? "", PORT: String(port), UZAK_PAKET: PAKET, ERISIM_ANAHTARI: ANAHTAR },
     stdio: ["ignore", "ignore", "pipe"],
   });
   try {
@@ -178,17 +254,18 @@ test("Node kabuğu: anahtar gövdeden önce denetlenir, gövde 256 KB ile sını
     });
     const uc = `http://127.0.0.1:${port}/mcp`;
     const anahtarsiz = await fetch(uc, { method: "POST", body: "x".repeat(1024 * 1024) }).catch(() => undefined);
-    assert.equal(anahtarsiz?.status, 401, "anahtarsız istek gövdesi okunmadan reddedilir");
-    const buyuk = await fetch(uc, { method: "POST", headers: { Authorization: "Bearer gizli-anahtar" }, body: "x".repeat(300 * 1024) }).catch(() => undefined);
+    assert.equal(anahtarsiz?.status, 403, "anahtarsız istek gövdesi okunmadan reddedilir");
+    const buyuk = await fetch(uc, { method: "POST", headers: { Authorization: `Bearer ${ANAHTAR}` }, body: "x".repeat(300 * 1024) }).catch(() => undefined);
     assert.equal(buyuk?.status, 413);
-    const liste = await fetch(uc, {
+    const kod = anahtarlar("gezin")[0]!;
+    const g = await fetch(uc, {
       method: "POST",
-      headers: { Authorization: "Bearer gizli-anahtar", "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      headers: { Authorization: `Bearer ${ANAHTAR}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "gezin", arguments: { kod } } }),
     });
-    assert.equal(liste.status, 200);
-    const adlar = ((await liste.json()) as { result: { tools: Array<{ name: string }> } }).result.tools.map((a) => a.name);
-    assert.ok(adlar.includes("gezin") && !adlar.includes("denetle-proje"), adlar.join(","));
+    assert.equal(g.status, 200);
+    const sonuc = ((await g.json()) as { result: Sonuc }).result;
+    assert.deepEqual(sonuc.content.slice(0, -1), motorCevabi("gezin", { dizin: ORNEK, kod }).content);
   } finally {
     surec.kill();
   }

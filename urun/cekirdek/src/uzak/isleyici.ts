@@ -2,346 +2,159 @@
 // uzak/isleyici.ts — Sarmal MCP sunucusunun uzak yüzü (platformdan bağımsız çekirdek)
 //
 //   Yerel sunucu (src/mcp.ts) stdio üzerinden konuşur ve diskteki çalışma
-//   alanını okur. Bu işleyici aynı araç gövdesini HTTP üzerinden sunar
-//   (MCP "Streamable HTTP" taşıması, durumsuz JSON yanıt kipi):
+//   alanını okur. Bu işleyici aynı araçları HTTP üzerinden sunar (MCP
+//   "Streamable HTTP" taşıması, durumsuz JSON yanıt kipi):
 //
-//     POST /mcp  (Authorization: Bearer <ERISIM_ANAHTARI>) → JSON-RPC isteği (tek ya da toplu)
-//     POST /mcp/<ERISIM_ANAHTARI>  → aynısı; başlık gönderemeyen istemciler için
-//     GET  /mcp                    → 405 (sunucu akış açmaz)
+//     POST /mcp  (Authorization: Bearer <anahtar>) → JSON-RPC isteği (tek ya da toplu)
+//     GET  /mcp                                     → 405 (sunucu akış açmaz)
 //
-//   İşleyici standart Request → Response işlevidir; iki kabuk onu sarar:
-//     - sunucu.ts: sürekli çalışan bir Node HTTP sunucusu (CPU süresi sınırı yok)
-//     - worker.ts: Cloudflare Workers (ücretsiz planın 10 ms CPU sınırı bu motora yetmez)
+//   Depoya bağlı araçlar (gezin · etki · sef · graf · karne · iskelet · bul ·
+//   denetle { yol }) ön-hesaplı indeksten cevap verir (indeks.ts); depoya
+//   bakmayan araçlar motorla canlı koşar. Uzak kip SALT OKUNURDUR: dosya
+//   yazan ve alt süreç açan araçlar sunulmaz. Sunucu çalışırken GitHub'a
+//   gitmez ve GitHub anahtarı taşımaz.
 //
-//   Çağrının istediği çalışma deposu GitHub'dan anlık görüntü olarak geçici
-//   dizine yazılır; motor bu dizini yerel bir çalışma alanı gibi okur. Uzak kip
-//   SALT OKUNURDUR: dosya yazan araçlar (durum-guncelle · dogus · iskelet
-//   üretimi) sunulmaz ve hiçbir alt süreç açılmaz, bu yüzden denetle-proje kapalıdır.
+//   Kimlik: dogrulayici.ts. Hiçbir yanıt 401 değildir ve
+//   /.well-known/oauth-protected-resource yayımlanmaz; eksik ya da yanlış
+//   anahtar 403 alır. Böylece Claude bağlayıcıyı eklerken OAuth akışına girmez.
 //
-//   Sırlar: GITHUB_TOKEN · ERISIM_ANAHTARI
-//   Ayarlar: SARMAL_DEPO · CALISMA_DEPOLARI · VARSAYILAN_DEPO · ONBELLEK_SANIYE
-//   GitHub API adresi kodda sabittir; ortam değişkeniyle değiştirilemez, çünkü
-//   değiştirilebilseydi GitHub anahtarı başka bir sunucuya gönderilebilirdi.
+//   İki kabuk işleyiciyi sarar: worker.ts (Cloudflare Workers) ve sunucu.ts (Node).
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { existsSync, realpathSync, renameSync, rmSync } from "node:fs";
-import { isAbsolute, relative, resolve, sep } from "node:path";
-import { DepoHatasi, depoAdi, depoCoz, depoIndir, diskeYaz, type Depo, type Dosyalar, type IndirmeAyari } from "./github.ts";
 import type { Cevap, Istek } from "../mcp.ts";
+import { belirtecAl, dogrulayiciKur, type DogrulamaOrtami, type Dogrulayici } from "./dogrulayici.ts";
+import type { AracSonucu, IndeksOkuyucu } from "./indeks.ts";
 import { uzakKokleriniAyarla } from "./kip.ts";
 
-/** GitHub API'sinin adresi; ortamdan okunmaz. */
-export const GITHUB_API_TABANI = "https://api.github.com";
+/** İstek gövdesinin üst sınırı. */
+export const EN_BUYUK_GOVDE = 256 * 1024;
 
 /** Kabuğun işleyiciye bildirdiği düzen. */
 export interface UzakDuzen {
-  /** Kanon deposunun (yasa · sınıflama · öğreti) diskteki kökü; motorun kendi konumuyla aynı olmalıdır. */
+  readonly okuyucu: IndeksOkuyucu;
+  /** Motorun kanon dosyalarını okuduğu kök; motor uzak kipte yalnız bu kökün içindeki yolları kabul eder. */
   readonly kanonKoku: string;
-  /** Çalışma depolarının anlık görüntülerinin yazıldığı kök. */
-  readonly depoKoku: string;
-  /** Kanon deposu GitHub'dan indirilsin mi? Yanlışsa motorun yanındaki dosyalar kanondur. */
-  readonly kanonuIndir: boolean;
-  /** Geçici dizin istek sonunda siliniyorsa (Workers) her istekte yeniden yazılır. */
-  readonly herIstekteYaz: boolean;
-  /** Kabuk alt süreç açabiliyor mu? Açabiliyorsa denetle-proje sunulur. İki kabuk da yanlış verir. */
-  readonly altSurecVar: boolean;
-  /** Yalnız sınamalar için: GitHub yerine yerel bir sunucu. Kabuklar bunu vermez. */
-  readonly sinamaApiTabani?: string;
 }
 
-/** Uzak kipte hiç sunulmayan araçlar: dosya yazarlar. */
-const YAZAN_ARACLAR: Readonly<Record<string, string>> = {
+/** Cloudflare'in worker'a verdiği ortam (sırlar ve vars); Node kabuğu da aynısını kurar. */
+export type Ortam = DogrulamaOrtami;
+
+/** Uzak kipte hiç sunulmayan araçlar ve nedenleri. */
+const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
   "durum-guncelle": "durum-guncelle uzak kipte kapalıdır, çünkü uzak sunucu depoya salt okunur erişir. Adım durumunu yerel Sarmal sunucusuyla ya da VS Code eklentisiyle güncelle.",
   "dogus": "dogus uzak kipte kapalıdır, çünkü uzak sunucu depoya dosya yazmaz. Doğuş paketini yerel Sarmal sunucusuyla üret.",
+  "denetle-proje": "denetle-proje uzak kipte kapalıdır, çünkü tam denetim motorun komut satırını alt süreç olarak çalıştırır. Tek dosya için denetle aracını kullan; tam denetim için yerel sunucuyu ya da `node src/sarmal.ts denetle` komutunu kullan.",
 };
-const ALT_SUREC_NEDENI = "denetle-proje bu sunucuda yoktur, çünkü tam denetim motorun komut satırını alt süreç olarak çalıştırır ve bu platform alt süreç açamaz. Tek dosya için denetle aracını kullan; tam denetim için yerel sunucuyu ya da `node src/sarmal.ts denetle` komutunu kullan.";
 
-/** `dizin` alanını kullanan ve verilmezse varsayılan depoya bakan araçlar. */
-const DIZINLI = new Set(["sef", "karne", "graf", "gezin", "iskelet", "etki", "bul", "denetle-proje"]);
+const ERISIM_HATASI = "Erişim anahtarı eksik ya da yanlış. İstek `Authorization: Bearer <anahtar>` başlığını taşımalı.";
 
-/** Cloudflare'in worker'a verdiği ortam (sırlar ve vars). */
-export interface Ortam {
-  readonly GITHUB_TOKEN?: string;
-  readonly ERISIM_ANAHTARI?: string;
-  readonly SARMAL_DEPO?: string;
-  readonly CALISMA_DEPOLARI?: string;
-  readonly VARSAYILAN_DEPO?: string;
-  readonly ONBELLEK_SANIYE?: string;
-}
+const metinYaniti = (durum: number, metin: string, ek: Record<string, string> = {}): Response =>
+  new Response(metin, { status: durum, headers: { "Content-Type": "text/plain; charset=utf-8", ...ek } });
+const jsonYaniti = (govde: unknown, durum = 200, ek: Record<string, string> = {}): Response =>
+  new Response(JSON.stringify(govde), { status: durum, headers: { "Content-Type": "application/json", ...ek } });
 
-interface Ayar {
-  readonly duzen: UzakDuzen;
-  readonly kapali: Readonly<Record<string, string>>;
-  readonly indirme: IndirmeAyari;
-  readonly kanon: Depo;
-  readonly izinli: readonly Depo[];
-  readonly varsayilan: Depo;
-}
+/** 403: JSON-RPC hata gövdesiyle; `WWW-Authenticate` başlığı taşımaz. */
+export const erisimYok = (): Response =>
+  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: ERISIM_HATASI } }, 403, { Connection: "close" });
 
-function ayarOku(ortam: Ortam, duzen: UzakDuzen): Ayar {
-  const kanon = depoCoz(ortam.SARMAL_DEPO ?? "nexivion-labs/sarmal");
-  if (!kanon) throw new DepoHatasi("✖ SARMAL_DEPO 'sahip/depo' biçiminde olmalı.");
-  const izinli: Depo[] = [kanon];
-  for (const ham of (ortam.CALISMA_DEPOLARI ?? "").split(",")) {
-    const d = ham.trim() ? depoCoz(ham) : undefined;
-    if (d && !izinli.some((x) => depoAdi(x).toLowerCase() === depoAdi(d).toLowerCase())) izinli.push(d);
-  }
-  const varsayilanHam = ortam.VARSAYILAN_DEPO ? depoCoz(ortam.VARSAYILAN_DEPO) : undefined;
-  const varsayilan = (varsayilanHam && izinli.find((x) => depoAdi(x).toLowerCase() === depoAdi(varsayilanHam).toLowerCase())) ?? kanon;
-  const saniye = Number(ortam.ONBELLEK_SANIYE ?? "60");
-  return {
-    duzen,
-    kapali: duzen.altSurecVar ? YAZAN_ARACLAR : { ...YAZAN_ARACLAR, "denetle-proje": ALT_SUREC_NEDENI },
-    indirme: {
-      token: ortam.GITHUB_TOKEN ?? "",
-      apiTabani: (duzen.sinamaApiTabani ?? GITHUB_API_TABANI).replace(/\/+$/, ""),
-      onbellekMs: Number.isFinite(saniye) && saniye >= 0 ? saniye * 1000 : 60_000,
-    },
-    kanon,
-    izinli,
-    varsayilan,
-  };
-}
+type Motor = (i: Istek) => Cevap | null;
+let motorSozu: Promise<Motor> | undefined;
+/** Motor ilk istekte içe alınır: kabuk uzak kipi açtıktan SONRA (stdio döngüsü kurulmaz). */
+const motor = (): Promise<Motor> => (motorSozu ??= import("../mcp.ts").then((m) => m.isle));
 
-const ayni = (a: Depo, b: Depo): boolean => depoAdi(a).toLowerCase() === depoAdi(b).toLowerCase();
-
-/** Deponun anlık görüntüsünün diskteki kökü; kanon deposu kanon kökünü paylaşır. */
-function depoKoku(d: Depo, ayar: Ayar): string {
-  return ayni(d, ayar.kanon) ? ayar.duzen.kanonKoku : `${ayar.duzen.depoKoku}/${d.sahip}/${d.ad}`;
-}
-
-type YolCozumu = { depo: Depo; yol: string } | { hata: string };
-
-/**
- * Ajanın verdiği dizini ya da yolu anlık görüntüdeki mutlak yola çevirir.
- * Kabul edilen biçimler: "sahip/depo[/alt/yol]", "depo[/alt/yol]" (izinli depo
- * adı tekse) ve varsayılan depoya göre "alt/yol". Yerel mutlak yollar reddedilir.
- */
-function yolCoz(ham: unknown, ayar: Ayar): YolCozumu {
-  const izinliMetni = ayar.izinli.map(depoAdi).join(", ");
-  if (typeof ham !== "string" || !ham.trim() || ham.trim() === ".") {
-    return { depo: ayar.varsayilan, yol: depoKoku(ayar.varsayilan, ayar) };
-  }
-  const metin = ham.trim();
-  if (metin.startsWith("/") || metin.startsWith("~") || /^[A-Za-z]:[\\/]/.test(metin)) {
-    return { hata: `✖ Uzak Sarmal sunucusu yerel diski göremez ('${metin}'). Dizin olarak 'sahip/depo' ya da 'sahip/depo/alt/klasör' ver. İzinli depolar: ${izinliMetni}.` };
-  }
-  const parca = metin.replace(/^\.\//, "").split("/").filter((p) => p && p !== ".");
-  if (parca.some((p) => p === "..")) return { hata: "✖ Yol depo dışına çıkamaz ('..' kullanılamaz)." };
-
-  let depo: Depo | undefined;
-  let alt: string[] = parca;
-  if (parca.length >= 2) {
-    depo = ayar.izinli.find((d) => d.sahip.toLowerCase() === parca[0]!.toLowerCase() && d.ad.toLowerCase() === parca[1]!.toLowerCase());
-    if (depo) alt = parca.slice(2);
-    else if (ayar.izinli.some((d) => d.sahip.toLowerCase() === parca[0]!.toLowerCase())) {
-      return { hata: `✖ '${parca[0]}/${parca[1]}' bu sunucuda izinli değil. İzinli depolar: ${izinliMetni}.` };
-    }
-  }
-  if (!depo && parca.length >= 1) {
-    const adla = ayar.izinli.filter((d) => d.ad.toLowerCase() === parca[0]!.toLowerCase());
-    if (adla.length === 1) { depo = adla[0]; alt = parca.slice(1); }
-  }
-  depo ??= ayar.varsayilan;
-  const kok = depoKoku(depo, ayar);
-  return { depo, yol: alt.length ? `${kok}/${alt.join("/")}` : kok };
-}
-
-/** Yolun sembolik bağları çözülmüş hâli; yol diskte yoksa normalleştirilmiş mutlak hâli. */
-function gercek(yol: string): string {
-  const mutlak = resolve(yol);
-  try { return realpathSync(mutlak); } catch { return mutlak; }
-}
-
-/**
- * Çevrilmiş yolun gerçek hâli deponun kendi kökünde mi? Kanon kökü sunucunun
- * kendi kopyası olduğu için sembolik bağ taşıyabilir; bu denetim bağı çözüp
- * kökün dışına uzanan yolu reddeder.
- */
-function kokteMi(yol: string, depo: Depo, ayar: Ayar): boolean {
-  const goreli = relative(gercek(depoKoku(depo, ayar)), gercek(yol));
-  return goreli === "" || !(goreli === ".." || goreli.startsWith(".." + sep) || isAbsolute(goreli));
-}
-
-const KOK_DISI = "✖ Yol izinli depo kökünün dışına çıkamaz.";
-
-/** Her kökün en son yazılan dosya listesi; liste değişmediyse kalıcı diskte yeniden yazılmaz. */
-const yazilan = new Map<string, Dosyalar>();
-let yazimSayaci = 0;
-
-/** Anlık görüntüyü köke yazar. Kalıcı diskte önce yan dizine yazar, sonra yerine taşır. */
-function koke(kok: string, dosyalar: Dosyalar, herIstekteYaz: boolean): void {
-  if (!herIstekteYaz && yazilan.get(kok) === dosyalar && existsSync(kok)) return;
-  if (herIstekteYaz) {
-    diskeYaz(kok, dosyalar);
-  } else {
-    const yeni = `${kok}.yeni-${++yazimSayaci}`;
-    const eski = `${kok}.eski-${yazimSayaci}`;
-    diskeYaz(yeni, dosyalar);
-    if (existsSync(kok)) renameSync(kok, eski);
-    renameSync(yeni, kok);
-    rmSync(eski, { recursive: true, force: true });
-  }
-  yazilan.set(kok, dosyalar);
-}
-
-/** Kanon deposunu (gerekiyorsa) ve çağrıların istediği çalışma depolarını diske yazar. */
-async function anlikGoruntuHazirla(mesajlar: readonly Istek[], ayar: Ayar): Promise<void> {
-  const gerekli: Depo[] = ayar.duzen.kanonuIndir ? [ayar.kanon] : [];
-  for (const m of mesajlar) {
-    if (m.method !== "tools/call") continue;
-    const p = (m.params ?? {}) as { name?: string; arguments?: Record<string, unknown> };
-    const arg = p.arguments ?? {};
-    const adaylar: unknown[] = [];
-    if (DIZINLI.has(p.name ?? "")) adaylar.push(arg.dizin);
-    if (p.name === "denetle") { if (arg.yol !== undefined) adaylar.push(arg.yol); if (arg.dizin !== undefined) adaylar.push(arg.dizin); }
-    for (const a of adaylar) {
-      const c = yolCoz(a, ayar);
-      if (!("depo" in c) || gerekli.some((g) => ayni(g, c.depo))) continue;
-      if (!ayar.duzen.kanonuIndir && ayni(c.depo, ayar.kanon)) continue;   // kanon zaten motorun yanında
-      gerekli.push(c.depo);
-    }
-  }
-  const indirilen = await Promise.all(gerekli.map((d) => depoIndir(d, ayar.indirme)));
-  gerekli.forEach((d, i) => koke(depoKoku(d, ayar), indirilen[i]!, ayar.duzen.herIstekteYaz));
-}
-
-/** Yanıttaki geçici kök yollarını ajanın tanıdığı "sahip/depo/..." biçimine çevirir. */
-function yollariSadelestir(cevap: Cevap, ayar: Ayar): Cevap {
-  let metin = JSON.stringify(cevap);
-  const degis = (eski: string, yeni: string): void => { metin = metin.split(eski).join(yeni); };
-  degis(`${ayar.duzen.depoKoku}/`, "");
-  degis(`${ayar.duzen.kanonKoku}/`, `${depoAdi(ayar.kanon)}/`);
-  degis(ayar.duzen.kanonKoku, depoAdi(ayar.kanon));
-  return JSON.parse(metin) as Cevap;
-}
-
-const aracSonucu = (id: Istek["id"], metin: string, isError: boolean): Cevap =>
-  ({ jsonrpc: "2.0", id: id ?? null, result: { content: [{ type: "text", text: metin }], isError } });
-
-const UZAK_TALIMATI = (ayar: Ayar): string =>
-  "\n\nUzak kip: bu Sarmal sunucusu GitHub depolarını salt okunur okur. `dizin` alanına yerel yol değil " +
-  `'sahip/depo' ya da 'sahip/depo/alt/klasör' ver (izinli: ${ayar.izinli.map(depoAdi).join(", ")}; ` +
-  `verilmezse ${depoAdi(ayar.varsayilan)}). Burada olmayan araçlar: ${Object.keys(ayar.kapali).join(", ")}.`;
+const aracCevabi = (id: Istek["id"], sonuc: AracSonucu): Cevap => ({ jsonrpc: "2.0", id: id ?? null, result: sonuc });
 
 /** Tek JSON-RPC mesajını uzak kip kurallarıyla işler. */
-function mesajIsle(m: Istek, isle: (i: Istek) => Cevap | null, ayar: Ayar): Cevap | null {
+function mesajIsle(m: Istek, isle: Motor, okuyucu: IndeksOkuyucu): Cevap | null {
   if (m.method === "tools/call") {
     const p = (m.params ?? {}) as { name?: string; arguments?: Record<string, unknown> };
     const ad = p.name ?? "";
-    const neden = ayar.kapali[ad];
-    if (neden) return aracSonucu(m.id, `✖ ${neden}`, true);
-    const arg: Record<string, unknown> = { ...(p.arguments ?? {}) };
-    let not = "";
-    if (DIZINLI.has(ad)) {
-      const c = yolCoz(arg.dizin, ayar);
-      if ("hata" in c) return aracSonucu(m.id, c.hata, true);
-      if (!kokteMi(c.yol, c.depo, ayar)) return aracSonucu(m.id, KOK_DISI, true);
-      arg.dizin = c.yol;
+    const arg = p.arguments ?? {};
+    const neden = KAPALI_ARACLAR[ad];
+    if (neden) return aracCevabi(m.id, { content: [{ type: "text", text: `✖ ${neden}` }], isError: true });
+    const indeksten = okuyucu.cagir(ad, arg);
+    if (indeksten) {
+      return aracCevabi(m.id, { ...indeksten, content: [...indeksten.content, { type: "text", text: okuyucu.notu() }] });
     }
-    if (ad === "denetle") {
-      for (const alan of ["yol", "dizin"] as const) {
-        if (arg[alan] === undefined) continue;
-        const c = yolCoz(arg[alan], ayar);
-        if ("hata" in c) return aracSonucu(m.id, c.hata, true);
-        if (!kokteMi(c.yol, c.depo, ayar)) return aracSonucu(m.id, KOK_DISI, true);
-        arg[alan] = c.yol;
-      }
-    }
-    if (ad === "iskelet" && arg.uret === true) {
-      arg.uret = false;
-      not = "ℹ️ Uzak kip salt okunurdur; iskelet yalnız önizleme olarak gösterildi, hiçbir dosya yazılmadı.\n\n";
-    }
-    const cevap = isle({ ...m, params: { ...p, arguments: arg } });
-    if (cevap && not && "result" in cevap) {
-      const r = cevap.result as { content?: Array<{ type: string; text?: string }> };
-      if (r.content?.[0]?.type === "text") r.content[0].text = not + (r.content[0].text ?? "");
-    }
-    return cevap ? yollariSadelestir(cevap, ayar) : null;
+    // Canlı araçlar depoya bakmaz; denetle { kaynak } taban kanonla denetlenir (dizin örtüsü uzakta yoktur).
+    const canli: Record<string, unknown> = { ...arg };
+    delete canli.dizin;
+    delete canli.yol;
+    return isle({ ...m, params: { ...p, arguments: canli } });
   }
 
   const cevap = isle(m);
   if (!cevap || !("result" in cevap)) return cevap;
+  const depo = okuyucu.meta.depo;
   if (m.method === "tools/list") {
     const r = cevap.result as { tools: Array<{ name: string; inputSchema?: { properties?: Record<string, { description?: string }> } }> };
-    r.tools = r.tools.filter((a) => !(a.name in ayar.kapali));
+    r.tools = r.tools.filter((a) => !(a.name in KAPALI_ARACLAR));
     for (const a of r.tools) {
-      const dizin = a.inputSchema?.properties?.dizin;
-      if (dizin) dizin.description = `Uzak kip: 'sahip/depo' ya da 'sahip/depo/alt/klasör'. Verilmezse ${depoAdi(ayar.varsayilan)}. ` + (dizin.description ?? "");
+      const ozellik = a.inputSchema?.properties;
+      if (ozellik?.dizin) ozellik.dizin.description = `Uzak kip: verilmez ya da "${depo}". ` + (ozellik.dizin.description ?? "");
+      if (a.name === "denetle" && ozellik?.yol) ozellik.yol.description = `Uzak kip: ${depo} deposunda köke göre .sar yolu (ör. is/plan/faz/x.sar). ` + (ozellik.yol.description ?? "");
     }
   }
   if (m.method === "initialize") {
     const r = cevap.result as { instructions?: string };
-    r.instructions = (r.instructions ?? "") + UZAK_TALIMATI(ayar);
+    r.instructions = (r.instructions ?? "") + `\n\nUzak kip: bu Sarmal sunucusu ${depo} deposunun ön-hesaplı indeksini salt okunur sunar `
+      + `(işleme ${okuyucu.meta.islem.slice(0, 7)} · ${okuyucu.meta.zaman}). \`dizin\` alanını verme ya da "${depo}" ver. `
+      + `Burada olmayan araçlar: ${Object.keys(KAPALI_ARACLAR).join(", ")}.`;
   }
   return cevap;
 }
 
-/** Uzunluğu sızdırmayan sabit süreli karşılaştırma. */
-function esitMi(a: string, b: string): boolean {
-  let fark = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) fark |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  return fark === 0;
+/** Gövdeyi en çok EN_BUYUK_GOVDE bayta kadar okur; sınır aşılırsa okumayı keser ve undefined döner. */
+async function govdeOku(istek: Request): Promise<string | undefined> {
+  if (!istek.body) return "";
+  const okur = istek.body.getReader();
+  const parcalar: Uint8Array[] = [];
+  let boyut = 0;
+  for (;;) {
+    const { done, value } = await okur.read();
+    if (done) break;
+    boyut += value.byteLength;
+    if (boyut > EN_BUYUK_GOVDE) { await okur.cancel(); return undefined; }
+    parcalar.push(value);
+  }
+  const tum = new Uint8Array(boyut);
+  let i = 0;
+  for (const p of parcalar) { tum.set(p, i); i += p.byteLength; }
+  return new TextDecoder().decode(tum);
 }
-
-/**
- * Erişim anahtarı doğru mu? Anahtar `Authorization: Bearer …` başlığında ya da
- * `/mcp/<anahtar>` yolunda gelir. Node kabuğu bunu gövdeyi okumadan ÖNCE çağırır.
- */
-export function anahtarDogru(yolAdi: string, yetki: string | null | undefined, beklenen: string | undefined): boolean {
-  if (!beklenen) return false;
-  const parca = yolAdi.split("/").filter(Boolean);
-  const basliktan = yetki?.startsWith("Bearer ") ? yetki.slice(7).trim() : "";
-  const verilen = basliktan || parca[1] || "";
-  return verilen !== "" && esitMi(verilen, beklenen);
-}
-
-const metinYaniti = (durum: number, metin: string, ek: Record<string, string> = {}): Response =>
-  new Response(metin, { status: durum, headers: { "Content-Type": "text/plain; charset=utf-8", ...ek } });
-const jsonYaniti = (govde: unknown, durum = 200): Response =>
-  new Response(JSON.stringify(govde), { status: durum, headers: { "Content-Type": "application/json" } });
 
 /** Kabuğun düzeniyle bir Request → Response işleyicisi kurar. */
 export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) => Promise<Response> {
-  // Motor uzak kipte yalnız bu köklerin içindeki yolları kabul eder (mcp.ts · uzakYolKilidi).
-  uzakKokleriniAyarla([duzen.kanonKoku, duzen.depoKoku]);
+  uzakKokleriniAyarla([duzen.kanonKoku]);
+  const dogrulayicilar = new WeakMap<object, Dogrulayici | undefined>();
   return async (istek, ortam) => {
     const url = new URL(istek.url);
-    const parca = url.pathname.split("/").filter(Boolean);
-    if (parca.length === 0) return metinYaniti(200, "Sarmal uzak MCP sunucusu. Uç nokta: /mcp/<erişim-anahtarı>\n");
-    if (parca[0] !== "mcp" || parca.length > 2) return metinYaniti(404, "Bulunamadı\n");
-    if (!ortam.ERISIM_ANAHTARI || !ortam.GITHUB_TOKEN) {
-      return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI ve GITHUB_TOKEN sırları gerekli.\n");
-    }
-    if (!anahtarDogru(url.pathname, istek.headers.get("Authorization"), ortam.ERISIM_ANAHTARI)) return metinYaniti(401, "Yetkisiz\n");
-    if (istek.method !== "POST") return metinYaniti(405, "Yalnız POST desteklenir\n", { Allow: "POST" });
+    if (url.pathname === "/") return metinYaniti(200, "Sarmal uzak MCP sunucusu. Uç nokta: POST /mcp (Authorization: Bearer <anahtar>)\n");
+    if (url.pathname !== "/mcp" && url.pathname !== "/mcp/") return metinYaniti(404, "Bulunamadı\n");
 
+    if (!dogrulayicilar.has(ortam)) dogrulayicilar.set(ortam, dogrulayiciKur(ortam));
+    const dogrulayici = dogrulayicilar.get(ortam);
+    if (!dogrulayici) return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.\n");
+    if (!(await dogrulayici.dogrula(belirtecAl(istek.headers.get("Authorization"))))) return erisimYok();
+    if (istek.method !== "POST") return metinYaniti(405, "Yalnız POST desteklenir\n", { Allow: "POST" });
+    if (Number(istek.headers.get("Content-Length") ?? "0") > EN_BUYUK_GOVDE) return metinYaniti(413, "İstek gövdesi 256 KB sınırını aşıyor\n", { Connection: "close" });
+
+    const ham = await govdeOku(istek);
+    if (ham === undefined) return metinYaniti(413, "İstek gövdesi 256 KB sınırını aşıyor\n", { Connection: "close" });
     let govde: unknown;
-    try { govde = await istek.json(); }
-    catch { return jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400); }
+    try {
+      govde = JSON.parse(ham);
+    } catch {
+      return jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
+    }
     const toplu = Array.isArray(govde);
     const mesajlar = (toplu ? govde : [govde]) as Istek[];
-
-    let ayar: Ayar;
-    try {
-      ayar = ayarOku(ortam, duzen);
-      await anlikGoruntuHazirla(mesajlar, ayar);
-    } catch (e) {
-      const ileti = e instanceof DepoHatasi ? e.message : `✖ Anlık görüntü hazırlanamadı: ${(e as Error).message}`;
-      const hatalar = mesajlar.filter((m) => m && m.id !== undefined && m.id !== null)
-        .map((m) => ({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: ileti } }));
-      if (hatalar.length === 0) return new Response(null, { status: 202 });
-      return jsonYaniti(toplu ? hatalar : hatalar[0]);
-    }
-
-    // Motor, anlık görüntü diske indikten SONRA içe alınır: modül düzeyindeki
-    // kanon okumaları (sınıflama kaydı, kural rafı) bu dosyaları bulur.
-    const { isle } = await import("../mcp.ts");
+    const isle = await motor();
     const cevaplar: Cevap[] = [];
     for (const m of mesajlar) {
       let c: Cevap | null;
-      try { c = mesajIsle(m, isle, ayar); }
-      catch (e) { c = m.id === undefined || m.id === null ? null : { jsonrpc: "2.0", id: m.id, error: { code: -32603, message: (e as Error).message } }; }
+      try { c = mesajIsle(m, isle, duzen.okuyucu); }
+      catch (e) { c = m?.id === undefined || m.id === null ? null : { jsonrpc: "2.0", id: m.id, error: { code: -32603, message: (e as Error).message } }; }
       if (c) cevaplar.push(c);
     }
     if (cevaplar.length === 0) return new Response(null, { status: 202 });

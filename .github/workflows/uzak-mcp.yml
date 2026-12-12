@@ -1,0 +1,75 @@
+# Sarmal uzak MCP sunucusu (BKM-MCP-A04): indeks üretimi ve Cloudflare Workers'a yayın.
+#
+# indeks işi her koşuda motoru depo üzerinde bir kez koşturur, depoya bağlı
+# araçların cevaplarını dist/uzak-paket/ klasörüne yazar ve worker paketinin
+# derlendiğini `wrangler deploy --dry-run` ile doğrular. Paket depoya girmez;
+# koşunun eseri (artifact) olarak saklanır.
+#
+# yayin işi YALNIZ elle başlatılır (Actions › uzak-mcp › Run workflow, main
+# dalı) ve `uzak-mcp` ortamının onayını bekler. Ortamı, onaylayan kişiyi ve
+# iki sırrı (CLOUDFLARE_API_TOKEN · CLOUDFLARE_ACCOUNT_ID) kurucu kurar; bu
+# akış hiçbir sır üretmez. ERISIM_ANAHTARI GitHub'a girmez, yalnız
+# Cloudflare'de durur (`wrangler secret put ERISIM_ANAHTARI`).
+name: uzak-mcp
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "urun/cekirdek/src/**"
+      - "urun/cekirdek/wrangler.jsonc"
+      - ".github/workflows/uzak-mcp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_SURUMU: 24
+  WRANGLER_SURUMU: 4.173.1
+
+jobs:
+  indeks:
+    name: uzak indeks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_SURUMU }}
+      - name: indeks üret
+        working-directory: urun/cekirdek
+        run: node src/uzak/indeks-uret.ts --cikti dist/uzak-paket --islem "$GITHUB_SHA"
+      - name: worker paketi derleniyor mu
+        working-directory: urun/cekirdek
+        run: npx --yes "wrangler@${WRANGLER_SURUMU}" deploy --dry-run --outdir "$RUNNER_TEMP/worker"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uzak-paket
+          path: urun/cekirdek/dist/uzak-paket
+          retention-days: 7
+
+  yayin:
+    name: Cloudflare Workers'a yayın
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: indeks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: uzak-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_SURUMU }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: uzak-paket
+          path: urun/cekirdek/dist/uzak-paket
+      - name: yayınla
+        working-directory: urun/cekirdek
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "wrangler@${WRANGLER_SURUMU}" deploy

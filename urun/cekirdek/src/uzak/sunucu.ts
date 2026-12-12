@@ -1,30 +1,31 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // uzak/sunucu.ts — Node HTTP kabuğu (isleyici.ts'i sarar)
 //
-//   Sürekli çalışan bir Node süreci olduğu için CPU süresi sınırı yoktur ve
-//   disk istekler arasında kalır. Bu yüzden:
-//     - kanon, sunucunun kendi kopyasıdır (motorun yanındaki dosyalar);
-//       barındırıcı korumalı ana dala her itmede yeniden yayınlar;
-//     - çalışma depoları ONBELLEK_SANIYE süresince diskte tutulur.
+//   Worker'la aynı işleyiciyi ve aynı indeks paketini kullanır; paketi
+//   /bundle yerine diskteki bir klasörden okur. Yerel deneme, CI sınaması ve
+//   Workers dışında barındırma içindir.
 //
 //   Güvenlik sınırları:
-//     - erişim anahtarı gövde okunmadan ÖNCE yoldan ya da başlıktan denetlenir;
+//     - kimlik gövde okunmadan ÖNCE denetlenir (isleyici.ts); yanıt 401 değil 403;
 //     - gövde en çok 256 KB, eşzamanlı istek sayısı ve süreler sınırlıdır;
-//     - hiçbir alt süreç açılmaz: child_process işlevleri süreç başında
-//       kapatılır, denetle-proje sunulmaz;
+//     - hiçbir alt süreç açılmaz: child_process işlevleri süreç başında kapatılır;
 //     - sırlar okunduktan sonra process.env'den silinir.
 //
-//   Kullanım:  PORT=8787 GITHUB_TOKEN=… ERISIM_ANAHTARI=… node urun/cekirdek/src/uzak/sunucu.ts
+//   Kullanım:
+//     node src/uzak/indeks-uret.ts                       # dist/uzak-paket/ üretir
+//     ERISIM_ANAHTARI=… node src/uzak/sunucu.ts          # PORT (8787) · UZAK_PAKET (dist/uzak-paket)
 // ═══════════════════════════════════════════════════════════════════════════
 
 import cocukSurec from "node:child_process";
+import { readFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { resolve } from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { uzakKipiAc } from "./kip.ts";
-import { anahtarDogru, uzakIsleyici, type Ortam } from "./isleyici.ts";
+import { IndeksOkuyucu } from "./indeks.ts";
+import { uzakIsleyici, type Ortam } from "./isleyici.ts";
 
 // mcp.ts içe alınmadan ÖNCE açılır: stdio döngüsü kurulmaz.
 uzakKipiAc();
@@ -37,31 +38,29 @@ for (const ad of ["exec", "execFile", "execFileSync", "execSync", "fork", "spawn
 }
 syncBuiltinESMExports();
 
-/** Deponun kökü: bu dosya urun/cekirdek/src/uzak/ altındadır. */
+/** Motor deposunun kökü: bu dosya urun/cekirdek/src/uzak/ altındadır; motor kanonu buradan okur. */
 const KANON_KOKU = fileURLToPath(new URL("../../../../", import.meta.url)).replace(/\/+$/, "");
+/** İndeks paketi: UZAK_PAKET verilmezse urun/cekirdek/dist/uzak-paket. */
+const PAKET = resolve(fileURLToPath(new URL("../../", import.meta.url)), process.env.UZAK_PAKET ?? "dist/uzak-paket");
 
-const isle = uzakIsleyici({
-  kanonKoku: KANON_KOKU,
-  depoKoku: join(tmpdir(), "sarmal-depo"),
-  kanonuIndir: false,
-  herIstekteYaz: false,
-  altSurecVar: false,
+const okuyucu = new IndeksOkuyucu({
+  oku(yol) {
+    try { return readFileSync(resolve(PAKET, yol), "utf8"); } catch { return undefined; }
+  },
 });
+okuyucu.isit();
+const isle = uzakIsleyici({ okuyucu, kanonKoku: KANON_KOKU });
 
 const ortam: Ortam = {
-  GITHUB_TOKEN: process.env.GITHUB_TOKEN,
   ERISIM_ANAHTARI: process.env.ERISIM_ANAHTARI,
-  SARMAL_DEPO: process.env.SARMAL_DEPO,
-  CALISMA_DEPOLARI: process.env.CALISMA_DEPOLARI,
-  VARSAYILAN_DEPO: process.env.VARSAYILAN_DEPO,
-  ONBELLEK_SANIYE: process.env.ONBELLEK_SANIYE,
+  DOGRULAMA_ADRESI: process.env.DOGRULAMA_ADRESI,
+  DOGRULAMA_ANAHTARI: process.env.DOGRULAMA_ANAHTARI,
+  DOGRULAMA_KAPSAMI: process.env.DOGRULAMA_KAPSAMI,
 };
 // Sırlar yalnız bu nesnede yaşar; süreç ortamından silinir.
-delete process.env.GITHUB_TOKEN;
 delete process.env.ERISIM_ANAHTARI;
+delete process.env.DOGRULAMA_ANAHTARI;
 
-/** İstek gövdesinin üst sınırı (bayt); MCP istekleri küçüktür. */
-const EN_BUYUK_GOVDE = 256 * 1024;
 /** Aynı anda işlenen en çok istek; fazlası 503 alır. */
 const EN_COK_ES_ZAMANLI = 4;
 /** Bir isteğin işlenmesine tanınan en uzun süre (ms); aşılırsa 504 döner. */
@@ -75,47 +74,19 @@ function bitir(giden: ServerResponse, durum: number, metin: string, ek: Record<s
   giden.end(metin);
 }
 
-/** Gövdeyi sınırla okur; sınır aşılırsa undefined döner ve bağlantı kapanır. */
-async function govdeOku(gelen: IncomingMessage): Promise<Buffer<ArrayBuffer> | undefined> {
-  const parcalar: Buffer[] = [];
-  let boyut = 0;
-  for await (const parca of gelen) {
-    boyut += (parca as Buffer).length;
-    if (boyut > EN_BUYUK_GOVDE) return undefined;
-    parcalar.push(parca as Buffer);
-  }
-  return Buffer.concat(parcalar);
-}
-
 async function istegiIsle(gelen: IncomingMessage, giden: ServerResponse): Promise<void> {
   const yontem = gelen.method ?? "GET";
-  const yolAdi = new URL(gelen.url ?? "/", "http://yerel").pathname;
-  const mcpUcu = yolAdi.split("/").filter(Boolean)[0] === "mcp";
-
-  // Anahtar gövdeye dokunmadan denetlenir; sunucu ayarsızsa karar işleyicinindir (503).
-  if (mcpUcu && ortam.ERISIM_ANAHTARI && ortam.GITHUB_TOKEN
-      && !anahtarDogru(yolAdi, gelen.headers.authorization, ortam.ERISIM_ANAHTARI)) {
-    bitir(giden, 401, "Yetkisiz\n");
-    return;
-  }
-  const beyan = Number(gelen.headers["content-length"] ?? "0");
-  if (Number.isFinite(beyan) && beyan > EN_BUYUK_GOVDE) { bitir(giden, 413, "İstek gövdesi çok büyük\n"); return; }
-
-  // Yalnız yetkili MCP POST'unun gövdesi okunur; geri kalanı gövdesiz işlenir.
-  let govde: Buffer<ArrayBuffer> | undefined;
-  if (mcpUcu && yontem === "POST") {
-    govde = await govdeOku(gelen);
-    if (!govde) { bitir(giden, 413, "İstek gövdesi çok büyük\n"); return; }
-  }
   const basliklar = new Headers();
   for (const [ad, deger] of Object.entries(gelen.headers)) {
     if (typeof deger === "string") basliklar.set(ad, deger);
   }
+  // Gövde akış olarak geçer: işleyici kimliği denetlemeden onu okumaz ve 256 KB'ta keser.
+  const govdeli = yontem === "POST" || yontem === "PUT" || yontem === "PATCH";
   const istek = new Request(`http://${gelen.headers.host ?? "localhost"}${gelen.url ?? "/"}`, {
     method: yontem,
     headers: basliklar,
-    ...(govde ? { body: govde } : {}),
-  });
+    ...(govdeli ? { body: Readable.toWeb(gelen) as ReadableStream<Uint8Array>, duplex: "half" } : {}),
+  } as RequestInit);
 
   let zamanlayici: ReturnType<typeof setTimeout> | undefined;
   const sure = new Promise<"süre">((coz) => { zamanlayici = setTimeout(() => coz("süre"), ISLEME_SURESI); });
@@ -123,6 +94,8 @@ async function istegiIsle(gelen: IncomingMessage, giden: ServerResponse): Promis
   if (yanit === "süre") { bitir(giden, 504, "İstek süre sınırını aştı\n"); return; }
   giden.writeHead(yanit.status, Object.fromEntries(yanit.headers));
   giden.end(Buffer.from(await yanit.arrayBuffer()));
+  // Okunmadan bırakılan gövde (ör. 403 ya da 413) bağlantıyı açık tutmasın.
+  if (!gelen.complete) gelen.destroy();
 }
 
 const sunucu = createServer(async (gelen, giden) => {
@@ -143,6 +116,6 @@ sunucu.requestTimeout = 30_000;
 sunucu.keepAliveTimeout = 5_000;
 
 const PORT = Number(process.env.PORT ?? "8787");
-sunucu.listen(PORT, "0.0.0.0", () => {
-  process.stderr.write(`sarmal uzak MCP hazır: http://0.0.0.0:${PORT}/mcp · kanon: ${KANON_KOKU}\n`);
+sunucu.listen(PORT, process.env.HOST ?? "127.0.0.1", () => {
+  process.stderr.write(`sarmal uzak MCP hazır: http://${process.env.HOST ?? "127.0.0.1"}:${PORT}/mcp · ${okuyucu.notu()}\n`);
 });
