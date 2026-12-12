@@ -10,7 +10,7 @@
 //     - kapsamı eksik belirteç 403 insufficient_scope alır;
 //     - JWKS önbelleği ve anahtar döndürmede yeniden okuma;
 //     - iç gözlem (RFC 7662) bağdaştırıcısı aynı kuralları uygular;
-//     - eksik ayar 503 ile söylenir; açık ve anahtarlı kipler değişmez (401 yok, 404);
+//     - eksik ayar genel 503 alır (ad yalnız günlükte); açık ve anahtarlı kipler değişmez (401 yok, 404);
 //     - uzak kipteki her araç title ve readOnlyHint taşır.
 // ═══════════════════════════════════════════════════════════════════════════
 import { test, before } from "node:test";
@@ -25,7 +25,7 @@ uzakKipiAc();
 
 const { indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { AYAR_EKSIK_ILETISI, bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const {
   icGozlemDogrulayici, jwtDogrulayici, kaynakBilgisi, kaynakBilgisiAdresi, oturumAyariCoz, yetkiBasligi,
   IC_GOZLEM_BEKLEME, JWKS_ONBELLEK, JWKS_YENIDEN_OKUMA,
@@ -228,13 +228,24 @@ test("oturumlu kip: belirteçsiz ve geçersiz istekler hız sınırına sayılı
   assert.equal((await isle(istek("/mcp", { govde: INIT, yetki: `Bearer ${await belirtec(rsa)}` }), ortam)).status, 200);
 });
 
-test("oturumlu kip: eksik ayar 503 ile söylenir, bilgi adresi de yayımlanmaz", async () => {
-  const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
-  const ortam = { ERISIM_KIPI: "oturumlu", OAUTH_YAYINCI: YAYINCI } as Ortam;
-  for (const yol of ["/mcp", "/.well-known/oauth-protected-resource/mcp"]) {
-    const y = await isle(istek(yol, { govde: INIT }), ortam);
-    assert.equal(y.status, 503, yol);
-    assert.match(await y.text(), /OAUTH_KAYNAK/);
+test("oturumlu kip: eksik ayar genel 503 alır, ayar adı yalnız günlüğe yazılır, bilgi adresi yayımlanmaz", async () => {
+  const asil = console.error;
+  const gunluk: string[] = [];
+  console.error = (...p: unknown[]) => { gunluk.push(p.map(String).join(" ")); };
+  try {
+    const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const ortam = { ERISIM_KIPI: "oturumlu", OAUTH_YAYINCI: YAYINCI } as Ortam;
+    for (const yol of ["/mcp", "/.well-known/oauth-protected-resource/mcp"]) {
+      const y = await isle(istek(yol, { govde: INIT }), ortam);
+      assert.equal(y.status, 503, yol);
+      const govde = await y.text();
+      assert.equal(govde, AYAR_EKSIK_ILETISI, yol);
+      assert.doesNotMatch(govde, /OAUTH_|ERISIM_|DOGRULAMA_|https?:/, "yanıt ayar adı ya da adres taşımaz");
+    }
+    assert.equal(gunluk.length, 1, "aynı eksik ayar yalıtım başına bir kez yazılır");
+    assert.match(gunluk[0]!, /OAUTH_KAYNAK/);
+  } finally {
+    console.error = asil;
   }
 });
 

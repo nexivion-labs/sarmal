@@ -329,8 +329,9 @@ anahtarlı kip bundan etkilenmez.
   | `OAUTH_IC_GOZLEM_AUD` | iç gözlem cevabında `aud`: `zorunlu` (varsayılan) ya da `varsa`; cevabına `aud` koymayan yetkilendirme sunucusu için `varsa` |
   | `OAUTH_IC_GOZLEM_ANAHTARI` | iç gözlem ucuna giden istemci anahtarı; **sırdır**, `wrangler secret put` ile girilir |
 
-  Eksik ya da yanlış ayar istekte **503** ile adıyla söylenir; kip sessizce
-  açılmaz.
+  Eksik ya da yanlış ayar istekte genel bir **503** alır; neyin eksik olduğu
+  istemciye söylenmez, yalnız sunucu günlüğüne (`wrangler tail`) yazılır. Kip
+  sessizce açılmaz.
 - Açmadan önce gerekenler (hesap tarafı): belirteç veren bir yetkilendirme
   sunucusu (PKCE, istemci kaydı ve Claude'un dönüş adresi), yayıncı adresi,
   anahtar ya da iç gözlem ucu, belirteç biçimi, `aud` değeri ve kapsam adı.
