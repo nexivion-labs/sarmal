@@ -198,6 +198,13 @@ test("JWT: typ 'JWT' ya da eksik typ reddedilir (RFC 9068 §4, kimlik belirteci 
   assert.equal((await d.dogrula(await belirtec(rsa, {}, { typ: undefined }))).durum, "gecersiz");
 });
 
+test("JWT: typ katılığı ayardır; OAUTH_JWT_TURLERI 'at+jwt,JWT' ise JWT türü geçer, typ'sız belirteç yine geçmez", async () => {
+  const d = jwtDogrulayici(ayar({ OAUTH_JWT_TURLERI: "at+jwt,JWT" }), { getir: jwksUcu(() => [rsa.jwk]).getir, simdi: () => SIMDI });
+  assert.equal((await d.dogrula(await belirtec(rsa, {}, { typ: "JWT" }))).durum, "gecerli");
+  assert.equal((await d.dogrula(await belirtec(rsa, {}, { typ: "application/at+jwt" }))).durum, "gecerli");
+  assert.equal((await d.dogrula(await belirtec(rsa, {}, { typ: undefined }))).durum, "gecersiz");
+});
+
 // ── JWKS okuma davranışı ───────────────────────────────────────────────────
 
 test("JWKS: okuma isteği yönlendirme izlemez ve zaman aşımı taşır", async () => {
@@ -239,6 +246,9 @@ test("JWKS: eşzamanlı ilk istekler tek okumayı paylaşır", async () => {
 
 // ── Hız sınırı ve dış istekler ─────────────────────────────────────────────
 
+// Tasarım gereği geçerli belirteç adres sınırına takılmaz (sahibi başına ayrı
+// sınır vardır). Bu sınama yalnız GEÇERSİZ belirteçlerin, sınırı aşmış bir
+// adresten gelince dış doğrulama çağrısı doğurmadığını ölçer.
 test("hız sınırı: sınırı aşmış adresin geçersiz belirteçleri iç gözlem ucuna gitmez", async () => {
   let n = 0;
   const getir = (async () => { n++; return new Response(JSON.stringify({ active: false }), { status: 200 }); }) as typeof fetch;
@@ -400,4 +410,12 @@ test("iç gözlem: yenileme belirteci erişim belirteci yerine kabul edilmez", a
   }), { status: 200 })) as typeof fetch;
   const d = icGozlemDogrulayici(ayar({ OAUTH_BICIM: "ic-gozlem", OAUTH_IC_GOZLEM_ADRESI: IC_GOZLEM }), { getir, simdi: () => SIMDI });
   assert.equal((await d.dogrula("yenileme")).durum, "gecersiz");
+});
+
+test("iç gözlem: token_type 'Bearer' (RFC 6749 §7.1, büyük-küçük harf duyarsız) erişim belirteci sayılır", async () => {
+  const getir = (async () => new Response(JSON.stringify({
+    active: true, token_type: "Bearer", iss: YAYINCI, aud: KAYNAK, scope: "sarmal:read",
+  }), { status: 200 })) as typeof fetch;
+  const d = icGozlemDogrulayici(ayar({ OAUTH_BICIM: "ic-gozlem", OAUTH_IC_GOZLEM_ADRESI: IC_GOZLEM }), { getir, simdi: () => SIMDI });
+  assert.equal((await d.dogrula("opak")).durum, "gecerli");
 });
