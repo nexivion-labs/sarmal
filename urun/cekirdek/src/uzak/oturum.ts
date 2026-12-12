@@ -55,9 +55,22 @@ export interface OturumOrtami {
    * kaynağı içermelidir. jwt biçiminde aud her zaman zorunludur.
    */
   readonly OAUTH_IC_GOZLEM_AUD?: string;
+  /**
+   * Geçerli belirteç sahibi (iss + sub) başına dakikada en çok istek; verilmezse
+   * 60, "0" sınırı kapatır. Sayaç yalıtım içidir, bu yüzden yaklaşıktır.
+   */
+  readonly OAUTH_KULLANICI_SINIRI?: string;
   /** ic-gozlem ucuna sunucunun kendini tanıttığı anahtar (sır, isteğe bağlı). */
   readonly OAUTH_IC_GOZLEM_ANAHTARI?: string;
 }
+
+/**
+ * Geçerli belirteç sahibi başına dakikadaki varsayılan sınır. claude.ai'de bir
+ * sohbet adımı birkaç aracı art arda çağırır (genelde 3–10); 60 yoğun
+ * etkileşimli kullanımın üstünde kalır, sızan ya da kötüye kullanılan tek bir
+ * belirtecin worker'ı tek başına doldurmasını keser.
+ */
+export const KULLANICI_SINIRI = 60;
 
 /** Ortamdan çözülmüş, denetlenmiş ayar. */
 export interface OturumAyari {
@@ -76,6 +89,8 @@ export interface OturumAyari {
   readonly icGozlemAnahtari?: string;
   /** İç gözlem cevabında aud yoksa kabul edilir mi. */
   readonly icGozlemAudIstegeBagli: boolean;
+  /** Belirteç sahibi başına dakikadaki en çok istek; 0 kapalı. */
+  readonly kullaniciSiniri: number;
 }
 
 /** Doğrulamanın sonucu. Neden yalnız günlük ve sınama içindir; istemciye ayrıntı dönmez. */
@@ -132,6 +147,9 @@ export function oturumAyariCoz(ortam: OturumOrtami): OturumAyari | { hata: strin
   if (kapsamlar.some((k) => /["\\]/.test(k))) eksik.push("OAUTH_KAPSAM (tırnak ve ters eğik çizgi içeremez)");
   const audHam = (ortam.OAUTH_IC_GOZLEM_AUD ?? "zorunlu").trim();
   if (audHam !== "zorunlu" && audHam !== "varsa") eksik.push("OAUTH_IC_GOZLEM_AUD (zorunlu ya da varsa)");
+  const sinirHam = (ortam.OAUTH_KULLANICI_SINIRI ?? "").trim() || String(KULLANICI_SINIRI);
+  const kullaniciSiniri = /^\d{1,5}$/.test(sinirHam) ? Number(sinirHam) : NaN;
+  if (!Number.isInteger(kullaniciSiniri)) eksik.push("OAUTH_KULLANICI_SINIRI (0 ile 99999 arası tam sayı)");
   if (eksik.length) return { hata: `Oturumlu kip ayarlanmadı: ${eksik.join(", ")} gerekli.` };
   return {
     yayinci, kaynak,
@@ -139,6 +157,7 @@ export function oturumAyariCoz(ortam: OturumOrtami): OturumAyari | { hata: strin
     bicim, jwksAdresi, icGozlemAdresi,
     icGozlemAnahtari: ortam.OAUTH_IC_GOZLEM_ANAHTARI || undefined,
     icGozlemAudIstegeBagli: audHam === "varsa",
+    kullaniciSiniri,
     algoritmalar: algoritmalar as Algoritma[],
   };
 }
