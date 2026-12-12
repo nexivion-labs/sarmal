@@ -11,8 +11,8 @@
 //     - eksik ya da bozuk ayarda kipin kapalı kaldığı ve sırrın sızmadığı;
 //     - iç gözlem isteğinin biçimi ve bozuk cevaplar.
 //
-//   `{ todo }` ile işaretli sınamalar bugünkü kodda BAŞARISIZ olan, düzeltilmesi
-//   önerilen davranışları belgeler; süit yeşil kalır, düzeltme gelince todo kalkar.
+//   İlk sürümde `{ todo }` olarak işaretlenen sekiz bulgu #31'in dalında
+//   düzeltildi; işaretler kalktı ve sınamalar artık düzeltmeyi korur.
 // ═══════════════════════════════════════════════════════════════════════════
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -26,7 +26,7 @@ uzakKipiAc();
 
 const { indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { AYAR_EKSIK_ILETISI, bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const {
   icGozlemDogrulayici, jwtDogrulayici, kaynakBilgisi, kaynakBilgisiAdresi, oturumAyariCoz, SAAT_PAYI,
 } = await import("../src/uzak/oturum.ts");
@@ -192,9 +192,7 @@ test("kapsam: alt dizgi eşleşmesi yetmez, scope dizi olarak gelirse kapsam say
   assert.equal((await d.dogrula(await belirtec(rsa, { scope: ["sarmal:read"] }))).durum, "yetersiz-kapsam");
 });
 
-test("JWT: typ 'JWT' ya da eksik typ reddedilir (RFC 9068 §4, kimlik belirteci erişim belirteci yerine geçmesin)", {
-  todo: "typ yalnız at+jwt ya da application/at+jwt olmalı; bugün 'JWT' ve eksik typ kabul ediliyor (oturum.ts:291)",
-}, async () => {
+test("JWT: typ 'JWT' ya da eksik typ reddedilir (RFC 9068 §4, kimlik belirteci erişim belirteci yerine geçmesin)", async () => {
   const d = jwtDogrulayici(ayar(), { getir: jwksUcu(() => [rsa.jwk]).getir, simdi: () => SIMDI });
   assert.equal((await d.dogrula(await belirtec(rsa, {}, { typ: "JWT" }))).durum, "gecersiz");
   assert.equal((await d.dogrula(await belirtec(rsa, {}, { typ: undefined }))).durum, "gecersiz");
@@ -209,9 +207,7 @@ test("JWKS: okuma isteği yönlendirme izlemez ve zaman aşımı taşır", async
   assert.ok(sayac.secenekler[0]?.signal instanceof AbortSignal);
 });
 
-test("JWKS: ilk okuma başarısızsa her istek yeniden okumaz (geri çekilme)", {
-  todo: "anahtar kümesi hiç okunamadıysa `!anahtarlar` koşulu her istekte JWKS'e gider (oturum.ts:294); JWKS_YENIDEN_OKUMA aralığı burada da uygulanmalı",
-}, async () => {
+test("JWKS: ilk okuma başarısızsa her istek yeniden okumaz (geri çekilme)", async () => {
   let n = 0;
   const getir = (async () => { n++; return new Response("bozuk", { status: 500 }); }) as typeof fetch;
   const d = jwtDogrulayici(ayar(), { getir, simdi: () => SIMDI, saat: () => 0 });
@@ -219,9 +215,7 @@ test("JWKS: ilk okuma başarısızsa her istek yeniden okumaz (geri çekilme)", 
   assert.ok(n <= 1, `JWKS ${n} kez okundu`);
 });
 
-test("JWKS: keys dizisi olmayan cevap da geri çekilmeye uyar", {
-  todo: "200 cevabında keys yoksa anahtarlar tanımsız kalır ve her istek yeniden okur (oturum.ts:253)",
-}, async () => {
+test("JWKS: keys dizisi olmayan cevap da geri çekilmeye uyar", async () => {
   let n = 0;
   const getir = (async () => { n++; return new Response(JSON.stringify({ anahtar: [] }), { status: 200 }); }) as typeof fetch;
   const d = jwtDogrulayici(ayar(), { getir, simdi: () => SIMDI, saat: () => 0 });
@@ -229,9 +223,7 @@ test("JWKS: keys dizisi olmayan cevap da geri çekilmeye uyar", {
   assert.ok(n <= 1, `JWKS ${n} kez okundu`);
 });
 
-test("JWKS: eşzamanlı ilk istekler tek okumayı paylaşır", {
-  todo: "jwksOku uçuştaki okumayı paylaşmıyor; soğuk yalıtımda eşzamanlı N istek N okuma yapar (oturum.ts:243)",
-}, async () => {
+test("JWKS: eşzamanlı ilk istekler tek okumayı paylaşır", async () => {
   let n = 0;
   const getir = (async () => {
     n++;
@@ -247,9 +239,7 @@ test("JWKS: eşzamanlı ilk istekler tek okumayı paylaşır", {
 
 // ── Hız sınırı ve dış istekler ─────────────────────────────────────────────
 
-test("hız sınırı: sınırı aşmış adresin geçersiz belirteçleri iç gözlem ucuna gitmez", {
-  todo: "oturumluIsle doğrulamayı sınırdan ÖNCE yapıyor (isleyici.ts:342-343): 429 alan istek de iç gözlem ucuna (ya da JWKS'e) dış istek açtırır",
-}, async () => {
+test("hız sınırı: sınırı aşmış adresin geçersiz belirteçleri iç gözlem ucuna gitmez", async () => {
   let n = 0;
   const getir = (async () => { n++; return new Response(JSON.stringify({ active: false }), { status: 200 }); }) as typeof fetch;
   const kos = sunucu(getir, { ...IC_GOZLEM_ORTAMI, OAUTH_JWKS_ADRESI: undefined, HIZ_SINIRI: bellekHizSiniri(2) });
@@ -331,24 +321,34 @@ test("ayar: boş ya da bilinmeyen değerler kipi açmaz (kapalı başarısızlı
   assert.equal(ayar({ OAUTH_KAPSAM: "   " }).kapsam, "sarmal:read");
 });
 
-test("ayar: 503 iletisi ayar adlarını söyler, sır değerini ya da adresleri yansıtmaz", async () => {
+test("ayar: 503 iletisi genel kalır; ayar adı, sır değeri ya da adres yansıtmaz, ayar adı yalnız günlüğe yazılır", async () => {
   const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
   const ortam = {
     ERISIM_KIPI: "oturumlu", OAUTH_YAYINCI: YAYINCI, OAUTH_KAYNAK: KAYNAK, OAUTH_BICIM: "ic-gozlem",
     OAUTH_IC_GOZLEM_ADRESI: "http://yetki.ornek.test/introspect", OAUTH_IC_GOZLEM_ANAHTARI: "sinama-sirri-123",
   } as Ortam;
-  const y = await isle(istek("/mcp", { govde: INIT, yetki: "Bearer bir-belirtec" }), ortam);
-  assert.equal(y.status, 503);
-  const metin = await y.text();
-  assert.match(metin, /OAUTH_IC_GOZLEM_ADRESI/);
-  assert.ok(!metin.includes("sinama-sirri-123"));
-  assert.ok(!metin.includes("yetki.ornek.test"));
-  assert.ok(!metin.includes("bir-belirtec"));
+  const asil = console.error;
+  const gunluk: string[] = [];
+  console.error = (...p: unknown[]) => { gunluk.push(p.map(String).join(" ")); };
+  try {
+    const y = await isle(istek("/mcp", { govde: INIT, yetki: "Bearer bir-belirtec" }), ortam);
+    assert.equal(y.status, 503);
+    const metin = await y.text();
+    assert.equal(metin, AYAR_EKSIK_ILETISI);
+    assert.doesNotMatch(metin, /OAUTH_|ERISIM_|DOGRULAMA_/);
+    assert.ok(!metin.includes("sinama-sirri-123"));
+    assert.ok(!metin.includes("yetki.ornek.test"));
+    assert.ok(!metin.includes("bir-belirtec"));
+    const yazilan = gunluk.join("\n");
+    assert.match(yazilan, /OAUTH_IC_GOZLEM_ADRESI/, "eksik ayar günlüğe adıyla yazılır");
+    assert.ok(!yazilan.includes("sinama-sirri-123"), "günlük sır değerini taşımaz");
+    assert.ok(!yazilan.includes("bir-belirtec"), "günlük belirteci taşımaz");
+  } finally {
+    console.error = asil;
+  }
 });
 
-test("ayar: OAUTH_KAPSAM birden çok kapsam içeriyorsa ya reddedilir ya da her biri ayrı denetlenir", {
-  todo: "boşluklu OAUTH_KAPSAM tek dizgi sayılıyor: hiçbir belirteç geçemez ve scopes_supported tek bozuk öğe taşır (oturum.ts:106, :133, :173)",
-}, async () => {
+test("ayar: OAUTH_KAPSAM birden çok kapsam içeriyorsa ya reddedilir ya da her biri ayrı denetlenir", async () => {
   const sonuc = oturumAyariCoz({ ...OTURUM_ORTAMI, OAUTH_KAPSAM: "sarmal:read sarmal:tools" });
   if ("hata" in sonuc) return;   // ayar düzeyinde reddetmek de kabul edilir
   const d = jwtDogrulayici(sonuc, { getir: jwksUcu(() => [rsa.jwk]).getir, simdi: () => SIMDI });
@@ -370,9 +370,7 @@ test("RFC 9728: bilgi resource değeri 401'deki adresle tutarlıdır", async () 
   assert.equal((await kos(istek("/.well-known/oauth-protected-resource/mcp", { yontem: "HEAD" }))).status, 200);
 });
 
-test("RFC 9728 §3.1: sonda eğik çizgili kaynakta bilgi yolu eğik çizgiyi korur", {
-  todo: "kaynakBilgisiAdresi yolun sonundaki '/' işaretini siliyor; RFC 9728 yalnız konak bileşeninden sonraki eğik çizginin silinmesini ister (oturum.ts:119)",
-}, () => {
+test("RFC 9728 §3.1: sonda eğik çizgili kaynakta bilgi yolu eğik çizgiyi korur", () => {
   assert.equal(
     kaynakBilgisiAdresi({ kaynak: "https://sarmal.ornek.test/mcp/" }),
     "https://sarmal.ornek.test/.well-known/oauth-protected-resource/mcp/",
@@ -396,9 +394,7 @@ test("iç gözlem: anahtar ayarlı değilse Authorization gönderilmez; bozuk JS
   assert.equal((await d.dogrula("opak")).durum, "gecersiz");
 });
 
-test("iç gözlem: yenileme belirteci erişim belirteci yerine kabul edilmez", {
-  todo: "iç gözlem cevabındaki token_type denetlenmiyor; active:true dönen bir refresh_token erişim belirteci gibi geçer (oturum.ts:346)",
-}, async () => {
+test("iç gözlem: yenileme belirteci erişim belirteci yerine kabul edilmez", async () => {
   const getir = (async () => new Response(JSON.stringify({
     active: true, token_type: "refresh_token", iss: YAYINCI, aud: KAYNAK, scope: "sarmal:read",
   }), { status: 200 })) as typeof fetch;
