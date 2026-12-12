@@ -29,7 +29,7 @@ uzakKipiAc();
 
 const { disGirisler, indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { anthropicCikisiMi, bellekHizSiniri, EN_COK_TOPLU, IP_SINIRI, KURESEL_SINIR, kesinSayacaSor, sinirAnahtari, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { anthropicCikisiMi, bellekHizSiniri, EN_COK_TOPLU, IP_SINIRI, KURESEL_SINIR, kesinSayacaSor, SAYAC_UYARI_ARALIGI_MS, sinirAnahtari, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const { EN_BUYUK_SINIR, PENCERE_MS, pencereKarari, SayacNesnesi } = await import("../src/uzak/sayac-nesnesi.ts");
 const { belirtecAl, disDogrulayici, dogrulayiciKur, esitMi, statikDogrulayici } = await import("../src/uzak/dogrulayici.ts");
 const { isle: motorIsle } = await import("../src/mcp.ts");
@@ -399,7 +399,8 @@ test("hız sınırı: Workers kabuğunda bağ yoksa yalıtım bunu bir kez günl
     assert.equal(yazilan.length, 1, "uyarı yalıtım başına bir kez");
     assert.match(yazilan[0], /hız sınırı bağı yok/);
     const bag = { limit: () => Promise.resolve({ success: true }) };
-    assert.match(yazilan[0], /SINIR_SAYACI/, "eksik bağların adı yazılır");
+    assert.match(yazilan[0], /HIZ_SINIRI \/ KURESEL_SINIR/, "eksik bağların adı yazılır");
+    assert.doesNotMatch(yazilan[0], /SINIR_SAYACI/, "isteğe bağlı kesin sayaç eksik bağ sayılmaz");
     const bagli = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, bagBeklenir: true });
     await bagli(istek(), { ERISIM_KIPI: "acik", HIZ_SINIRI: bag, KURESEL_SINIR: bag, SINIR_SAYACI: sahteSayac(() => 0).adAlani });
     const node = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
@@ -407,8 +408,7 @@ test("hız sınırı: Workers kabuğunda bağ yoksa yalıtım bunu bir kez günl
     assert.equal(yazilan.length, 1, "bütün bağlar varken ya da Node kabuğunda uyarı yazılmaz");
     const sayacsiz = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, bagBeklenir: true });
     await sayacsiz(istek(), { ERISIM_KIPI: "acik", HIZ_SINIRI: bag, KURESEL_SINIR: bag });
-    assert.equal(yazilan.length, 2);
-    assert.match(yazilan[1], /\(SINIR_SAYACI\)/, "yalnız kesin sayaç eksikse yalnız o adlandırılır");
+    assert.equal(yazilan.length, 1, "yalnız kesin sayaç eksikse uyarı yazılmaz");
   } finally {
     console.warn = asil;
   }
@@ -513,7 +513,7 @@ test("kesin sayaç: aynı nesneye eşzamanlı istekler tam sınır kadar kabul a
   assert.equal(sonuclar.filter((s) => s && !s.kabul).length, 5);
 });
 
-test("kesin sayaç: cevap vermez, hata ya da bozuk yanıt dönerse öteki katmanlar sayar ve bir kez uyarılır", async () => {
+test("kesin sayaç: cevap vermez, hata ya da bozuk yanıt dönerse öteki katmanlar sayar ve uyarı aralıkla yinelenir", async () => {
   const asil = console.warn;
   const yazilan: string[] = [];
   console.warn = (...p: unknown[]) => { yazilan.push(p.join(" ")); };
@@ -527,8 +527,19 @@ test("kesin sayaç: cevap vermez, hata ya da bozuk yanıt dönerse öteki katman
     const kodlar: number[] = [];
     for (let i = 0; i < 11; i++) kodlar.push((await islek(istek(), { ERISIM_KIPI: "acik", SINIR_SAYACI: atan })).status);
     assert.deepEqual(kodlar, [...Array(10).fill(200), 429], "sayaç hatası sunucuyu kapatmaz; yalıtım sayacı yine 11. istekte durdurur");
-    assert.equal(yazilan.length, 1, "uyarı yalıtım başına bir kez");
-    assert.match(yazilan[0], /kesin sayaç cevap vermedi/);
+    assert.equal(yazilan.length, 1, "uyarı aralık içinde bir kez yazılır");
+    assert.match(yazilan[0], /kesin sayaç cevap vermedi \(1 istek\)/);
+    // Pay dolunca sayaç gün boyu cevap vermez; uyarı yalnız ilk istekte kalırsa günlükte kaybolur.
+    const asilSaat = Date.now;
+    const ileri = asilSaat() + SAYAC_UYARI_ARALIGI_MS;
+    Date.now = () => ileri;
+    try {
+      assert.equal((await islek(istek(), { ERISIM_KIPI: "acik", SINIR_SAYACI: atan })).status, 200);
+    } finally {
+      Date.now = asilSaat;
+    }
+    assert.equal(yazilan.length, 2, "aralık geçince uyarı yeniden yazılır");
+    assert.match(yazilan[1], /kesin sayaç cevap vermedi \(10 istek\)/, "aradaki cevapsız istekler sayılır");
 
     assert.equal(await kesinSayacaSor(bozuk(() => Promise.resolve(new Response("x", { status: 500 }))), "a", 10), undefined);
     assert.equal(await kesinSayacaSor(bozuk(() => Promise.resolve(Response.json({ kabul: "evet" }))), "a", 10), undefined);
@@ -746,4 +757,22 @@ test("kesin sayaç: Anthropic'in paylaşılan çıkış adresi kesin sayaca da s
   assert.equal(sayac.cagri(), 0, "paylaşılan çıkış adresi için nesne kurulmaz");
   assert.equal(await gonder("203.0.113.90"), 200);
   assert.equal(sayac.cagri(), 1, "sıradan adres kesin sayaca sorulur");
+});
+
+test("kesin sayaç temizliği: alarm kurulamazsa kayıt da yazılmaz, yetim depo kalmaz", async () => {
+  const depo = new Map<string, unknown>();
+  let alarmHatasi = true;
+  const n = new SayacNesnesi({ storage: {
+    get: <T,>(k: string) => Promise.resolve(depo.get(k) as T | undefined),
+    put: <T,>(k: string, d: T) => { depo.set(k, d); return Promise.resolve(); },
+    deleteAll: () => { depo.clear(); return Promise.resolve(); },
+    getAlarm: () => Promise.resolve(null),
+    setAlarm: () => alarmHatasi ? Promise.reject(new Error("alarm kurulamadı")) : Promise.resolve(),
+  } }, {}, () => 0);
+  const gonder = () => n.fetch(new Request("https://sayac/", { method: "POST", body: JSON.stringify({ sinir: 10 }) }));
+  await assert.rejects(gonder(), /alarm kurulamadı/);
+  assert.equal(depo.size, 0, "alarmsız kayıt yazılmaz");
+  alarmHatasi = false;
+  assert.equal((await gonder()).status, 200, "sonraki istek alarmı yeniden dener");
+  assert.equal(depo.size, 1);
 });

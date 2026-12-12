@@ -138,15 +138,17 @@ export class SayacNesnesi {
     this.#zamanlar = karar.zamanlar;
     if (karar.kabul) {
       this.#pencere = pencere;
-      const kayit: SayacKaydi = { zamanlar: karar.zamanlar, pencere };
-      await this.#depo.put(DEPO_ANAHTARI, kayit);
-      // Alarm yalnız kurulu değilse kurulur: her kabulde yeniden kurmak her kabulü iki satır yazımına çıkarırdı.
+      // Alarm yazımdan ÖNCE kurulur: alarm kurulamazsa kayıt da yazılmaz ve istek cevapsız
+      // sayılır; böylece temizlik alarmı olmayan yetim depo kalmaz. Alarm yalnız kurulu
+      // değilse kurulur: her kabulde yeniden kurmak her kabulü iki satır yazımına çıkarırdı.
       if (this.#alarm === undefined) this.#alarm = await this.#depo.getAlarm();
       if (this.#alarm === null) {
         const zaman = simdi + pencere;
         await this.#depo.setAlarm(zaman);
         this.#alarm = zaman;
       }
+      const kayit: SayacKaydi = { zamanlar: karar.zamanlar, pencere };
+      await this.#depo.put(DEPO_ANAHTARI, kayit);
     }
     const yanit: SayacYaniti = { kabul: karar.kabul, sonra: karar.sonra };
     return new Response(JSON.stringify(yanit), { headers: { "Content-Type": "application/json" } });

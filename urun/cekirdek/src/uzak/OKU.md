@@ -102,13 +102,26 @@ payını iki katına çıkarırdı.
 
 #### Kesin sayaç
 
-- **Ücretsiz planda:** yalnız SQLite tabanlı Durable Object kurulabilir; bu
-  yüzden göç `new_sqlite_classes` ile yazılmıştır. Ücretsiz planın günlük payı
-  (Cloudflare fiyat sayfası, 2026-12-12 okundu) 100.000 nesne isteği, 13.000
-  GB-s süre ve 100.000 SQL satır yazımıdır. Yalıtım sayacını geçen her
-  anahtarsız istek bir nesne isteği, kabul edilen her istek bir satır yazımıdır;
-  worker'ın kendi günlük 100.000 istek payı bu sayıları aşmaz. Süre payının
-  gerçek tüketimi ölçülmedi (doğrulanmadı).
+- **Varsayılan olarak kapalıdır:** `wrangler.jsonc`'deki bağ ve göç satırları
+  yorumdadır; bu dalın birleşmesi hesapta hiçbir şey açmaz. Açmak için iki
+  satırın yorumu kaldırılır ve bu, kurucunun kararıyla ayrı bir işlemede yapılır.
+- **Ücretsiz planda:** Cloudflare'in fiyat ve sınır sayfaları (2026-12-12 okundu)
+  Workers Free planı için SQLite tabanlı Durable Object paylarını listeler; bu
+  yüzden göç `new_sqlite_classes` ile yazılmıştır. Günlük pay 100.000 nesne
+  isteği, 13.000 GB-s süre, 5 milyon satır okuması, 100.000 satır yazımı ve
+  toplam 5 GB depodur. Pay 00:00 UTC'de sıfırlanır; aşılınca nesne işlemleri hata
+  verebilir. Planın canlı hesapta gerçekten açıldığı denenmedi (doğrulanmadı).
+- **Bedel hesabı:** yalıtım sayacını geçen her anahtarsız istek bir nesne
+  isteğidir; kabul edilen her istek bir satır yazımıdır, ret yazmaz. Buna ek
+  olarak bir dakikalık pencerede istek atan her adres bir alarm çağrısı (bir
+  nesne isteği) ile bir `setAlarm` ve bir `deleteAll` yazımı ödetir; pencere
+  dolu kaldıkça alarm her dakika bir kez yeniden kurulur. Bu yüzden tek istek
+  atıp giden her yeni adres 2 nesne isteği ve 3 satır yazımı tüketir: günde
+  yaklaşık 50.000 farklı adres istek payını, 33.000 farklı adres yazım payını
+  doldurur. Dağıtık trafikte nesne payı worker'ın günlük 100.000 istek payından
+  önce biter. Pay dolunca kesin katman kendiliğinden devreden çıkar ve istek
+  öteki katmanlarla sayılır; asıl kota koruması alan adındaki WAF kuralıdır
+  (aşağıda adım 8).
 - **Depo temizliği:** nesne ilk kabulde penceresi kapanınca çalışacak tek bir
   alarm kurar. Alarm çalıştığında pencerede kabul kalmamışsa nesnenin bütün
   deposu `deleteAll` ile silinir; kalmışsa alarm en yeni kabulün penceresinin
@@ -118,14 +131,16 @@ payını iki katına çıkarırdı.
   atan her adres için bir alarm çağrısı (nesne isteği sayılır) ve birkaç satır
   yazımıdır (`setAlarm` bir satır yazımı sayılır). Alarmın eski tarz `fetch`
   sınıfında çalıştığı Cloudflare'de denenmedi (doğrulanmadı).
-- **Yayında ne değişir:** `wrangler deploy` hesapta yeni bir Durable Object ad
-  alanı açar. Bu, Founder'ın onayını bekleyen bir karardır.
+- **Açılınca ne değişir:** yorumu kaldırılmış bağla `wrangler deploy` hesapta
+  yeni bir Durable Object ad alanı açar. Bu, Founder'ın onayını bekleyen bir
+  karardır.
 - **Gecikme:** nesne dünyada tek bir yerde durduğu için her anahtarsız istek
   oraya bir gidiş dönüş ekler; süresi ölçülmedi (doğrulanmadı).
 - **Güvenli geri düşme:** bağ yoksa, nesne hata verirse, 2 saniyede cevap
   vermezse ya da günlük pay dolarsa istek yalıtım sayacı ve Cloudflare bağıyla
-  karara bağlanır; sunucu kapanmaz. Bu durum yalıtım başına bir kez günlüğe
-  `kesin sayaç cevap vermedi` diye yazılır.
+  karara bağlanır; sunucu kapanmaz. Bu durum yalıtım başına en çok on dakikada
+  bir, aradaki cevapsız istek sayısıyla `kesin sayaç cevap vermedi` diye
+  günlüğe yazılır; pay dolduğunda uyarı gün boyu görünür kalır.
 - **Kaldırmak:** `durable_objects` bağını silip `migrations` listesine
   `{ "tag": "v2-sinir-sayaci-kaldir", "deleted_classes": ["SayacNesnesi"] }`
   eklemek gerekir; sınıfın dışa aktarımı bu göçten sonra kaldırılır. Nesnelerin
@@ -135,8 +150,8 @@ Konum genelinde kesin sınır için öteki yol **WAF hız sınırı kuralıdır*
 kendi alan adına bağlanınca kurulur (aşağıda adım 8) ve kurala takılan istek
 worker'a hiç ulaşmaz. İki yol birbirini dışlamaz.
 
-Worker açık kipte bir bağ bulamazsa (`HIZ_SINIRI`, `KURESEL_SINIR` ya da
-`SINIR_SAYACI`) günlüğe bir kez eksik bağların adıyla `hız sınırı bağı yok` yazar; yayının bağları taşıyıp taşımadığı
+Worker açık kipte bir bağ bulamazsa (`HIZ_SINIRI` ya da `KURESEL_SINIR`;
+isteğe bağlı `SINIR_SAYACI` sayılmaz) günlüğe bir kez eksik bağların adıyla `hız sınırı bağı yok` yazar; yayının bağları taşıyıp taşımadığı
 Cloudflare gözleminden okunur. `wrangler deploy` çıktısı da bağları listeler.
 
 Dışarıya istek atılmaz; GitHub anahtarı gerekmez. İndeks son yayının

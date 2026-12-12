@@ -80,6 +80,9 @@ export interface SayacAdAlani {
 /** Kesin sayaç bu sürede cevap vermezse istek öteki katmanlarla karara bağlanır. */
 export const SAYAC_ZAMAN_ASIMI_MS = 2_000;
 
+/** Kesin sayaç cevap vermediğinde uyarının yalıtım başına en sık yazılma aralığı. */
+export const SAYAC_UYARI_ARALIGI_MS = 10 * 60_000;
+
 /** Yalıtım içi sayaç; `dolu` sayacı ilerletmeden sınırın dolup dolmadığını söyler. */
 export interface BellekHizSiniri extends HizSiniri {
   dolu(key: string): boolean;
@@ -356,7 +359,8 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
   const yalitimSiniri = bellekHizSiniri(IP_SINIRI);
   const yalitimKuresel = bellekHizSiniri(KURESEL_SINIR);
   let bagUyarisiYazildi = false;
-  let sayacUyarisiYazildi = false;
+  let sayacUyarisiAni = -Infinity;
+  let sayacCevapsiz = 0;
   let bagHatasiYazildi = false;
   // Bağın kendisi hata verirse istek 500 almaz: yalıtım sayacı zaten sorulmuştur
   // ve karar ona kalır. Hata yalıtım başına bir kez günlüğe yazılır.
@@ -407,7 +411,8 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     const ortakCikis = anthropicCikisiMi(hamIp);
     const sinirla = async (): Promise<Response | undefined> => {
       if (duzen.bagBeklenir && acik && !bagUyarisiYazildi) {
-        const eksik = (["HIZ_SINIRI", "KURESEL_SINIR", "SINIR_SAYACI"] as const).filter((b) => !ortam[b]);
+        // Kesin sayaç (SINIR_SAYACI) isteğe bağlıdır ve varsayılan yapılandırmada yoktur; eksikliği uyarı sayılmaz.
+        const eksik = (["HIZ_SINIRI", "KURESEL_SINIR"] as const).filter((b) => !ortam[b]);
         if (eksik.length > 0) {
           bagUyarisiYazildi = true;
           console.warn(`sarmal uzak: hız sınırı bağı yok (${eksik.join(" / ")}); eksik katman yerine öteki katmanlar sayıyor.`);
@@ -420,9 +425,16 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
         // 2. Kesin sayaç: bütün yalıtımlar için tek yerde sayar; cevap yoksa atlanır.
         const kesin = await kesinSayacaSor(ortam.SINIR_SAYACI, ipAnahtari, IP_SINIRI);
         if (kesin && !kesin.kabul) return engelle(ipAnahtari, kesin.sonra || 60);
-        if (ortam.SINIR_SAYACI && !kesin && !sayacUyarisiYazildi) {
-          sayacUyarisiYazildi = true;
-          console.warn("sarmal uzak: kesin sayaç cevap vermedi; istek yalıtım sayacı ve Cloudflare bağıyla sayıldı.");
+        if (ortam.SINIR_SAYACI && !kesin) {
+          // Günlük pay dolunca nesne her istekte hata verir; bu yüzden uyarı yalnız bir kez değil,
+          // yalıtım başına en çok SAYAC_UYARI_ARALIGI_MS'de bir, aradaki cevapsız sayıyla yazılır.
+          sayacCevapsiz++;
+          const simdi = Date.now();
+          if (simdi - sayacUyarisiAni >= SAYAC_UYARI_ARALIGI_MS) {
+            console.warn(`sarmal uzak: kesin sayaç cevap vermedi (${sayacCevapsiz} istek); istek yalıtım sayacı ve Cloudflare bağıyla sayıldı. Günlük nesne payı dolmuş olabilir.`);
+            sayacUyarisiAni = simdi;
+            sayacCevapsiz = 0;
+          }
         }
         // 3. Cloudflare bağı (gecikmeli eşlenir; kesin sayaç yokken asıl konum geneli katmandır).
         if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
