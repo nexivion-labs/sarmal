@@ -60,6 +60,11 @@ Sınır iki katmanlıdır ve istek ikisini birlikte geçmelidir:
    yerel önbellekte tutar ve arka planda gecikmeli eşler; belgesi bağı
    "izin verici, sonunda tutarlı, kesin sayım için değil" diye tanımlar.
 
+Bağın kendisi hata verirse istek 500 almaz: karar yalıtım sayacına kalır ve
+hata yalıtım başına bir kez günlüğe yazılır. Doğrulama dış uca gidiyorsa
+(`DOGRULAMA_ADRESI`), IP sınırını aşan adres bir dakika boyunca doğrulamaya
+sokulmadan 429 alır; böylece sınıra takılan kaynak dış uca istek attıramaz.
+
 İlk yayının duman sınamasında (2026-12-12) bağlar takılıyken tek adresten
 art arda 40 ek istek on saniyede geçti: her `curl` yeni bağlantı açtığı için
 istekler konumdaki farklı makinelere dağıldı ve bağ henüz eşlenmemişti.

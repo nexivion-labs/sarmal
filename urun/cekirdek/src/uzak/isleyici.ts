@@ -229,6 +229,36 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
   const yalitimSiniri = bellekHizSiniri(IP_SINIRI);
   const yalitimKuresel = bellekHizSiniri(KURESEL_SINIR);
   let bagUyarisiYazildi = false;
+  let bagHatasiYazildi = false;
+  // Bağın kendisi hata verirse istek 500 almaz: yalıtım sayacı zaten sorulmuştur
+  // ve karar ona kalır. Hata yalıtım başına bir kez günlüğe yazılır.
+  const bagaSor = async (bag: HizSiniri, key: string): Promise<boolean> => {
+    try {
+      return (await bag.limit({ key })).success;
+    } catch (e) {
+      if (!bagHatasiYazildi) { bagHatasiYazildi = true; console.error("sarmal uzak: hız sınırı bağı hata verdi; yalıtım sayacıyla sürülüyor.", e); }
+      return true;
+    }
+  };
+  // IP sınırını aşmış adresin süresi dolana kadar (yalıtım içi) bitiş anı.
+  // Doğrulayıcı her istekte dışarıya gidiyorsa (DOGRULAMA_ADRESI) bu adresten
+  // gelen kimlikli istek doğrulamaya sokulmadan 429 alır; böylece sınırı aşan
+  // bir kaynak dış uca istek attıramaz. Sabit anahtarda geçerli kimlik sınıra
+  // takılmaz.
+  const engelliler = new Map<string, number>();
+  const ENGEL_SURESI = 60_000;
+  const engelliMi = (anahtar: string): boolean => {
+    const bitis = engelliler.get(anahtar);
+    if (bitis === undefined) return false;
+    if (Date.now() < bitis) return true;
+    engelliler.delete(anahtar);
+    return false;
+  };
+  const engelle = (anahtar: string): Response => {
+    if (engelliler.size >= 10_000) engelliler.clear();
+    engelliler.set(anahtar, Date.now() + ENGEL_SURESI);
+    return sinirAsildi();
+  };
   return async (istek, ortam) => {
     const url = new URL(istek.url);
     const acik = ortam.ERISIM_KIPI === "acik";
@@ -244,16 +274,16 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     const yetki = istek.headers.get("Authorization");
     // Geçerli anahtar taşımayan her istek (anahtarsız, yanlış anahtarlı ya da ayarsız
     // sunucuya gelen) önce IP sınırına, sonra ortak sınıra sayılır.
+    const ipAnahtari = sinirAnahtari(istek.headers.get("CF-Connecting-IP"));
     const sinirla = async (): Promise<Response | undefined> => {
       if (duzen.bagBeklenir && acik && !bagUyarisiYazildi && (!ortam.HIZ_SINIRI || !ortam.KURESEL_SINIR)) {
         bagUyarisiYazildi = true;
         console.warn("sarmal uzak: hız sınırı bağı yok (HIZ_SINIRI / KURESEL_SINIR); yalnız yalıtım içi sayaç çalışıyor.");
       }
-      const anahtar = sinirAnahtari(istek.headers.get("CF-Connecting-IP"));
-      if (!(await yalitimSiniri.limit({ key: anahtar })).success) return sinirAsildi();
-      if (ortam.HIZ_SINIRI && !(await ortam.HIZ_SINIRI.limit({ key: anahtar })).success) return sinirAsildi();
+      if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari);
+      if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
       if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
-      if (ortam.KURESEL_SINIR && !(await ortam.KURESEL_SINIR.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
+      if (ortam.KURESEL_SINIR && !(await bagaSor(ortam.KURESEL_SINIR, "kuresel"))) return sinirAsildi(KURESEL_HATASI);
       return undefined;
     };
     if (yetki !== null || !acik) {
@@ -263,6 +293,7 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
         if (acik) return erisimYok();   // açık kipte anahtar beklenmiyor: gönderilen her anahtar yanlıştır
         return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.\n");
       }
+      if (dogrulayici.disariGider && engelliMi(ipAnahtari)) return sinirAsildi();
       if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return (await sinirla()) ?? erisimYok();
     } else {
       const asim = await sinirla();
