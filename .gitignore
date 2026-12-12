@@ -40,3 +40,7 @@ ogreti/ornek/uretilen/
 !.claude/
 .claude/*
 !.claude/settings.json
+
+# Cloudflare Workers (uzak MCP sunucusu): yerel derleme durumu ve yerel sırlar
+.wrangler/
+.dev.vars

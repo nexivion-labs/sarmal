@@ -1,0 +1,29 @@
+// Sarmal uzak MCP sunucusu — Cloudflare Workers ayarı (kurulum adımları: src/uzak/OKU.md)
+// Sırlar bu dosyaya YAZILMAZ; `npx wrangler secret put GITHUB_TOKEN` ve
+// `npx wrangler secret put ERISIM_ANAHTARI` komutlarıyla Cloudflare'e girilir.
+{
+  "name": "sarmal-mcp",
+  "main": "src/uzak/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Motor kanon dosyalarını kendi konumuna göre çözer (../../../oz/...). Worker
+  // tek pakete derlendiği için bu konum, kanon anlık görüntüsünün yazıldığı
+  // /tmp/sarmal köküne sabitlenir (worker.ts içindeki KANON_KOKU ile aynı).
+  "define": {
+    "import.meta.url": "\"file:///tmp/sarmal/urun/cekirdek/src/mcp.ts\""
+  },
+
+  "vars": {
+    // Kanonun (yasa · sınıflama · öğreti) okunduğu depo; "sahip/depo" ya da "sahip/depo@dal".
+    "SARMAL_DEPO": "nexivion-labs/sarmal",
+    // Araçların okuyabildiği çalışma depoları, virgülle ayrılır. SARMAL_DEPO kendiliğinden izinlidir.
+    "CALISMA_DEPOLARI": "nexivion-labs/sarmal",
+    // `dizin` verilmediğinde bakılan depo.
+    "VARSAYILAN_DEPO": "nexivion-labs/sarmal",
+    // İndirilen depo arşivinin aynı yalıtımda bellekte tutulduğu süre (saniye).
+    "ONBELLEK_SANIYE": "60"
+  },
+
+  "observability": { "enabled": true }
+}
