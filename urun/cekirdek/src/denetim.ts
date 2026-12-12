@@ -28,6 +28,9 @@ import { denetle, diskTara, kodIndeksle, adAlaniKapisi, referansTanilari, kuralT
   atesleyenHatirlaticiTanilari,
   dosyaMuhruTanilari, arsivEbediEnvanteri,
 } from "./denetci.ts";
+import type { ProgramYuk, TurKaynagi } from "./denetci.ts";
+import { panelCaprazUreticiKumesi } from "./kapi-kapsami.ts";
+import type { KapiGirdisi } from "./kapi-kapsami.ts";   // PRF-PK-A02: panel kipinin koşum kümesi ilandan
 import { belirtecMemosuyla } from "./belirtec.ts";   // ⚡ PRF-MK-A03: tur ömürlü belirteç memosu
 import { dagKur, dagTanilari, durumTutarlilikTanilari, kopukZincirTanilari, kayipKenarTanilari, ozBagimlilikTanilari, karneOzeti, projeSahibi, projeKarneleri, projeKokleri } from "./dag.ts";
 import type { ProjeKarnesi, Dag } from "./dag.ts";
@@ -80,6 +83,39 @@ export interface DenetimSecenek {
    * götürüyor ve boş panel temiz ağaç sanılıyordu (ölçüm 2026-10-10: 91 → 42).
    */
   kirikDosyayiAtla?: boolean;
+  /**
+   * PANEL KİPİ (PRF-PK-A02 · OZK-12). `"panel"` verilirse yalnız panelin çapraz
+   * tanı yolunda okuduğu üreticiler koşar; küme `kapi-kapsami.ts` ilanından
+   * okunur (`panelCaprazUreticiKumesi`) ve bu dosyada üretici adıyla bir atlama
+   * listesi yazılmaz. Atlanan üretici hiç çağrılmaz, tanı üretmez ve köken
+   * haritasına girmez. Akış, tam kipin aynı kümeyle süzülmüş akışıyla birebirdir;
+   * sayaçlar, tür dökümü, karne ve açık Adım listesi ise yalnız koşan üreticileri
+   * sayar ve panel kipinde okunmaz. Verilmezse tam kip koşar (komut satırı).
+   */
+  yuzey?: "panel";
+  /**
+   * Panel kipinin okuduğu kapı-kapsam ilanı; verilmezse `KAPI_KAPSAMI`. Yalnız
+   * eşitlik nöbetinin mutasyonları içindir (sinama/panel-kipi.test.ts): nöbet
+   * bir panel üreticisi düşürülmüş ya da komut satırına ayrılmış bir üretici
+   * panele alınmış bir ilanla koşar ve kırmızıyı görür.
+   */
+  ilan?: readonly KapiGirdisi[];
+  /**
+   * PROGRAM ENJEKSİYONU (PRF-PK-A03). Çağıran turun kendi ayrıştırdığı dosyaları
+   * `programYukuKur` (denetci.ts) ile kurup verirse `programlariYukle` koşmaz ve
+   * diskteki .sar dosyaları yeniden okunmaz. Kurucu disk yükleyicisiyle aynıdır. Etiketler `dizin` köküne göre göreli olmalıdır.
+   * Dış giriş dosyası (`anaYolu`) ile birlikte verilemez; devredilen alt kökler
+   * enjeksiyonu almaz ve kendi kökünden yükler.
+   */
+  yuklu?: ProgramYuk;
+  /**
+   * 🧩 PRF-PK-B01: turun kendi belgelerinden içerik. Evren diskin taramasıdır;
+   * işlev bir dosya için metin (ve ağaç) verirse o kullanılır, vermezse dosya
+   * diskten okunur. Eklenti turu açık belgelerin kaydedilmemiş hâlini ve
+   * zaten ayrıştırdığı ağaçları bu yoldan geçirir. Alt köklere de geçer, çünkü
+   * anahtar mutlak yoldur.
+   */
+  turKaynagi?: TurKaynagi;
 }
 
 /** Atlama kipinde evrenden düşürülen kırık dosya: etiketi, konumu ve söz dizimi iletisi. */
@@ -192,11 +228,19 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // Damga akış sırasını, sayaçları ve tanı içeriğini DEĞİŞTİRMEZ — davranış
   // sözleşmesi korunur; harita yalnız yüzey süzgeçlerinin okuduğu ek bilgidir.
   const koken = new WeakMap<Tani, string>();
-  const koklendir = (uretici: string, tanilar: Tani[]): Tani[] => {
+  // PRF-PK-A02: panel kipinde koşacak üreticiler ilandan okunur; tam kipte hepsi koşar.
+  // Üretici bir thunk olarak verilir ki atlandığında hiç çağrılmasın.
+  const panelKumesi = secenek.yuzey === "panel" ? panelCaprazUreticiKumesi(secenek.ilan) : undefined;
+  const kosar = (uretici: string): boolean => panelKumesi === undefined || panelKumesi.has(uretici);
+  const koklendir = (uretici: string, uret: () => Tani[]): Tani[] => {
+    if (!kosar(uretici)) return [];
+    const tanilar = uret();
     for (const t of tanilar) koken.set(t, uretici);
     return tanilar;
   };
-  const koklendirKayit = <K extends { tani: Tani }>(uretici: string, kayitlar: K[]): K[] => {
+  const koklendirKayit = <K extends { tani: Tani }>(uretici: string, uret: () => K[]): K[] => {
+    if (!kosar(uretici)) return [];
+    const kayitlar = uret();
     for (const k of kayitlar) koken.set(k.tani, uretici);
     return kayitlar;
   };
@@ -226,7 +270,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // CİNSİ artık okumadan önce ölçülür ve dizin dürüst bir tanıya çevrilir.
   if (!anaAdi || !existsSync(anaAdi) || (anaYolu !== undefined && yolTuru(anaAdi) === "dizin")) {
     const s = bos(4);
-    s.akis.push({ dosya: dizin, tanilar: koklendir("anaYokTanisi", [anaYokTanisi(anaYolu ?? dizin, anaYolu !== undefined)]) });
+    s.akis.push({ dosya: dizin, tanilar: koklendir("anaYokTanisi", () => [anaYokTanisi(anaYolu ?? dizin, anaYolu !== undefined)]) });
     return s;
   }
   const anaEtiket = anaYolu ? "ana.sar" : basename(anaAdi);
@@ -241,7 +285,10 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // Muaf dosya PARSE edilir (KOD/EBEDİ korunur), tanısı aşağıda atlanır.
   // ⚡ PRF-MK-A03: aynı anlık görüntü yükleyiciye verilir, disk bir kez taranır;
   // ham metinler yükleyicinin zaten okuduğu kaynaklardır ve bir daha okunmaz.
-  const { programlar: evren, muaflar, hatalar, hamlar } = programlariYukle(dizin, anaYolu ? anaAdi : undefined, diskEvren);
+  // PRF-PK-A03: çağıran turun kendi ayrıştırdığı yükü (`programYukuKur`) verdiyse
+  // .sar dosyaları diskten yeniden okunmaz; yük disk yükleyicisinin kurucusundan geçmiştir.
+  if (secenek.yuklu && anaYolu !== undefined) throw new Error("denetimKos: yuklu ile anaYolu birlikte verilemez.");
+  const { programlar: evren, muaflar, hatalar, hamlar } = secenek.yuklu ?? programlariYukle(dizin, anaYolu ? anaAdi : undefined, diskEvren, secenek.turKaynagi);
   // MGZ-A12: atlama kipinde kırık dosyalar turu durdurmaz; yükleyici onları
   // `programlar` ve `hamlar` haritalarına zaten almamıştır (muaf dosyayla aynı
   // yol), dolayısıyla aşağıdaki hiçbir üretici onlara uğramaz. Liste sonuca
@@ -265,7 +312,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
     s.muaflar = muaflar;
     s.anaEtiket = anaEtiket;
     if (kirikDosyalar) s.kirikDosyalar = kirikDosyalar;   // MGZ-A12: giriş dosyası kırıksa tur koşamaz, fakat sebep adıyla söylenir
-    s.akis.push({ dosya: anaEtiket, tanilar: koklendir("denetimKos", [
+    s.akis.push({ dosya: anaEtiket, tanilar: koklendir("denetimKos", () => [
       eskiTani("kural-ihlali", "hata", { dosya: anaEtiket, kusur: "giriş-ayrıştırılamıyor" }, { satir: 0, sutun: 0 }),
     ]) });
     return s;
@@ -359,16 +406,18 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // kanıt-ekseni turu (B5): proje-geneli EVRE-2 ise evre ARTEFAKT-YEREL değerlendirilir.
   const planlamaPenceresi = planlamaEvresiMi(ana, programlar);
   const yapisal: Tani[] = [];
-  const yapisalParcalar: ReadonlyArray<readonly [string, Tani[]]> = [
-    ["denetle", denetle(plan, disk)],
-    ["kuralTanilari", kuralTanilari(plan, disk)],
-    ["rafsizAnadizinTanilari", rafsizAnadizinTanilari(ana, plan, snf)],
-    ["anadizinSekliTanilari", anadizinSekliTanilari(ana, snf)],
-    ["kitapliksizKokTanilari", kitapliksizKokTanilari(ana, snf, anaEtiket)],   // MIM-3.2 · Kitaplık kademesi (KPS-CEL-A01)
+  const yapisalParcalar: ReadonlyArray<readonly [string, () => Tani[]]> = [
+    ["denetle", () => denetle(plan, disk)],
+    ["kuralTanilari", () => kuralTanilari(plan, disk)],
+    ["rafsizAnadizinTanilari", () => rafsizAnadizinTanilari(ana, plan, snf)],
+    ["anadizinSekliTanilari", () => anadizinSekliTanilari(ana, snf)],
+    ["kitapliksizKokTanilari", () => kitapliksizKokTanilari(ana, snf, anaEtiket)],   // MIM-3.2 · Kitaplık kademesi (KPS-CEL-A01)
   ];
-  for (const [uretici, ham] of yapisalParcalar) {
-    const islenmis = planlamaPenceresi ? ham.map(evre1Yumusat) : yerelEvre1Yumusat(ham, plan);
-    yapisal.push(...koklendir(uretici, islenmis));
+  for (const [uretici, uret] of yapisalParcalar) {
+    yapisal.push(...koklendir(uretici, () => {
+      const ham = uret();
+      return planlamaPenceresi ? ham.map(evre1Yumusat) : yerelEvre1Yumusat(ham, plan);
+    }));
   }
   say(yapisal, anaEtiket);
   bas(anaEtiket, yapisal);
@@ -376,7 +425,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // TAM kapsam (BKM-BUG-A02 · bug-avı M2): referans denetimi TÜM .sar'lara.
   for (const [etiket, p] of programlar) {
     if (muaflar.has(etiket)) continue;
-    const refTanilari = koklendir("referansTanilari", referansTanilari(p, indeks, snf, {
+    const refTanilari = koklendir("referansTanilari", () => referansTanilari(p, indeks, snf, {
       dosya: etiket,
       cozulur: (h) => adAlaniKapsami.cozulur(h, etiket),
       adAlaniBilinir: (a) => adAlaniKapsami.adAlaniBilinir(a),   // ORK-4 üç durumlu okunuş (KPS-ADA-A01)
@@ -386,7 +435,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   }
 
   // kanıt-ekseni turu (B9): .md/.ts METİN atıfları — indeksler AYRI (çift tarama bilinçli · STR-2.1).
-  for (const { dosya, tani } of koklendirKayit("metinAtifTanilari", metinAtifTanilari(dizindenIndeks(dizin), indeks))) {
+  for (const { dosya, tani } of koklendirKayit("metinAtifTanilari", () => metinAtifTanilari(dizindenIndeks(dizin), indeks))) {
     const etiket = relative(dizin, dosya) || dosya;   // köke-göreli etiket (raporla sözleşmesi)
     if (muaflar.has(etiket)) continue;
     say([tani], etiket);
@@ -394,7 +443,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   }
 
   // M-2 (PLN-6): DOSYALAR-ARASI kural-çatışması.
-  for (const { dosya, tani } of koklendirKayit("dosyalararasiCatismaTanilari", dosyalararasiCatismaTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("dosyalararasiCatismaTanilari", () => dosyalararasiCatismaTanilari(programlar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
@@ -402,13 +451,13 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // M-2: EBEDİ mühür denetimi (ebedi.kilit.json — değişen/silinen ebedi = hata).
   // MIM-3.4 (KPS-MHR-A01): arşiv mühürlü dosyadaki ebedî kural graftan sessizce
   // düşemez; engel aynı tanıyla HATA verir ve bulgu giriş dosyasına yazılır.
-  for (const { dosya, tani } of koklendirKayit("ebediTanilar", ebediTanilar(ebediEnvanter(evren), kilitOku(dizin), arsivEbediEnvanteri(dizin, disk), anaEtiket))) {
+  for (const { dosya, tani } of koklendirKayit("ebediTanilar", () => ebediTanilar(ebediEnvanter(evren), kilitOku(dizin), arsivEbediEnvanteri(dizin, disk), anaEtiket))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // doğuş-rehberi turu: mühürlü referans denetimi (`çağır KOD @mühür:` pini ↔ hedef içerik-hash'i).
-  for (const { dosya, tani } of koklendirKayit("muhurTanilari", muhurTanilari(evren))) {
+  for (const { dosya, tani } of koklendirKayit("muhurTanilari", () => muhurTanilari(evren))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
@@ -416,21 +465,21 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // MIM-1.7: AltKatman tekilliği bekçisi (Katman içinde departman ve ad TEKİLDİR).
   // Founder hükmü 2026-08-28; kök sebep bir hüküm boşluğuydu ve MIM-1.7 onu kapattı.
   for (const { dosya, tani } of koklendirKayit(
-    "altKatmanTekilligiTanilari", altKatmanTekilligiTanilari(programlar, muaflar))) {
+    "altKatmanTekilligiTanilari", () => altKatmanTekilligiTanilari(programlar, muaflar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // MIM-1.4: katmansız-teknoloji bekçisi (Katman=TEKNOLOJİ ekseni · uyarı + dürüst-beyan).
-  for (const { dosya, tani } of koklendirKayit("katmansizTeknolojiTanilari", katmansizTeknolojiTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("katmansizTeknolojiTanilari", () => katmansizTeknolojiTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // MIM-1.4: yersiz-teknoloji-kaçışı bekçisi (BKM-OLG-A11 · kaçış yalnız doğuş anında meşrudur).
-  for (const { dosya, tani } of koklendirKayit("yersizTeknolojiKacisiTanilari", yersizTeknolojiKacisiTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("yersizTeknolojiKacisiTanilari", () => yersizTeknolojiKacisiTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
@@ -439,7 +488,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // DIL-1.1: dil denetçisi — şapkasız alan adı + NFD ham kaynak (bilgi; ham metin
   // diskten yeniden okunur çünkü belirteç girişte NFC'ler — DIL-1).
   {
-    for (const { dosya, tani } of koklendirKayit("dilTanilari", dilTanilari(programlar, hamlar))) {
+    for (const { dosya, tani } of koklendirKayit("dilTanilari", () => dilTanilari(programlar, hamlar))) {
       if (muaflar.has(dosya)) continue;
       say([tani], dosya);
       bas(dosya, [tani]);
@@ -447,21 +496,21 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   }
 
   // YAS-2.1: karar yönlendirme kapısı — gerekli+kilitli+bağsız karar uyarısı.
-  for (const { dosya, tani } of koklendirKayit("uygulanmamisKararTanilari", uygulanmamisKararTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("uygulanmamisKararTanilari", () => uygulanmamisKararTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // YAS-2.4: tip birleşimi — aynı düğüme uygulanan kuralların kısıt çelişkisi (⊥).
-  for (const { dosya, tani } of koklendirKayit("birlesimCatismaTanilari", birlesimCatismaTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("birlesimCatismaTanilari", () => birlesimCatismaTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // davranış-katmanı turu (OGR-2.2): beceri-drift nöbeti — `anlatır:` beyanı çözülmeli.
-  for (const { dosya, tani } of koklendirKayit("beceriDriftTanilari", beceriDriftTanilari(programlar, snf))) {
+  for (const { dosya, tani } of koklendirKayit("beceriDriftTanilari", () => beceriDriftTanilari(programlar, snf))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
@@ -472,7 +521,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   for (const [etiket, p] of programlar) {
     if (muaflar.has(etiket)) continue;
     // MIM-1.2: Faz vade nöbeti aynı tarih enjeksiyonuyla (ders dünyası etiketten muaftır).
-    const vade = koklendir("fazVadeTanilari", [...fazVadeTanilari(p, bugun, etiket)]);
+    const vade = koklendir("fazVadeTanilari", () => [...fazVadeTanilari(p, bugun, etiket)]);
     say(vade, etiket);
     bas(etiket, vade);
   }
@@ -481,7 +530,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // açık Adım sarıyorsa beyan ile graf ayrışmıştır. Karar PROJE kapsamındadır —
   // Faz ile sardığı Bloklar ayrı dosyalarda yaşar; bu yüzden tek-dosya turunun
   // içinde değil, programların tamamı okunduktan sonra koşar.
-  for (const { dosya, tani } of koklendirKayit("mevsimVadeTanilari", mevsimVadeTanilari(programlar, bugun))) {
+  for (const { dosya, tani } of koklendirKayit("mevsimVadeTanilari", () => mevsimVadeTanilari(programlar, bugun))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
@@ -491,7 +540,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // mühürlendiğini ya da açık işini devrettiğini yazan bir mevsim hâlâ açık Adım
   // sarıyorsa beyan ile graf çelişmiştir. Tarih okumaz, vade bekçisiyle aynı
   // çözücüyü paylaşır ve aynı sebeple proje kapsamında koşar.
-  for (const { dosya, tani } of koklendirKayit("mevsimMuhurTanilari", mevsimMuhurTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("mevsimMuhurTanilari", () => mevsimMuhurTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
@@ -513,7 +562,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   const ciplakTanilari: Array<{ dosya: string; tani: Tani }> = [];
   for (const [etiket, p] of programlar) {
     if (muaflar.has(etiket)) continue;   // bilerek-hatalı: tanı raporlanmaz (listede görünür)
-    const dosyaIci = koklendir("dogrula", dogrula(p, snf, etiket, hamlar.get(etiket), { ozetle }))   // RF-T6-A04: ÖzelKural hedef-süzgeci · ham metin: şekil nöbeti
+    const dosyaIci = koklendir("dogrula", () => dogrula(p, snf, etiket, hamlar.get(etiket), { ozetle }))   // RF-T6-A04: ÖzelKural hedef-süzgeci · ham metin: şekil nöbeti
       .filter((t) => !(t.kod === CIPLAK_KOD && katiKapsam.has(etiket)));
     say(dosyaIci, etiket);   // sayım TÜM tanılar (davranış korunur)
     bas(etiket, dosyaIci.filter((t) => !HTR_TANI_KODLAR.has(t.kod) && t.kod !== CIPLAK_KOD));
@@ -521,11 +570,11 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
     for (const t of dosyaIci.filter((t) => t.kod === CIPLAK_KOD)) ciplakTanilari.push({ dosya: etiket, tani: t });
   }
   // Hatırlatıcı tanıları: çok olunca tek özete iner (gösterim≠sayım · A02 deseni).
-  for (const { dosya, tani } of koklendirKayit("acikHatirlaticiGosterimi", acikHatirlaticiGosterimi(hatirlaticiTanilari, gosterimEsigi))) bas(dosya, [tani]);
+  for (const { dosya, tani } of koklendirKayit("acikHatirlaticiGosterimi", () => acikHatirlaticiGosterimi(hatirlaticiTanilari, gosterimEsigi))) bas(dosya, [tani]);
   // Çıplak-katman: tek özet satırı (MIM-1.5 — ölçüm bilgisi, ceza değil).
   if (ciplakTanilari.length && ozetle) {
     const ornekler = ciplakTanilari.slice(0, 3).map(({ dosya, tani }) => `${dosya}:${tani.satir}`).join(" · ");
-    bas(ciplakTanilari[0].dosya, koklendir("gozlemOzeti", [{
+    bas(ciplakTanilari[0].dosya, koklendir("gozlemOzeti", () => [{
       ...eskiTani("çıplak-adımlı-katman", "bilgi",
         { özet: true, sayı: ciplakTanilari.length, örnekler: ornekler },
         { satir: ciplakTanilari[0].tani.satir, sutun: 1 }),
@@ -536,7 +585,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   }
 
   // KRR-MUT B3: yinelenen-kod.
-  for (const { dosya, tani } of koklendirKayit("yinelenenKodTanilari", yinelenenKodTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("yinelenenKodTanilari", () => yinelenenKodTanilari(programlar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
@@ -546,7 +595,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // kök kapısı referans çözümünün TA KENDİSİDİR — ikinci bir çözücü kurulmaz, yoksa
   // aynı hedef bir yüzeyde çözülür ötekinde kopuk görünürdü.
   const dag = dagKur(evren, { adAlaniCozulur: (h, d) => adAlaniKapsami.cozulur(h, d) });
-  for (const { dosya, tani } of koklendirKayit("dagTanilari", dagTanilari(dag))) {
+  for (const { dosya, tani } of koklendirKayit("dagTanilari", () => dagTanilari(dag))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
@@ -554,7 +603,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // MIM-1.2 projesiz Faz gözlemi (KPS-FAZ-A02 · Founder hükmü 2026-09-19): grafın
   // kapsayan zinciri bir Proje düğümüne ulaşmayan Faz köksüzdür ve bu susmaz.
   // Aynı grafı okur, ikinci bir klasör→Proje çözümü kurmaz; ders dünyası muaftır.
-  for (const { dosya, tani } of koklendirKayit("projesizFazTanilari", projesizFazTanilari(dag, evren))) {
+  for (const { dosya, tani } of koklendirKayit("projesizFazTanilari", () => projesizFazTanilari(dag, evren))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
@@ -563,14 +612,14 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // MIM-1.2 · ORK-3.2 Faz sırası (KPS-SIR-A01 · Founder hükmü 2026-09-29): graf aynı
   // Projenin Fazlarını tek zincirde dizer; ters Faz bağımlılığı, erken Faz işi ve
   // öncülü bitmemiş geliştirmedeki Adım bu zincirin kendi verisinden okunur.
-  for (const { dosya, tani } of koklendirKayit("fazSirasiTanilari", fazSirasiTanilari(dag, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("fazSirasiTanilari", () => fazSirasiTanilari(dag, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // MIM-1.2 · MIM-1.3 · MIM-1.6 Blok yapısı (KPS-SIR-A01): yabancı Faz bağı, Katmansız
   // Blok, Adımsız kapsayıcı ve tek Adımlı Blok; Faz boşluğu grafın Faz haritasından okunur.
-  for (const { dosya, tani } of koklendirKayit("blokYapisiTanilari", blokYapisiTanilari(programlar, dag, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("blokYapisiTanilari", () => blokYapisiTanilari(programlar, dag, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
@@ -578,97 +627,98 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // MIM-1.2 Faz dosyası düzeni (KPS-SIR-A03 · Founder hükmü 2026-09-29): birden çok
   // Fazlı dosya, Faz gövdesi dışında bağlanan Blok, tepede durmayan Faz ilanı ve faz
   // klasörü dışındaki ya da sıra öneksiz Faz dosyası; dördü de bilgi düzeyindedir.
-  for (const { dosya, tani } of koklendirKayit("fazDosyasiTanilari", fazDosyasiTanilari(programlar, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("fazDosyasiTanilari", () => fazDosyasiTanilari(programlar, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // DIL-1.8 düğüm kodu standardı (RFM-MOTOR-A02): anadizin önek sicili beyan ettiyse
   // ilansız önekle ya da biçim dışı doğan kod uyarı alır; sicilsiz varlık ölçülmez.
-  for (const { dosya, tani } of koklendirKayit("kodStandardiTanilari", kodStandardiTanilari(programlar, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("kodStandardiTanilari", () => kodStandardiTanilari(programlar, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // TIP-1.17 Profil tipi (BKM-OLG-A13 · Founder onayı 2026-10-15): boş zorunlu alan,
   // kişisel veri deseni ve aynı proje kökündeki ikinci Profil; ders dünyası muaftır.
-  for (const { dosya, tani } of koklendirKayit("profilTanilari", profilTanilari(programlar, snf, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("profilTanilari", () => profilTanilari(programlar, snf, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // PNL-A31 (Founder onayı 2026-11-04 · MIM-3.2): çalışma alanının katları ve logosu —
   // iç içe ya da pozitif olmayan kat ile gösterilemeyecek logo; ders dünyası muaftır.
-  for (const { dosya, tani } of koklendirKayit("binaTanilari", binaTanilari(programlar, dizin, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("binaTanilari", () => binaTanilari(programlar, dizin, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // ORK-1.2: gizli-bağımlılık kapısı — prose'da çözülür KOD saklanamaz.
-  for (const { dosya, tani } of koklendirKayit("gizliBagimlilikTanilari", gizliBagimlilikTanilari(programlar, indeks, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("gizliBagimlilikTanilari", () => gizliBagimlilikTanilari(programlar, indeks, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // BKM-SNV2-A02: kavuşumsuz-paralellik — Sözleşme köprüsüz takım-arası bağ (contract-first).
-  for (const { dosya, tani } of koklendirKayit("kavusumsuzParalellikTanilari", kavusumsuzParalellikTanilari(programlar, indeks, snf, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("kavusumsuzParalellikTanilari", () => kavusumsuzParalellikTanilari(programlar, indeks, snf, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // E1-A04 (MIM-1.4 · IDA dogfood): doğuş-sırası — teknoloji/yasa omurgası yoksa uyar.
-  for (const { dosya, tani } of koklendirKayit("dogusEksikProjeTanilari", dogusEksikProjeTanilari(programlar, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("dogusEksikProjeTanilari", () => dogusEksikProjeTanilari(programlar, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // B2=A (YAS-4.2): olgunluk-onayı — EVRE-1→EVRE-2 geçiş hatırlatıcısı (kesmez).
-  for (const { dosya, tani } of koklendirKayit("olgunlukOnayiTanilari", olgunlukOnayiTanilari(programlar, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("olgunlukOnayiTanilari", () => olgunlukOnayiTanilari(programlar, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // E1-A02 (MIM-1.3 · IDA dogfood): silo-blok — tek-yüz + güvenliksiz Blok dikey dilim değil.
-  for (const { dosya, tani } of koklendirKayit("siloBlokTanilari", siloBlokTanilari(programlar, indeks, snf, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("siloBlokTanilari", () => siloBlokTanilari(programlar, indeks, snf, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // E1-A03 (TIP-2.3 üst kademe): kavuşumsuz-dilim — Blok'ta FE+BE var ama bağlanmamış.
-  for (const { dosya, tani } of koklendirKayit("kavusumsuzDilimTanilari", kavusumsuzDilimTanilari(programlar, indeks, snf, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("kavusumsuzDilimTanilari", () => kavusumsuzDilimTanilari(programlar, indeks, snf, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // MOTOR SUSMAZ (Founder 2026-07-14): açık Adımlar neden'iyle gündemde kalır.
-  const acikAdimlar = acikAdimTanilari(programlar, muaflar);
+  // PRF-PK-A02: liste tür dökümü ve gösterim içindir; panel kipinde üreticisi ilana göre koşmaz.
+  const acikAdimlar = kosar("acikAdimTanilari") ? acikAdimTanilari(programlar, muaflar) : [];
   // GBR-A02 (IDA #14): çok beklemede-Adım tek satıra özetlenir (tam liste sayım için AYNEN).
   // Sayım KATLANMAMIŞ listeden alınır (hatırlatıcı/çıplak deseni · A02): özet satırı
   // bütün bulguları TEK dosyaya yazar, oysa tür dökümü bunların kaç ayrı dosyaya
   // yayıldığını da söylemek zorundadır — yayılım fold anında kaybolan bilgidir.
   for (const { dosya, tani } of acikAdimlar) say([tani], dosya);
-  for (const { dosya, tani } of koklendirKayit("acikAdimGosterimi", acikAdimGosterimi(acikAdimlar, gosterimEsigi))) bas(dosya, [tani]);
+  for (const { dosya, tani } of koklendirKayit("acikAdimGosterimi", () => acikAdimGosterimi(acikAdimlar, gosterimEsigi))) bas(dosya, [tani]);
 
   // DURUMSUZ-ADIM (EKL-F6 dersi · YAS-3.4): durum: taşımayan Adım motor-kör kalır.
-  for (const { dosya, tani } of koklendirKayit("durumsizAdimTanilari", durumsizAdimTanilari(programlar, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("durumsizAdimTanilari", () => durumsizAdimTanilari(programlar, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // YAS-2.3 (BKM-BUG-A01): kapsam-çözümü — çözülmeyen/boş kural kapsamı sessiz kalamaz.
-  for (const { dosya, tani } of koklendirKayit("kapsamTanilari", kapsamTanilari(programlar, indeks, snf, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("kapsamTanilari", () => kapsamTanilari(programlar, indeks, snf, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // ORK-3.3: Döngü sağlığı — kırık-koşar (uyarı) + durunca v1-sözlüğü (bilgi).
-  for (const { dosya, tani } of koklendirKayit("donguTanilari", donguTanilari(programlar, indeks, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("donguTanilari", () => donguTanilari(programlar, indeks, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // Yapı-yalınlığı önerisi: — tek-çocuklu kapsayıcı bilgiyle işaretlenir.
-  for (const { dosya, tani } of koklendirKayit("tekCocukTanilari", tekCocukTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("tekCocukTanilari", () => tekCocukTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
@@ -678,48 +728,48 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // hükmü MIM-1.6 `adım-atomikliği` tanısında yaşar.
 
   // ORK-3.1: durum-tutarlılığı — öncül bitmeden iş bitmiş olamaz (GLM lig bulgusu).
-  for (const { dosya, tani } of koklendirKayit("durumTutarlilikTanilari", durumTutarlilikTanilari(dag))) {
+  for (const { dosya, tani } of koklendirKayit("durumTutarlilikTanilari", () => durumTutarlilikTanilari(dag))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // MIM-2: yetim-meyve kapısı — beyansız kod dosyası plandan önde koşamaz.
-  for (const { dosya, tani } of koklendirKayit("yetimMeyveTanilari", yetimMeyveTanilari(programlar, disk))) {
+  for (const { dosya, tani } of koklendirKayit("yetimMeyveTanilari", () => yetimMeyveTanilari(programlar, disk))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // ORK-1.2 ①: kopuk-zincir — çözülmeyen bağımlı/besler kenarı sessizce düşemez.
-  for (const { dosya, tani } of koklendirKayit("kopukZincirTanilari", kopukZincirTanilari(dag))) {
+  for (const { dosya, tani } of koklendirKayit("kopukZincirTanilari", () => kopukZincirTanilari(dag))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // TUR-2 (Terra kanıtı): öz-bağımlılık — kendine kenar sessizce atlanamaz, HATA.
-  for (const { dosya, tani } of koklendirKayit("ozBagimlilikTanilari", ozBagimlilikTanilari(dag))) {
+  for (const { dosya, tani } of koklendirKayit("ozBagimlilikTanilari", () => ozBagimlilikTanilari(dag))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // ORK-1.2 (ZINCIR-A04): kayıp-kenar — başkasının meyvesini kullanan kenarsız Adım.
-  for (const { dosya, tani } of koklendirKayit("kayipKenarTanilari", kayipKenarTanilari(dag, programlar))) {
+  for (const { dosya, tani } of koklendirKayit("kayipKenarTanilari", () => kayipKenarTanilari(dag, programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // BKM-OLG-A03: doc-drift — tamamlandı Adım'ın dosyalı meyvesi diskte olmalı.
-  for (const { dosya, tani } of koklendirKayit("docDriftTanilari", docDriftTanilari(programlar, disk, dizin))) {
+  for (const { dosya, tani } of koklendirKayit("docDriftTanilari", () => docDriftTanilari(programlar, disk, dizin))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // MIM-3 çift-yönlü: beyansız-yapı — kökteki her klasör giriş dosyasında ilan edilmeli.
-  for (const { dosya, tani } of koklendirKayit("beyansizYapiTanilari", beyansizYapiTanilari(plan, dizin, anaEtiket))) {
+  for (const { dosya, tani } of koklendirKayit("beyansizYapiTanilari", () => beyansizYapiTanilari(plan, dizin, anaEtiket))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
@@ -729,7 +779,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // doğar, çünkü yönetişim kanonu yeni bir hükmün doğrudan hata ya da uyarı
   // düzeyinde doğmasını yasaklar: hüküm önce izlenir, sayacı sıfırlanınca ve
   // tekrar üretilebilirliği kanıtlanınca ayrı bir kararla bir kademe yükselir.
-  for (const { dosya, tani } of koklendirKayit("ilansizGovdeDenetle", ilansizGovdeDenetle(plan, disk, anaEtiket))) {
+  for (const { dosya, tani } of koklendirKayit("ilansizGovdeDenetle", () => ilansizGovdeDenetle(plan, disk, anaEtiket))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
@@ -739,34 +789,34 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // görüntüsünde ayrı durur ve hiçbir yükleyici onları okumaz; bu bekçi onları,
   // eğitim mühürlü dosyalarla birlikte, türüyle ve adıyla listeler ve mühür
   // biçimine uymayan adı uyarır.
-  for (const { dosya, tani } of koklendirKayit("dosyaMuhruTanilari", dosyaMuhruTanilari(disk, dizin, bugun, anaEtiket))) {
+  for (const { dosya, tani } of koklendirKayit("dosyaMuhruTanilari", () => dosyaMuhruTanilari(disk, dizin, bugun, anaEtiket))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // DIL-1.2 ②: ad-ayracı — .sar dosya adında tire yerine alt-çizgi önerilir (bilgi).
-  for (const { dosya, tani } of koklendirKayit("adAyraciTanilari", adAyraciTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("adAyraciTanilari", () => adAyraciTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // BKM-KRR-B02: kırık-halef / halef-döngü — halef geçerli, canlı bir karara işaret etmeli.
-  for (const { dosya, tani } of koklendirKayit("halefTanilari", halefTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("halefTanilari", () => halefTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // MIM-1.4: teknolojisiz-yüzey — teknoloji seçilmeden ekran/uç doğamaz (BKM-KAPI-A02).
-  for (const { dosya, tani } of koklendirKayit("teknolojisizYuzeyTanilari", teknolojisizYuzeyTanilari(programlar, indeks))) {
+  for (const { dosya, tani } of koklendirKayit("teknolojisizYuzeyTanilari", () => teknolojisizYuzeyTanilari(programlar, indeks))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // Yapısal-hiyerarşi (Founder MECBURİ 2026-07-14 · MIM-1): tam zincir Faz→Blok→Katman→Adım.
-  for (const { dosya, tani } of koklendirKayit("hiyerarsiTanilari", hiyerarsiTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("hiyerarsiTanilari", () => hiyerarsiTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
@@ -780,7 +830,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // yani ölü koddu. Sayaç, alanı ve karne cümlesi birlikte kaldırıldı — kapatılan
   // hastalığın (D-8: beyan edilen davranış ile ölçen davranışın ayrışması) başka
   // dosyada yeniden doğmasına izin verilmedi.
-  for (const { dosya, tani } of koklendirKayit("dayanakTanilari", dayanakTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("dayanakTanilari", () => dayanakTanilari(programlar))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
@@ -789,18 +839,18 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // ORK-3.4 · öncelik beyanının varlığı ve YUZ-3.4 · ateşlemiş hatırlatıcı
   // (2026-08-22 · Founder onaylı iki gözlem). İkisi de BİLGİ düzeyindedir ve
   // kapıyı doldurmaz; bekleyen işi görünür kılarlar, iş yapmaya zorlamazlar.
-  for (const { dosya, tani } of koklendirKayit("onceliksizAdimTanilari", onceliksizAdimTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("onceliksizAdimTanilari", () => onceliksizAdimTanilari(programlar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
-  for (const { dosya, tani } of koklendirKayit("atesleyenHatirlaticiTanilari", atesleyenHatirlaticiTanilari(programlar))) {
+  for (const { dosya, tani } of koklendirKayit("atesleyenHatirlaticiTanilari", () => atesleyenHatirlaticiTanilari(programlar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }
 
   // RF-T6-A05: kullanımsız-tip bekçisi — YALNIZ DOGFOOD (kanon-sahibi kendi deposu).
   if (existsSync(join(dizin, "oz", "siniflama", "kayit.json"))) {
-    for (const { dosya, tani } of koklendirKayit("kullanimsizTipTanilari", kullanimsizTipTanilari(programlar, snf, anaEtiket))) {
+    for (const { dosya, tani } of koklendirKayit("kullanimsizTipTanilari", () => kullanimsizTipTanilari(programlar, snf, anaEtiket))) {
       say([tani], dosya);
       bas(dosya, [tani]);
     }
@@ -814,6 +864,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   const atlananKapilar: string[] = [];
   const yeniProjeTanilari: Array<{ dosya: string; tani: Tani }> = [];
   const kapiKos = (ad: string, uretici: string, f: () => Array<{ dosya: string; tani: Tani }>): void => {
+    if (!kosar(uretici)) return;   // PRF-PK-A02: atlanan kapı "atlanan kapı" sayılmaz, hiç koşmamıştır
     try {
       for (const kayit of f()) {
         if (muaflar.has(kayit.dosya) || devredildi(kayit.dosya)) continue;
@@ -839,7 +890,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // Sayım KATLANMAMIŞ listeden (A02 deseni): Proje kapısının özeti bütün bulguları
   // TEK dosyaya yazar; tür dökümü ise yayılımı da söylemek zorundadır.
   for (const { dosya, tani } of yeniProjeTanilari) say([tani], dosya);
-  for (const { dosya, tani } of gozlemOzetle(yeniProjeTanilari, ozetle)) bas(dosya, koken.has(tani) ? [tani] : koklendir("gozlemOzeti", [tani]));
+  for (const { dosya, tani } of gozlemOzetle(yeniProjeTanilari, ozetle)) bas(dosya, koken.has(tani) ? [tani] : koklendir("gozlemOzeti", () => [tani]));
 
   // ══ YENİ KANON · ORKESTRASYON KAPSAMI (altı tanı) ══════════════════════════
   //   Karar mantığı ayrı ve saf bir işlevde yaşar (orkestrasyonTanilari) — böylece
@@ -870,7 +921,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
       const kod = projeSahibi(r.dosya, projeKapsamListesi);
       if (kod) bulguGruplari.set(r.dosya, kod);
     }
-    const orkestrasyon = koklendirKayit("orkestrasyonTanilari", orkestrasyonTanilari({
+    const orkestrasyon = koklendirKayit("orkestrasyonTanilari", () => orkestrasyonTanilari({
       uretilen: akis.flatMap((r) => r.tanilar.map((t) => ({ dosya: r.dosya, tani: t }))),
       projeKapisi: yeniProjeTanilari,
       projeKodlari,
@@ -883,7 +934,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
     // çatı grafından hesaplanan karne o kökün kendi tablosuyla aynı olmazdı.
     projeKarneListesi = projeKodlari.size > 1 && !devir.length ? projeKarneleri(dag, projeKapsamListesi) : [];
     for (const { dosya, tani } of orkestrasyon) say([tani], dosya);
-    for (const { dosya, tani } of gozlemOzetle(orkestrasyon, ozetle)) bas(dosya, koken.has(tani) ? [tani] : koklendir("gozlemOzeti", [tani]));
+    for (const { dosya, tani } of gozlemOzetle(orkestrasyon, ozetle)) bas(dosya, koken.has(tani) ? [tani] : koklendir("gozlemOzeti", () => [tani]));
   }
 
   // ── Özet verileri (metin kurulumu kabukta — burada yalnız VERİ) ──────────────
@@ -905,7 +956,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   //   gelir, dolayısıyla eklentinin üretici süzgeci çatı kökünde de aynı kararı
   //   verir. Hanenin karnesi de kökün kendi koşumundan okunur.
   for (const k of devir) {
-    const alt = denetimKosGovde(join(dizin, k.onek.replace(/\/+$/, "")), { ...secenek, anaYolu: undefined });
+    const alt = denetimKosGovde(join(dizin, k.onek.replace(/\/+$/, "")), { ...secenek, anaYolu: undefined, yuklu: undefined });
     const etiketle = (d: string): string => (isAbsolute(d) ? d : `${k.onek}${d}`);
     for (const r of alt.akis) {
       for (const t of r.tanilar) { const u = alt.koken.get(t); if (u !== undefined) koken.set(t, u); }
