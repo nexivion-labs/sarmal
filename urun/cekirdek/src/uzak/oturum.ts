@@ -48,6 +48,13 @@ export interface OturumOrtami {
   readonly OAUTH_JWT_TURLERI?: string;
   /** ic-gozlem biçiminde iç gözlem ucu (RFC 7662). https olmalı. */
   readonly OAUTH_IC_GOZLEM_ADRESI?: string;
+  /**
+   * ic-gozlem cevabında aud: "zorunlu" (varsayılan) ya da "varsa". Birçok
+   * yetkilendirme sunucusu iç gözlem cevabına aud koymaz (RFC 7662'de isteğe
+   * bağlıdır); "varsa" yazılınca aud'suz cevap kabul edilir, aud varsa yine bu
+   * kaynağı içermelidir. jwt biçiminde aud her zaman zorunludur.
+   */
+  readonly OAUTH_IC_GOZLEM_AUD?: string;
   /** ic-gozlem ucuna sunucunun kendini tanıttığı anahtar (sır, isteğe bağlı). */
   readonly OAUTH_IC_GOZLEM_ANAHTARI?: string;
 }
@@ -67,6 +74,8 @@ export interface OturumAyari {
   readonly algoritmalar: readonly Algoritma[];
   readonly icGozlemAdresi?: string;
   readonly icGozlemAnahtari?: string;
+  /** İç gözlem cevabında aud yoksa kabul edilir mi. */
+  readonly icGozlemAudIstegeBagli: boolean;
 }
 
 /** Doğrulamanın sonucu. Neden yalnız günlük ve sınama içindir; istemciye ayrıntı dönmez. */
@@ -120,12 +129,15 @@ export function oturumAyariCoz(ortam: OturumOrtami): OturumAyari | { hata: strin
   if (!jwtTurleri.length || jwtTurleri.some((t) => !/^[a-z0-9.+-]+$/.test(t))) eksik.push("OAUTH_JWT_TURLERI (ör. at+jwt)");
   const kapsamlar = (ortam.OAUTH_KAPSAM?.trim() || "sarmal:read").split(/\s+/).filter(Boolean);
   if (kapsamlar.some((k) => /["\\]/.test(k))) eksik.push("OAUTH_KAPSAM (tırnak ve ters eğik çizgi içeremez)");
+  const audHam = (ortam.OAUTH_IC_GOZLEM_AUD ?? "zorunlu").trim();
+  if (audHam !== "zorunlu" && audHam !== "varsa") eksik.push("OAUTH_IC_GOZLEM_AUD (zorunlu ya da varsa)");
   if (eksik.length) return { hata: `Oturumlu kip ayarlanmadı: ${eksik.join(", ")} gerekli.` };
   return {
     yayinci, kaynak,
     kapsam: kapsamlar.join(" "), kapsamlar, jwtTurleri,
     bicim, jwksAdresi, icGozlemAdresi,
     icGozlemAnahtari: ortam.OAUTH_IC_GOZLEM_ANAHTARI || undefined,
+    icGozlemAudIstegeBagli: audHam === "varsa",
     algoritmalar: algoritmalar as Algoritma[],
   };
 }
@@ -189,10 +201,10 @@ function kapsamlar(i: Iddialar): string[] {
  * `zorunluExp`: JWT'de exp şarttır; iç gözlemde yetkilendirme sunucusu zaten
  * active alanıyla karar verdiği için exp varsa denetlenir.
  */
-function iddiaDenetle(i: Iddialar, ayar: OturumAyari, simdi: number, zorunluExp: boolean): OturumSonucu {
+function iddiaDenetle(i: Iddialar, ayar: OturumAyari, simdi: number, zorunluExp: boolean, audIstegeBagli = false): OturumSonucu {
   if (i.iss !== ayar.yayinci) return { durum: "gecersiz", neden: "iss" };
   const aud = typeof i.aud === "string" ? [i.aud] : Array.isArray(i.aud) ? i.aud : [];
-  if (!aud.includes(ayar.kaynak)) return { durum: "gecersiz", neden: "aud" };
+  if (!(audIstegeBagli && i.aud === undefined) && !aud.includes(ayar.kaynak)) return { durum: "gecersiz", neden: "aud" };
   if (typeof i.exp === "number") {
     if (i.exp + SAAT_PAYI <= simdi) return { durum: "gecersiz", neden: "exp" };
   } else if (zorunluExp) return { durum: "gecersiz", neden: "exp" };
@@ -396,7 +408,7 @@ export function icGozlemDogrulayici(ayar: OturumAyari, secenek: DogrulayiciSecen
         if (j.token_type !== undefined && !(typeof j.token_type === "string" && ERISIM_TURLERI.has(j.token_type.toLowerCase()))) {
           return { durum: "gecersiz", neden: "token_type" };
         }
-        return iddiaDenetle(j, ayar, simdi(), false);
+        return iddiaDenetle(j, ayar, simdi(), false, ayar.icGozlemAudIstegeBagli);
       } catch {
         bekleBitis = saat() + IC_GOZLEM_BEKLEME;
         return { durum: "gecersiz", neden: "iç gözlem ulaşılamadı" };

@@ -39,7 +39,8 @@
     "ERISIM_KIPI": "acik"
     // Oturumlu kip açılınca gereken ayarlar; değerleri hesap tarafı belirleyince yazılır:
     //   "OAUTH_YAYINCI", "OAUTH_KAYNAK", "OAUTH_KAPSAM", "OAUTH_BICIM",
-    //   "OAUTH_JWKS_ADRESI" ya da "OAUTH_IC_GOZLEM_ADRESI", "OAUTH_ALGORITMALAR", "OAUTH_JWT_TURLERI".
+    //   "OAUTH_JWKS_ADRESI" ya da "OAUTH_IC_GOZLEM_ADRESI", "OAUTH_ALGORITMALAR", "OAUTH_JWT_TURLERI",
+    //   "OAUTH_IC_GOZLEM_AUD".
     // İç gözlem anahtarı sırdır, buraya YAZILMAZ: `wrangler secret put OAUTH_IC_GOZLEM_ANAHTARI`.
   },
 

@@ -326,6 +326,7 @@ anahtarlı kip bundan etkilenmez.
   | `OAUTH_ALGORITMALAR` | izinli imza algoritmaları, varsayılan `RS256,ES256` |
   | `OAUTH_JWT_TURLERI` | `jwt` biçiminde kabul edilen başlık türü (`typ`), varsayılan `at+jwt` (RFC 9068); erişim belirtecini `JWT` türüyle veren sunucu için `at+jwt,JWT`. `typ`'sız belirteç hiç kabul edilmez |
   | `OAUTH_IC_GOZLEM_ADRESI` | `ic-gozlem` biçiminde iç gözlem ucu |
+  | `OAUTH_IC_GOZLEM_AUD` | iç gözlem cevabında `aud`: `zorunlu` (varsayılan) ya da `varsa`; cevabına `aud` koymayan yetkilendirme sunucusu için `varsa` |
   | `OAUTH_IC_GOZLEM_ANAHTARI` | iç gözlem ucuna giden istemci anahtarı; **sırdır**, `wrangler secret put` ile girilir |
 
   Eksik ya da yanlış ayar istekte **503** ile adıyla söylenir; kip sessizce

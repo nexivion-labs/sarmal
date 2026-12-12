@@ -453,6 +453,17 @@ test("iç gözlem: yalnız erişim belirteci türü geçer, yenileme belirteci g
   }
 });
 
+test("iç gözlem: aud'suz cevap yalnız OAUTH_IC_GOZLEM_AUD=varsa iken geçer; yanlış aud hiç geçmez", async () => {
+  let cevap: Record<string, unknown> = { active: true, iss: YAYINCI, scope: "sarmal:read" };
+  const getir = (async () => new Response(JSON.stringify(cevap), { status: 200 })) as typeof fetch;
+  const kur = (ek: Record<string, string>) => icGozlemDogrulayici(ayar({ OAUTH_BICIM: "ic-gozlem", OAUTH_IC_GOZLEM_ADRESI: IC_GOZLEM, ...ek }), { getir, simdi: () => SIMDI });
+  assert.equal((await kur({}).dogrula("opak")).durum, "gecersiz", "varsayılan zorunlu");
+  assert.equal((await kur({ OAUTH_IC_GOZLEM_AUD: "varsa" }).dogrula("opak")).durum, "gecerli");
+  cevap = { ...cevap, aud: "https://baska.ornek.test/mcp" };
+  assert.equal((await kur({ OAUTH_IC_GOZLEM_AUD: "varsa" }).dogrula("opak")).durum, "gecersiz", "aud varsa bu kaynağı içermeli");
+  assert.ok("hata" in oturumAyariCoz({ ...OTURUM_ORTAMI, OAUTH_IC_GOZLEM_AUD: "kapali" }));
+});
+
 test("yetki başlığı: hata parametresi yalnız verildiğinde yazılır", () => {
   const a = ayar({ OAUTH_KAPSAM: "sarmal:oku" });
   assert.equal(yetkiBasligi(a), `Bearer resource_metadata="${BILGI}", scope="sarmal:oku"`);
