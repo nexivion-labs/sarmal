@@ -49,6 +49,14 @@ export const EN_COK_TOPLU = 10;
  */
 export const IP_SINIRI = 10;
 export const KURESEL_SINIR = 50;
+/**
+ * claude.ai çıkış adreslerinin (ANTHROPIC_CIKIS_ARALIKLARI) kendi ortak kovası,
+ * dakika başına. Bu trafik IP kovasına ve genel ortak kovaya sayılmaz, yalnız bu
+ * kovaya sayılır: tek bir kullanıcı genel kovayı doldurup claude.ai dışındaki
+ * herkesi, genel trafik de claude.ai kullanıcılarını 429'a düşüremez. Kova bütün
+ * claude.ai kullanıcılarınca paylaşılır, bu yüzden genel kovadan büyüktür.
+ */
+export const ANTHROPIC_SINIRI = 200;
 
 /** Kabuğun işleyiciye bildirdiği düzen. */
 export interface UzakDuzen {
@@ -92,6 +100,14 @@ export interface Ortam extends DogrulamaOrtami, OturumOrtami {
   readonly HIZ_SINIRI?: HizSiniri;
   /** Bütün anahtarsız isteklerin ortak sınırı (Workers'ta konum başına); yalıtım içi KURESEL_SINIR her zaman önce sorulur. */
   readonly KURESEL_SINIR?: HizSiniri;
+  /**
+   * claude.ai çıkış adreslerinin kovası için isteğe bağlı bağ (dakikada
+   * ANTHROPIC_SINIRI). wrangler.jsonc'de bugün YOKTUR: yeni bir bağdır ve
+   * Founder kararıyla eklenir. Yoksa yalıtım sayacının ardından KURESEL_SINIR
+   * bağı "anthropic" anahtarıyla sorulur: kova genel kovadan yine ayrıdır, fakat
+   * yalıtımlar arası tavanı o bağın sınırıdır (OKU.md "claude.ai kovası").
+   */
+  readonly ANTHROPIC_SINIRI?: HizSiniri;
 }
 
 /**
@@ -158,10 +174,12 @@ export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar =
  * çağrıları bu adreslerden gelir ve bütün Anthropic müşterileri bunları paylaşır.
  * Kaynak: https://platform.claude.com/docs/en/api/ip-addresses (2026-12-12'de
  * okundu; sayfa adreslerin habersiz değişmeyeceğini söyler, IPv6 aralığı yok).
- * Bu adreslerden gelen istek IP sınırına sayılmaz, yalnız ortak sınıra sayılır:
- * aksi hâlde tek bir yoğun sohbet o konumdaki bütün claude.ai kullanıcılarını
- * 429'a kilitler. CF-Connecting-IP Cloudflare'de istemcice sahtelenemez.
- * Bu muafiyet erişim denetimi DEĞİLDİR: bu adreslerden gelen istek hangi
+ * Bu adreslerden gelen istek IP sınırına ve genel ortak sınıra sayılmaz, kendi
+ * ortak kovasına (ANTHROPIC_SINIRI) sayılır: IP sınırında tek bir yoğun sohbet o
+ * konumdaki bütün claude.ai kullanıcılarını 429'a kilitlerdi, genel kovada ise
+ * tek bir kullanıcı claude.ai dışındaki herkesi de düşürebilirdi.
+ * CF-Connecting-IP Cloudflare'de istemcice sahtelenemez.
+ * Bu ayrı kova erişim denetimi DEĞİLDİR: bu adreslerden gelen istek hangi
  * Anthropic müşterisinden geldiğini göstermez, yalnız claude.ai trafiğinin
  * ortak IP kovasına kilitlenmemesi içindir. Kimlik ERISIM_KIPI ile denetlenir.
  */
@@ -368,6 +386,7 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
   // makineler arası, gecikmeli). Katmanlar ancak birlikte geçilir.
   const yalitimSiniri = bellekHizSiniri(IP_SINIRI);
   const yalitimKuresel = bellekHizSiniri(KURESEL_SINIR);
+  const yalitimAnthropic = bellekHizSiniri(ANTHROPIC_SINIRI);
   let bagUyarisiYazildi = false;
   let bagHatasiYazildi = false;
   // Bağın kendisi hata verirse istek 500 almaz: yalıtım sayacı zaten sorulmuştur
@@ -409,11 +428,16 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
       console.warn("sarmal uzak: hız sınırı bağı yok (HIZ_SINIRI / KURESEL_SINIR); yalnız yalıtım içi sayaç çalışıyor.");
     }
     const hamIp = istek.headers.get("CF-Connecting-IP");
-    if (!anthropicCikisiMi(hamIp)) {
-      const ipAnahtari = sinirAnahtari(hamIp);
-      if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari);
-      if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
+    if (anthropicCikisiMi(hamIp)) {
+      // claude.ai kovası: IP ve genel ortak kova yerine yalnız bu kova sayar.
+      if (!(await yalitimAnthropic.limit({ key: "anthropic" })).success) return sinirAsildi(KURESEL_HATASI);
+      const bag = ortam.ANTHROPIC_SINIRI ?? ortam.KURESEL_SINIR;
+      if (bag && !(await bagaSor(bag, "anthropic"))) return sinirAsildi(KURESEL_HATASI);
+      return undefined;
     }
+    const ipAnahtari = sinirAnahtari(hamIp);
+    if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari);
+    if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
     if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
     if (ortam.KURESEL_SINIR && !(await bagaSor(ortam.KURESEL_SINIR, "kuresel"))) return sinirAsildi(KURESEL_HATASI);
     return undefined;
