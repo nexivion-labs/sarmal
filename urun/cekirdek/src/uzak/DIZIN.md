@@ -168,6 +168,10 @@ depoya yazılmaz; kurucu onu başvuru formuna kendisi girer.
 ## Henüz eksik olanlar
 
 - Canlı sunucudaki hız sınırının düzeltilmesi.
+- IP başına sınırın claude.ai kullanıcılarına etkisi. Anthropic'in belgesine
+  göre claude.ai bağlayıcıları Anthropic'in altyapısından bağlanır; bu yüzden
+  claude.ai üzerinden gelen bütün kullanıcılar aynı çıkış adreslerinden
+  sayılabilir. Canlıda ölçülmedi.
 - Simge (icon).
 - Destek iletişimi (yukarıdaki yer tutucu).
 - `PRIVACY.md` içindeki KVKK bölümlerinin hukuk incelemesi.

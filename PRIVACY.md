@@ -92,8 +92,9 @@ anahtar bir hesap değildir, yalnız hız sınırını kaldırır ve sunucu onu 
 
 **Sarmal'ın kodu IP adresini yalnız hız sınırı için kullanır.** Bu hüküm
 Sarmal'ın kendi kodu içindir. Sunucu Cloudflare üzerinde koştuğu ve gözlem açık
-olduğu için IP adresi Cloudflare'in günlüklerine de geçiyor olabilir; bu
-**doğrulanmadı** (aşağıdaki *Cloudflare'in kendi günlükleri vardır* paragrafı).
+olduğu için IP adresi Cloudflare'in günlüklerine de geçebilir: Cloudflare'in
+belgesine göre bu günlükler istemci IP adresini taşıyabilir (aşağıdaki
+*Cloudflare'in kendi günlükleri vardır* paragrafı).
 Sunucu, Cloudflare'in ilettiği `CF-Connecting-IP` başlığını yalnız hız
 sınırının anahtarı olarak kullanır. IPv6 adreslerinde anahtar olarak adresin /64 öneki alınır. Kod, IP
 adresini bunun dışında hiçbir yerde okumaz, yazmaz ve yanıta koymaz *(kodla
@@ -110,6 +111,14 @@ değerdir *(kodla doğrulandı: `isleyici.ts` içinde `KURESEL_SINIR` ve
 `wrangler.jsonc`)*. `wrangler.jsonc` içindeki açıklamaya göre iki sınır da her
 Cloudflare konumunda ayrı sayılır; Cloudflare'in sayımı gerçekten konum başına
 yaptığı **doğrulanmadı**.
+
+**Claude üzerinden gelen isteklerde görülen IP sizin değil, Anthropic'indir.**
+Anthropic'in belgesine göre claude.ai bağlayıcıları Anthropic'in altyapısında
+koşar ve sunucuya yalnız IPv4 ile bağlanır; Claude Code ise kullanıcının kendi
+makinesinden bağlanır. Bu yüzden sunucu, claude.ai üzerinden gelen bir isteğin
+IP adresi olarak sizin adresinizi değil, Anthropic'in çıkış adresini görür
+*(Anthropic belgesine göre; canlı sunucuda ölçülmedi)*. Kaynak:
+<https://claude.com/docs/connectors/building/troubleshooting>
 
 **Gönderdiğiniz araç girdileri yalnız o isteğin cevabı için işlenir.** Örneğin
 denetlenmek üzere gönderdiğiniz `.sar` metni bellekte denetlenir ve cevap size
@@ -128,9 +137,14 @@ indeksini sunar. Özel depo okumaz ve GitHub anahtarı taşımaz *(kodla doğrul
 
 **Cloudflare'in kendi günlükleri vardır.** Sunucunun yapılandırmasında gözlem
 açıktır (`"observability": { "enabled": true }`) ve Cloudflare kendi istek ve
-çağrı günlüklerini tutar. Bu günlüklerin hangi alanları taşıdığı
-(IP adresi, istek başlıkları ya da adres gibi) ve ne kadar süre saklandığı
-**doğrulanmadı**. Cloudflare'in bu günlüklerdeki veri işleyişi Cloudflare'in
+çağrı günlüklerini tutar. Cloudflare'in Workers Logs belgesine göre bu
+günlükler her çağrıda istek adresini, yöntemini ve başlıklarını tutar ve
+`cf-connecting-ip` gibi başlıklardaki istemci IP adresini taşıyabilir; istek
+gövdesini ve yanıtı tutmaz. Örnekleme oranının varsayılanı 1'dir, yani bütün
+istekler kaydedilir; bu sunucunun yapılandırması oranı değiştirmez. Günlükler en
+çok 7 gün saklanır. Bu bilgiler belgeden okundu (2026-12-12), canlı hesapta
+ölçülmedi. Kaynak:
+<https://developers.cloudflare.com/workers/observability/logs/workers-logs/> Cloudflare'in bu günlüklerdeki veri işleyişi Cloudflare'in
 kendi gizlilik politikasına tabidir.
 
 **Üçüncü taraflarla paylaşım.** Sarmal'ın kodu istek verisini hiçbir üçüncü tarafa
@@ -138,7 +152,8 @@ göndermez *(kodla doğrulandı)*. Altyapı sağlayıcısı olarak Cloudflare is
 taşır ve işler; Cloudflare tarafındaki işleyiş **doğrulanmadı**.
 
 **Saklama süresi.** Sarmal'ın kodu hiçbir istek verisini saklamaz *(kodla
-doğrulandı)*. Hız sınırı sayacının ve Cloudflare günlüklerinin saklama süresi
+doğrulandı)*. Cloudflare günlükleri, Cloudflare'in belgesine
+göre en çok 7 gün saklanır. Hız sınırı sayacının saklama süresi
 **doğrulanmadı**.
 
 **Oturumlu kip bu bölümün kapsamı dışındadır.** Ayrı bir taslakta, varsayılan
@@ -260,8 +275,9 @@ its SHA-256 digest *(verified in code: `dogrulayici.ts`)*.
 
 **Sarmal's code uses your IP address only for rate limiting.** This statement
 covers Sarmal's own code. Because the server runs on Cloudflare with
-observability enabled, the IP address may also end up in Cloudflare's logs; this
-is **unverified** (see the *Cloudflare keeps its own logs* paragraph below). The
+observability enabled, the IP address can also reach Cloudflare's logs; according to
+Cloudflare's documentation those logs can hold the client IP address (see the
+*Cloudflare keeps its own logs* paragraph below). The
 server uses the `CF-Connecting-IP` header passed on by Cloudflare only as the key
 of its rate limit. For IPv6 addresses the key is the address's /64 prefix. The
 code does not read, write or return the IP address anywhere else *(verified in
@@ -279,6 +295,14 @@ code: `KURESEL_SINIR` in `isleyici.ts` and `wrangler.jsonc`)*. According to the
 comment in `wrangler.jsonc`, both limits are counted separately in each
 Cloudflare location; whether Cloudflare really counts per location is
 **unverified**.
+
+**For requests made through Claude, the IP seen is Anthropic's, not yours.**
+According to Anthropic's documentation, claude.ai connectors run on Anthropic's
+infrastructure and reach the server over IPv4 only, while Claude Code connects
+from the user's own machine. So for a request coming through claude.ai the server
+sees Anthropic's outbound address rather than yours *(according to Anthropic's
+documentation; not measured on the live server)*. Source:
+<https://claude.com/docs/connectors/building/troubleshooting>
 
 **Tool inputs you send are processed only to answer that request.** For example,
 a `.sar` text you send for checking is checked in memory and the answer is
@@ -298,17 +322,23 @@ this public repository. It reads no private repositories and holds no GitHub key
 
 **Cloudflare keeps its own logs.** Observability is enabled in the server's
 configuration (`"observability": { "enabled": true }`), and Cloudflare keeps its
-own request and invocation logs. Which fields those logs hold
-(such as the IP address, request headers or URL) and how long they are kept is
-**unverified**. Cloudflare's handling of the data in those logs is governed by
+own request and invocation logs. According to Cloudflare's Workers Logs
+documentation, these logs record each invocation's request URL, method and
+headers, and can hold the client IP address in headers such as
+`cf-connecting-ip`; they do not record the request body or the response. The
+default sampling rate is 1, so every request is logged; this server's
+configuration does not change the rate. Logs are kept for at most 7 days. This
+was read from the documentation (2026-12-12), not measured on the live account.
+Source: <https://developers.cloudflare.com/workers/observability/logs/workers-logs/> Cloudflare's handling of the data in those logs is governed by
 Cloudflare's own privacy policy.
 
 **Sharing with third parties.** Sarmal's code sends request data to no third
 party *(verified in code)*. As the infrastructure provider, Cloudflare carries
 and processes the requests; the handling on Cloudflare's side is **unverified**.
 
-**Retention.** Sarmal's code retains no request data *(verified in code)*. The
-retention of the rate-limit counter and of Cloudflare's logs is **unverified**.
+**Retention.** Sarmal's code retains no request data *(verified in code)*. According to
+Cloudflare's documentation, Cloudflare's logs are kept for at most 7 days. The
+retention of the rate-limit counter is **unverified**.
 
 **Sign-in mode is outside this section.** An optional sign-in mode, off by
 default, is being prepared in a separate draft. This section will be updated
