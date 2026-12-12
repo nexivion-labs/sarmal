@@ -39,7 +39,8 @@ deposunu salt okunur sunar.
 
 | Sınır | Ücretsiz plan | Bu sunucu |
 |---|---|---|
-| CPU | istek başına 10 ms | kova araması ~0,1 ms; `graf { kok }` ve `bul` ilk istekte 6–20 ms, sonra 2 ms altı |
+| CPU | istek başına 10 ms | çoğu sorgu 2 ms altı; aşanlar aşağıdaki CPU ölçümünde |
+| Başlangıç | 1 sn | ~40 ms (`wrangler check startup`) |
 | Günlük istek | 100.000 | — |
 | Paket boyutu | 64 MiB | ~24 MB, 459 dosya |
 | İstek gövdesi | — | 256 KB; aşan 413 alır |
@@ -47,6 +48,57 @@ deposunu salt okunur sunar.
 
 Dışarıya istek atılmaz; GitHub anahtarı gerekmez. İndeks son yayının
 işlemesini gösterir; depo değişince yeniden yayınlanmalıdır.
+
+## CPU ölçümü
+
+Her uzak araç için en ağır gerçekçi sorgu ölçüldü. **İlk** sütunu sorgunun
+yeni bir yalıtımda ilk kez koştuğu istektir: o sorgunun kovası ilk kez
+ayrıştırılır ve kod yolu ilk kez derlenir. **Sonra** sütunu aynı sorgunun
+tekrarıdır. Değerler 5 taze sürecin ortancasıdır; aralık verilen yerde koşular
+çöp toplamaya göre değişti.
+
+| Araç | En ağır gerçekçi sorgu | İlk (ms) | Sonra (ms) | 10 ms |
+|---|---|---|---|---|
+| `gezin` | `kod: PNL-A31` (en büyük kova) | 1–7 | 0,2 | ✓ |
+| `etki` | `kod: GOC-PROJEKOD-A02` (29 KB cevap) | 2–8 | 0,3 | ✓ |
+| `sef` | `adim: PNL-A31` (18 KB cevap) | 2–9 | 0,3 | ✓ |
+| `graf` | `kok` yok (özet) | 1 | 0,1 | ✓ |
+| `graf` | `kok: PRJ-SARMAL` (973 düğüm, 1,25 MB cevap) | 20–47 | 15 | ✖ |
+| `bul` | `metin: "a"` ve eşleşmeyen metin (tam tarama) | 2–9 | 1 | ✓ |
+| `karne` · `iskelet` | argümansız | 1 | 0,1 | ✓ |
+| `denetle` | `yol: is/plan/faz/5_eylul_lansman.sar` | 8–12 | 0,4 | sınırda |
+| `denetle` | `yol: oz/kayit/hatirlaticilar.sar, agac: true` (530 KB cevap) | 15–33 | 7 | ✖ |
+| `denetle` | `kaynak` 32 KB · 64 KB · 234 KB | 9–11 · 13–28 · 91–124 | 3 · 4–9 · 37 | 32 KB ✓, üstü ✖ |
+| `bicimle` | `kaynak` 32 KB · 234 KB | 13–17 · 42–68 | 2–4 · 13 | ilk istekte ✖ |
+| `prizma` | `kaynak` 234 KB, `yuz: md` / `json` | 60–90 | 15–28 | ✖ |
+| `kurallar` | `kategori` yok (bölüm listesi) | 15–30 | 5 | ilk istekte ✖ |
+| `kurallar` | `kategori: yas` | 1 | 0,6 | ✓ |
+| `siniflama` · `ogret` | argümansız | 1 | 0,3 | ✓ |
+| `kavram` | `kelime: kapsayıcı` | 7–11 | 0,2 | sınırda |
+| `basla` | `tur: proje` | 1–9 | 0,4 | ✓ |
+
+Ölçüm yerel makinede yapıldı (Node 22, wrangler'ın kullandığı esbuild
+paketiyle, `process.cpuUsage`); Cloudflare'in işlemcisi farklıdır, gerçek
+sayılar yayından sonra Workers gözleminde (observability) okunmalıdır.
+Cloudflare her yalıtıma ara sıra sınırı aşma payı tanır; sınırı sürekli aşan
+istek sonlandırılır.
+
+Ölçüm sonrası yapılan: motor (`mcp.ts`) artık ilk istekte değil başlangıçta
+yüklenir (`kip-ac.ts` + `worker.ts`) ve canlı araçlar küçük bir örnekle
+başlangıçta bir kez ısıtılır. Bu değişiklikten önce her yalıtımın ilk isteği
+motor yüklemesi için 45–50 ms ödüyordu. Başlangıç 28 ms'den 40 ms'ye çıktı; sınır
+1 sn.
+
+Aşan sorgular ve açık seçenekler:
+
+- **Büyük `kaynak` ile canlı araçlar:** gövde sınırı 256 KB olduğu için bu
+  sorgular mümkündür. Uzak kipte canlı araçların kaynağını 32 KB ile sınırlamak
+  bunları sınıra sokar.
+- **`graf { kok: PRJ-SARMAL }`:** cevabın kendisi 1,25 MB olduğu için tekrarı da
+  15 ms sürer. Büyük köklerin cevabını indekste hazır metin olarak tutmak ya da
+  cevabı kısaltmak gerekir.
+- **`denetle { yol: …hatirlaticilar.sar, agac: true }` ve `kurallar`:** yalnız
+  ilk istekte aşar; tekrarları sınırın altındadır.
 
 ## Kurulum adımları (kurucu)
 

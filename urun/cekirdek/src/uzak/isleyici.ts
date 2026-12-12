@@ -38,6 +38,12 @@ export interface UzakDuzen {
   readonly okuyucu: IndeksOkuyucu;
   /** Motorun kanon dosyalarını okuduğu kök; motor uzak kipte yalnız bu kökün içindeki yolları kabul eder. */
   readonly kanonKoku: string;
+  /**
+   * Önceden yüklenmiş motor. Workers kabuğu motoru başlangıçta (global kapsamda)
+   * yükleyip burada verir; böylece yalıtımın ilk isteği modül yükleme CPU'sunu
+   * ödemez. Verilmezse motor ilk istekte tembel yüklenir (Node kabuğu, sınamalar).
+   */
+  readonly motor?: Motor;
 }
 
 /** Cloudflare'in hız sınırı bağının (ratelimits) yüzü; Node kabuğu ve sınamalar bellekHizSiniri kullanır. */
@@ -96,7 +102,7 @@ export const erisimYok = (): Response =>
 const sinirAsildi = (): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: SINIR_HATASI } }, 429, { "Retry-After": "60" });
 
-type Motor = (i: Istek) => Cevap | null;
+export type Motor = (i: Istek) => Cevap | null;
 let motorSozu: Promise<Motor> | undefined;
 /** Motor ilk istekte içe alınır: kabuk uzak kipi açtıktan SONRA (stdio döngüsü kurulmaz). */
 const motor = (): Promise<Motor> => (motorSozu ??= import("../mcp.ts").then((m) => m.isle));
@@ -205,7 +211,7 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     }
     const toplu = Array.isArray(govde);
     const mesajlar = (toplu ? govde : [govde]) as Istek[];
-    const isle = await motor();
+    const isle = duzen.motor ?? await motor();
     const cevaplar: Cevap[] = [];
     for (const m of mesajlar) {
       let c: Cevap | null;

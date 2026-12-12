@@ -13,13 +13,12 @@
 //   konumu /bundle/dist/uzak-paket/kanon/urun/cekirdek/src/ köküne sabitler.
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Sıra önemlidir: kip-ac.ts uzak kipi mcp.ts değerlendirilmeden ÖNCE açar (stdio döngüsü kurulmaz).
+import "./kip-ac.ts";
 import { readFileSync } from "node:fs";
-import { uzakKipiAc } from "./kip.ts";
+import { isle } from "../mcp.ts";
 import { IndeksOkuyucu } from "./indeks.ts";
 import { uzakIsleyici } from "./isleyici.ts";
-
-// mcp.ts içe alınmadan ÖNCE açılır: stdio döngüsü kurulmaz.
-uzakKipiAc();
 
 const PAKET = "/bundle/dist/uzak-paket";
 
@@ -31,6 +30,20 @@ const okuyucu = new IndeksOkuyucu({
 // İki büyük tablo yalıtım açılırken bir kez ayrıştırılır; istekler bu işi tekrarlamaz.
 okuyucu.isit();
 
-export default {
-  fetch: uzakIsleyici({ okuyucu, kanonKoku: `${PAKET}/kanon` }),
-};
+const fetch = uzakIsleyici({ okuyucu, kanonKoku: `${PAKET}/kanon`, motor: isle });
+
+// Isınma: canlı araçlar her yalıtımda ilk çağrılarında kanonu ayrıştırır ve kod
+// yollarını derler. Bu iş istek başına 10 ms CPU sınırına değil, başlangıcın 1 sn
+// sınırına düşsün diye küçük bir örnekle burada bir kez yapılır. Örnek yoksa ya da
+// bir çağrı hata verirse ısınma sessizce atlanır; istekler yine çalışır.
+const ORNEK = `${PAKET}/kanon/ogreti/ornek/tema_ornek.sar`;
+try {
+  const kaynak = readFileSync(ORNEK, "utf8");
+  const isinma: [string, Record<string, unknown>][] = [
+    ["denetle", { kaynak }], ["bicimle", { kaynak }], ["prizma", { kaynak, yuz: "md" }], ["prizma", { kaynak, yuz: "json" }], ["kurallar", {}],
+  ];
+  isle({ jsonrpc: "2.0", id: 0, method: "tools/list" });
+  for (const [name, args] of isinma) isle({ jsonrpc: "2.0", id: 0, method: "tools/call", params: { name, arguments: args } });
+} catch { /* ısınma isteğe bağlıdır */ }
+
+export default { fetch };
