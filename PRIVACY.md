@@ -77,6 +77,13 @@ için yazılmıştır.
 > doğrulanan ifadeler *(kodla doğrulandı)* diye, ölçülmeyen ifadeler ise
 > **doğrulanmadı** diye işaretlidir.
 
+> 📌 **Şerh: Cloudflare istek günlükleri açık tutulur.** Kurucu, bir sorun
+> çıktığında izini sürebilmek için uzak sunucunun Cloudflare istek günlüklerini
+> bilerek açık tutmaya karar verdi (2026-12-12). Bu günlükler ziyaretçinin IP
+> adresini taşıyabilir ve en çok 7 gün saklanır. Günlükleri Cloudflare tutar;
+> bu bilgiler Cloudflare'in belgesinden okundu, canlı hesapta ölçülmedi
+> (kaynak aşağıdaki *Cloudflare'in kendi günlükleri vardır* paragrafında).
+
 Yukarıdaki "hiçbir veri toplanmaz" hükmü yerel eklenti ve yerel MCP sunucusu
 içindir. Sarmal'ın ayrıca internete açık, salt okunur bir uzak MCP sunucusu
 vardır ve bu sunucu Cloudflare Workers üzerinde koşar. Sunucunun kaynak kodu
@@ -260,6 +267,13 @@ hidden.
 > against the live server. Statements checked by reading
 > the source code or by a local run are marked *(verified in code)*; statements
 > that were not measured are marked **unverified**.
+
+> 📌 **Note: Cloudflare request logs are kept on.** The founder decided on
+> 2026-12-12 to keep the remote server's Cloudflare request logs on on purpose,
+> so that any problem can be traced. These logs may hold the visitor's IP address
+> and are kept for at most 7 days. Cloudflare keeps the logs; this was read from
+> Cloudflare's documentation, not measured on the live account (source in the
+> *Cloudflare keeps its own logs* paragraph below).
 
 The "no data is collected" ruling above covers the local extension and the local
 MCP server. Sarmal also has an internet-facing, read-only remote MCP server that
