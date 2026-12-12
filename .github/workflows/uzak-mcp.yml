@@ -46,6 +46,12 @@ jobs:
       - name: worker paketi derleniyor mu
         working-directory: urun/cekirdek
         run: npx --yes "wrangler@${WRANGLER_SURUMU}" deploy --dry-run --outdir "$RUNNER_TEMP/worker"
+      - name: duman sınaması (aynı paketle Node kabuğu)
+        working-directory: urun/cekirdek
+        run: |
+          ERISIM_KIPI=acik node src/uzak/sunucu.ts > "$RUNNER_TEMP/sunucu.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8787/ && break; sleep 1; done
+          sh src/uzak/duman.sh http://127.0.0.1:8787 || { cat "$RUNNER_TEMP/sunucu.log"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: uzak-paket
@@ -84,6 +90,25 @@ jobs:
           name: uzak-paket
           path: urun/cekirdek/dist/uzak-paket
       - name: yayınla
+        id: yayin
         if: steps.sir.outputs.var == '1'
         working-directory: urun/cekirdek
-        run: npx --yes "wrangler@${WRANGLER_SURUMU}" deploy
+        shell: bash
+        run: |
+          npx --yes "wrangler@${WRANGLER_SURUMU}" deploy | tee "$RUNNER_TEMP/yayin.log"
+          adres=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/yayin.log" | head -n 1 || true)
+          echo "adres=$adres" >> "$GITHUB_OUTPUT"
+      # Adres önce UZAK_MCP_ADRESI depo değişkeninden (özel alan adı), yoksa yayın çıktısından alınır.
+      - name: duman sınaması (yayından sonra)
+        if: steps.sir.outputs.var == '1'
+        working-directory: urun/cekirdek
+        env:
+          ADRES: ${{ vars.UZAK_MCP_ADRESI || steps.yayin.outputs.adres }}
+        run: |
+          if [ -z "$ADRES" ]; then
+            echo "::error::Yayın adresi bulunamadı; UZAK_MCP_ADRESI depo değişkenini kur."
+            exit 1
+          fi
+          kok=${ADRES%/}; kok=${kok%/mcp}
+          for i in $(seq 1 30); do curl -sf -o /dev/null "$kok/" && break; sleep 2; done
+          sh src/uzak/duman.sh "$ADRES"

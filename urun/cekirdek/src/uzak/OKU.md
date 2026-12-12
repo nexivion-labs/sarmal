@@ -118,7 +118,18 @@ Akış, sırlar kurulana kadar yalnız indeksi doğrular ve hiçbir şey yayıml
    ve `wrangler deploy` çalıştırır; elle yayın için *Actions → uzak-mcp → Run
    workflow* ile `main` dalını seç. Sırlar kurulu değilse yayın adımı atlanır.
    Adres `https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp` biçimindedir.
-5. **Dene:** aşağıdaki komut araç listesini döndürmelidir.
+5. **Dene:** akış her yayından sonra `duman.sh` duman sınamasını kendisi koşar
+   ve adresi yayın çıktısından alır. Özel alan adı kullanılıyorsa adres depo
+   değişkeni `UZAK_MCP_ADRESI` olarak verilir. Aynı sınama elle de koşar:
+
+   ```sh
+   sh urun/cekirdek/src/uzak/duman.sh https://sarmal-mcp.<hesap-alt-alanı>.workers.dev
+   ```
+
+   Sınama `initialize`, `tools/list` ve bir araç çağrısının döndüğünü, hiçbir
+   yanıtın 401 olmadığını, OAuth keşif yollarının 404 döndüğünü ve dakikada
+   60'ı aşan isteğin 429 ile `Retry-After` aldığını denetler. Son denetim
+   sınayan adresi bir dakika sınırlar. Yalnız araç listesine bakmak için:
 
    ```sh
    curl -s https://sarmal-mcp.<hesap-alt-alanı>.workers.dev/mcp \
