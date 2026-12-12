@@ -1519,7 +1519,15 @@ export interface ProgramYuk {
  * olurdu). Muaf-OLMAYAN sözdizim hatası `hatalar`'a toplanır, o dosya `programlar`'a
  * girmez; muaf dosyanın sözdizim hatası sessiz atlanır (bilerek-hatalı meşru).
  */
-export function programlariYukle(dizin: string, anaYolu?: string, disk?: DiskAnlikGoruntu): ProgramYuk {
+/**
+ * Turun kendi belgelerinden kaynak veren işlev (PRF-PK-B01). Mutlak yol için
+ * turun metnini ve varsa ayrıştırdığı ağacı döner; `undefined` dönerse dosya
+ * diskten okunur. Evren yine diskin taramasıdır: hangi dosyaların denetime
+ * gireceğine disk karar verir, işlev yalnız içeriği sağlar.
+ */
+export type TurKaynagi = (tamYol: string) => { kaynak: string; program?: Program } | undefined;
+
+export function programlariYukle(dizin: string, anaYolu?: string, disk?: DiskAnlikGoruntu, turKaynagi?: TurKaynagi): ProgramYuk {
   // ⚡ PRF-MK-A03: çağıran anlık görüntüyü verdiyse disk yeniden taranmaz.
   disk ??= diskTara(dizin);
   const sarlar: Array<[string, string]> = anaYolu ? [["ana.sar", anaYolu]] : [];
@@ -1530,14 +1538,51 @@ export function programlariYukle(dizin: string, anaYolu?: string, disk?: DiskAnl
     sarlar.push([g.yol, join(dizin, g.yol)]);
   }
 
+  // PRF-PK-A03: diskten okunan kaynaklar enjeksiyon yolunun da kullandığı tek kurucudan geçer.
+  const girdiler: ProgramGirdisi[] = [];
+  for (const [etiket, tamYol] of sarlar) {
+    const tur = turKaynagi?.(tamYol);
+    const kaynak = tur?.kaynak ?? readFileSync(tamYol, "utf8");
+    // Dış anadizin etiketi ("ana.sar") diskte dizinin altında yoksa ham haritaya girmez;
+    // varsa eski davranış gibi dizindeki dosyanın içeriği girer (istisna korunur · aşağıda).
+    let ham: string | null | undefined;
+    if (anaYolu && etiket === "ana.sar") {
+      try { ham = readFileSync(join(dizin, etiket), "utf8"); } catch { ham = null; }
+    }
+    girdiler.push({ etiket, kaynak, ham, program: tur?.program });
+  }
+  return programYukuKur(girdiler);
+}
+
+/** `programYukuKur` girdisi: köke göreli etiket, kaynak metin ve (varsa) çağıranın zaten ayrıştırdığı ağaç. */
+export interface ProgramGirdisi {
+  etiket: string;
+  kaynak: string;
+  /** Çağıran bu kaynağı zaten ayrıştırdıysa ağaç; verilmezse burada ayrıştırılır. */
+  program?: Program;
+  /** Ham haritaya girecek metin; verilmezse `kaynak`, `null` ise girmez (dış anadizin istisnası). */
+  ham?: string | null;
+}
+
+/**
+ * TEK YÜK KURUCUSU (PRF-PK-A03). Disk yükleyicisi ile turun program
+ * enjeksiyonu aynı kurucudan geçer; muaf işareti, söz dizimi hatası, ham metin
+ * ve mevsim çevrimi iki yolda da aynı kurallarla doğar. Bu yüzden enjekte yolun
+ * disk yoluyla aynı akışı vermesi yapı gereğidir, ayrı bir kopya mantık yoktur.
+ *
+ * Çağıranın verdiği ağaç zaten mevsim çevriminden geçmiş olabilir; çevrim
+ * idempotenttir (var olan çağır kenarına sanal kenar eklenmez), ikinci uygulama
+ * zararsızdır.
+ */
+export function programYukuKur(girdiler: Iterable<ProgramGirdisi>): ProgramYuk {
   const programlar = new Map<string, Program>();
   const muaflar = new Set<string>();
   const hatalar: ProgramYuk["hatalar"] = [];
   const hamlar = new Map<string, string>();
-  for (const [etiket, tamYol] of sarlar) {
-    const kaynak = readFileSync(tamYol, "utf8");
+  for (const { etiket, kaynak, program, ham } of girdiler) {
     if (kaynak.split("\n", 5).some((s) => BILEREK_HATALI.test(s))) muaflar.add(etiket);
-    try {
+    if (program) programlar.set(etiket, program);
+    else try {
       programlar.set(etiket, ayristir(belirtecle(kaynak)));
     } catch (e) {
       if (e instanceof SozDizimHatasi) {
@@ -1561,9 +1606,8 @@ export function programlariYukle(dizin: string, anaYolu?: string, disk?: DiskAnl
     //
     // Dış anadizin etiketi ("ana.sar") diskte dizinin altında yoksa haritaya girmez;
     // varsa eski davranış gibi dizindeki dosyanın içeriği girer (istisna korunur).
-    if (anaYolu && etiket === "ana.sar") {
-      try { hamlar.set(etiket, readFileSync(join(dizin, etiket), "utf8")); } catch { /* yok: haritaya girmez */ }
-    } else hamlar.set(etiket, kaynak);
+    if (ham === undefined) hamlar.set(etiket, kaynak);
+    else if (ham !== null) hamlar.set(etiket, ham);
   }
   mevsimNormalize(programlar);
   return { programlar, muaflar, hatalar, hamlar };
