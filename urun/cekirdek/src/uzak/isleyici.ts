@@ -67,6 +67,11 @@ export interface HizSiniri {
   limit(secenek: { key: string }): Promise<{ success: boolean }>;
 }
 
+/** Yalıtım içi sayaç; `dolu` sayacı ilerletmeden sınırın dolup dolmadığını söyler. */
+export interface BellekHizSiniri extends HizSiniri {
+  dolu(key: string): boolean;
+}
+
 /** Cloudflare'in worker'a verdiği ortam (sırlar, vars ve bağlar); Node kabuğu da aynısını kurar. */
 export interface Ortam extends DogrulamaOrtami {
   /** "acik" ya da "anahtarli" (varsayılan). */
@@ -81,22 +86,56 @@ export interface Ortam extends DogrulamaOrtami {
 }
 
 /**
- * Yalıtım (ya da süreç) içinde tutulan basit pencere sınırı: her anahtara
- * `sure` milisaniyede en çok `sinir` istek. Bellek, `enCokAnahtar` aşılınca boşaltılır.
+ * Yalıtım (ya da süreç) içinde tutulan kayan pencere sınırı: her anahtara
+ * herhangi bir `sure` milisaniyede en çok `sinir` istek. Reddedilen istek
+ * sayılmaz. Bellekte en çok `enCokAnahtar` anahtar tutulur.
  */
-export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar = 10_000): HizSiniri {
-  const sayac = new Map<string, { bas: number; n: number }>();
+export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar = 10_000): BellekHizSiniri {
+  // Kayan pencere: her anahtar son `sure` içinde geçen isteklerin anlarını
+  // tutar (en çok `sinir` tane). Sabit pencerede pencerenin son anı ile
+  // yenisinin ilk anında sınırın iki katı geçerdi.
+  const gecenler = new Map<string, number[]>();
+  const ayikla = (dizi: number[], simdi: number): number[] => {
+    let i = 0;
+    while (i < dizi.length && simdi - dizi[i]! >= sure) i++;
+    return i ? dizi.slice(i) : dizi;
+  };
+  const guncel = (key: string, simdi: number): number[] | undefined => {
+    const eski = gecenler.get(key);
+    if (!eski) return undefined;
+    const dizi = ayikla(eski, simdi);
+    if (dizi.length === 0) { gecenler.delete(key); return undefined; }
+    if (dizi !== eski) gecenler.set(key, dizi);
+    return dizi;
+  };
+  // Bellek dolunca önce süresi dolanlar, sonra sınırı dolmamış en eski anahtar
+  // bırakılır; sınırı dolmuş sayaç pencere bitmeden silinmez. Hepsi dolmuşsa
+  // yeni anahtar sayılmadan reddedilir (bu yalnız binlerce ayrı kaynak aynı
+  // anda sınırdayken olur ve en geç `sure` sonunda çözülür).
+  const yerAc = (simdi: number): boolean => {
+    for (const key of [...gecenler.keys()]) guncel(key, simdi);
+    if (gecenler.size < enCokAnahtar) return true;
+    for (const [key, dizi] of gecenler) {
+      if (dizi.length < sinir) { gecenler.delete(key); return true; }
+    }
+    return false;
+  };
   return {
     limit({ key }) {
       const simdi = Date.now();
-      let k = sayac.get(key);
-      if (!k || simdi - k.bas >= sure) {
-        if (!k && sayac.size >= enCokAnahtar) sayac.clear();
-        k = { bas: simdi, n: 0 };
-        sayac.set(key, k);
+      let dizi = guncel(key, simdi);
+      if (!dizi) {
+        if (gecenler.size >= enCokAnahtar && !yerAc(simdi)) return Promise.resolve({ success: false });
+        dizi = [];
+        gecenler.set(key, dizi);
       }
-      k.n++;
-      return Promise.resolve({ success: k.n <= sinir });
+      if (dizi.length >= sinir) return Promise.resolve({ success: false });
+      dizi.push(simdi);
+      return Promise.resolve({ success: true });
+    },
+    dolu(key) {
+      const dizi = guncel(key, Date.now());
+      return dizi !== undefined && dizi.length >= sinir;
     },
   };
 }
@@ -293,7 +332,7 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
         if (acik) return erisimYok();   // açık kipte anahtar beklenmiyor: gönderilen her anahtar yanlıştır
         return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.\n");
       }
-      if (dogrulayici.disariGider && engelliMi(ipAnahtari)) return sinirAsildi();
+      if (dogrulayici.disariGider && (engelliMi(ipAnahtari) || yalitimSiniri.dolu(ipAnahtari))) return sinirAsildi();
       if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return (await sinirla()) ?? erisimYok();
     } else {
       const asim = await sinirla();

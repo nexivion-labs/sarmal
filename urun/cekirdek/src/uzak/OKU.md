@@ -54,7 +54,9 @@ deposunu salt okunur sunar.
 Sınır iki katmanlıdır ve istek ikisini birlikte geçmelidir:
 
 1. **Yalıtım sayacı:** her worker yalıtımı kendi belleğinde kesin sayar. Aynı
-   yalıtıma düşen ani istek yığını 11. istekte 429 alır.
+   yalıtıma düşen ani istek yığını 11. istekte 429 alır. Pencere kayandır:
+   herhangi bir 60 saniyede en çok 10 istek geçer, reddedilen istek sayılmaz ve
+   sınırı dolmuş sayaç bellek dolsa da pencere bitmeden silinmez.
 2. **Cloudflare bağı** (`HIZ_SINIRI`, `KURESEL_SINIR`): yalıtımlar ve
    makineler arasında, konum başına sayar. Cloudflare bu sayacı her makinede
    yerel önbellekte tutar ve arka planda gecikmeli eşler; belgesi bağı
@@ -63,7 +65,7 @@ Sınır iki katmanlıdır ve istek ikisini birlikte geçmelidir:
 Bağın kendisi hata verirse istek 500 almaz: karar yalıtım sayacına kalır ve
 hata yalıtım başına bir kez günlüğe yazılır. Doğrulama dış uca gidiyorsa
 (`DOGRULAMA_ADRESI`), IP sınırını aşan adres bir dakika boyunca doğrulamaya
-sokulmadan 429 alır; böylece sınıra takılan kaynak dış uca istek attıramaz.
+sokulmadan 429 alır (yalıtım sayacı doluysa da doğrulamaya gidilmez); böylece sınıra takılan kaynak dış uca istek attıramaz.
 
 İlk yayının duman sınamasında (2026-12-12) bağlar takılıyken tek adresten
 art arda 40 ek istek on saniyede geçti: her `curl` yeni bağlantı açtığı için
