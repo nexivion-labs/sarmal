@@ -1,0 +1,53 @@
+// Sarmal uzak MCP sunucusu — Cloudflare Workers ayarı (kurulum adımları: src/uzak/OKU.md)
+//
+// Worker depoya bağlı araçları önceden üretilmiş indeksten cevaplar. İndeks
+// paketi `node src/uzak/indeks-uret.ts` ile bu klasörde dist/uzak-paket/ altına
+// üretilir (depoya girmez; dist/ .gitignore'dadır ve motorun taramasına girmez) ve wrangler onu metin modülleri olarak
+// worker'a gömer. Worker çalışırken dışarı istek atmaz.
+//
+// İlk sürüm anahtarsızdır (ERISIM_KIPI: acik): her istek IP başına sınırla
+// kabul edilir. Anahtar isteğe bağlıdır ve sınırı kaldırır; gerekirse sır olarak
+// girilir, bu dosyaya YAZILMAZ: `npx wrangler secret put ERISIM_ANAHTARI`.
+{
+  "name": "sarmal-mcp",
+  "main": "src/uzak/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // dist/uzak-paket/ altındaki dosyalar worker'ın sanal dosya sisteminde
+  // /bundle/dist/uzak-paket/ altında okunur (worker.ts).
+  "base_dir": ".",
+  "find_additional_modules": true,
+  "rules": [
+    { "type": "Text", "globs": ["dist/uzak-paket/**/*.json", "dist/uzak-paket/**/*.sar", "dist/uzak-paket/**/*.md", "dist/uzak-paket/**/*.txt"], "fallthrough": false },
+    // Varsayılan kurallar node_modules içindeki .js dosyalarını da modül olarak
+    // eklerdi; JS modülleri yalnız paketleyicinin izlediği içe aktarmalardan gelir.
+    { "type": "ESModule", "globs": ["dist/uzak-paket/**/*.mjs"], "fallthrough": false },
+    { "type": "CommonJS", "globs": ["dist/uzak-paket/**/*.cjs"], "fallthrough": false }
+  ],
+
+  // Motor kanon dosyalarını kendi konumuna göre çözer (../../../oz/...). Worker
+  // tek pakete derlendiği için bu konum paketteki kanon kopyasına sabitlenir:
+  // /bundle/dist/uzak-paket/kanon/ + urun/cekirdek/src/mcp.ts.
+  "define": {
+    "import.meta.url": "\"file:///bundle/dist/uzak-paket/kanon/urun/cekirdek/src/mcp.ts\""
+  },
+
+  "vars": {
+    // "acik": anahtarsız istek kabul edilir (IP başına sınırlı); "anahtarli": her istek anahtar ister.
+    "ERISIM_KIPI": "acik"
+  },
+
+  // Anahtarsız isteklerin sınırları (isleyici.ts: IP_SINIRI, KURESEL_SINIR ile aynı tutulur):
+  //   HIZ_SINIRI   → her Cloudflare konumunda IP (IPv6'da /64) başına dakikada 10 istek;
+  //   KURESEL_SINIR → her konumda bütün anahtarsız isteklere birlikte dakikada 50 istek.
+  // Sınırı aşan istek gövdesi okunmadan 429 alır, ama Cloudflare'in günlük istek
+  // sayısından yine düşer; kalıcı koruma alan adındaki WAF hız sınırı kuralıdır (OKU.md).
+  // namespace_id hesap içinde bu sınıra verilmiş sayıdır; başka bir worker'la paylaşılmaz.
+  "ratelimits": [
+    { "name": "HIZ_SINIRI", "namespace_id": "29001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "KURESEL_SINIR", "namespace_id": "29002", "simple": { "limit": 50, "period": 60 } }
+  ],
+
+  "observability": { "enabled": true }
+}

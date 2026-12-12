@@ -14,6 +14,7 @@ build/
 urun/eklenti/.vscode-test/
 urun/eklenti/src/gomulu-kanon.ts
 urun/eklenti/medya/simgeler/uretilmis/
+urun/cekirdek/.wrangler/
 
 # Ortam sırları
 .env
@@ -40,3 +41,7 @@ ogreti/ornek/uretilen/
 !.claude/
 .claude/*
 !.claude/settings.json
+
+# Cloudflare Workers (uzak MCP sunucusu): yerel derleme durumu ve yerel sırlar
+.wrangler/
+.dev.vars

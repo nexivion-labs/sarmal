@@ -1,0 +1,139 @@
+# Sarmal uzak MCP sunucusu (BKM-MCP-A04): indeks üretimi ve Cloudflare Workers'a yayın.
+#
+# indeks işi her koşuda motoru depo üzerinde bir kez koşturur, depoya bağlı
+# araçların cevaplarını dist/uzak-paket/ klasörüne yazar ve worker paketinin
+# derlendiğini `wrangler deploy --dry-run` ile doğrular. Paket depoya girmez;
+# koşunun eseri (artifact) olarak saklanır.
+#
+# yayin işi yalnız korumalı main dalında (itme ya da elle başlatma) koşar ve
+# `uzak-mcp` ortamını kullanır. Ortamı ve iki sırrı (CLOUDFLARE_API_TOKEN ·
+# CLOUDFLARE_ACCOUNT_ID) kurucu kurar; bu akış hiçbir sır ya da hesap
+# üretmez. Sırlar yoksa yayın adımı atlanır ve koşu yalnız indeksi doğrular.
+# Kurucu ortama onaylayıcı eklerse her yayın onun onayını bekler.
+#
+# Güvenlik: Cloudflare anahtarı yalnız yayın adımının ortamında durur. wrangler
+# uzak-yayin/package-lock.json ile sabitlenir ve npm ci ile kurulur. Eylemler
+# işleme özetiyle (SHA) sabitlenir; checkout kimlik bilgisini diskte bırakmaz.
+
+name: uzak-mcp
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "urun/cekirdek/src/**"
+      - "urun/cekirdek/wrangler.jsonc"
+      - "urun/cekirdek/uzak-yayin/**"
+      - ".github/workflows/uzak-mcp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_SURUMU: 24
+  # Kilit dosyasından kurulan wrangler (sürüm: uzak-yayin/package.json).
+  WRANGLER: ${{ github.workspace }}/urun/cekirdek/uzak-yayin/node_modules/.bin/wrangler
+
+jobs:
+  indeks:
+    name: uzak indeks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_SURUMU }}
+      - name: yayın aracını kur (kilit dosyasından)
+        working-directory: urun/cekirdek/uzak-yayin
+        run: npm ci --no-audit --no-fund
+      - name: indeks üret
+        working-directory: urun/cekirdek
+        run: node src/uzak/indeks-uret.ts --cikti dist/uzak-paket --islem "$GITHUB_SHA"
+      - name: worker paketi derleniyor mu
+        working-directory: urun/cekirdek
+        shell: bash
+        run: |
+          "$WRANGLER" deploy --dry-run --outdir "$RUNNER_TEMP/worker" | tee "$RUNNER_TEMP/derleme.log"
+          echo "## Worker paketi" >> "$GITHUB_STEP_SUMMARY"
+          grep -cE '^│ dist/uzak-paket/' "$RUNNER_TEMP/derleme.log" | sed 's/^/paket modülü: /' >> "$GITHUB_STEP_SUMMARY" || true
+      - name: duman sınaması (aynı paketle Node kabuğu)
+        working-directory: urun/cekirdek
+        run: |
+          ERISIM_KIPI=acik node src/uzak/sunucu.ts > "$RUNNER_TEMP/sunucu.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8787/ && break; sleep 1; done
+          sh src/uzak/duman.sh http://127.0.0.1:8787 || { cat "$RUNNER_TEMP/sunucu.log"; exit 1; }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: uzak-paket
+          path: urun/cekirdek/dist/uzak-paket
+          retention-days: 7
+
+  yayin:
+    name: Cloudflare Workers'a yayın
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: indeks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: uzak-mcp
+    concurrency: uzak-mcp-yayin
+    steps:
+      # Sırlar yalnız bu iki adımın ortamına verilir; öteki adımlar ve eylemler görmez.
+      - name: sırlar kurulu mu
+        id: sir
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "var=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Cloudflare sırları kurulu değil; yayın atlandı, indeks doğrulandı."
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.sir.outputs.var == '1'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.sir.outputs.var == '1'
+        with:
+          node-version: ${{ env.NODE_SURUMU }}
+      - name: yayın aracını kur (kilit dosyasından)
+        if: steps.sir.outputs.var == '1'
+        working-directory: urun/cekirdek/uzak-yayin
+        run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.sir.outputs.var == '1'
+        with:
+          name: uzak-paket
+          path: urun/cekirdek/dist/uzak-paket
+      - name: yayınla
+        id: yayin
+        if: steps.sir.outputs.var == '1'
+        working-directory: urun/cekirdek
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          "$WRANGLER" deploy | tee "$RUNNER_TEMP/yayin.log"
+          adres=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/yayin.log" | head -n 1 || true)
+          echo "adres=$adres" >> "$GITHUB_OUTPUT"
+      # Adres önce UZAK_MCP_ADRESI depo değişkeninden (özel alan adı), yoksa yayın çıktısından alınır.
+      - name: duman sınaması (yayından sonra)
+        if: steps.sir.outputs.var == '1'
+        working-directory: urun/cekirdek
+        env:
+          ADRES: ${{ vars.UZAK_MCP_ADRESI || steps.yayin.outputs.adres }}
+        run: |
+          if [ -z "$ADRES" ]; then
+            echo "::error::Yayın adresi bulunamadı; UZAK_MCP_ADRESI depo değişkenini kur."
+            exit 1
+          fi
+          kok=${ADRES%/}; kok=${kok%/mcp}
+          for i in $(seq 1 30); do curl -sf -o /dev/null "$kok/" && break; sleep 2; done
+          sh src/uzak/duman.sh "$ADRES"

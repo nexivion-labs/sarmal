@@ -85,6 +85,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { uzakKipMi } from "./uzak/kip.ts";   // uzak kipte git çağrılmaz
 import type { Tani } from "./tani.ts";
 import { ikizTanisi } from "./tani-metinleri.ts";   // kullanıcıya söylenen her cümle tek katalogda yaşar (CDL-A02); üretici yalnız olguyu verir
 
@@ -432,6 +433,8 @@ export function ikizleriOku(kok: string, kume: IkizKumesi): IkizIcerik[] {
  */
 export function ikizleriOkuSahnelenmis(kok: string, kume: IkizKumesi): IkizIcerik[] {
   return kume.dosyalar.map((yol) => {
+    // Uzak kipte alt süreç açılmaz; okunamayan ikiz sessizce yeşil vermez.
+    if (uzakKipMi()) return { yol };
     try {
       const icerik = execFileSync("git", ["-C", kok, "show", `:./${yol}`], {
         encoding: "utf8",

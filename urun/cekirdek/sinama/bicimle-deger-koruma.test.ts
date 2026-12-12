@@ -154,13 +154,14 @@ test("⑥ girinti gözlemi içerik satırında susar, sonraki gerçek sapmayı g
 
 // ── ⑦ depo korpusu ──────────────────────────────────────────────────────────
 // Deponun kökünden bütün .sar dosyaları yürünür; nokta ile başlayan klasörler
-// (depo içi çalışma ağaçları dâhil) ve node_modules atlanır. Ayrıştırılamayan
+// (depo içi çalışma ağaçları dâhil), node_modules ve üretilmiş dist klasörleri
+// (ör. uzak sunucunun indeks paketi) atlanır. Ayrıştırılamayan
 // dosyalar yalnız doğuş şablonlarıdır (yer tutucu taşırlar); başka bir dosya
 // ayrıştırılamazsa nöbet kırmızı yanar, çünkü sessizce ölçülmemiş olur.
 const KOK = fileURLToPath(new URL("../../../", import.meta.url));
 function sarYuru(dizin: string, cikti: string[]): string[] {
   for (const g of readdirSync(dizin, { withFileTypes: true })) {
-    if (g.name.startsWith(".") || g.name === "node_modules") continue;
+    if (g.name.startsWith(".") || g.name === "node_modules" || g.name === "dist") continue;
     const yol = dizin + g.name;
     if (g.isDirectory()) sarYuru(yol + "/", cikti);
     else if (g.name.endsWith(".sar")) cikti.push(yol);

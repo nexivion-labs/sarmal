@@ -33,6 +33,10 @@
 //   (console.log stdout'u kirletir → protokol bozulur).
 //
 //   Kullanım:  node src/mcp.ts   (stdio; bir MCP istemcisi sarar)
+//
+//   UZAK KİP: aynı modül `src/uzak/worker.ts` tarafından Cloudflare Workers
+//     üzerinde içe alınır. Orada stdio döngüsü kurulmaz; istekler HTTP gövdesiyle
+//     gelir ve `isle` işlevi doğrudan çağrılır (bkz. src/uzak/OKU.md).
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { createInterface } from "node:readline";
@@ -69,6 +73,7 @@ import { sozDizimTanisi, taniDilineCevir } from "./tani-metinleri.ts";
 import {
   YURUTUCU_ROLU, yurutucuAdi, yurutucuIziAcik, yurutucuIziDosyaAdi, yurutucuIziYaz,
 } from "./kopru/iz.ts";   // HST-MTR-A04: yürütücü teması koşum izine düşer (açılabilir · yalnız çağrının kendisi)
+import { uzakKipMi, uzakKokleri } from "./uzak/kip.ts";   // uzak kip: Workers yüzünde stdio döngüsü kurulmaz
 import type { Dugum } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
 
@@ -162,13 +167,13 @@ const MCP_ARAC_SEMALARI = mcpAracSemalari(MCP_DILI, {
   ? { ...a, annotations: { ...a.annotations, readOnlyHint: false, destructiveHint: false } }
   : a);
 // ── JSON-RPC tipleri (yalın) ────────────────────────────────────────────────
-interface Istek {
+export interface Istek {
   jsonrpc?: string;
   id?: number | string | null;
   method?: string;
   params?: unknown;
 }
-type Cevap = { jsonrpc: "2.0"; id: number | string | null } & (
+export type Cevap = { jsonrpc: "2.0"; id: number | string | null } & (
   | { result: unknown }
   | { error: { code: number; message: string } }
 );
@@ -889,8 +894,31 @@ function gercekYol(yol: string): string {
   try { return realpathSync(mutlak); } catch { return mutlak; }
 }
 
+/**
+ * Uzak kipte yol kilidi: verilen yolun gerçek hâli izinli köklerden birinin
+ * içinde olmalıdır. Uzak işleyici yolu zaten depo köküne çevirir; bu kilit,
+ * çeviriden kaçan ya da sembolik bağla dışarı uzanan bir yolu motorun kapısında
+ * ikinci kez durdurur. Yerel kipte hiçbir şey yapmaz.
+ */
+function uzakYolKilidi(yol: string): void {
+  if (!uzakKipMi()) return;
+  const gercek = gercekYol(yol);
+  const icinde = uzakKokleri().some((k) => {
+    const goreli = relative(gercekYol(k), gercek);
+    return goreli === "" || !(goreli === ".." || goreli.startsWith(".." + sep) || isAbsolute(goreli));
+  });
+  if (!icinde) throw new Error("✖ Uzak kipte yol izinli depo kökünün dışında olamaz.");
+}
+
 /** Çağrının çalışacağı dizin ve cevabın başına eklenecek kök dışı notu (yoksa boş). */
 function dizinSec(ham: unknown): { dizin: string; not: string } {
+  // Uzak kipte oturum dizini yoktur: işleyici dizini depo anlık görüntüsüne çevirir
+  // ve motor yalnız izinli kökün içindeki bir yolu kabul eder.
+  if (uzakKipMi()) {
+    if (typeof ham !== "string" || !ham.trim()) throw new Error("✖ Uzak kipte dizin verilmeden araç çalışmaz.");
+    uzakYolKilidi(ham);
+    return { dizin: ham, not: "" };
+  }
   const oturum = process.cwd();
   if (typeof ham !== "string" || !ham.trim()) return { dizin: oturum, not: "" };
   const verilen = gercekYol(ham);
@@ -1026,6 +1054,7 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
   if (typeof arg.kaynak === "string") {
     kaynak = arg.kaynak;
   } else if (typeof arg.yol === "string") {
+    uzakYolKilidi(arg.yol);
     try {
       kaynak = readFileSync(arg.yol, "utf8");
     } catch (e) {
@@ -1077,7 +1106,7 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
 }
 
 /** Bir JSON-RPC isteğini işler. Bildirim (id yok) → null (cevap yazılmaz). */
-function isle(istek: Istek): Cevap | null {
+export function isle(istek: Istek): Cevap | null {
   const { id, method, params } = istek;
 
   // Bildirimler (notifications/initialized vb.) id taşımaz → yanıtsız yut.
@@ -1111,24 +1140,28 @@ function isle(istek: Istek): Cevap | null {
 }
 
 // ── stdio döngüsü (newline-delimited JSON-RPC) ──────────────────────────────
-const rl = createInterface({ input: process.stdin });
-rl.on("line", (satir) => {
-  const s = satir.trim();
-  if (!s) return;
-  let istek: Istek;
-  try {
-    istek = JSON.parse(s);
-  } catch {
-    // Ayrıştırılamayan satır: id bilinmediği için sessiz geç (JSON-RPC gereği).
-    return;
-  }
-  const cevap = isle(istek);
-  if (cevap) process.stdout.write(JSON.stringify(cevap) + "\n");
-});
+//   Uzak kipte (Workers) stdin yoktur; istekler HTTP gövdesiyle gelir ve worker
+//   `isle` işlevini doğrudan çağırır. Döngü yalnız yerel kipte kurulur.
+if (!uzakKipMi()) {
+  const rl = createInterface({ input: process.stdin });
+  rl.on("line", (satir) => {
+    const s = satir.trim();
+    if (!s) return;
+    let istek: Istek;
+    try {
+      istek = JSON.parse(s);
+    } catch {
+      // Ayrıştırılamayan satır: id bilinmediği için sessiz geç (JSON-RPC gereği).
+      return;
+    }
+    const cevap = isle(istek);
+    if (cevap) process.stdout.write(JSON.stringify(cevap) + "\n");
+  });
 
-process.stderr.write(y(
-  `sarmal MCP hazır (stdio · ${SUNUCU.version} · dil: ${MCP_DILI}) — ` +
-  `araçlar: ${MCP_ARAC_SEMALARI.map((a) => a.name).join(" · ")} · SNF: ${SNF_YOL}\n`,
-  `sarmal MCP ready (stdio · ${SUNUCU.version} · language: ${MCP_DILI}) — ` +
-  `tools: ${MCP_ARAC_SEMALARI.map((a) => a.name).join(" · ")} · SNF: ${SNF_YOL}\n`,
-));
+  process.stderr.write(y(
+    `sarmal MCP hazır (stdio · ${SUNUCU.version} · dil: ${MCP_DILI}) — ` +
+    `araçlar: ${MCP_ARAC_SEMALARI.map((a) => a.name).join(" · ")} · SNF: ${SNF_YOL}\n`,
+    `sarmal MCP ready (stdio · ${SUNUCU.version} · language: ${MCP_DILI}) — ` +
+    `tools: ${MCP_ARAC_SEMALARI.map((a) => a.name).join(" · ")} · SNF: ${SNF_YOL}\n`,
+  ));
+}
