@@ -20,8 +20,11 @@ denetler, biçimlendirir ve başka yüzlere yansıtır.
 ## Kullanmadan önce gerekenler
 
 - Hesap gerekmez; sunucu varsayılan kipte anahtarsız istek kabul eder.
-- Anahtarsız istekler IP başına dakikada 10 istekle sınırlanacak biçimde
-  ayarlıdır. Yayından sonraki bir ölçüme göre bu sınır canlıda henüz işlemiyor.
+- Anahtarsız istekler iki sınırla tutulacak biçimde ayarlıdır:
+  IP başına dakikada 10 istek ve bütün anahtarsız isteklere birlikte dakikada 50 istek.
+  `wrangler.jsonc` açıklamasına göre ikisi de Cloudflare konumu başına sayılır;
+  bu **doğrulanmadı**. Yayından sonraki bir ölçüme göre IP başına sınır canlıda
+  henüz işlemiyor.
 - Sunucu yalnız açık depoyu okur. Kullanıcının kendi deposunu okumaz.
 
 ## Araçlar

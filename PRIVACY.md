@@ -2,6 +2,8 @@
 
 **Yürürlük tarihi:** 2026-08-23 · **Effective date:** 2026-08-23
 
+**Son değişiklik:** 2026-12-12, *Uzak MCP sunucusu* bölümü eklendi ve bu bölüm taslaktır · **Last changed:** 2026-12-12, the *Remote MCP server* section was added and is a draft
+
 ---
 
 ## Türkçe
@@ -11,8 +13,9 @@
 Sarmal hiçbir veri toplamaz. Motor sizin makinenizde koşar, planınız makinenizden
 çıkmaz ve eklenti hiçbir sunucuya bağlanmaz. Hesap açmanız gerekmez, kimlik
 vermeniz gerekmez ve kullanım istatistiği toplanmaz. Bu hüküm yerel kullanım
-içindir: internete açık uzak MCP sunucusu IP adresinizi hız sınırı için işler ve
-ayrıntısı aşağıdaki *Uzak MCP sunucusu* bölümündedir.
+içindir. İnternete açık uzak MCP sunucusunun kodu IP adresinizi hız sınırı için
+kullanır, sunucunun koştuğu Cloudflare de kendi günlüklerini tutar. Ayrıntısı
+aşağıdaki *Uzak MCP sunucusu* bölümündedir.
 
 ### Hangi veri toplanır
 
@@ -87,9 +90,12 @@ Sunucuyu işletenin dağıtabileceği isteğe bağlı bir erişim anahtarı vard
 anahtar bir hesap değildir, yalnız hız sınırını kaldırır ve sunucu onu SHA-256
 özeti üzerinden karşılaştırır *(kodla doğrulandı: `dogrulayici.ts`)*.
 
-**IP adresi yalnız hız sınırı için işlenir.** Sunucu, Cloudflare'in ilettiği
-`CF-Connecting-IP` başlığını yalnız hız sınırının anahtarı olarak
-kullanır. IPv6 adreslerinde anahtar olarak adresin /64 öneki alınır. Kod, IP
+**Sarmal'ın kodu IP adresini yalnız hız sınırı için kullanır.** Bu hüküm
+Sarmal'ın kendi kodu içindir. Sunucu Cloudflare üzerinde koştuğu ve gözlem açık
+olduğu için IP adresi Cloudflare'in günlüklerine de geçiyor olabilir; bu
+**doğrulanmadı** (aşağıdaki *Cloudflare'in kendi günlükleri vardır* paragrafı).
+Sunucu, Cloudflare'in ilettiği `CF-Connecting-IP` başlığını yalnız hız
+sınırının anahtarı olarak kullanır. IPv6 adreslerinde anahtar olarak adresin /64 öneki alınır. Kod, IP
 adresini bunun dışında hiçbir yerde okumaz, yazmaz ve yanıta koymaz *(kodla
 doğrulandı: `isleyici.ts` içinde `sinirAnahtari` ve `sinirla`)*. Sınır, IP başına
 dakikada 10 istek olarak ayarlıdır ve sayaç Cloudflare'in hız sınırı bağında 60
@@ -97,6 +103,13 @@ saniyelik bir pencereyle tutulur. Yayından sonra yapılan bir ölçümde canlı
 sunucu ardışık 41 isteğin hepsine 200 döndü; yani sınır şu an canlıda
 işlemiyor ve düzeltmesi ayrı bir iştir. Cloudflare'in bu sayacı hangi biçimde ve ne kadar süre
 tuttuğu **doğrulanmadı**.
+
+Bundan ayrı olarak bütün anahtarsız isteklere birlikte uygulanan ortak bir sınır
+vardır: dakikada 50 istek. Bu sınırın anahtarı IP adresi değil, tek bir sabit
+değerdir *(kodla doğrulandı: `isleyici.ts` içinde `KURESEL_SINIR` ve
+`wrangler.jsonc`)*. `wrangler.jsonc` içindeki açıklamaya göre iki sınır da her
+Cloudflare konumunda ayrı sayılır; Cloudflare'in sayımı gerçekten konum başına
+yaptığı **doğrulanmadı**.
 
 **Gönderdiğiniz araç girdileri yalnız o isteğin cevabı için işlenir.** Örneğin
 denetlenmek üzere gönderdiğiniz `.sar` metni bellekte denetlenir ve cevap size
@@ -169,8 +182,9 @@ işlemede denetler.
 Sarmal collects no data. The engine runs on your machine, your plan never leaves
 it, and the extension connects to no server. No account is required, no identity
 is requested, and no usage statistics are gathered. This applies to local use:
-the internet-facing remote MCP server processes your IP address for rate
-limiting, as described in the *Remote MCP server* section below.
+the code of the internet-facing remote MCP server uses your IP address for rate
+limiting, and Cloudflare, which runs the server, keeps its own logs. The details
+are in the *Remote MCP server* section below.
 
 ### What data is collected
 
@@ -244,8 +258,11 @@ a key *(verified in code: `isleyici.ts` and the `ERISIM_KIPI: acik` setting in
 not an account; it only lifts the rate limit, and the server compares it through
 its SHA-256 digest *(verified in code: `dogrulayici.ts`)*.
 
-**Your IP address is processed only for rate limiting.** The server uses the
-`CF-Connecting-IP` header passed on by Cloudflare only as the key
+**Sarmal's code uses your IP address only for rate limiting.** This statement
+covers Sarmal's own code. Because the server runs on Cloudflare with
+observability enabled, the IP address may also end up in Cloudflare's logs; this
+is **unverified** (see the *Cloudflare keeps its own logs* paragraph below). The
+server uses the `CF-Connecting-IP` header passed on by Cloudflare only as the key
 of its rate limit. For IPv6 addresses the key is the address's /64 prefix. The
 code does not read, write or return the IP address anywhere else *(verified in
 code: `sinirAnahtari` and `sinirla` in `isleyici.ts`)*. The limit is configured as
@@ -254,6 +271,13 @@ rate-limit binding with a 60-second window. In a measurement taken after
 publication, the live server answered all of 41 consecutive requests with 200;
 the limit is therefore not working on the live server yet, and its fix is a
 separate piece of work. How and for how long Cloudflare keeps that counter is
+**unverified**.
+
+Separately, a shared limit applies to all keyless requests together: 50 requests
+per minute. Its key is a single fixed value, not an IP address *(verified in
+code: `KURESEL_SINIR` in `isleyici.ts` and `wrangler.jsonc`)*. According to the
+comment in `wrangler.jsonc`, both limits are counted separately in each
+Cloudflare location; whether Cloudflare really counts per location is
 **unverified**.
 
 **Tool inputs you send are processed only to answer that request.** For example,
