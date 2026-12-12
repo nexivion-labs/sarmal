@@ -5,7 +5,9 @@
 // üretilir (depoya girmez; dist/ .gitignore'dadır ve motorun taramasına girmez) ve wrangler onu metin modülleri olarak
 // worker'a gömer. Worker çalışırken dışarı istek atmaz.
 //
-// Sır bu dosyaya YAZILMAZ: `npx wrangler secret put ERISIM_ANAHTARI`.
+// İlk sürüm anahtarsızdır (ERISIM_KIPI: acik): her istek IP başına sınırla
+// kabul edilir. Anahtar isteğe bağlıdır ve sınırı kaldırır; gerekirse sır olarak
+// girilir, bu dosyaya YAZILMAZ: `npx wrangler secret put ERISIM_ANAHTARI`.
 {
   "name": "sarmal-mcp",
   "main": "src/uzak/worker.ts",
@@ -30,6 +32,17 @@
   "define": {
     "import.meta.url": "\"file:///bundle/dist/uzak-paket/kanon/urun/cekirdek/src/mcp.ts\""
   },
+
+  "vars": {
+    // "acik": anahtarsız istek kabul edilir (IP başına sınırlı); "anahtarli": her istek anahtar ister.
+    "ERISIM_KIPI": "acik"
+  },
+
+  // Anahtarsız isteklerin sınırı: her Cloudflare konumunda IP başına dakikada 60 istek.
+  // namespace_id hesap içinde bu sınıra verilmiş sayıdır; başka bir worker'la paylaşılmaz.
+  "ratelimits": [
+    { "name": "HIZ_SINIRI", "namespace_id": "29001", "simple": { "limit": 60, "period": 60 } }
+  ],
 
   "observability": { "enabled": true }
 }

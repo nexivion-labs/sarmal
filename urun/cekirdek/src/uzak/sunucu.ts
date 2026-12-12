@@ -7,12 +7,14 @@
 //
 //   Güvenlik sınırları:
 //     - kimlik gövde okunmadan ÖNCE denetlenir (isleyici.ts); yanıt 401 değil 403;
+//     - açık kipte IP başına sınır süreç belleğinde tutulur;
 //     - gövde en çok 256 KB, eşzamanlı istek sayısı ve süreler sınırlıdır;
 //     - hiçbir alt süreç açılmaz: child_process işlevleri süreç başında kapatılır;
 //     - sırlar okunduktan sonra process.env'den silinir.
 //
 //   Kullanım:
 //     node src/uzak/indeks-uret.ts                       # dist/uzak-paket/ üretir
+//     ERISIM_KIPI=acik node src/uzak/sunucu.ts           # anahtarsız, IP başına dakikada 60 istek
 //     ERISIM_ANAHTARI=… node src/uzak/sunucu.ts          # PORT (8787) · UZAK_PAKET (dist/uzak-paket)
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -52,6 +54,7 @@ okuyucu.isit();
 const isle = uzakIsleyici({ okuyucu, kanonKoku: KANON_KOKU });
 
 const ortam: Ortam = {
+  ERISIM_KIPI: process.env.ERISIM_KIPI,
   ERISIM_ANAHTARI: process.env.ERISIM_ANAHTARI,
   DOGRULAMA_ADRESI: process.env.DOGRULAMA_ADRESI,
   DOGRULAMA_ANAHTARI: process.env.DOGRULAMA_ANAHTARI,
@@ -80,6 +83,8 @@ async function istegiIsle(gelen: IncomingMessage, giden: ServerResponse): Promis
   for (const [ad, deger] of Object.entries(gelen.headers)) {
     if (typeof deger === "string") basliklar.set(ad, deger);
   }
+  // IP başına sınırın anahtarı soketten gelir; istemcinin gönderdiği başlık yok sayılır.
+  basliklar.set("CF-Connecting-IP", gelen.socket.remoteAddress ?? "bilinmeyen");
   // Gövde akış olarak geçer: işleyici kimliği denetlemeden onu okumaz ve 256 KB'ta keser.
   const govdeli = yontem === "POST" || yontem === "PUT" || yontem === "PATCH";
   const istek = new Request(`http://${gelen.headers.host ?? "localhost"}${gelen.url ?? "/"}`, {

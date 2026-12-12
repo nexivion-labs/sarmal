@@ -5,8 +5,9 @@
 //   örnek bir çalışma alanı (ogreti/ornek/altin_yol) için indeksi üretir ve
 //   şunları ölçer:
 //     - indeksteki her cevap motorun aynı çağrıya verdiği cevapla bayt bayt aynı;
-//     - hiçbir yanıt 401 değil: anahtarsız ve yanlış anahtarlı istek 403 alır,
-//       /.well-known yolları 404'tür (Claude OAuth akışına girmez);
+//     - hiçbir yanıt 401 değil: anahtarlı kipte anahtarsız ve yanlış anahtarlı
+//       istek 403 alır, /.well-known yolları 404'tür (Claude OAuth akışına girmez);
+//     - açık kipte anahtarsız istek IP başına sınırla geçer (429), yanlış anahtar 403;
 //     - salt okunur kip, dizin kilidi, gövde sınırı, doğrulayıcı arayüzü;
 //     - Node kabuğu gövdeyi okumadan önce kimliği denetler.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -24,7 +25,7 @@ uzakKipiAc();
 
 const { indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const { belirtecAl, disDogrulayici, dogrulayiciKur, esitMi, statikDogrulayici } = await import("../src/uzak/dogrulayici.ts");
 const { isle: motorIsle } = await import("../src/mcp.ts");
 
@@ -36,7 +37,7 @@ const ANAHTAR = "gizli-anahtar";
 
 type Sonuc = { content: Array<{ type: string; text: string }>; isError: boolean };
 let okuyucu: InstanceType<typeof IndeksOkuyucu>;
-let isle: (istek: Request, ortam: Record<string, string | undefined>) => Promise<Response>;
+let isle: ReturnType<typeof uzakIsleyici>;
 
 /** Motorun cevabı, indeks üreticisinin yaptığı gibi yerel kök "sahip/depo" biçimine çevrilmiş. */
 function motorCevabi(name: string, args: Record<string, unknown>): Sonuc {
@@ -195,6 +196,49 @@ test("gövde 256 KB ile sınırlı (beyanlı ve beyansız), bozuk JSON 400, GET 
   }), ORTAM);
   const govde = (await toplu.json()) as unknown[];
   assert.equal(govde.length, 1, "bildirim cevap üretmez");
+});
+
+test("açık kip: anahtarsız istek geçer ve IP başına sınırlanır; anahtar sınırı kaldırır; yanlış anahtar 403", async () => {
+  const sorulan: string[] = [];
+  let kalan = 2;
+  const sahteSinir = { limit: ({ key }: { key: string }) => { sorulan.push(key); return Promise.resolve({ success: kalan-- > 0 }); } };
+  const ortam = { ERISIM_KIPI: "acik", ERISIM_ANAHTARI: ANAHTAR, HIZ_SINIRI: sahteSinir };
+  const istek = (yetki?: string, ip = "203.0.113.7"): Request => new Request("http://yerel/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip, ...(yetki ? { Authorization: yetki } : {}) },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+  assert.equal((await isle(istek(), ortam)).status, 200);
+  assert.equal((await isle(istek(), ortam)).status, 200);
+  const asim = await isle(istek(), ortam);
+  assert.equal(asim.status, 429);
+  assert.equal(asim.headers.get("Retry-After"), "60");
+  assert.equal(((await asim.json()) as { error: { code: number } }).error.code, -32029);
+  assert.deepEqual(sorulan, ["203.0.113.7", "203.0.113.7", "203.0.113.7"], "sınırın anahtarı istemcinin IP'sidir");
+  assert.equal((await isle(istek(`Bearer ${ANAHTAR}`), ortam)).status, 200, "geçerli anahtar sınıra takılmaz");
+  assert.equal(sorulan.length, 3, "anahtarlı istek sınıra sorulmaz");
+  const yanlis = await isle(istek("Bearer yanlis"), ortam);
+  assert.equal(yanlis.status, 403);
+  assert.equal(yanlis.headers.get("WWW-Authenticate"), null);
+  const anahtarsizSunucu = await isle(istek("Bearer ne-olursa"), { ERISIM_KIPI: "acik", HIZ_SINIRI: sahteSinir });
+  assert.equal(anahtarsizSunucu.status, 403, "anahtar tanımlanmamış açık sunucuya gönderilen anahtar kabul edilmez");
+  for (const yol of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/authorize"]) {
+    assert.equal((await isle(new Request(`http://yerel${yol}`), ortam)).status, 404, yol);
+  }
+  const kok = await isle(new Request("http://yerel/"), ortam);
+  assert.match(await kok.text(), /anahtarsız; IP başına sınırlı/);
+});
+
+test("bellek hız sınırı: pencere başına sınır, anahtarlar ayrı, pencere dolunca yeniden açılır", async () => {
+  const s = bellekHizSiniri(2, 50);
+  const sonuc = async (k: string): Promise<boolean> => (await s.limit({ key: k })).success;
+  assert.deepEqual([await sonuc("a"), await sonuc("a"), await sonuc("a"), await sonuc("b")], [true, true, false, true]);
+  await new Promise((tamam) => setTimeout(tamam, 60));
+  assert.equal(await sonuc("a"), true);
+  const kucuk = bellekHizSiniri(1, 60_000, 2);
+  await kucuk.limit({ key: "x" });
+  await kucuk.limit({ key: "y" });
+  assert.equal((await kucuk.limit({ key: "z" })).success, true, "bellek dolunca sayaç boşaltılır, yeni anahtar geçer");
 });
 
 // ── doğrulayıcı ────────────────────────────────────────────────────────────

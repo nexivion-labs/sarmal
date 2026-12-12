@@ -14,9 +14,13 @@
 //   yazan ve alt süreç açan araçlar sunulmaz. Sunucu çalışırken GitHub'a
 //   gitmez ve GitHub anahtarı taşımaz.
 //
-//   Kimlik: dogrulayici.ts. Hiçbir yanıt 401 değildir ve
-//   /.well-known/oauth-protected-resource yayımlanmaz; eksik ya da yanlış
-//   anahtar 403 alır. Böylece Claude bağlayıcıyı eklerken OAuth akışına girmez.
+//   Kimlik iki kiptir (ERISIM_KIPI ayarı):
+//     acik      → anahtarsız istek kabul edilir, IP başına hız sınırıyla (429);
+//                 anahtar gönderen istek doğrulanır ve hız sınırına takılmaz;
+//     anahtarli → (varsayılan) her istek geçerli anahtar ister.
+//   Her iki kipte yanlış anahtar 403 alır. Hiçbir yanıt 401 değildir ve
+//   /.well-known/oauth-protected-resource yayımlanmaz; böylece Claude bağlayıcıyı
+//   eklerken OAuth akışına girmez. Doğrulama: dogrulayici.ts.
 //
 //   İki kabuk işleyiciyi sarar: worker.ts (Cloudflare Workers) ve sunucu.ts (Node).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -36,8 +40,39 @@ export interface UzakDuzen {
   readonly kanonKoku: string;
 }
 
-/** Cloudflare'in worker'a verdiği ortam (sırlar ve vars); Node kabuğu da aynısını kurar. */
-export type Ortam = DogrulamaOrtami;
+/** Cloudflare'in hız sınırı bağının (ratelimits) yüzü; Node kabuğu ve sınamalar bellekHizSiniri kullanır. */
+export interface HizSiniri {
+  limit(secenek: { key: string }): Promise<{ success: boolean }>;
+}
+
+/** Cloudflare'in worker'a verdiği ortam (sırlar, vars ve bağlar); Node kabuğu da aynısını kurar. */
+export interface Ortam extends DogrulamaOrtami {
+  /** "acik" ya da "anahtarli" (varsayılan). */
+  readonly ERISIM_KIPI?: string;
+  /** Anahtarsız isteklerin IP başına sınırı; verilmezse yalıtım içi bellek sınırı (dakikada 60) kullanılır. */
+  readonly HIZ_SINIRI?: HizSiniri;
+}
+
+/**
+ * Yalıtım (ya da süreç) içinde tutulan basit pencere sınırı: her anahtara
+ * `sure` milisaniyede en çok `sinir` istek. Bellek, `enCokAnahtar` aşılınca boşaltılır.
+ */
+export function bellekHizSiniri(sinir = 60, sure = 60_000, enCokAnahtar = 10_000): HizSiniri {
+  const sayac = new Map<string, { bas: number; n: number }>();
+  return {
+    limit({ key }) {
+      const simdi = Date.now();
+      let k = sayac.get(key);
+      if (!k || simdi - k.bas >= sure) {
+        if (!k && sayac.size >= enCokAnahtar) sayac.clear();
+        k = { bas: simdi, n: 0 };
+        sayac.set(key, k);
+      }
+      k.n++;
+      return Promise.resolve({ success: k.n <= sinir });
+    },
+  };
+}
 
 /** Uzak kipte hiç sunulmayan araçlar ve nedenleri. */
 const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
@@ -47,6 +82,7 @@ const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
 };
 
 const ERISIM_HATASI = "Erişim anahtarı eksik ya da yanlış. İstek `Authorization: Bearer <anahtar>` başlığını taşımalı.";
+const SINIR_HATASI = "Bu adresten çok sık istek geldi; bir dakika sonra yeniden dene. Daha yüksek sınır için erişim anahtarıyla bağlan.";
 
 const metinYaniti = (durum: number, metin: string, ek: Record<string, string> = {}): Response =>
   new Response(metin, { status: durum, headers: { "Content-Type": "text/plain; charset=utf-8", ...ek } });
@@ -56,6 +92,9 @@ const jsonYaniti = (govde: unknown, durum = 200, ek: Record<string, string> = {}
 /** 403: JSON-RPC hata gövdesiyle; `WWW-Authenticate` başlığı taşımaz. */
 export const erisimYok = (): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: ERISIM_HATASI } }, 403, { Connection: "close" });
+/** 429: IP başına sınır aşıldı. */
+const sinirAsildi = (): Response =>
+  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: SINIR_HATASI } }, 429, { "Retry-After": "60" });
 
 type Motor = (i: Istek) => Cevap | null;
 let motorSozu: Promise<Motor> | undefined;
@@ -123,19 +162,36 @@ async function govdeOku(istek: Request): Promise<string | undefined> {
   return new TextDecoder().decode(tum);
 }
 
+const okuyucuNotu = (duzen: UzakDuzen): string => `${duzen.okuyucu.meta.depo} @ ${duzen.okuyucu.meta.islem.slice(0, 7)}`;
+
 /** Kabuğun düzeniyle bir Request → Response işleyicisi kurar. */
 export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) => Promise<Response> {
   uzakKokleriniAyarla([duzen.kanonKoku]);
   const dogrulayicilar = new WeakMap<object, Dogrulayici | undefined>();
+  const yedekSinir = bellekHizSiniri();
   return async (istek, ortam) => {
     const url = new URL(istek.url);
-    if (url.pathname === "/") return metinYaniti(200, "Sarmal uzak MCP sunucusu. Uç nokta: POST /mcp (Authorization: Bearer <anahtar>)\n");
+    const acik = ortam.ERISIM_KIPI === "acik";
+    if (url.pathname === "/") {
+      return metinYaniti(200, `Sarmal uzak MCP sunucusu (${okuyucuNotu(duzen)}). Uç nokta: POST /mcp`
+        + (acik ? " (anahtarsız; IP başına sınırlı)\n" : " (Authorization: Bearer <anahtar>)\n"));
+    }
     if (url.pathname !== "/mcp" && url.pathname !== "/mcp/") return metinYaniti(404, "Bulunamadı\n");
 
+    // Kimlik gövdeye dokunmadan karara bağlanır.
     if (!dogrulayicilar.has(ortam)) dogrulayicilar.set(ortam, dogrulayiciKur(ortam));
     const dogrulayici = dogrulayicilar.get(ortam);
-    if (!dogrulayici) return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.\n");
-    if (!(await dogrulayici.dogrula(belirtecAl(istek.headers.get("Authorization"))))) return erisimYok();
+    const yetki = istek.headers.get("Authorization");
+    if (yetki !== null || !acik) {
+      if (!dogrulayici) {
+        if (acik) return erisimYok();   // açık kipte anahtar beklenmiyor: gönderilen her anahtar yanlıştır
+        return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.\n");
+      }
+      if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return erisimYok();
+    } else {
+      const ip = istek.headers.get("CF-Connecting-IP") ?? "bilinmeyen";
+      if (!(await (ortam.HIZ_SINIRI ?? yedekSinir).limit({ key: ip })).success) return sinirAsildi();
+    }
     if (istek.method !== "POST") return metinYaniti(405, "Yalnız POST desteklenir\n", { Allow: "POST" });
     if (Number(istek.headers.get("Content-Length") ?? "0") > EN_BUYUK_GOVDE) return metinYaniti(413, "İstek gövdesi 256 KB sınırını aşıyor\n", { Connection: "close" });
 
