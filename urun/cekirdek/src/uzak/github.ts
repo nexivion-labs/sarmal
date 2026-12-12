@@ -64,6 +64,8 @@ export async function depoIndir(depo: Depo, ayar: IndirmeAyari): Promise<Dosyala
       "X-GitHub-Api-Version": "2022-11-28",
     },
     redirect: "follow",
+    // GitHub yanıt vermezse istek sonsuza dek beklemez.
+    signal: AbortSignal.timeout(30_000),
   });
   if (!yanit.ok || !yanit.body) {
     const neden = yanit.status === 404

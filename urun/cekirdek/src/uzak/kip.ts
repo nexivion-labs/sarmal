@@ -18,3 +18,16 @@ export function uzakKipiAc(): void {
 export function uzakKipMi(): boolean {
   return (globalThis as Record<string, unknown>)[UZAK_KIP_ANAHTARI] === true;
 }
+
+const UZAK_KOKLER_ANAHTARI = "__SARMAL_UZAK_KOKLERI__";
+
+/** Uzak kipte motorun okuyabileceği kökler (kanon ve çalışma depolarının anlık görüntüleri). */
+export function uzakKokleriniAyarla(kokler: readonly string[]): void {
+  (globalThis as Record<string, unknown>)[UZAK_KOKLER_ANAHTARI] = [...kokler];
+}
+
+/** Uzak kipte izinli köklerin listesi; ayarlanmadıysa boştur ve hiçbir yol izinli değildir. */
+export function uzakKokleri(): readonly string[] {
+  const k = (globalThis as Record<string, unknown>)[UZAK_KOKLER_ANAHTARI];
+  return Array.isArray(k) ? (k as string[]) : [];
+}

@@ -73,7 +73,7 @@ import { sozDizimTanisi, taniDilineCevir } from "./tani-metinleri.ts";
 import {
   YURUTUCU_ROLU, yurutucuAdi, yurutucuIziAcik, yurutucuIziDosyaAdi, yurutucuIziYaz,
 } from "./kopru/iz.ts";   // HST-MTR-A04: yürütücü teması koşum izine düşer (açılabilir · yalnız çağrının kendisi)
-import { uzakKipMi } from "./uzak/kip.ts";   // uzak kip: Workers yüzünde stdio döngüsü kurulmaz
+import { uzakKipMi, uzakKokleri } from "./uzak/kip.ts";   // uzak kip: Workers yüzünde stdio döngüsü kurulmaz
 import type { Dugum } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
 
@@ -894,12 +894,33 @@ function gercekYol(yol: string): string {
   try { return realpathSync(mutlak); } catch { return mutlak; }
 }
 
+/**
+ * Uzak kipte yol kilidi: verilen yolun gerçek hâli izinli köklerden birinin
+ * içinde olmalıdır. Uzak işleyici yolu zaten depo köküne çevirir; bu kilit,
+ * çeviriden kaçan ya da sembolik bağla dışarı uzanan bir yolu motorun kapısında
+ * ikinci kez durdurur. Yerel kipte hiçbir şey yapmaz.
+ */
+function uzakYolKilidi(yol: string): void {
+  if (!uzakKipMi()) return;
+  const gercek = gercekYol(yol);
+  const icinde = uzakKokleri().some((k) => {
+    const goreli = relative(gercekYol(k), gercek);
+    return goreli === "" || !(goreli === ".." || goreli.startsWith(".." + sep) || isAbsolute(goreli));
+  });
+  if (!icinde) throw new Error("✖ Uzak kipte yol izinli depo kökünün dışında olamaz.");
+}
+
 /** Çağrının çalışacağı dizin ve cevabın başına eklenecek kök dışı notu (yoksa boş). */
 function dizinSec(ham: unknown): { dizin: string; not: string } {
+  // Uzak kipte oturum dizini yoktur: işleyici dizini depo anlık görüntüsüne çevirir
+  // ve motor yalnız izinli kökün içindeki bir yolu kabul eder.
+  if (uzakKipMi()) {
+    if (typeof ham !== "string" || !ham.trim()) throw new Error("✖ Uzak kipte dizin verilmeden araç çalışmaz.");
+    uzakYolKilidi(ham);
+    return { dizin: ham, not: "" };
+  }
   const oturum = process.cwd();
   if (typeof ham !== "string" || !ham.trim()) return { dizin: oturum, not: "" };
-  // Uzak kipte oturum dizini yoktur; worker dizini depo anlık görüntüsüne kendisi çevirir.
-  if (uzakKipMi()) return { dizin: ham, not: "" };
   const verilen = gercekYol(ham);
   const kok = gercekYol(oturum);
   const goreli = relative(kok, verilen);
@@ -1033,6 +1054,7 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
   if (typeof arg.kaynak === "string") {
     kaynak = arg.kaynak;
   } else if (typeof arg.yol === "string") {
+    uzakYolKilidi(arg.yol);
     try {
       kaynak = readFileSync(arg.yol, "utf8");
     } catch (e) {

@@ -24,6 +24,7 @@
 import { readdirSync, readFileSync, existsSync, statSync, realpathSync, type Dirent } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { execFileSync } from "node:child_process";   // KPS-MHR-A01: sonraya bırakılmış dosyanın bekleme süresi git'e sorulur
+import { uzakKipMi } from "./uzak/kip.ts";   // uzak kipte git çağrılmaz; tarih dosyadan okunur
 import type { IskeletPlan } from "./iskeletci.ts";
 import type { Program, Dugum, Deger, Param } from "./sozdizim.ts";
 import type { Siniflama } from "./siniflama.ts";
@@ -268,11 +269,14 @@ export type MuhurTarihiCozucu = (kok: string, yol: string) => MuhurTarihi | unde
 
 /** ETKİLİ: önce git'e (mühürlü yolun son eklendiği işleme), yoksa dosya durum tarihine sorar. */
 export function muhurTarihiCoz(kok: string, yol: string): MuhurTarihi | undefined {
-  try {
-    const cikti = execFileSync("git", ["-C", kok, "log", "-1", "--no-renames", "--diff-filter=A", "--format=%as", "--", yol],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(cikti)) return { tarih: cikti, kaynak: "git" };
-  } catch { /* git yok ya da dizin bir depo değil — dosya tarihine düşülür */ }
+  // Uzak kipte alt süreç açılmaz: depo anlık görüntüsünde git geçmişi de yoktur.
+  if (!uzakKipMi()) {
+    try {
+      const cikti = execFileSync("git", ["-C", kok, "log", "-1", "--no-renames", "--diff-filter=A", "--format=%as", "--", yol],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(cikti)) return { tarih: cikti, kaynak: "git" };
+    } catch { /* git yok ya da dizin bir depo değil — dosya tarihine düşülür */ }
+  }
   try { return { tarih: statSync(join(kok, yol)).ctime.toISOString().slice(0, 10), kaynak: "dosya" }; }
   catch { return undefined; }
 }

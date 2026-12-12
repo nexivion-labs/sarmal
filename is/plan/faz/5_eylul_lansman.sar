@@ -2232,9 +2232,9 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
             Kod( kod: KOD-UZAK-KIP, dosya: "urun/cekirdek/src/uzak/kip.ts", ne: "🍎 Uzak kip bayrağı — MCP sunucusu bu bayrak açıkken stdio döngüsünü kurmaz ve oturum dizini notunu yazmaz" ),
             Kod( kod: KOD-UZAK-GITHUB, dosya: "urun/cekirdek/src/uzak/github.ts", ne: "🍎 GitHub okuyucu — deponun arşivini salt okunur anahtarla indirir, arşivi elle açar, depo dışına çıkan yolu reddeder ve sonucu kısa süre önbellekte tutar" ),
             Kod( kod: KOD-UZAK-ISLEYICI, dosya: "urun/cekirdek/src/uzak/isleyici.ts", ne: "🍎 Uzak MCP işleyicisi — HTTP isteğini erişim anahtarıyla doğrular, dizin alanını izinli depoya çevirir, yazan araçları kapatır ve cevaptaki geçici yolları depo adına döndürür; barındırıcıdan bağımsızdır" ),
-            Kod( kod: KOD-UZAK-SUNUCU, dosya: "urun/cekirdek/src/uzak/sunucu.ts", ne: "🍎 Node HTTP kabuğu — işleyiciyi sürekli çalışan bir Node sürecinde koşturur; ücretsiz Render planında on altı aracın tamamı açıktır" ),
+            Kod( kod: KOD-UZAK-SUNUCU, dosya: "urun/cekirdek/src/uzak/sunucu.ts", ne: "🍎 Node HTTP kabuğu — işleyiciyi sürekli çalışan bir Node sürecinde koşturur; erişim anahtarını gövdeden önce denetler, gövdeyi, eşzamanlı istekleri ve süreleri sınırlar, alt süreçleri kapatır ve sırları süreç ortamından siler" ),
             Kod( kod: KOD-UZAK-WORKER, dosya: "urun/cekirdek/src/uzak/worker.ts", ne: "🍎 Cloudflare Workers kabuğu — aynı işleyiciyi Workers üzerinde koşturur; alt süreç açılamadığı için proje denetimi orada kapalıdır" ),
-            Kod( kod: KOD-SNM-UZAK-SUNUCU, dosya: "urun/cekirdek/sinama/uzak-sunucu.test.ts", ne: "🍎 Uzak sunucu nöbeti — GitHub yerine yerel bir HTTP sunucusu konur; arşiv ayrıştırması, erişim anahtarı, salt okunur araç listesi, dizin çevirisi ve önbellek, yazan aracın reddi ile yerel ya da izinsiz yolun reddi ölçülür" )
+            Kod( kod: KOD-SNM-UZAK-SUNUCU, dosya: "urun/cekirdek/sinama/uzak-sunucu.test.ts", ne: "🍎 Uzak sunucu nöbeti — GitHub yerine yerel bir HTTP sunucusu konur; arşiv ayrıştırması, erişim anahtarı, salt okunur araç listesi, dizin çevirisi ve önbellek, yazan aracın reddi, yerel ya da izinsiz yolun reddi, sembolik bağla kök dışına çıkışın reddi ve Node kabuğunun gövde ile anahtar sınırları ölçülür" )
           ],
           ne: "🌐 Sarmal'ın MCP sunucusu yalnız Founder'ın kendi makinesinde stdio ile koşmaktadır; Claude'un web, mobil ve terminal yüzlerinden ulaşılamaz. Bu Adım aynı araç gövdesini uzak bir HTTP sunucusu olarak açar. Sunucu plan ve çalışma depolarını yerel diskten değil GitHub'dan, salt okunur bir anahtarla okur; anahtar koda girmez, barındırıcının gizli ortam değişkeninde yaşar." ) {
           görev: [
@@ -2245,13 +2245,14 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
             "Uzak sunucuyu GitHub yerine yerel bir HTTP sunucusuyla uçtan uca sınayan nöbeti kur."
           ]
           kabul: [
-            "Nöbet yedi sınamanın yedisinde yeşildir ve çekirdek süitinde koşar.",
+            "Nöbet on sınamanın onunda yeşildir ve çekirdek süitinde koşar.",
+            "Güvenlik incelemesinin beş maddesi kapanmıştır: anahtar gövdeden önce denetlenir ve gövde, eşzamanlılık ile süre sınırlıdır; yayın yalnız korumalı ana daldan yapılır; uzak kipte alt süreç açılmaz ve sırlar süreç ortamından silinir; yol izinli depo köküne kilitlidir; örnekler anahtarı başlıkta taşır ve GitHub API adresi kodda sabittir.",
             "Yerel stdio sunucusunun davranışı değişmemiştir; var olan MCP sınamaları yeşil kalır ve depo denetimi sıfır hata ile sıfır uyarı verir.",
             "Founder sunucuyu barındırıcıya kurmuş ve Claude'a özel bağlayıcı olarak eklemiştir; en az bir aracın Claude üzerinden GitHub'daki plan deposunu okuduğu görülmüştür."
           ]
           dokunulmaz: [ "GitHub anahtarı ve erişim anahtarı hiçbir dosyaya yazılmaz; yalnız barındırıcının gizli ortam değişkeninde yaşar." ]
-          sınır: "Uzak sunucu salt okunurdur: durum-guncelle ve dogus kapalıdır, iskelet dosya üretmez. Barındırıcıya kurulum ve hesap açma Founder'ın işidir; bu Adım hiçbir şeyi yayına almaz."
-          koşu: Koşum( kod: KSM-BKM-MCP-A04, tarih: 2026-12-12, kanıt: "uzak sunucu nöbeti 7/7 · Node kabuğu yerelde uçtan uca koştu, on altı araç listelendi · Workers kabuğu yerel Workers ortamında koştu · taslak PR #29", ne: "Uzak sunucu yazılmış ve yerelde uçtan uca sınanmıştır. Node kabuğu on altı aracın tamamını açar, Workers kabuğu ise alt süreç açamadığı için proje denetimini kapatır. Adım, Founder sunucuyu kurup Claude'a bağlayıcı olarak ekleyene kadar geliştirmede kalır." )
+          sınır: "Uzak sunucu salt okunurdur: durum-guncelle ve dogus kapalıdır, iskelet dosya üretmez ve alt süreç açılmadığı için denetle-proje de kapalıdır. Özel depolar bu hizmete eklenmez; gerekirse ayrı hizmet ve ayrı anahtarla kurulur. Barındırıcıya kurulum ve hesap açma Founder'ın işidir; bu Adım hiçbir şeyi yayına almaz."
+          koşu: Koşum( kod: KSM-BKM-MCP-A04, tarih: 2026-12-12, kanıt: "uzak sunucu nöbeti 10/10 · Node kabuğu yerelde uçtan uca koştu, on beş araç listelendi · Workers kabuğu yerel Workers ortamında koştu · güvenlik incelemesinin beş maddesi kapandı · taslak PR #29", ne: "Uzak sunucu yazılmış, güvenlik incelemesinin beş maddesi kapatılmış ve yerelde uçtan uca sınanmıştır. İki kabuk da on beş aracı açar; yazan iki araç ile alt süreç gerektiren proje denetimi kapalıdır. Adım, Founder sunucuyu kurup Claude'a bağlayıcı olarak ekleyene kadar geliştirmede kalır." )
         }
         Adım( kod: BKM-KRR-A01, durum: tamamlandı, bağımlı: [], üretir: [KOD-KARARLAR, KOD-KARARLAR-NOBET],
           // KAPANIŞ 2026-07-12: 90/90 karar → yasa/kararlar/ 9 dosya (8 küme + defter_cercevesi: rezerve numara yeri +

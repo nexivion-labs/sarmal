@@ -5,25 +5,33 @@
 //   alanını okur. Bu işleyici aynı araç gövdesini HTTP üzerinden sunar
 //   (MCP "Streamable HTTP" taşıması, durumsuz JSON yanıt kipi):
 //
-//     POST /mcp/<ERISIM_ANAHTARI>   → JSON-RPC isteği (tek ya da toplu)
-//     GET  /mcp/<ERISIM_ANAHTARI>   → 405 (sunucu akış açmaz)
+//     POST /mcp  (Authorization: Bearer <ERISIM_ANAHTARI>) → JSON-RPC isteği (tek ya da toplu)
+//     POST /mcp/<ERISIM_ANAHTARI>  → aynısı; başlık gönderemeyen istemciler için
+//     GET  /mcp                    → 405 (sunucu akış açmaz)
 //
 //   İşleyici standart Request → Response işlevidir; iki kabuk onu sarar:
-//     - sunucu.ts: Node HTTP sunucusu (Render ücretsiz planı · CPU süresi sınırı yok)
+//     - sunucu.ts: sürekli çalışan bir Node HTTP sunucusu (CPU süresi sınırı yok)
 //     - worker.ts: Cloudflare Workers (ücretsiz planın 10 ms CPU sınırı bu motora yetmez)
 //
 //   Çağrının istediği çalışma deposu GitHub'dan anlık görüntü olarak geçici
 //   dizine yazılır; motor bu dizini yerel bir çalışma alanı gibi okur. Uzak kip
 //   SALT OKUNURDUR: dosya yazan araçlar (durum-guncelle · dogus · iskelet
-//   üretimi) sunulmaz; denetle-proje yalnız alt süreç açabilen kabukta açıktır.
+//   üretimi) sunulmaz ve hiçbir alt süreç açılmaz, bu yüzden denetle-proje kapalıdır.
 //
 //   Sırlar: GITHUB_TOKEN · ERISIM_ANAHTARI
-//   Ayarlar: SARMAL_DEPO · CALISMA_DEPOLARI · VARSAYILAN_DEPO · ONBELLEK_SANIYE · GITHUB_API
+//   Ayarlar: SARMAL_DEPO · CALISMA_DEPOLARI · VARSAYILAN_DEPO · ONBELLEK_SANIYE
+//   GitHub API adresi kodda sabittir; ortam değişkeniyle değiştirilemez, çünkü
+//   değiştirilebilseydi GitHub anahtarı başka bir sunucuya gönderilebilirdi.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { existsSync, renameSync, rmSync } from "node:fs";
+import { existsSync, realpathSync, renameSync, rmSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { DepoHatasi, depoAdi, depoCoz, depoIndir, diskeYaz, type Depo, type Dosyalar, type IndirmeAyari } from "./github.ts";
 import type { Cevap, Istek } from "../mcp.ts";
+import { uzakKokleriniAyarla } from "./kip.ts";
+
+/** GitHub API'sinin adresi; ortamdan okunmaz. */
+export const GITHUB_API_TABANI = "https://api.github.com";
 
 /** Kabuğun işleyiciye bildirdiği düzen. */
 export interface UzakDuzen {
@@ -35,8 +43,10 @@ export interface UzakDuzen {
   readonly kanonuIndir: boolean;
   /** Geçici dizin istek sonunda siliniyorsa (Workers) her istekte yeniden yazılır. */
   readonly herIstekteYaz: boolean;
-  /** Kabuk alt süreç açabiliyor mu? Açabiliyorsa denetle-proje sunulur. */
+  /** Kabuk alt süreç açabiliyor mu? Açabiliyorsa denetle-proje sunulur. İki kabuk da yanlış verir. */
   readonly altSurecVar: boolean;
+  /** Yalnız sınamalar için: GitHub yerine yerel bir sunucu. Kabuklar bunu vermez. */
+  readonly sinamaApiTabani?: string;
 }
 
 /** Uzak kipte hiç sunulmayan araçlar: dosya yazarlar. */
@@ -57,7 +67,6 @@ export interface Ortam {
   readonly CALISMA_DEPOLARI?: string;
   readonly VARSAYILAN_DEPO?: string;
   readonly ONBELLEK_SANIYE?: string;
-  readonly GITHUB_API?: string;
 }
 
 interface Ayar {
@@ -85,7 +94,7 @@ function ayarOku(ortam: Ortam, duzen: UzakDuzen): Ayar {
     kapali: duzen.altSurecVar ? YAZAN_ARACLAR : { ...YAZAN_ARACLAR, "denetle-proje": ALT_SUREC_NEDENI },
     indirme: {
       token: ortam.GITHUB_TOKEN ?? "",
-      apiTabani: (ortam.GITHUB_API ?? "https://api.github.com").replace(/\/+$/, ""),
+      apiTabani: (duzen.sinamaApiTabani ?? GITHUB_API_TABANI).replace(/\/+$/, ""),
       onbellekMs: Number.isFinite(saniye) && saniye >= 0 ? saniye * 1000 : 60_000,
     },
     kanon,
@@ -137,6 +146,24 @@ function yolCoz(ham: unknown, ayar: Ayar): YolCozumu {
   const kok = depoKoku(depo, ayar);
   return { depo, yol: alt.length ? `${kok}/${alt.join("/")}` : kok };
 }
+
+/** Yolun sembolik bağları çözülmüş hâli; yol diskte yoksa normalleştirilmiş mutlak hâli. */
+function gercek(yol: string): string {
+  const mutlak = resolve(yol);
+  try { return realpathSync(mutlak); } catch { return mutlak; }
+}
+
+/**
+ * Çevrilmiş yolun gerçek hâli deponun kendi kökünde mi? Kanon kökü sunucunun
+ * kendi kopyası olduğu için sembolik bağ taşıyabilir; bu denetim bağı çözüp
+ * kökün dışına uzanan yolu reddeder.
+ */
+function kokteMi(yol: string, depo: Depo, ayar: Ayar): boolean {
+  const goreli = relative(gercek(depoKoku(depo, ayar)), gercek(yol));
+  return goreli === "" || !(goreli === ".." || goreli.startsWith(".." + sep) || isAbsolute(goreli));
+}
+
+const KOK_DISI = "✖ Yol izinli depo kökünün dışına çıkamaz.";
 
 /** Her kökün en son yazılan dosya listesi; liste değişmediyse kalıcı diskte yeniden yazılmaz. */
 const yazilan = new Map<string, Dosyalar>();
@@ -209,6 +236,7 @@ function mesajIsle(m: Istek, isle: (i: Istek) => Cevap | null, ayar: Ayar): Ceva
     if (DIZINLI.has(ad)) {
       const c = yolCoz(arg.dizin, ayar);
       if ("hata" in c) return aracSonucu(m.id, c.hata, true);
+      if (!kokteMi(c.yol, c.depo, ayar)) return aracSonucu(m.id, KOK_DISI, true);
       arg.dizin = c.yol;
     }
     if (ad === "denetle") {
@@ -216,6 +244,7 @@ function mesajIsle(m: Istek, isle: (i: Istek) => Cevap | null, ayar: Ayar): Ceva
         if (arg[alan] === undefined) continue;
         const c = yolCoz(arg[alan], ayar);
         if ("hata" in c) return aracSonucu(m.id, c.hata, true);
+        if (!kokteMi(c.yol, c.depo, ayar)) return aracSonucu(m.id, KOK_DISI, true);
         arg[alan] = c.yol;
       }
     }
@@ -255,6 +284,18 @@ function esitMi(a: string, b: string): boolean {
   return fark === 0;
 }
 
+/**
+ * Erişim anahtarı doğru mu? Anahtar `Authorization: Bearer …` başlığında ya da
+ * `/mcp/<anahtar>` yolunda gelir. Node kabuğu bunu gövdeyi okumadan ÖNCE çağırır.
+ */
+export function anahtarDogru(yolAdi: string, yetki: string | null | undefined, beklenen: string | undefined): boolean {
+  if (!beklenen) return false;
+  const parca = yolAdi.split("/").filter(Boolean);
+  const basliktan = yetki?.startsWith("Bearer ") ? yetki.slice(7).trim() : "";
+  const verilen = basliktan || parca[1] || "";
+  return verilen !== "" && esitMi(verilen, beklenen);
+}
+
 const metinYaniti = (durum: number, metin: string, ek: Record<string, string> = {}): Response =>
   new Response(metin, { status: durum, headers: { "Content-Type": "text/plain; charset=utf-8", ...ek } });
 const jsonYaniti = (govde: unknown, durum = 200): Response =>
@@ -262,6 +303,8 @@ const jsonYaniti = (govde: unknown, durum = 200): Response =>
 
 /** Kabuğun düzeniyle bir Request → Response işleyicisi kurar. */
 export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) => Promise<Response> {
+  // Motor uzak kipte yalnız bu köklerin içindeki yolları kabul eder (mcp.ts · uzakYolKilidi).
+  uzakKokleriniAyarla([duzen.kanonKoku, duzen.depoKoku]);
   return async (istek, ortam) => {
     const url = new URL(istek.url);
     const parca = url.pathname.split("/").filter(Boolean);
@@ -270,9 +313,7 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     if (!ortam.ERISIM_ANAHTARI || !ortam.GITHUB_TOKEN) {
       return metinYaniti(503, "Sunucu ayarlanmadı: ERISIM_ANAHTARI ve GITHUB_TOKEN sırları gerekli.\n");
     }
-    const yetki = istek.headers.get("Authorization") ?? "";
-    const verilen = parca[1] ?? (yetki.startsWith("Bearer ") ? yetki.slice(7) : "");
-    if (!verilen || !esitMi(verilen, ortam.ERISIM_ANAHTARI)) return metinYaniti(401, "Yetkisiz\n");
+    if (!anahtarDogru(url.pathname, istek.headers.get("Authorization"), ortam.ERISIM_ANAHTARI)) return metinYaniti(401, "Yetkisiz\n");
     if (istek.method !== "POST") return metinYaniti(405, "Yalnız POST desteklenir\n", { Allow: "POST" });
 
     let govde: unknown;

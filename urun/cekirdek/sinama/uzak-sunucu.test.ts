@@ -11,13 +11,14 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import { gzipSync } from "node:zlib";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { spawn, type ChildProcess } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { uzakKipiAc } from "../src/uzak/kip.ts";
 import { tarAc, depoCoz } from "../src/uzak/github.ts";
-import { uzakIsleyici, type Ortam } from "../src/uzak/isleyici.ts";
+import { anahtarDogru, uzakIsleyici, type Ortam } from "../src/uzak/isleyici.ts";
 
 uzakKipiAc();
 
@@ -47,6 +48,8 @@ const DENEME_SAR = 'Proje( kod: PRJ-UZAK-DENEME, ne: "uzak sunucu sınaması iç
 let sunucu: Server;
 let ortam: Ortam;
 let indirmeSayisi = 0;
+let isle: (istek: Request, ortam: Ortam) => Promise<Response>;
+const DEPO_KOKU = join(mkdtempSync(join(tmpdir(), "uzak-sinama-")), "depo");
 
 before(async () => {
   const arsiv = gzipSync(tarYap("nexivion-labs-deneme-abc123", { "ana.sar": DENEME_SAR }));
@@ -63,19 +66,19 @@ before(async () => {
     SARMAL_DEPO: "nexivion-labs/sarmal",
     CALISMA_DEPOLARI: "nexivion-labs/deneme",
     VARSAYILAN_DEPO: "nexivion-labs/deneme",
-    GITHUB_API: `http://127.0.0.1:${port}`,
     ONBELLEK_SANIYE: "600",
   };
+  // GitHub adresi ortamdan okunmaz; sınama yerel sunucuyu yalnız koddan verir.
+  isle = uzakIsleyici({
+    kanonKoku: fileURLToPath(new URL("../../../", import.meta.url)).replace(/\/+$/, ""),
+    depoKoku: DEPO_KOKU,
+    kanonuIndir: false,
+    herIstekteYaz: false,
+    altSurecVar: false,
+    sinamaApiTabani: `http://127.0.0.1:${port}`,
+  });
 });
 after(() => { sunucu.close(); });
-
-const isle = uzakIsleyici({
-  kanonKoku: fileURLToPath(new URL("../../../", import.meta.url)).replace(/\/+$/, ""),
-  depoKoku: join(mkdtempSync(join(tmpdir(), "uzak-sinama-")), "depo"),
-  kanonuIndir: false,
-  herIstekteYaz: false,
-  altSurecVar: true,
-});
 
 let kimlik = 0;
 // Yanıt gövdesi JSON-RPC'nin serbest biçimli sonucudur; sınama alanları tek tek okur.
@@ -112,7 +115,7 @@ test("tools/list salt okunurdur: dosya yazan araçlar listede yoktur, dizin alan
   const y = await cagir("tools/list", {});
   const adlar: string[] = y.govde.result.tools.map((a: { name: string }) => a.name);
   assert.ok(!adlar.includes("durum-guncelle") && !adlar.includes("dogus"), adlar.join(","));
-  assert.ok(adlar.includes("denetle-proje"), "alt süreç açabilen kabukta denetle-proje sunulur");
+  assert.ok(!adlar.includes("denetle-proje"), "uzak kipte alt süreç açılmaz, denetle-proje sunulmaz");
   const gezin = y.govde.result.tools.find((a: { name: string }) => a.name === "gezin");
   assert.match(gezin.inputSchema.properties.dizin.description, /sahip\/depo/);
 });
@@ -138,4 +141,55 @@ test("yerel mutlak yol ve izinsiz depo reddedilir", async () => {
   assert.match(aracMetni(yerel.govde), /yerel diski göremez/);
   const izinsiz = await cagir("tools/call", { name: "gezin", arguments: { dizin: "nexivion-labs/gizli", kod: "A" } });
   assert.match(aracMetni(izinsiz.govde), /izinli değil/);
+});
+
+test("anahtar başlıkta ya da yolda kabul edilir; boş ya da yanlış anahtar reddedilir", () => {
+  assert.equal(anahtarDogru("/mcp", "Bearer gizli", "gizli"), true);
+  assert.equal(anahtarDogru("/mcp/gizli", undefined, "gizli"), true);
+  assert.equal(anahtarDogru("/mcp", "Bearer yanlis", "gizli"), false);
+  assert.equal(anahtarDogru("/mcp", undefined, "gizli"), false);
+  assert.equal(anahtarDogru("/mcp/gizli", undefined, undefined), false);
+});
+
+test("sembolik bağla depo kökünün dışına uzanan yol reddedilir", async () => {
+  await cagir("tools/call", { name: "gezin", arguments: { dizin: "nexivion-labs/deneme", kod: "PRJ-UZAK-DENEME" } });
+  const disari = mkdtempSync(join(tmpdir(), "uzak-disari-"));
+  mkdirSync(join(DEPO_KOKU, "nexivion-labs", "deneme"), { recursive: true });
+  symlinkSync(disari, join(DEPO_KOKU, "nexivion-labs", "deneme", "kacis"));
+  const y = await cagir("tools/call", { name: "gezin", arguments: { dizin: "nexivion-labs/deneme/kacis", kod: "A" } });
+  assert.equal(y.govde.result.isError, true);
+  assert.match(aracMetni(y.govde), /kökünün dışına çıkamaz/);
+});
+
+test("Node kabuğu: anahtar gövdeden önce denetlenir, gövde 256 KB ile sınırlıdır, denetle-proje yoktur", async () => {
+  const bos = createServer();
+  await new Promise<void>((tamam) => bos.listen(0, "127.0.0.1", tamam));
+  const adres = bos.address();
+  const port = typeof adres === "object" && adres ? adres.port : 0;
+  await new Promise<void>((tamam) => bos.close(() => tamam()));
+  const surec: ChildProcess = spawn(process.execPath, [fileURLToPath(new URL("../src/uzak/sunucu.ts", import.meta.url))], {
+    env: { PATH: process.env.PATH ?? "", PORT: String(port), GITHUB_TOKEN: "sinama", ERISIM_ANAHTARI: "gizli-anahtar" },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  try {
+    await new Promise<void>((tamam, ret) => {
+      const sure = setTimeout(() => ret(new Error("sunucu açılmadı")), 15_000);
+      surec.stderr!.on("data", (b: Buffer) => { if (b.toString().includes("hazır")) { clearTimeout(sure); tamam(); } });
+    });
+    const uc = `http://127.0.0.1:${port}/mcp`;
+    const anahtarsiz = await fetch(uc, { method: "POST", body: "x".repeat(1024 * 1024) }).catch(() => undefined);
+    assert.equal(anahtarsiz?.status, 401, "anahtarsız istek gövdesi okunmadan reddedilir");
+    const buyuk = await fetch(uc, { method: "POST", headers: { Authorization: "Bearer gizli-anahtar" }, body: "x".repeat(300 * 1024) }).catch(() => undefined);
+    assert.equal(buyuk?.status, 413);
+    const liste = await fetch(uc, {
+      method: "POST",
+      headers: { Authorization: "Bearer gizli-anahtar", "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    assert.equal(liste.status, 200);
+    const adlar = ((await liste.json()) as { result: { tools: Array<{ name: string }> } }).result.tools.map((a) => a.name);
+    assert.ok(adlar.includes("gezin") && !adlar.includes("denetle-proje"), adlar.join(","));
+  } finally {
+    surec.kill();
+  }
 });
