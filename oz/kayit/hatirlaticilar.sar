@@ -1782,3 +1782,25 @@ Hatırlatıcı(
   dönüşTetikleyici: "Sarmal geliştirmesinin dondurması kalktığında; en geç mağaza Adımı (EKL-F6-A01) yeniden ele alınmadan önce",
   ne:               "Founder 2026-12-09 tarihinde kurulu 0.9.205 sürümünü kendi çalışma penceresinde EKL-F6-A09 Adımı için canlı gözle denetlemiştir. Durum kayıtları doğru biçimde boyanmaktadır; buna karşılık Faz, Katman ve Blok taşıyan plan dosyalarında bağlılık çizgileri zaman zaman hatalı çizilmekte, boyama ise zaman zaman çok geç gelmektedir. Bu gözlem Adımın Founder gözüne bağlı dördüncü kabul ölçütünü karşılamaz; Adım geliştirmede kalır ve mağaza Adımı bu Adıma bağlı olduğu için kapanamaz. Sarmal geliştirmesi dondurulmuş olduğundan onarım dondurma kalkana kadar bekler."
 )
+
+Hatırlatıcı(
+  kod:              HTR-INGILIZCE-YUZ-YALNIZ-ETIKET,
+  durum:            açık,
+  hatırlat:         MGZ-A09,
+  çapa:             gelecek,
+  öncelik:          p1,
+  tarih:            2026-12-10,
+  dönüşTetikleyici: "Sarmal geliştirmesinin dondurması kalktığında; en geç mağaza Adımı (EKL-F6-A01) ya da MGZ-A09 Adımı yeniden ele alınmadan önce",
+  ne:               "Founder 2026-12-10 tarihinde kurulu 0.9.205 sürümünü sarmal.dil ayarı en iken kendi çalışma penceresinde denetlemiş ve İngilizce yüzü kabul etmemiştir; MGZ-A09 Adımı bu yüzden kapanmaz. Ölçülen gözlem şudur: İngilizce yüz yalnız etiketleri çevirmektedir (Anayasa yerine Constitution, Kat yerine Floor, Yönetmelik yerine Regulations), dosyadaki bütün içerik ile görev, kabul, sınır, Faz ve Katman gibi değişmeyen anahtar sözcükler Türkçe kalmaktadır; ayrıca karar satırında İngilizce kipte Türkçe sözcük sızmaktadır (kilitli, revize). Sonuç olarak İngilizce konuşan bir kullanıcı yalnız başlıkları anlayabilmekte, okuması gereken her şey Türkçe kalmaktadır. Founder, değişmeyen kalıpların İngilizce seçildiğinde neden Türkçe kaldığını sormuştur; bu davranış 2026-10-10 hükmünün sonucudur, çünkü dosyanın üzerine boyanan İngilizce bindirme 2026-09-17 tarihinde bozuk bulunarak kaldırılmıştır (HTR-INGILIZCE-YUZ-YARI-CEVRILMIS). Gerçek çözüm görüntü katmanında değil dilin kendisindedir: ayrıştırıcının iki dilli anahtar sözcük tanıması (Faz ile Phase, görev ile task, kabul ile acceptance aynı düğüm sayılır), yani v2 kilidindeki Seçenek B. Dondurma kalktığında bu iş İngilizce yüzün önceliği olarak ele alınacak ve kapanış yine Founder'ın İngilizce pencereye bakışına bağlı kalacaktır."
+)
+
+Hatırlatıcı(
+  kod:              HTR-YINELENEN-ALTKATMAN-KODU-YANLIS-TANI,
+  durum:            açık,
+  hatırlat:         MGZ-A09,
+  çapa:             gelecek,
+  öncelik:          p2,
+  tarih:            2026-12-10,
+  dönüşTetikleyici: "Sarmal geliştirmesinin dondurması kalktığında; denetçinin kimlik indeksine dokunan ilk işten önce",
+  ne:               "2026-12-10 tarihinde bir projede ikinci Faz dosyasına, birinci Faz dosyasındaki bir AltKatmanla aynı kodu taşıyan yeni bir AltKatman yazılmıştır. Motor bu durumu yinelenen tanım olarak bildirmemiş, yalnız yeni Adımın bağımlılığı için ilgisiz görünen bir ters-faz-bağımlılığı hatası vermiştir; çünkü Adımın Fazını yinelenen koddaki ilk tanımdan, yani önceki Fazdan çözmüştür. Kullanıcı hatanın gerçek nedenini ancak kodu elle arayarak bulabilmiştir. Beklenen davranış şudur: aynı projede aynı kodun ikinci tanımı, hangi dosyada olursa olsun, tanının ilk ve kendi başına anlaşılır sebebi olarak bildirilmeli ve bu tanı ondan türeyen ikincil hataların önüne geçmelidir."
+)
