@@ -23,9 +23,8 @@ denetler, biçimlendirir ve başka yüzlere yansıtır.
 - Anahtarsız istekler iki sınırla tutulacak biçimde ayarlıdır:
   IP başına dakikada 10 istek ve bütün anahtarsız isteklere birlikte dakikada 50 istek.
   `wrangler.jsonc` açıklamasına göre ikisi de Cloudflare konumu başına sayılır;
-  bu **doğrulanmadı**. Canlıdaki iki ölçüm birbirini tutmuyor: ilkinde 41
-  isteğin hepsi 200 aldı, sonraki yayının duman sınamasında 23. ek istek 429
-  aldı. Sınır işliyor, fakat dakikada 10 değerinden gevşek sayıyor.
+  bu **doğrulanmadı**. Canlıda sınırın işlediği görüldü; ayarlanan değerlerle
+  birebir saydığı **doğrulanmadı**.
 - Sunucu yalnız açık depoyu okur. Kullanıcının kendi deposunu okumaz.
 
 ## Araçlar
@@ -263,16 +262,11 @@ güncellenir.
 | Şirket adı, sitesi ve iletişim kişisi | 👤 kurucuda |
 | Dizin şartları ve yedi uyum onayı | 👤 kurucuda |
 | Sunucu alan adının hizmetle eşleşmesi | 👤 kurucuda (yayın Cloudflare'in ortak alt alan adında) |
-| Hız sınırının gevşek sayması | ⏳ açık |
-| claude.ai kullanıcılarının aynı çıkış adresinden sayılması | ⏳ açık, ölçülmedi |
+| Hız sınırının canlıda ölçülmesi | ⏳ açık |
 
 ## Henüz eksik olanlar
 
-- Canlı sunucudaki hız sınırının neden gevşek ve tutarsız saydığının anlaşılması.
-- IP başına sınırın claude.ai kullanıcılarına etkisi. Anthropic'in belgesine
-  göre claude.ai bağlayıcıları Anthropic'in altyapısından bağlanır; bu yüzden
-  claude.ai üzerinden gelen bütün kullanıcılar aynı çıkış adreslerinden
-  sayılabilir. Canlıda ölçülmedi.
+- Hız sınırının canlı sunucuda, farklı istemci türleriyle ölçülmesi.
 - `PRIVACY.md` içindeki KVKK bölümlerinin hukuk incelemesi.
 - `PRIVACY.md` içindeki **doğrulanmadı** işaretli ifadelerin yayından sonra
   canlı sunucuda ölçülmesi.
