@@ -1,0 +1,9 @@
+{
+  "name": "@sarmal/uzak-yayin",
+  "version": "0.0.0",
+  "description": "Uzak MCP sunucusunun yayın aracı (wrangler) — sürümü kilit dosyasıyla sabitlenir ve CI'da npm ci ile kurulur. Çekirdeğin kendi bağımlılıklarından ayrıdır: öteki CI işleri bunu kurmaz.",
+  "private": true,
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}
