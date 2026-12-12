@@ -23,8 +23,9 @@ denetler, biçimlendirir ve başka yüzlere yansıtır.
 - Anahtarsız istekler iki sınırla tutulacak biçimde ayarlıdır:
   IP başına dakikada 10 istek ve bütün anahtarsız isteklere birlikte dakikada 50 istek.
   `wrangler.jsonc` açıklamasına göre ikisi de Cloudflare konumu başına sayılır;
-  bu **doğrulanmadı**. Yayından sonraki bir ölçüme göre IP başına sınır canlıda
-  henüz işlemiyor.
+  bu **doğrulanmadı**. Canlıdaki iki ölçüm birbirini tutmuyor: ilkinde 41
+  isteğin hepsi 200 aldı, sonraki yayının duman sınamasında 23. ek istek 429
+  aldı. Sınır işliyor, fakat dakikada 10 değerinden gevşek sayıyor.
 - Sunucu yalnız açık depoyu okur. Kullanıcının kendi deposunu okumaz.
 
 ## Araçlar
@@ -167,7 +168,7 @@ depoya yazılmaz; kurucu onu başvuru formuna kendisi girer.
 
 ## Henüz eksik olanlar
 
-- Canlı sunucudaki hız sınırının düzeltilmesi.
+- Canlı sunucudaki hız sınırının neden gevşek ve tutarsız saydığının anlaşılması.
 - IP başına sınırın claude.ai kullanıcılarına etkisi. Anthropic'in belgesine
   göre claude.ai bağlayıcıları Anthropic'in altyapısından bağlanır; bu yüzden
   claude.ai üzerinden gelen bütün kullanıcılar aynı çıkış adreslerinden

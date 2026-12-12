@@ -72,7 +72,7 @@ için yazılmıştır.
 ### Uzak MCP sunucusu
 
 > 🚧 **Taslak.** Uzak sunucu 2026-12-12 tarihinde ilk kez yayımlandı. Hız
-> sınırıyla ilgili tek ölçüm dışında bu bölümdeki hiçbir ifade canlı sunucu
+> sınırıyla ilgili iki ölçüm dışında bu bölümdeki hiçbir ifade canlı sunucu
 > üzerinde ölçülmedi. Kaynak kodu okunarak ya da yerel denemeyle
 > doğrulanan ifadeler *(kodla doğrulandı)* diye, ölçülmeyen ifadeler ise
 > **doğrulanmadı** diye işaretlidir.
@@ -107,10 +107,13 @@ sınırının anahtarı olarak kullanır. IPv6 adreslerinde anahtar olarak adres
 adresini bunun dışında hiçbir yerde okumaz, yazmaz ve yanıta koymaz *(kodla
 doğrulandı: `isleyici.ts` içinde `sinirAnahtari` ve `sinirla`)*. Sınır, IP başına
 dakikada 10 istek olarak ayarlıdır ve sayaç Cloudflare'in hız sınırı bağında 60
-saniyelik bir pencereyle tutulur. Yayından sonra yapılan bir ölçümde canlı
-sunucu ardışık 41 isteğin hepsine 200 döndü; yani sınır şu an canlıda
-işlemiyor ve düzeltmesi ayrı bir iştir. Cloudflare'in bu sayacı hangi biçimde ve ne kadar süre
-tuttuğu **doğrulanmadı**.
+saniyelik bir pencereyle tutulur. Canlı sunucuda iki ölçüm yapıldı ve sonuçları
+birbirini tutmuyor. İlk yayından sonraki ölçümde ardışık 41 isteğin hepsi 200
+aldı. 2026-12-12 tarihli sonraki yayının duman sınamasında ise sınırı aşan istek
+23. ek istekte 429 ve `Retry-After` aldı. Yani sınır canlıda işliyor, fakat
+dakikada 10 değerinden gevşek ve tutarsız sayıyor; bunun nedeni
+**doğrulanmadı**. Cloudflare'in bu sayacı hangi biçimde ve ne kadar süre
+tuttuğu da **doğrulanmadı**.
 
 Bundan ayrı olarak bütün anahtarsız isteklere birlikte uygulanan ortak bir sınır
 vardır: dakikada 50 istek. Bu sınırın anahtarı IP adresi değil, tek bir sabit
@@ -263,7 +266,7 @@ hidden.
 ### Remote MCP server
 
 > 🚧 **Draft.** The remote server was first published on 2026-12-12. Apart
-> from the one rate-limit measurement, no statement in this section was measured
+> from the two rate-limit measurements, no statement in this section was measured
 > against the live server. Statements checked by reading
 > the source code or by a local run are marked *(verified in code)*; statements
 > that were not measured are marked **unverified**.
@@ -297,11 +300,13 @@ of its rate limit. For IPv6 addresses the key is the address's /64 prefix. The
 code does not read, write or return the IP address anywhere else *(verified in
 code: `sinirAnahtari` and `sinirla` in `isleyici.ts`)*. The limit is configured as
 10 requests per minute per IP, and the counter is kept in Cloudflare's
-rate-limit binding with a 60-second window. In a measurement taken after
-publication, the live server answered all of 41 consecutive requests with 200;
-the limit is therefore not working on the live server yet, and its fix is a
-separate piece of work. How and for how long Cloudflare keeps that counter is
-**unverified**.
+rate-limit binding with a 60-second window. Two measurements were taken on the
+live server and they disagree. After the first publication, all of 41
+consecutive requests got 200. In the smoke test of the later publication on
+2026-12-12, the over-limit request got 429 and `Retry-After` on the 23rd extra
+request. So the limit does work on the live server, but it counts more loosely
+than 10 per minute and not consistently; the reason is **unverified**. How and
+for how long Cloudflare keeps that counter is also **unverified**.
 
 Separately, a shared limit applies to all keyless requests together: 50 requests
 per minute. Its key is a single fixed value, not an IP address *(verified in
