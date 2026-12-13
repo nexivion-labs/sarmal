@@ -10,6 +10,8 @@
 //     - açık kipte anahtarsız istek IP (IPv6'da /64) başına ve ortak sınırla geçer
 //       (429), yanlış anahtar sınıra sayılır ve 403 alır, toplu istek en çok 10 mesaj;
 //     - sınır iki katmanlıdır: geciken Cloudflare bağı yalıtımın kesin sayacını aşamaz;
+//     - isteğe bağlı kesin sayaç (Durable Object) her isteğe yeni bağlantı açan
+//       istemciyi de 11. istekte durdurur; cevap vermezse öteki katmanlar sayar;
 //     - salt okunur kip, dizin kilidi, gövde sınırı, doğrulayıcı arayüzü;
 //     - Node kabuğu gövdeyi okumadan önce kimliği denetler.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -27,7 +29,8 @@ uzakKipiAc();
 
 const { disGirisler, indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { ANTHROPIC_SINIRI, anthropicCikisiMi, bellekHizSiniri, EN_COK_TOPLU, IP_SINIRI, KURESEL_SINIR, sinirAnahtari, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { ANTHROPIC_SINIRI, anthropicCikisiMi, bellekHizSiniri, EN_COK_TOPLU, GUNLUK_IP_PAYI, GUNLUK_NESNE_ADI, gunlukSayacaSor, GUNLUK_TAVAN, IP_SINIRI, KURESEL_SINIR, kesinSayacaSor, SAYAC_UYARI_ARALIGI_MS, SAYAC_ZAMAN_ASIMI_MS, sinirAnahtari, tavanOku, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { EN_BUYUK_GUNLUK_TAVAN, EN_BUYUK_SINIR, GUN_MS, GUNLUK_KAYIT_ARALIGI, PENCERE_MS, pencereKarari, SayacNesnesi } = await import("../src/uzak/sayac-nesnesi.ts");
 const { belirtecAl, disDogrulayici, dogrulayiciKur, esitMi, statikDogrulayici } = await import("../src/uzak/dogrulayici.ts");
 const { isle: motorIsle } = await import("../src/mcp.ts");
 
@@ -487,14 +490,184 @@ test("hız sınırı: Workers kabuğunda bağ yoksa yalıtım bunu bir kez günl
     assert.equal(yazilan.length, 1, "uyarı yalıtım başına bir kez");
     assert.match(yazilan[0], /hız sınırı bağı yok/);
     const bag = { limit: () => Promise.resolve({ success: true }) };
+    assert.match(yazilan[0], /HIZ_SINIRI \/ KURESEL_SINIR/, "eksik bağların adı yazılır");
+    assert.doesNotMatch(yazilan[0], /SINIR_SAYACI/, "isteğe bağlı kesin sayaç eksik bağ sayılmaz");
     const bagli = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, bagBeklenir: true });
-    await bagli(istek(), { ERISIM_KIPI: "acik", HIZ_SINIRI: bag, KURESEL_SINIR: bag });
+    await bagli(istek(), { ERISIM_KIPI: "acik", HIZ_SINIRI: bag, KURESEL_SINIR: bag, SINIR_SAYACI: sahteSayac(() => 0).adAlani });
     const node = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
     await node(istek(), { ERISIM_KIPI: "acik" });
-    assert.equal(yazilan.length, 1, "bağ varken ya da Node kabuğunda uyarı yazılmaz");
+    assert.equal(yazilan.length, 1, "bütün bağlar varken ya da Node kabuğunda uyarı yazılmaz");
+    const sayacsiz = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, bagBeklenir: true });
+    await sayacsiz(istek(), { ERISIM_KIPI: "acik", HIZ_SINIRI: bag, KURESEL_SINIR: bag });
+    assert.equal(yazilan.length, 1, "yalnız kesin sayaç eksikse uyarı yazılmaz");
   } finally {
     console.warn = asil;
   }
+});
+
+/**
+ * Sahte Durable Object ad alanı: her ada bir SayacNesnesi ve kalıcı bir depo.
+ * `unut` nesneleri bellekten atar (Cloudflare'in nesneyi boşta kapatması), depo kalır.
+ * Her adın tek alarmı `alarmlar`da durur; `alarmCalistir` onu Cloudflare gibi tetikler.
+ */
+function sahteSayac(saat: () => number) {
+  const depolar = new Map<string, Map<string, unknown>>();
+  const alarmlar = new Map<string, number>();
+  const nesneler = new Map<string, InstanceType<typeof SayacNesnesi>>();
+  // Sayımlar nesne adına göre tutulur; günlük tavan nesnesi ("~gunluk") ayrıca okunur.
+  const yazmalar = new Map<string, number>();
+  const cagrilar = new Map<string, number>();
+  const art = (m: Map<string, number>, ad: string) => m.set(ad, (m.get(ad) ?? 0) + 1);
+  const topla = (m: Map<string, number>, ad?: string) => ad !== undefined ? (m.get(ad) ?? 0)
+    : [...m].filter(([a]) => a !== GUNLUK_NESNE_ADI).reduce((t, [, n]) => t + n, 0);
+  const depo = (ad: string) => {
+    const m = depolar.get(ad) ?? new Map<string, unknown>();
+    depolar.set(ad, m);
+    return {
+      get: <T,>(k: string) => Promise.resolve(structuredClone(m.get(k)) as T | undefined),
+      put: <T,>(k: string, d: T) => { art(yazmalar, ad); m.set(k, structuredClone(d)); return Promise.resolve(); },
+      deleteAll: () => { m.clear(); return Promise.resolve(); },
+      getAlarm: () => Promise.resolve(alarmlar.get(ad) ?? null),
+      setAlarm: (z: number) => { alarmlar.set(ad, z); return Promise.resolve(); },
+    };
+  };
+  const nesneAl = (ad: string) => {
+    let n = nesneler.get(ad);
+    if (!n) { n = new SayacNesnesi({ storage: depo(ad) }, {}, saat); nesneler.set(ad, n); }
+    return n;
+  };
+  const adAlani = {
+    idFromName: (ad: string): unknown => ({ ad }),
+    get: (kimlik: never) => {
+      const ad = (kimlik as { ad: string }).ad;
+      art(cagrilar, ad);
+      const nesne = nesneAl(ad);
+      return { fetch: (r: Request) => nesne.fetch(r) };
+    },
+  };
+  // Cloudflare alarmı tetiklerken onu düşürür; işleyici gerekirse yeniden kurar.
+  const alarmCalistir = (ad: string) => { alarmlar.delete(ad); return nesneAl(ad).alarm(); };
+  return {
+    adAlani, unut: () => nesneler.clear(),
+    /** IP nesnelerinin yazma ve çağrı sayısı; `ad` verilirse yalnız o nesnenin. */
+    yazma: (ad?: string) => topla(yazmalar, ad), cagri: (ad?: string) => topla(cagrilar, ad),
+    alarm: (ad: string) => alarmlar.get(ad), alarmCalistir, depo: (ad: string) => depolar.get(ad),
+  };
+}
+
+test("kayan pencere: sınıra kadar kabul, ret pencereye eklenmez, en eski kabul düşünce yer açılır", () => {
+  let z: readonly number[] = [];
+  const kararlar: boolean[] = [];
+  for (let t = 0; t < 12; t++) { const k = pencereKarari(z, t * 1000, 10); z = k.zamanlar; kararlar.push(k.kabul); }
+  assert.deepEqual(kararlar, [...Array(10).fill(true), false, false]);
+  assert.equal(z.length, 10, "reddedilen istek pencereye eklenmez");
+  const ret = pencereKarari(z, 11_000, 10);
+  assert.equal(ret.sonra, 49, "en eski kabul (0. saniye) 60. saniyede düşer: 49 sn beklenir");
+  assert.equal(pencereKarari(z, 59_999, 10).kabul, false);
+  const acildi = pencereKarari(z, 60_000, 10);
+  assert.equal(acildi.kabul, true, "pencere kayar: 60. saniyede ilk kabulün yeri açılır");
+  assert.equal(acildi.zamanlar.length, 10);
+  assert.equal(pencereKarari([5_000], 1_000, 10).zamanlar.length, 1, "gelecekteki zaman (saat geri kayması) atılır, yalnız yeni kabul kalır");
+});
+
+test("kesin sayaç: her isteğe yeni bağlantı (yeni yalıtım) açan istemci 11. istekte 429 alır", async () => {
+  // Üretimdeki duman belirtisinin en kötü hâli: her istek ayrı bir yalıtıma düşer
+  // (yalıtım sayacı her seferinde boştur) ve Cloudflare bağı hep "geç" der.
+  let simdi = 1_000_000;
+  const sayac = sahteSayac(() => simdi);
+  const gecikenBag = { limit: () => Promise.resolve({ success: true }) };
+  const istek = (ip: string): Request => new Request("http://yerel/mcp", {
+    method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  });
+  const yeniYalitim = () => uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+
+  // Kesin sayaç yokken açık budur: 12 isteğin hepsi geçer.
+  const sayacsiz: number[] = [];
+  for (let i = 0; i < 12; i++) sayacsiz.push((await yeniYalitim()(istek("198.51.100.20"), { ERISIM_KIPI: "acik", HIZ_SINIRI: gecikenBag, KURESEL_SINIR: gecikenBag })).status);
+  assert.deepEqual(sayacsiz, Array(12).fill(200), "sayaçsız iki katman yeni bağlantılı istemciyi durduramaz (bilinen açık)");
+
+  const ortam = { ERISIM_KIPI: "acik", HIZ_SINIRI: gecikenBag, KURESEL_SINIR: gecikenBag, SINIR_SAYACI: sayac.adAlani };
+  const kodlar: number[] = [];
+  let son: Response | undefined;
+  for (let i = 0; i < 12; i++) { simdi += 1000; son = await yeniYalitim()(istek("198.51.100.21"), ortam); kodlar.push(son.status); }
+  assert.deepEqual(kodlar, [...Array(10).fill(200), 429, 429]);
+  assert.equal(son!.headers.get("Retry-After"), "49", "Retry-After kayan pencerenin gerçek bekleme süresidir");
+  assert.equal(sayac.yazma(), 10, "yalnız kabul edilen istek depoya yazılır");
+  // IPv6 /64 bloğu tek nesnede sayılır.
+  for (let i = 0; i < 10; i++) assert.equal((await yeniYalitim()(istek(`2001:db8:1:2::${i + 1}`), ortam)).status, 200);
+  assert.equal((await yeniYalitim()(istek("2001:db8:1:2:ffff::1"), ortam)).status, 429, "aynı /64 bloğunun 11. isteği");
+  // Nesne bellekten atılıp yeniden kurulsa da sayım depodan sürer.
+  sayac.unut();
+  assert.equal((await yeniYalitim()(istek("198.51.100.21"), ortam)).status, 429, "yeniden kurulan nesne depodaki pencereyi okur");
+  // Pencere kayınca yeniden açılır.
+  simdi += PENCERE_MS;
+  assert.equal((await yeniYalitim()(istek("198.51.100.21"), ortam)).status, 200);
+});
+
+test("kesin sayaç: aynı nesneye eşzamanlı istekler tam sınır kadar kabul alır", async () => {
+  const sayac = sahteSayac(() => 5_000);
+  const sonuclar = await Promise.all(Array.from({ length: 15 }, () => kesinSayacaSor(sayac.adAlani, "203.0.113.7", 10)));
+  assert.equal(sonuclar.filter((s) => s?.kabul).length, 10);
+  assert.equal(sonuclar.filter((s) => s && !s.kabul).length, 5);
+});
+
+test("kesin sayaç: cevap vermez, hata ya da bozuk yanıt dönerse öteki katmanlar sayar ve uyarı aralıkla yinelenir", async () => {
+  const asil = console.warn;
+  const yazilan: string[] = [];
+  console.warn = (...p: unknown[]) => { yazilan.push(p.join(" ")); };
+  try {
+    const istek = (): Request => new Request("http://yerel/mcp", {
+      method: "POST", headers: { "CF-Connecting-IP": "198.51.100.30" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+    const bozuk = (fetch: () => Promise<Response>) => ({ idFromName: (a: string): unknown => a, get: () => ({ fetch }) });
+    const atan = bozuk(() => Promise.reject(new Error("günlük nesne payı doldu")));
+    const islek = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const kodlar: number[] = [];
+    for (let i = 0; i < 11; i++) kodlar.push((await islek(istek(), { ERISIM_KIPI: "acik", SINIR_SAYACI: atan })).status);
+    assert.deepEqual(kodlar, [...Array(10).fill(200), 429], "sayaç hatası sunucuyu kapatmaz; yalıtım sayacı yine 11. istekte durdurur");
+    assert.equal(yazilan.length, 1, "uyarı aralık içinde bir kez yazılır");
+    assert.match(yazilan[0], /kesin sayaç cevap vermedi \(1 istek\)/);
+    // Pay dolunca sayaç gün boyu cevap vermez; uyarı yalnız ilk istekte kalırsa günlükte kaybolur.
+    const asilSaat = Date.now;
+    const ileri = asilSaat() + SAYAC_UYARI_ARALIGI_MS;
+    Date.now = () => ileri;
+    try {
+      assert.equal((await islek(istek(), { ERISIM_KIPI: "acik", SINIR_SAYACI: atan })).status, 200);
+    } finally {
+      Date.now = asilSaat;
+    }
+    assert.equal(yazilan.length, 2, "aralık geçince uyarı yeniden yazılır");
+    assert.match(yazilan[1], /kesin sayaç cevap vermedi \(10 istek\)/, "aradaki cevapsız istekler sayılır");
+
+    assert.equal(await kesinSayacaSor(bozuk(() => Promise.resolve(new Response("x", { status: 500 }))), "a", 10), undefined);
+    assert.equal(await kesinSayacaSor(bozuk(() => Promise.resolve(Response.json({ kabul: "evet" }))), "a", 10), undefined);
+    assert.equal(await kesinSayacaSor({ idFromName: () => { throw new Error("bağ bozuk"); }, get: () => ({ fetch: () => Promise.resolve(new Response()) }) }, "a", 10), undefined);
+    const asili = bozuk(() => new Promise<Response>(() => { /* hiç cevap vermez */ }));
+    const bas = Date.now();
+    assert.equal(await kesinSayacaSor(asili, "a", 10, 50), undefined, "zaman aşımında öteki katmanlara düşülür");
+    assert.ok(Date.now() - bas < 1_000);
+    assert.equal(await kesinSayacaSor(undefined, "a", 10), undefined, "bağ yoksa sorulmaz");
+  } finally {
+    console.warn = asil;
+  }
+});
+
+test("kesin sayaç nesnesi: yalnız POST, geçerli sınır ve pencere kabul eder", async () => {
+  const n = new SayacNesnesi({ storage: {
+    get: () => Promise.resolve(undefined), put: () => Promise.resolve(), deleteAll: () => Promise.resolve(),
+    getAlarm: () => Promise.resolve(null), setAlarm: () => Promise.resolve(),
+  } }, {}, () => 0);
+  const gonder = (govde: unknown, yontem = "POST") => n.fetch(new Request("https://sayac/", yontem === "POST" ? { method: "POST", body: typeof govde === "string" ? govde : JSON.stringify(govde) } : { method: yontem }));
+  assert.equal((await gonder(null, "GET")).status, 405);
+  assert.equal((await gonder("{bozuk")).status, 400);
+  assert.equal((await gonder({ sinir: 0 })).status, 400);
+  assert.equal((await gonder({ sinir: EN_BUYUK_SINIR + 1 })).status, 400);
+  assert.equal((await gonder({ sinir: 2.5 })).status, 400);
+  assert.equal((await gonder({ sinir: 10, pencere: 10 })).status, 400, "bir saniyeden kısa pencere reddedilir");
+  const y = await gonder({ sinir: 1 });
+  assert.equal(y.status, 200);
+  assert.deepEqual(await y.json(), { kabul: true, sonra: 0 });
+  assert.deepEqual(await (await gonder({ sinir: 1 })).json(), { kabul: false, sonra: 60 });
 });
 
 test("indeks üretici: kökün dışında (üstte ya da kardeşte) varlık girişi varsa bulur", () => {
@@ -625,4 +798,267 @@ test("Node kabuğu: kimlik gövdeden önce denetlenir (403), gövde 256 KB ile s
   } finally {
     surec.kill();
   }
+});
+
+test("kesin sayaç temizliği: alarm penceresi kapanmış nesnenin deposunu siler, etkin nesneyi korur", async () => {
+  let simdi = 0;
+  const sayac = sahteSayac(() => simdi);
+  const sor = () => kesinSayacaSor(sayac.adAlani, "198.51.100.7", 10);
+  for (const t of [0, 1_000, 2_000]) { simdi = t; assert.equal((await sor())?.kabul, true); }
+  assert.equal(sayac.alarm("198.51.100.7"), PENCERE_MS, "ilk kabulde tek alarm kurulur, sonraki kabuller yeniden kurmaz");
+  assert.equal(sayac.yazma(), 3, "alarm her kabulde yeniden kurulmaz");
+
+  // Alarm çalıştığında pencerede hâlâ iki kabul var: depo kalır, alarm en yeninin sonuna kayar.
+  simdi = PENCERE_MS;
+  await sayac.alarmCalistir("198.51.100.7");
+  assert.ok(sayac.depo("198.51.100.7")?.size, "etkin nesnenin kaydı silinmez");
+  assert.equal(sayac.alarm("198.51.100.7"), 2_000 + PENCERE_MS);
+
+  // Nesne bellekten atılsa da alarm, pencereyi depodaki kayıttan bilir ve depoyu tümüyle siler.
+  sayac.unut();
+  simdi = 2_000 + PENCERE_MS;
+  await sayac.alarmCalistir("198.51.100.7");
+  assert.equal(sayac.depo("198.51.100.7")?.size, 0, "penceresi kapanan nesnenin deposu silinir");
+  assert.equal(sayac.alarm("198.51.100.7"), undefined, "boş nesne alarm kurmaz");
+
+  // Silinmiş nesneye yeni istek sıfırdan sayılır ve temizlik alarmı yeniden kurulur.
+  simdi = 100_000;
+  assert.equal((await sor())?.kabul, true);
+  assert.equal(sayac.alarm("198.51.100.7"), 100_000 + PENCERE_MS);
+});
+
+test("kesin sayaç temizliği: alarm isteğin bildirdiği pencereyi kullanır, reddedilen istek alarm kurmaz", async () => {
+  let simdi = 0;
+  const sayac = sahteSayac(() => simdi);
+  const nesne = sayac.adAlani.get(sayac.adAlani.idFromName("k") as never);
+  const gonder = (sinir: number) => nesne.fetch(new Request("https://sayac/", { method: "POST", body: JSON.stringify({ sinir, pencere: 5_000 }) }));
+  assert.equal(((await (await gonder(1)).json()) as { kabul: boolean }).kabul, true);
+  assert.equal(sayac.alarm("k"), 5_000, "alarm kısa pencerenin sonuna kurulur");
+  sayac.unut();
+  simdi = 1_000;
+  assert.equal(((await (await gonder(1)).json()) as { kabul: boolean }).kabul, false, "sayım depodan sürer");
+  assert.equal(sayac.yazma(), 1, "ret depoya yazmaz");
+  sayac.unut();
+  simdi = 5_000;
+  await sayac.alarmCalistir("k");
+  assert.equal(sayac.depo("k")?.size, 0, "yeniden kurulan nesne de pencereyi kayıttan okur ve siler");
+});
+
+test("kesin sayaç: Anthropic'in paylaşılan çıkış adresi IP nesnesine sorulmaz, yalnız günlük kovasına sayılır", async () => {
+  const sayac = sahteSayac(() => 0);
+  const isleyici = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+  const ortam = { ERISIM_KIPI: "acik", SINIR_SAYACI: sayac.adAlani };
+  const gonder = async (ip: string): Promise<number> => (await isleyici(new Request("http://yerel/mcp", {
+    method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  }), ortam)).status;
+  for (let i = 0; i < IP_SINIRI + 2; i++) assert.equal(await gonder("160.79.104.20"), 200);
+  assert.equal(sayac.cagri(), 0, "paylaşılan çıkış adresi için IP nesnesi kurulmaz");
+  assert.equal(sayac.cagri(GUNLUK_NESNE_ADI), IP_SINIRI + 2, "her istek günlük kovaya bir kez sayılır");
+  assert.equal(await gonder("203.0.113.90"), 200);
+  assert.equal(sayac.cagri(), 1, "sıradan adres kesin sayaca sorulur");
+});
+
+test("günlük tavan: kova dolunca 429 ve Retry-After ertesi UTC gece yarısına kadar; kovalar ayrı", async () => {
+  // Sınama saati gün başından 1 saat sonradır: Retry-After 23 saat (82800 sn) çıkmalı.
+  const gunBasi = Math.floor(Date.now() / GUN_MS) * GUN_MS;
+  const sayac = sahteSayac(() => gunBasi + 3_600_000);
+  const asilSaat = Date.now;
+  Date.now = () => gunBasi + 3_600_000;
+  try {
+    const ortam = { ERISIM_KIPI: "acik", SINIR_SAYACI: sayac.adAlani, GUNLUK_TAVAN: "3", GUNLUK_TAVAN_ANTHROPIC: "2" };
+    const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const istek = (ip: string) => new Request("http://yerel/mcp", {
+      method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+    for (let i = 0; i < 3; i++) assert.equal((await isle(istek(`198.51.100.${i + 60}`), ortam as never)).status, 200);
+    const red = await isle(istek("198.51.100.70"), ortam as never);
+    assert.equal(red.status, 429, "farklı adreslerden de olsa genel kovanın günlük tavanı aşılamaz");
+    assert.equal(red.headers.get("Retry-After"), "82800");
+    assert.match(await red.text(), /günlük/i);
+    const onceki = sayac.cagri(GUNLUK_NESNE_ADI);
+    assert.equal((await isle(istek("198.51.100.71"), ortam as never)).status, 429);
+    assert.equal(sayac.cagri(GUNLUK_NESNE_ADI), onceki, "dolu bilinen kova bu yalıtımda nesneye yeniden sorulmaz");
+    // claude.ai kovası genel kovanın dolmasından etkilenmez, kendi tavanıyla durur.
+    assert.equal((await isle(istek("160.79.104.61"), ortam as never)).status, 200);
+    assert.equal((await isle(istek("160.79.104.62"), ortam as never)).status, 200);
+    assert.equal((await isle(istek("160.79.104.63"), ortam as never)).status, 429, "claude.ai kovasının tavanı ayrı işler");
+    // Yeni bir yalıtım da nesneden aynı kararı alır.
+    const taze = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    assert.equal((await taze(istek("198.51.100.72"), ortam as never)).status, 429, "karar nesnededir, yalıtımda değil");
+    // "0" kovanın tavanını kapatır; nesneye hiç sorulmaz.
+    const kapali = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const once = sayac.cagri(GUNLUK_NESNE_ADI);
+    assert.equal((await kapali(istek("198.51.100.73"), { ...ortam, GUNLUK_TAVAN: "0" } as never)).status, 200);
+    assert.equal(sayac.cagri(GUNLUK_NESNE_ADI), once, "kapalı tavan nesneye sorulmaz");
+  } finally {
+    Date.now = asilSaat;
+  }
+});
+
+test("günlük tavan: IP başına günlük pay tek adresin genel kovayı doldurmasını önler; claude.ai adresine uygulanmaz", async () => {
+  const gunBasi = Math.floor(Date.now() / GUN_MS) * GUN_MS;
+  const z = gunBasi + 3_600_000;
+  const sayac = sahteSayac(() => z);
+  const asilSaat = Date.now;
+  Date.now = () => z;
+  try {
+    const ortam = { ERISIM_KIPI: "acik", SINIR_SAYACI: sayac.adAlani, GUNLUK_IP_PAYI: "3", GUNLUK_TAVAN_ANTHROPIC: "100" };
+    const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const istek = (ip: string) => new Request("http://yerel/mcp", {
+      method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+    for (let i = 0; i < 3; i++) assert.equal((await isle(istek("2001:db8:5:5::1"), ortam as never)).status, 200);
+    const red = await isle(istek("2001:db8:5:5::2"), ortam as never);
+    assert.equal(red.status, 429, "aynı /64 bloğu günlük payını doldurdu");
+    assert.equal(red.headers.get("Retry-After"), "82800");
+    assert.match(await red.text(), /adresin anahtarsız erişim için günlük payı/);
+    const once = sayac.cagri();
+    assert.equal((await isle(istek("2001:db8:5:5::3"), ortam as never)).status, 429);
+    assert.equal(sayac.cagri(), once, "payı dolan adres bu yalıtımda nesneye yeniden sorulmaz");
+    assert.equal((await isle(istek("2001:db8:5:6::1"), ortam as never)).status, 200, "başka blok kendi payıyla geçer");
+    const taze = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    assert.equal((await taze(istek("2001:db8:5:5::9"), ortam as never)).status, 429, "pay nesnededir, yeni yalıtım da reddeder");
+    // claude.ai adresleri paylaşılan çıkıştır: IP payına sayılmaz, yalnız claude.ai kovasına sayılır.
+    for (let i = 0; i < 5; i++) assert.equal((await isle(istek("160.79.104.70"), ortam as never)).status, 200);
+    // Pay açıkken temizlik alarmı gün sonuna kurulur; pencere kapansa da sayım gün boyu kalır.
+    const ad = "2001:db8:5:5::/64";
+    assert.equal(sayac.alarm(ad), gunBasi + GUN_MS, "tek alarm ertesi UTC gece yarısına kurulur");
+  } finally {
+    Date.now = asilSaat;
+  }
+});
+
+test("günlük tavan nesnesi: IP payının sayımı pencere alarmında silinmez, gün dönünce silinir", async () => {
+  let simdi = 10 * GUN_MS + 1_000;
+  const sayac = sahteSayac(() => simdi);
+  const nesne = sayac.adAlani.get(sayac.adAlani.idFromName("k") as never);
+  const gonder = async () => ((await (await nesne.fetch(new Request("https://sayac/", {
+    method: "POST", body: JSON.stringify({ sinir: 10, gunlukPay: 2 }) }))).json()) as { kabul: boolean; gunluk?: boolean });
+  assert.equal((await gonder()).kabul, true);
+  assert.equal((await gonder()).kabul, true);
+  const red = await gonder();
+  assert.equal(red.kabul, false);
+  assert.equal(red.gunluk, true, "ret günlük paydan geldi diye işaretlenir");
+  assert.equal(sayac.yazma(), 2, "yalnız kabul yazar, ret yazmaz");
+  // Alarm erken çalışırsa (Cloudflare yeniden denemesi) sayım korunur ve alarm gün sonuna kurulur.
+  simdi += PENCERE_MS * 5;
+  sayac.unut();
+  await sayac.alarmCalistir("k");
+  assert.ok(sayac.depo("k")?.size, "günün sayımı silinmez");
+  assert.equal(sayac.alarm("k"), 11 * GUN_MS);
+  sayac.unut();
+  const yeniden = sayac.adAlani.get(sayac.adAlani.idFromName("k") as never);
+  assert.equal(((await (await yeniden.fetch(new Request("https://sayac/", {
+    method: "POST", body: JSON.stringify({ sinir: 10, gunlukPay: 2 }) }))).json()) as { kabul: boolean }).kabul, false, "sayım depodan sürer");
+  simdi = 11 * GUN_MS;
+  await sayac.alarmCalistir("k");
+  assert.equal(sayac.depo("k")?.size, 0, "gün dönünce depo silinir");
+  assert.equal((await nesne.fetch(new Request("https://sayac/", { method: "POST", body: JSON.stringify({ sinir: 10, gunlukPay: 0 }) }))).status, 400);
+});
+
+test("günlük tavan: geçerli anahtarlı istek hiçbir günlük kovaya ve IP payına sayılmaz", async () => {
+  const sayac = sahteSayac(() => Date.now());
+  const ortam = { ERISIM_KIPI: "acik", ERISIM_ANAHTARI: ANAHTAR, SINIR_SAYACI: sayac.adAlani, GUNLUK_TAVAN: "1", GUNLUK_IP_PAYI: "1" };
+  const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+  const istek = (yetki?: string) => new Request("http://yerel/mcp", {
+    method: "POST", headers: { "CF-Connecting-IP": "198.51.100.80", ...(yetki ? { Authorization: yetki } : {}) },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  });
+  for (let i = 0; i < 5; i++) assert.equal((await isle(istek(`Bearer ${ANAHTAR}`), ortam as never)).status, 200);
+  assert.equal(sayac.cagri(), 0, "anahtarlı istek IP nesnesine sorulmaz");
+  assert.equal(sayac.cagri(GUNLUK_NESNE_ADI), 0, "anahtarlı istek günlük nesneye sorulmaz");
+  assert.equal((await isle(istek(), ortam as never)).status, 200, "anahtarsız ilk istek tavanın tek yerini alır");
+  assert.equal((await isle(istek(), ortam as never)).status, 429, "anahtarsız ikinci istek tavana takılır");
+  assert.equal((await isle(istek(`Bearer ${ANAHTAR}`), ortam as never)).status, 200, "tavan dolu iken de anahtarlı istek geçer");
+});
+
+test("kesin sayaç: iki nesne sorgusu birlikte zaman aşımı içinde kalır", async () => {
+  const asil = console.warn;
+  console.warn = () => {};
+  try {
+    const asili = { idFromName: (a: string): unknown => a, get: () => ({ fetch: () => new Promise<Response>(() => { /* hiç cevap vermez */ }) }) };
+    const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const bas = Date.now();
+    const yanit = await isle(new Request("http://yerel/mcp", {
+      method: "POST", headers: { "CF-Connecting-IP": "198.51.100.81" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    }), { ERISIM_KIPI: "acik", SINIR_SAYACI: asili } as never);
+    const sure = Date.now() - bas;
+    assert.equal(yanit.status, 200, "asılı nesne isteği düşürmez");
+    assert.ok(sure < SAYAC_ZAMAN_ASIMI_MS + 500, `iki sorgu toplam ${sure} ms bekletti`);
+  } finally {
+    console.warn = asil;
+  }
+});
+
+test("günlük tavan nesnesi: UTC günü dönünce sıfırlanır, her 50 kabulde bir yazar, geçersiz istek 400", async () => {
+  let saat = 5 * GUN_MS + 1_000;
+  const depo = new Map<string, unknown>();
+  let yazma = 0;
+  const yeni = () => new SayacNesnesi({ storage: {
+    get: <T,>(k: string) => Promise.resolve(structuredClone(depo.get(k)) as T | undefined),
+    put: <T,>(k: string, d: T) => { yazma++; depo.set(k, structuredClone(d)); return Promise.resolve(); },
+    deleteAll: () => { depo.clear(); return Promise.resolve(); },
+    getAlarm: () => Promise.resolve(null),
+    setAlarm: () => Promise.resolve(),
+  } }, {}, () => saat);
+  const sor = async (n: InstanceType<typeof SayacNesnesi>, govde: unknown) =>
+    n.fetch(new Request("https://sayac/", { method: "POST", body: JSON.stringify(govde) }));
+  const n = yeni();
+  const kararlar: boolean[] = [];
+  for (let i = 0; i < 120; i++) kararlar.push(((await (await sor(n, { tur: "gunluk", kova: "genel", tavan: 100 })).json()) as { kabul: boolean }).kabul);
+  assert.equal(kararlar.filter(Boolean).length, 100, "tam tavan kadar kabul");
+  assert.equal(yazma, 1 + 100 / GUNLUK_KAYIT_ARALIGI, "ilk kabulde, her 50 kabulde ve tavan dolunca yazar");
+  // Nesne bellekten atılırsa depodaki sayımla sürer (dolu kova dolu kalır).
+  const ikinci = yeni();
+  assert.equal(((await (await sor(ikinci, { tur: "gunluk", kova: "genel", tavan: 100 })).json()) as { kabul: boolean }).kabul, false);
+  assert.equal(((await (await sor(ikinci, { tur: "gunluk", kova: "anthropic", tavan: 100 })).json()) as { kabul: boolean }).kabul, true, "kovalar ayrı");
+  saat += GUN_MS;
+  const ertesi = (await (await sor(ikinci, { tur: "gunluk", kova: "genel", tavan: 100 })).json()) as { kabul: boolean; sonra: number };
+  assert.equal(ertesi.kabul, true, "yeni UTC gününde sayım sıfırlanır");
+  for (const bozuk of [{ tur: "gunluk", kova: "baska", tavan: 5 }, { tur: "gunluk", kova: "genel", tavan: 0 },
+    { tur: "gunluk", kova: "genel", tavan: EN_BUYUK_GUNLUK_TAVAN + 1 }, { tur: "gunluk", kova: "genel", tavan: 1.5 }]) {
+    assert.equal((await sor(yeni(), bozuk)).status, 400, JSON.stringify(bozuk));
+  }
+});
+
+test("günlük tavan: ayar okuma ve varsayılanlar; nesne cevap vermezse istek geçer", async () => {
+  assert.equal(tavanOku(undefined, GUNLUK_TAVAN), GUNLUK_TAVAN);
+  assert.equal(tavanOku("", 7), 7);
+  assert.equal(tavanOku("abc", 7), 7, "geçersiz değer varsayılana düşer");
+  assert.equal(tavanOku("-5", 7), 7);
+  assert.equal(tavanOku("0", 7), 0, "0 kapatır");
+  assert.equal(tavanOku("1500", 7), 1500);
+  assert.equal(tavanOku(String(EN_BUYUK_GUNLUK_TAVAN * 10), 7), EN_BUYUK_GUNLUK_TAVAN, "üst sınıra kırpılır");
+  assert.ok(GUNLUK_TAVAN * 2 < 100_000, "iki kovanın varsayılan toplamı ücretsiz planın günlük isteğinin altında");
+  assert.ok(GUNLUK_IP_PAYI * 10 <= GUNLUK_TAVAN, "tek adres genel kovanın en çok onda birini alır");
+  const atan = { idFromName: (a: string): unknown => a, get: () => ({ fetch: () => Promise.reject(new Error("pay doldu")) }) };
+  assert.equal(await gunlukSayacaSor(atan, "genel", 10), undefined);
+  const asil = console.warn;
+  console.warn = () => {};
+  try {
+    const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    assert.equal((await isle(new Request("http://yerel/mcp", {
+      method: "POST", headers: { "CF-Connecting-IP": "160.79.104.90" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    }), { ERISIM_KIPI: "acik", SINIR_SAYACI: atan } as never)).status, 200, "günlük nesne hatası sunucuyu kapatmaz");
+  } finally {
+    console.warn = asil;
+  }
+});
+
+test("kesin sayaç temizliği: alarm kurulamazsa kayıt da yazılmaz, yetim depo kalmaz", async () => {
+  const depo = new Map<string, unknown>();
+  let alarmHatasi = true;
+  const n = new SayacNesnesi({ storage: {
+    get: <T,>(k: string) => Promise.resolve(depo.get(k) as T | undefined),
+    put: <T,>(k: string, d: T) => { depo.set(k, d); return Promise.resolve(); },
+    deleteAll: () => { depo.clear(); return Promise.resolve(); },
+    getAlarm: () => Promise.resolve(null),
+    setAlarm: () => alarmHatasi ? Promise.reject(new Error("alarm kurulamadı")) : Promise.resolve(),
+  } }, {}, () => 0);
+  const gonder = () => n.fetch(new Request("https://sayac/", { method: "POST", body: JSON.stringify({ sinir: 10 }) }));
+  await assert.rejects(gonder(), /alarm kurulamadı/);
+  assert.equal(depo.size, 0, "alarmsız kayıt yazılmaz");
+  alarmHatasi = false;
+  assert.equal((await gonder()).status, 200, "sonraki istek alarmı yeniden dener");
+  assert.equal(depo.size, 1);
 });

@@ -51,7 +51,8 @@ deposunu salt okunur sunar.
 
 ### Hız sınırı nasıl sayılır
 
-Sınır iki katmanlıdır ve istek ikisini birlikte geçmelidir:
+Sınır iki temel katmandan ve isteğe bağlı üçüncü bir katmandan oluşur; istek
+kurulu katmanların hepsini birlikte geçmelidir:
 
 1. **Yalıtım sayacı:** her worker yalıtımı kendi belleğinde kesin sayar. Aynı
    yalıtıma düşen ani istek yığını 11. istekte 429 alır. Pencere kayandır:
@@ -85,6 +86,9 @@ yoktur**; yeni bir bağdır ve Founder kararıyla eklenir. O bağ yokken kova
 `KURESEL_SINIR` bağına `anthropic` anahtarıyla sorulur: genel kovadan yine
 ayrıdır, fakat yalıtımlar arası tavanı o bağın sınırıdır (dakikada 50).
 
+claude.ai kovası da günlük tavana sayılır; kendi günlük kovası vardır
+(`GUNLUK_TAVAN_ANTHROPIC`, aşağıda "Günlük tavan").
+
 **Ortak sınır kota koruması değildir, CPU korumasıdır.** Yalıtım sayacı yalıtım
 başına, bağ konum başına ve gecikmeli sayar; 429 alan istek de worker'a ulaştığı
 için Cloudflare'in günlük istek kotasından düşer. Günlük kotayı korumanın kalıcı
@@ -95,17 +99,133 @@ art arda 40 ek istek on saniyede geçti: her `curl` yeni bağlantı açtığı i
 istekler konumdaki farklı makinelere dağıldı ve bağ henüz eşlenmemişti.
 Yalıtım sayacı bağlantısını açık tutan istemcileri (MCP istemcileri böyledir)
 keser, fakat her isteğe yeni bağlantı açan bir istemci farklı yalıtımlara
-dağılabilir. Konum genelinde kesin sınır için iki yol vardır; ikisi de ayrı
-karardır ve bu sürümde kurulu değildir:
+dağılabilir. Bu açığı kapatan isteğe bağlı üçüncü katman kesin sayaçtır:
 
-- **Durable Object sayacı:** her anahtar için tek bir nesne sayar, bu yüzden
-  sayım kesindir. Ücretsiz planda SQLite tabanlı Durable Object vardır, fakat
-  `wrangler.jsonc`'ye yeni bir bağ ve göç (migration) eklemek gerekir.
-- **WAF hız sınırı kuralı:** sunucu kendi alan adına bağlanınca kurulur
-  (aşağıda adım 8). Kurala takılan istek worker'a hiç ulaşmaz.
+3. **Kesin sayaç** (`SINIR_SAYACI`, `sayac-nesnesi.ts`): her IP ya da IPv6 /64
+   bloğu için tek bir Durable Object sayar. Cloudflare ada bağlı nesneyi tek bir
+   yerde çalıştırır ve ona gelen istekleri sırayla işler; bu yüzden sayım
+   yalıtımlardan ve konumlardan bağımsız olarak kesindir ve her isteğe yeni
+   bağlantı açan istemci de 11. istekte 429 alır. Pencere kayan penceredir ve
+   `Retry-After` gerçek bekleme süresini söyler. Yalnız kabul edilen istek
+   nesnenin deposuna yazılır.
 
-Worker başlarken bağ bulamazsa (açık kipte) günlüğe bir kez
-`hız sınırı bağı yok` yazar; yayının bağları taşıyıp taşımadığı
+Sıra şudur: IP yalıtım sayacı → `HIZ_SINIRI` bağı → ortak yalıtım sayacı →
+`KURESEL_SINIR` bağı → kesin sayaç → günlük tavan. Kesin sayaç dakikalık
+sınırlardan sonra sorulur: dakikalık sınıra takılan istek nesneye hiç gitmez, bu
+yüzden nesne kullanımı geçen trafikle sınırlıdır. Dakikalık ortak sınır nesneye
+sorulmaz, çünkü onu yalıtım sayacı ve bağ zaten sayar. Günlük tavan ise tek bir
+ortak nesnedir ve bütün sınırları geçen her anahtarsız istek ona sorulur: bu
+nesne o trafik için tek sıradır. Belgedeki nesne başına saniyede 1.000 isteklik
+yumuşak sınır, ortak sınırın izin verdiği hızın çok üstündedir; gecikme ölçülmedi
+(doğrulanmadı). İki nesne sorgusu sırayla yapılır ve birlikte en çok
+`SAYAC_ZAMAN_ASIMI_MS` (2 saniye) bekletir: süre biterse kalan sorgu atlanır.
+
+4. **Günlük tavan** (aynı `SINIR_SAYACI` bağı, tek nesne): bütün sınırları
+   geçen anahtarsız istek UTC günü başına kendi kovasında sayılır. Tek bir
+   istemci claude.ai kovasını gün boyu dolu tutsa bile ücretsiz planın günlük
+   100.000 worker isteğini tek başına bitiremez.
+
+#### Günlük tavan
+
+- **Neden:** dakikalık sınırlar günü korumaz. claude.ai kovası dakikada 200
+  istek kabul eder; gün boyu dolu tutulursa bu günde 288.000 istektir ve
+  ücretsiz planın günlük 100.000 isteğini tek bir kullanıcı bitirebilir.
+- **Varsayılanlar:** genel kova günde 20.000 (`GUNLUK_TAVAN`), claude.ai kovası
+  günde 20.000 (`GUNLUK_TAVAN_ANTHROPIC`) kabul eder; ikisi birlikte günlük
+  payın %40'ıdır. Kalan pay anahtarlı istekler, 429 yanıtları ve duman sınaması
+  içindir. İkisi `wrangler.jsonc` `vars` içinden değiştirilir; `"0"` o kovanın
+  tavanını kapatır, geçersiz değer varsayılana düşer, üst sınır 1.000.000'dur.
+- **Kovalar ayrıdır:** biri dolunca öteki etkilenmez; claude.ai kovası dolsa da
+  genel trafik, genel kova dolsa da claude.ai trafiği geçer. Geçerli anahtarlı
+  istek hiçbir kovaya ve IP payına sayılmaz (sınamalı).
+- **IP başına günlük pay:** genel kovada tek bir IP (IPv6'da /64 bloğu) günde en
+  çok 2.000 istek kabul alır (`GUNLUK_IP_PAYI`, `"0"` kapatır). Böylece tek bir
+  adres genel kovanın onda birinden fazlasını alamaz. Pay IP nesnesinde tutulur;
+  pay açıkken nesnenin temizlik alarmı ertesi 00:00 UTC'ye kurulur, bu yüzden
+  adres başına yine tek alarm ve tek temizlik ödenir, depo da o gün sonuna kadar
+  kalır (adres başına yaklaşık 12 KB). Payı dolan adres o gün yalıtımda bellekte
+  tutulur ve nesneye yeniden sorulmaz.
+- **Bilinen açıklar:** claude.ai kovasına IP payı uygulanamaz, çünkü o adresler
+  bütün claude.ai kullanıcılarınca paylaşılır ve kimlik olmadan kullanıcılar
+  ayırt edilemez: tek bir claude.ai kullanıcısı kovayı birkaç saatte doldurup
+  bütün claude.ai kullanıcılarını 00:00 UTC'ye kadar 429'a düşürebilir. Bunu
+  kapatan yol kullanıcı başına kimliktir (anahtar ya da OAuth); bu dal bunu
+  yapmaz. Ayrıca /64 bloklarını çeviren bir IPv6 istemcisi her blok için ayrı
+  pay alır ve genel kovayı yine doldurabilir; o durumda kova günü kilitler,
+  ücretsiz planın payını değil.
+- **Yanıt:** kova dolunca istek 429 alır; `Retry-After` 00:00 UTC'ye kalan
+  saniyedir. Yalıtım dolu kovayı o gün için bellekte tutar ve nesneye bir daha
+  sormaz; böylece dolu günde 429'lar nesne payını tüketmez.
+- **Sayım:** nesne kovaları bellekte sayar ve depoya her 50 kabulde bir, gün
+  dönünce ve tavan dolunca yazar. Nesne bellekten atılırsa en çok 49 kabul
+  eksik sayılabilir; bu, tavanı biraz aşmaya izin verir ama kilitlemez.
+- **Bağ gerekir:** günlük tavan `SINIR_SAYACI` açıkken çalışır; bağ yorumdayken
+  hiçbir şey değişmez. Nesne hata verirse ya da cevap vermezse istek geçer
+  (sunucu kapanmaz) ve uyarı kesin sayaçla aynı satıra yazılır.
+- **Sınırı:** 429 alan istek de worker'a ulaştığı için worker'ın günlük istek
+  sayısından düşer; günlük tavan bir kullanıcının kabul edilen istekle günü
+  bitirmesini engeller, fakat saldırgan bir istemcinin 429 alarak günü
+  doldurmasını engellemez. Onu yalnız alan adındaki WAF kuralı durdurur (adım 8).
+
+#### Kesin sayaç
+
+- **Varsayılan olarak kapalıdır:** `wrangler.jsonc`'deki bağ ve göç satırları
+  yorumdadır; bu dalın birleşmesi hesapta hiçbir şey açmaz. Açmak için iki
+  satırın yorumu kaldırılır ve bu, kurucunun kararıyla ayrı bir işlemede yapılır.
+- **Ücretsiz planda:** Cloudflare'in fiyat ve sınır sayfaları (2026-12-12 okundu)
+  Workers Free planı için SQLite tabanlı Durable Object paylarını listeler; bu
+  yüzden göç `new_sqlite_classes` ile yazılmıştır. Günlük pay 100.000 nesne
+  isteği, 13.000 GB-s süre, 5 milyon satır okuması, 100.000 satır yazımı ve
+  toplam 5 GB depodur. Pay 00:00 UTC'de sıfırlanır; aşılınca nesne işlemleri hata
+  verebilir. Planın canlı hesapta gerçekten açıldığı denenmedi (doğrulanmadı).
+- **Bedel hesabı (varsayılan tavanlarla, en kötü gün):** dakikalık sınırları
+  geçen her anahtarsız istek günlük nesneye bir istek atar; genel kovadakiler
+  buna ek olarak kendi IP nesnesine bir istek atar. Kabul edilen IP isteği bir
+  satır yazar; bir dakikalık pencerede istek atan her adres ayrıca bir alarm
+  çağrısı (nesne isteği), bir `setAlarm` ve bir `deleteAll` yazımı ödetir.
+  Günlük nesne her 50 kabulde bir yazar. İki kova da dolu bir günde bu en çok
+  şöyledir: günlük nesneye yaklaşık 40.000 istek, IP nesnelerine 20.000 istek ve
+  en çok 20.000 alarm çağrısı, yani **yaklaşık 80.000 nesne isteği** (pay
+  100.000); yaklaşık 20.000 kayıt, 40.000 alarm ve temizlik yazımı ve 800 günlük
+  yazım, yani **yaklaşık 61.000 satır yazımı** (pay 100.000). Tavan dolduktan sonra
+  her yalıtım nesneye en çok bir kez daha sorar. Süre bedeli küçüktür, çünkü
+  boşta bekleyen nesne süre ödemez; depo birkaç KB'dir. Bu bir hesaptır, canlı
+  hesapta ölçülmedi (doğrulanmadı). Tavan yükseltilirse nesne payı da aynı
+  oranda artar: öteki kova 20.000'de kalırken genel kovayı yaklaşık 26.000'in üstüne
+  çıkarmak istek payını aşabilir. Pay dolarsa
+  kesin katman ve günlük tavan kendiliğinden devreden çıkar ve istek öteki
+  katmanlarla sayılır; asıl kota koruması alan adındaki WAF kuralıdır (aşağıda
+  adım 8).
+- **Depo temizliği:** nesne ilk kabulde penceresi kapanınca çalışacak tek bir
+  alarm kurar. Alarm çalıştığında pencerede kabul kalmamışsa nesnenin bütün
+  deposu `deleteAll` ile silinir; kalmışsa alarm en yeni kabulün penceresinin
+  sonuna kurulur. Belgeye göre boş bir SQLite nesnesi bile yaklaşık 12 KB
+  depo tutar ve bu, `deleteAll` çağrılana kadar kalır; temizlik olmasa depo
+  sunucuya gelen farklı adres sayısıyla büyürdü. Bedeli, son pencerede istek
+  atan her adres için bir alarm çağrısı (nesne isteği sayılır) ve birkaç satır
+  yazımıdır (`setAlarm` bir satır yazımı sayılır). Alarmın eski tarz `fetch`
+  sınıfında çalıştığı Cloudflare'de denenmedi (doğrulanmadı).
+- **Açılınca ne değişir:** yorumu kaldırılmış bağla `wrangler deploy` hesapta
+  yeni bir Durable Object ad alanı açar. Bu, Founder'ın onayını bekleyen bir
+  karardır.
+- **Gecikme:** nesne dünyada tek bir yerde durduğu için her anahtarsız istek
+  oraya bir gidiş dönüş ekler; süresi ölçülmedi (doğrulanmadı).
+- **Güvenli geri düşme:** bağ yoksa, nesne hata verirse, 2 saniyede cevap
+  vermezse ya da günlük pay dolarsa istek yalıtım sayacı ve Cloudflare bağıyla
+  karara bağlanır; sunucu kapanmaz. Bu durum yalıtım başına en çok on dakikada
+  bir, aradaki cevapsız istek sayısıyla `kesin sayaç cevap vermedi` diye
+  günlüğe yazılır; pay dolduğunda uyarı gün boyu görünür kalır.
+- **Kaldırmak:** `durable_objects` bağını silip `migrations` listesine
+  `{ "tag": "v2-sinir-sayaci-kaldir", "deleted_classes": ["SayacNesnesi"] }`
+  eklemek gerekir; sınıfın dışa aktarımı bu göçten sonra kaldırılır. Nesnelerin
+  deposu bu göçle silinir.
+
+Konum genelinde kesin sınır için öteki yol **WAF hız sınırı kuralıdır**: sunucu
+kendi alan adına bağlanınca kurulur (aşağıda adım 8) ve kurala takılan istek
+worker'a hiç ulaşmaz. İki yol birbirini dışlamaz.
+
+Worker açık kipte bir bağ bulamazsa (`HIZ_SINIRI` ya da `KURESEL_SINIR`;
+isteğe bağlı `SINIR_SAYACI` sayılmaz) günlüğe bir kez eksik bağların adıyla `hız sınırı bağı yok` yazar; yayının bağları taşıyıp taşımadığı
 Cloudflare gözleminden okunur. `wrangler deploy` çıktısı da bağları listeler.
 
 Dışarıya istek atılmaz; GitHub anahtarı gerekmez. İndeks son yayının
