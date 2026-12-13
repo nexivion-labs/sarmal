@@ -19,6 +19,12 @@
 //   Böylece depo yalnız son pencerede istek atmış adresleri tutar ve sunucuya
 //   gelen farklı adres sayısıyla sonsuza dek büyümez.
 //
+//   Günlük tavan: aynı sınıf, ayrı bir adla (isleyici.ts GUNLUK_NESNE_ADI) kurulan
+//   tek bir nesnede UTC günü boyunca kova başına kabul sayar. Sayım bellekte tutulur
+//   ve her GUNLUK_KAYIT_ARALIGI kabulde bir, gün değişince ve tavan dolunca depoya
+//   yazılır; nesne bellekten atılırsa en çok o kadar kabul eksik sayılır. Böylece
+//   günlük tavan payın satır yazımını tavanın elliye birine indirir.
+//
 //   Nesne eski tarz `fetch` arayüzüyle konuşur ve `cloudflare:workers` modülünü
 //   içe almaz; bu sayede aynı sınıf Node'da sahte bir depoyla sınanır.
 //   Bağ ve göç wrangler.jsonc'de, işleyicideki kullanım isleyici.ts'te yazılıdır.
@@ -29,6 +35,31 @@ export const PENCERE_MS = 60_000;
 /** Bir nesneye istenebilecek en büyük sınır; sahte ya da bozuk isteğin belleği şişirmesini önler. */
 export const EN_BUYUK_SINIR = 1_000;
 const DEPO_ANAHTARI = "zamanlar";
+const GUNLUK_ANAHTARI = "gunluk";
+
+/** Bir gün, milisaniye (UTC günü). */
+export const GUN_MS = 86_400_000;
+/** Günlük tavanın kabul edilen en büyük değeri. */
+export const EN_BUYUK_GUNLUK_TAVAN = 1_000_000;
+/** Günlük sayım depoya bu kadar kabulde bir yazılır. */
+export const GUNLUK_KAYIT_ARALIGI = 50;
+
+/** Günlük kovalar: genel anahtarsız trafik ve claude.ai çıkış adresleri. */
+export type GunlukKova = "genel" | "anthropic";
+const KOVALAR: readonly GunlukKova[] = ["genel", "anthropic"];
+
+/** Günlük sayaç isteğinin gövdesi. */
+export interface GunlukIstegi {
+  readonly tur: "gunluk";
+  readonly kova: GunlukKova;
+  readonly tavan: number;
+}
+
+/** Depodaki günlük kayıt: UTC gün numarası ve kova başına kabul sayısı. */
+interface GunlukKaydi {
+  gun: number;
+  sayim: Record<GunlukKova, number>;
+}
 
 /** Depodaki kayıt: kabul zamanları ve onları sayan pencere (alarm penceresi bilmek için). */
 interface SayacKaydi {
@@ -102,6 +133,7 @@ export class SayacNesnesi {
   #pencere = PENCERE_MS;
   /** Kurulu alarm: `undefined` bilinmiyor (depodan sorulur), `null` yok. */
   #alarm: number | null | undefined;
+  #gunluk: GunlukKaydi | undefined;
 
   constructor(durum: NesneDurumu, _ortam?: unknown, saat: () => number = Date.now) {
     this.#depo = durum.storage;
@@ -125,8 +157,14 @@ export class SayacNesnesi {
 
   async fetch(istek: Request): Promise<Response> {
     if (istek.method !== "POST") return new Response("Yalnız POST\n", { status: 405 });
-    let govde: Partial<SayacIstegi>;
-    try { govde = (await istek.json()) as Partial<SayacIstegi>; } catch { return new Response("Bozuk istek\n", { status: 400 }); }
+    let govde: Partial<SayacIstegi> & Partial<Omit<GunlukIstegi, "tur">> & { tur?: unknown };
+    try { govde = (await istek.json()) as typeof govde; } catch { return new Response("Bozuk istek\n", { status: 400 }); }
+    if (govde.tur === "gunluk") {
+      if (!KOVALAR.includes(govde.kova as GunlukKova) || !tamSayiMi(govde.tavan, 1, EN_BUYUK_GUNLUK_TAVAN)) {
+        return new Response("Geçersiz kova ya da tavan\n", { status: 400 });
+      }
+      return SayacNesnesi.#json(await this.#gunlukKarar(govde.kova as GunlukKova, govde.tavan));
+    }
     const pencere = govde.pencere ?? PENCERE_MS;
     if (!tamSayiMi(govde.sinir, 1, EN_BUYUK_SINIR) || !tamSayiMi(pencere, 1_000, 3_600_000)) {
       return new Response("Geçersiz sınır ya da pencere\n", { status: 400 });
@@ -150,8 +188,32 @@ export class SayacNesnesi {
       const kayit: SayacKaydi = { zamanlar: karar.zamanlar, pencere };
       await this.#depo.put(DEPO_ANAHTARI, kayit);
     }
-    const yanit: SayacYaniti = { kabul: karar.kabul, sonra: karar.sonra };
+    return SayacNesnesi.#json({ kabul: karar.kabul, sonra: karar.sonra });
+  }
+
+  static #json(yanit: SayacYaniti): Response {
     return new Response(JSON.stringify(yanit), { headers: { "Content-Type": "application/json" } });
+  }
+
+  /** Günlük tavan kararı: UTC günü değişince sayım sıfırlanır; dolu kova ertesi güne kadar reddeder. */
+  async #gunlukKarar(kova: GunlukKova, tavan: number): Promise<SayacYaniti> {
+    if (this.#gunluk === undefined) {
+      const okunan = await this.#depo.get<GunlukKaydi>(GUNLUK_ANAHTARI);
+      this.#gunluk ??= okunan ?? { gun: -1, sayim: { genel: 0, anthropic: 0 } };
+    }
+    const simdi = this.#saat();
+    const gun = Math.floor(simdi / GUN_MS);
+    const g = this.#gunluk;
+    let yaz = false;
+    if (g.gun !== gun) { g.gun = gun; g.sayim = { genel: 0, anthropic: 0 }; yaz = true; }
+    if (g.sayim[kova] >= tavan) {
+      return { kabul: false, sonra: Math.max(1, Math.ceil(((gun + 1) * GUN_MS - simdi) / 1000)) };
+    }
+    g.sayim[kova]++;
+    if (yaz || g.sayim[kova] % GUNLUK_KAYIT_ARALIGI === 0 || g.sayim[kova] >= tavan) {
+      await this.#depo.put(GUNLUK_ANAHTARI, { gun: g.gun, sayim: { ...g.sayim } });
+    }
+    return { kabul: true, sonra: 0 };
   }
 
   /**

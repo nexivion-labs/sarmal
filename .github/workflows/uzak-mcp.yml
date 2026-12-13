@@ -136,4 +136,5 @@ jobs:
           fi
           kok=${ADRES%/}; kok=${kok%/mcp}
           for i in $(seq 1 30); do curl -sf -o /dev/null "$kok/" && break; sleep 2; done
-          sh src/uzak/duman.sh "$ADRES"
+          # Canlı sınır Cloudflare'de yaklaşıktır (duman.sh başlığı); kesin sayım indeks işindedir.
+          sh src/uzak/duman.sh --yaklasik-sinir "$ADRES"

@@ -71,9 +71,23 @@ sokulmadan 429 alır (yalıtım sayacı doluysa da doğrulamaya gidilmez); böyl
 **claude.ai adresleri:** claude.ai bağlayıcıları Anthropic'in paylaşılan
 çıkış adreslerinden gelir (`ANTHROPIC_CIKIS_ARALIKLARI`, kaynak:
 https://platform.claude.com/docs/en/api/ip-addresses). Bu adreslerden gelen
-istek IP sınırına sayılmaz, yalnız ortak sınıra sayılır; yoksa tek bir yoğun
-sohbet o konumdaki bütün claude.ai kullanıcılarını 429'a kilitlerdi. Anthropic
-aralıkları değiştirirse sabit güncellenmelidir.
+istek IP sınırına ve genel ortak sınıra sayılmaz; kendi ortak kovasına sayılır
+(**claude.ai kovası**, dakikada `ANTHROPIC_SINIRI` = 200). IP sınırında tek bir
+yoğun sohbet o konumdaki bütün claude.ai kullanıcılarını 429'a kilitlerdi; genel
+kovada ise Anthropic hesabı olan tek bir kullanıcı claude.ai dışındaki herkesi de
+düşürebilirdi. Ayrı kova bu iki trafiği birbirinden yalıtır. Kova bütün claude.ai
+kullanıcılarınca paylaşılır, bu yüzden genel kovadan büyüktür. Bu bir erişim
+denetimi değildir: adresler bütün Anthropic müşterilerince paylaşılır, kimliği
+`ERISIM_KIPI` denetler. Anthropic aralıkları değiştirirse sabit güncellenmelidir.
+
+claude.ai kovası iki katmanda sayılır: yalıtım sayacı (dakikada 200) ve bağ.
+Kendi bağı (`ANTHROPIC_SINIRI`, dakikada 200) `wrangler.jsonc`'de **bugün
+yoktur**; yeni bir bağdır ve Founder kararıyla eklenir. O bağ yokken kova
+`KURESEL_SINIR` bağına `anthropic` anahtarıyla sorulur: genel kovadan yine
+ayrıdır, fakat yalıtımlar arası tavanı o bağın sınırıdır (dakikada 50).
+
+claude.ai kovası da günlük tavana sayılır; kendi günlük kovası vardır
+(`GUNLUK_TAVAN_ANTHROPIC`, aşağıda "Günlük tavan").
 
 **Ortak sınır kota koruması değildir, CPU korumasıdır.** Yalıtım sayacı yalıtım
 başına, bağ konum başına ve gecikmeli sayar; 429 alan istek de worker'a ulaştığı
@@ -95,10 +109,43 @@ dağılabilir. Bu açığı kapatan isteğe bağlı üçüncü katman kesin saya
    `Retry-After` gerçek bekleme süresini söyler. Yalnız kabul edilen istek
    nesnenin deposuna yazılır.
 
-Sıra şudur: yalıtım sayacı (hızlı yol, dış istek yok) → kesin sayaç →
-Cloudflare bağı. Ortak sınır (`KURESEL_SINIR`) kesin sayaca sorulmaz; tek bir
-ortak nesne her isteğin darboğazı olur ve ücretsiz planın günlük nesne isteği
-payını iki katına çıkarırdı.
+Sıra şudur: IP yalıtım sayacı → `HIZ_SINIRI` bağı → ortak yalıtım sayacı →
+`KURESEL_SINIR` bağı → kesin sayaç → günlük tavan. Kesin sayaç dakikalık
+sınırlardan sonra sorulur: dakikalık sınıra takılan istek nesneye hiç gitmez, bu
+yüzden nesne kullanımı geçen trafikle sınırlıdır. Dakikalık ortak sınır kesin
+sayaca sorulmaz; tek bir ortak nesne her isteğin darboğazı olurdu.
+
+4. **Günlük tavan** (aynı `SINIR_SAYACI` bağı, tek nesne): bütün sınırları
+   geçen anahtarsız istek UTC günü başına kendi kovasında sayılır. Tek bir
+   istemci claude.ai kovasını gün boyu dolu tutsa bile ücretsiz planın günlük
+   100.000 worker isteğini tek başına bitiremez.
+
+#### Günlük tavan
+
+- **Neden:** dakikalık sınırlar günü korumaz. claude.ai kovası dakikada 200
+  istek kabul eder; gün boyu dolu tutulursa bu günde 288.000 istektir ve
+  ücretsiz planın günlük 100.000 isteğini tek bir kullanıcı bitirebilir.
+- **Varsayılanlar:** genel kova günde 20.000 (`GUNLUK_TAVAN`), claude.ai kovası
+  günde 20.000 (`GUNLUK_TAVAN_ANTHROPIC`) kabul eder; ikisi birlikte günlük
+  payın %40'ıdır. Kalan pay anahtarlı istekler, 429 yanıtları ve duman sınaması
+  içindir. İkisi `wrangler.jsonc` `vars` içinden değiştirilir; `"0"` o kovanın
+  tavanını kapatır, geçersiz değer varsayılana düşer, üst sınır 1.000.000'dur.
+- **Kovalar ayrıdır:** biri dolunca öteki etkilenmez; claude.ai kovası dolsa da
+  genel trafik, genel kova dolsa da claude.ai trafiği geçer. Anahtarlı istek
+  hiçbir kovaya sayılmaz.
+- **Yanıt:** kova dolunca istek 429 alır; `Retry-After` 00:00 UTC'ye kalan
+  saniyedir. Yalıtım dolu kovayı o gün için bellekte tutar ve nesneye bir daha
+  sormaz; böylece dolu günde 429'lar nesne payını tüketmez.
+- **Sayım:** nesne kovaları bellekte sayar ve depoya her 50 kabulde bir, gün
+  dönünce ve tavan dolunca yazar. Nesne bellekten atılırsa en çok 49 kabul
+  eksik sayılabilir; bu, tavanı biraz aşmaya izin verir ama kilitlemez.
+- **Bağ gerekir:** günlük tavan `SINIR_SAYACI` açıkken çalışır; bağ yorumdayken
+  hiçbir şey değişmez. Nesne hata verirse ya da cevap vermezse istek geçer
+  (sunucu kapanmaz) ve uyarı kesin sayaçla aynı satıra yazılır.
+- **Sınırı:** 429 alan istek de worker'a ulaştığı için worker'ın günlük istek
+  sayısından düşer; günlük tavan bir kullanıcının kabul edilen istekle günü
+  bitirmesini engeller, fakat saldırgan bir istemcinin 429 alarak günü
+  doldurmasını engellemez. Onu yalnız alan adındaki WAF kuralı durdurur (adım 8).
 
 #### Kesin sayaç
 
@@ -111,17 +158,24 @@ payını iki katına çıkarırdı.
   isteği, 13.000 GB-s süre, 5 milyon satır okuması, 100.000 satır yazımı ve
   toplam 5 GB depodur. Pay 00:00 UTC'de sıfırlanır; aşılınca nesne işlemleri hata
   verebilir. Planın canlı hesapta gerçekten açıldığı denenmedi (doğrulanmadı).
-- **Bedel hesabı:** yalıtım sayacını geçen her anahtarsız istek bir nesne
-  isteğidir; kabul edilen her istek bir satır yazımıdır, ret yazmaz. Buna ek
-  olarak bir dakikalık pencerede istek atan her adres bir alarm çağrısı (bir
-  nesne isteği) ile bir `setAlarm` ve bir `deleteAll` yazımı ödetir; pencere
-  dolu kaldıkça alarm her dakika bir kez yeniden kurulur. Bu yüzden tek istek
-  atıp giden her yeni adres 2 nesne isteği ve 3 satır yazımı tüketir: günde
-  yaklaşık 50.000 farklı adres istek payını, 33.000 farklı adres yazım payını
-  doldurur. Dağıtık trafikte nesne payı worker'ın günlük 100.000 istek payından
-  önce biter. Pay dolunca kesin katman kendiliğinden devreden çıkar ve istek
-  öteki katmanlarla sayılır; asıl kota koruması alan adındaki WAF kuralıdır
-  (aşağıda adım 8).
+- **Bedel hesabı (varsayılan tavanlarla, en kötü gün):** dakikalık sınırları
+  geçen her anahtarsız istek günlük nesneye bir istek atar; genel kovadakiler
+  buna ek olarak kendi IP nesnesine bir istek atar. Kabul edilen IP isteği bir
+  satır yazar; bir dakikalık pencerede istek atan her adres ayrıca bir alarm
+  çağrısı (nesne isteği), bir `setAlarm` ve bir `deleteAll` yazımı ödetir.
+  Günlük nesne her 50 kabulde bir yazar. İki kova da dolu bir günde bu en çok
+  şöyledir: günlük nesneye yaklaşık 40.000 istek, IP nesnelerine 20.000 istek ve
+  en çok 20.000 alarm çağrısı, yani **yaklaşık 80.000 nesne isteği** (pay
+  100.000); yaklaşık 20.000 kayıt, 40.000 alarm ve temizlik yazımı ve 800 günlük
+  yazım, yani **yaklaşık 61.000 satır yazımı** (pay 100.000). Tavan dolduktan sonra
+  her yalıtım nesneye en çok bir kez daha sorar. Süre bedeli küçüktür, çünkü
+  boşta bekleyen nesne süre ödemez; depo birkaç KB'dir. Bu bir hesaptır, canlı
+  hesapta ölçülmedi (doğrulanmadı). Tavan yükseltilirse nesne payı da aynı
+  oranda artar: öteki kova 20.000'de kalırken genel kovayı yaklaşık 26.000'in üstüne
+  çıkarmak istek payını aşabilir. Pay dolarsa
+  kesin katman ve günlük tavan kendiliğinden devreden çıkar ve istek öteki
+  katmanlarla sayılır; asıl kota koruması alan adındaki WAF kuralıdır (aşağıda
+  adım 8).
 - **Depo temizliği:** nesne ilk kabulde penceresi kapanınca çalışacak tek bir
   alarm kurar. Alarm çalıştığında pencerede kabul kalmamışsa nesnenin bütün
   deposu `deleteAll` ile silinir; kalmışsa alarm en yeni kabulün penceresinin

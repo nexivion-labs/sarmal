@@ -41,8 +41,12 @@
   // Anahtarsız isteklerin sınırları (isleyici.ts: IP_SINIRI, KURESEL_SINIR ile aynı tutulur):
   //   HIZ_SINIRI   → her Cloudflare konumunda IP (IPv6'da /64) başına dakikada 10 istek;
   //   KURESEL_SINIR → her konumda bütün anahtarsız isteklere birlikte dakikada 50 istek.
+  //   claude.ai çıkış adresleri bu iki kovaya sayılmaz; kendi kovaları (ANTHROPIC_SINIRI,
+  //   dakikada 200) yalıtımda sayılır ve KURESEL_SINIR bağına "anthropic" anahtarıyla sorulur.
+  //   Kendi bağı (ANTHROPIC_SINIRI) burada bilerek yoktur: yeni bağ Founder kararıdır.
   // Bu bağlar gecikmeli eşlenir; isleyici.ts önce yalıtımın kendi kesin sayacına
-  // sorar, sonra (açıksa) kesin sayaca (SINIR_SAYACI, aşağıda) ve bağa (OKU.md "Hız sınırı nasıl sayılır").
+  // sorar, sonra bağa, sonra (açıksa) kesin sayaca (SINIR_SAYACI, aşağıda) ve en son
+  // günlük tavana (OKU.md "Hız sınırı nasıl sayılır").
   // Sınırı aşan istek gövdesi okunmadan 429 alır, ama Cloudflare'in günlük istek
   // sayısından yine düşer; kalıcı koruma alan adındaki WAF hız sınırı kuralıdır (OKU.md).
   // namespace_id hesap içinde bu sınıra verilmiş sayıdır; başka bir worker'la paylaşılmaz.
@@ -59,6 +63,10 @@
   // açılır (OKU.md "Kesin sayaç"). Sınıfın dışa aktarımı bağ olmadan zararsızdır.
   // "durable_objects": { "bindings": [{ "name": "SINIR_SAYACI", "class_name": "SayacNesnesi" }] },
   // "migrations": [{ "tag": "v1-sinir-sayaci", "new_sqlite_classes": ["SayacNesnesi"] }],
+  // Aynı bağ açılınca günlük tavan da çalışır: genel ve claude.ai kovalarının her
+  // biri UTC günü başına varsayılan 20000 istek kabul eder. Değiştirmek için yukarıdaki
+  // "vars" içine "GUNLUK_TAVAN" ve "GUNLUK_TAVAN_ANTHROPIC" yazılır; "0" o kovanın
+  // tavanını kapatır (OKU.md "Günlük tavan").
 
   "observability": { "enabled": true }
 }

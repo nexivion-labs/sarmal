@@ -29,7 +29,7 @@ import type { Cevap, Istek } from "../mcp.ts";
 import { belirtecAl, dogrulayiciKur, type DogrulamaOrtami, type Dogrulayici } from "./dogrulayici.ts";
 import type { AracSonucu, IndeksOkuyucu } from "./indeks.ts";
 import { uzakKokleriniAyarla } from "./kip.ts";
-import { PENCERE_MS, type SayacIstegi, type SayacYaniti } from "./sayac-nesnesi.ts";
+import { EN_BUYUK_GUNLUK_TAVAN, GUN_MS, PENCERE_MS, type GunlukIstegi, type GunlukKova, type SayacIstegi, type SayacYaniti } from "./sayac-nesnesi.ts";
 
 /** İstek gövdesinin üst sınırı. */
 export const EN_BUYUK_GOVDE = 256 * 1024;
@@ -43,6 +43,14 @@ export const EN_COK_TOPLU = 10;
  */
 export const IP_SINIRI = 10;
 export const KURESEL_SINIR = 50;
+/**
+ * claude.ai çıkış adreslerinin (ANTHROPIC_CIKIS_ARALIKLARI) kendi ortak kovası,
+ * dakika başına. Bu trafik IP kovasına ve genel ortak kovaya sayılmaz, yalnız bu
+ * kovaya sayılır: tek bir kullanıcı genel kovayı doldurup claude.ai dışındaki
+ * herkesi, genel trafik de claude.ai kullanıcılarını 429'a düşüremez. Kova bütün
+ * claude.ai kullanıcılarınca paylaşılır, bu yüzden genel kovadan büyüktür.
+ */
+export const ANTHROPIC_SINIRI = 200;
 
 /** Kabuğun işleyiciye bildirdiği düzen. */
 export interface UzakDuzen {
@@ -83,6 +91,27 @@ export const SAYAC_ZAMAN_ASIMI_MS = 2_000;
 /** Kesin sayaç cevap vermediğinde uyarının yalıtım başına en sık yazılma aralığı. */
 export const SAYAC_UYARI_ARALIGI_MS = 10 * 60_000;
 
+/**
+ * Günlük tavanlar (UTC günü). Kesin sayaç bağı (SINIR_SAYACI) varsa dakikalık
+ * sınırları geçen her anahtarsız istek kendi günlük kovasında da sayılır: genel
+ * kova ve claude.ai kovası ayrıdır, biri dolunca öteki etkilenmez. İkisi birlikte
+ * Cloudflare'in ücretsiz planındaki günlük 100.000 worker isteğinin %40'ıdır; kalan
+ * pay anahtarlı istekler, 429 yanıtları ve duman sınaması içindir. `GUNLUK_TAVAN`
+ * ve `GUNLUK_TAVAN_ANTHROPIC` değişkenleriyle değiştirilir; "0" o kovayı kapatır.
+ */
+export const GUNLUK_TAVAN = 20_000;
+export const GUNLUK_TAVAN_ANTHROPIC = 20_000;
+/** Günlük sayacın nesne adı; IP anahtarlarıyla çakışmaz (sinirAnahtari "~" üretmez). */
+export const GUNLUK_NESNE_ADI = "~gunluk";
+
+/** Ortam değişkenindeki tavanı okur: boş ya da bozuksa varsayılan, "0" kapalı. */
+export function tavanOku(ham: string | undefined, varsayilan: number): number {
+  if (ham === undefined || ham.trim() === "") return varsayilan;
+  const n = Number(ham);
+  if (!Number.isInteger(n) || n < 0) return varsayilan;
+  return Math.min(n, EN_BUYUK_GUNLUK_TAVAN);
+}
+
 /** Yalıtım içi sayaç; `dolu` sayacı ilerletmeden sınırın dolup dolmadığını söyler. */
 export interface BellekHizSiniri extends HizSiniri {
   dolu(key: string): boolean;
@@ -100,12 +129,25 @@ export interface Ortam extends DogrulamaOrtami {
   /** Bütün anahtarsız isteklerin ortak sınırı (Workers'ta konum başına); yalıtım içi KURESEL_SINIR her zaman önce sorulur. */
   readonly KURESEL_SINIR?: HizSiniri;
   /**
-   * İsteğe bağlı kesin IP sayacı (Durable Object). Varsa yalıtım sayacını geçen
-   * istek bu nesneye de sorulur; nesne bütün yalıtımlar ve konumlar için tek
-   * yerde saydığı için her isteğe yeni bağlantı açan istemci de sınıra takılır.
-   * Bağ yoksa ya da nesne cevap vermezse öteki katmanlar karar verir.
+   * claude.ai çıkış adreslerinin kovası için isteğe bağlı bağ (dakikada
+   * ANTHROPIC_SINIRI). wrangler.jsonc'de bugün YOKTUR: yeni bir bağdır ve
+   * Founder kararıyla eklenir. Yoksa yalıtım sayacının ardından KURESEL_SINIR
+   * bağı "anthropic" anahtarıyla sorulur: kova genel kovadan yine ayrıdır, fakat
+   * yalıtımlar arası tavanı o bağın sınırıdır (OKU.md "claude.ai kovası").
+   */
+  readonly ANTHROPIC_SINIRI?: HizSiniri;
+  /**
+   * İsteğe bağlı kesin sayaç (Durable Object). Varsa dakikalık sınırları geçen
+   * anahtarsız istek önce IP nesnesine, sonra günlük nesneye (GUNLUK_NESNE_ADI)
+   * sorulur. Nesneler bütün yalıtımlar ve konumlar için tek yerde saydığı için her
+   * isteğe yeni bağlantı açan istemci de sınıra takılır ve günün tavanı kesin
+   * tutulur. Bağ yoksa ya da nesne cevap vermezse öteki katmanlar karar verir.
    */
   readonly SINIR_SAYACI?: SayacAdAlani;
+  /** Genel kovanın günlük tavanı (varsayılan GUNLUK_TAVAN); "0" kapatır. */
+  readonly GUNLUK_TAVAN?: string;
+  /** claude.ai kovasının günlük tavanı (varsayılan GUNLUK_TAVAN_ANTHROPIC); "0" kapatır. */
+  readonly GUNLUK_TAVAN_ANTHROPIC?: string;
 }
 
 /**
@@ -116,11 +158,18 @@ export interface Ortam extends DogrulamaOrtami {
 export async function kesinSayacaSor(
   adAlani: SayacAdAlani | undefined, anahtar: string, sinir: number, zamanAsimi = SAYAC_ZAMAN_ASIMI_MS,
 ): Promise<SayacYaniti | undefined> {
+  const govde: SayacIstegi = { sinir, pencere: PENCERE_MS };
+  return nesneyeSor(adAlani, anahtar, govde, zamanAsimi);
+}
+
+/** Ada bağlı nesneye gövdeyi gönderir; cevapsız, hatalı ya da geçersiz yanıtta undefined. */
+async function nesneyeSor(
+  adAlani: SayacAdAlani | undefined, ad: string, govde: SayacIstegi | GunlukIstegi, zamanAsimi: number,
+): Promise<SayacYaniti | undefined> {
   if (!adAlani) return undefined;
   let sure: ReturnType<typeof setTimeout> | undefined;
   try {
-    const nesne = adAlani.get(adAlani.idFromName(anahtar) as never);
-    const govde: SayacIstegi = { sinir, pencere: PENCERE_MS };
+    const nesne = adAlani.get(adAlani.idFromName(ad) as never);
     const zamanAsti = new Promise<undefined>((coz) => { sure = setTimeout(() => coz(undefined), zamanAsimi); });
     const yanit = await Promise.race([nesne.fetch(new Request("https://sayac/", { method: "POST", body: JSON.stringify(govde) })), zamanAsti]);
     if (!yanit || !yanit.ok) return undefined;
@@ -132,6 +181,16 @@ export async function kesinSayacaSor(
   } finally {
     if (sure !== undefined) clearTimeout(sure);
   }
+}
+
+/**
+ * Günlük sayaca sorar; kesinSayacaSor gibi cevapsız durumda undefined döner.
+ */
+export async function gunlukSayacaSor(
+  adAlani: SayacAdAlani | undefined, kova: GunlukKova, tavan: number, zamanAsimi = SAYAC_ZAMAN_ASIMI_MS,
+): Promise<SayacYaniti | undefined> {
+  const govde: GunlukIstegi = { tur: "gunluk", kova, tavan };
+  return nesneyeSor(adAlani, GUNLUK_NESNE_ADI, govde, zamanAsimi);
 }
 
 /**
@@ -198,9 +257,14 @@ export function bellekHizSiniri(sinir = IP_SINIRI, sure = 60_000, enCokAnahtar =
  * çağrıları bu adreslerden gelir ve bütün Anthropic müşterileri bunları paylaşır.
  * Kaynak: https://platform.claude.com/docs/en/api/ip-addresses (2026-12-12'de
  * okundu; sayfa adreslerin habersiz değişmeyeceğini söyler, IPv6 aralığı yok).
- * Bu adreslerden gelen istek IP sınırına sayılmaz, yalnız ortak sınıra sayılır:
- * aksi hâlde tek bir yoğun sohbet o konumdaki bütün claude.ai kullanıcılarını
- * 429'a kilitler. CF-Connecting-IP Cloudflare'de istemcice sahtelenemez.
+ * Bu adreslerden gelen istek IP sınırına ve genel ortak sınıra sayılmaz, kendi
+ * ortak kovasına (ANTHROPIC_SINIRI) sayılır: IP sınırında tek bir yoğun sohbet o
+ * konumdaki bütün claude.ai kullanıcılarını 429'a kilitlerdi, genel kovada ise
+ * tek bir kullanıcı claude.ai dışındaki herkesi de düşürebilirdi.
+ * CF-Connecting-IP Cloudflare'de istemcice sahtelenemez.
+ * Bu ayrı kova erişim denetimi DEĞİLDİR: bu adreslerden gelen istek hangi
+ * Anthropic müşterisinden geldiğini göstermez, yalnız claude.ai trafiğinin
+ * ortak IP kovasına kilitlenmemesi içindir. Kimlik ERISIM_KIPI ile denetlenir.
  */
 export const ANTHROPIC_CIKIS_ARALIKLARI: readonly string[] = ["160.79.104.0/21", "153.61.208.0/20"];
 
@@ -246,6 +310,9 @@ export function sinirAnahtari(ham: string | null): string {
   return tam.slice(0, 4).map((h) => h.toLowerCase().replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
+/** Uzak kipte iskelet aracının açıklamasının başına eklenen not. */
+export const UZAK_ISKELET_NOTU = "Uzak kip salt okunurdur: `uret: true` verilse de dosya yazılmaz, yalnız önizleme döner. ";
+
 /** Uzak kipte hiç sunulmayan araçlar ve nedenleri. */
 const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
   "durum-guncelle": "durum-guncelle uzak kipte kapalıdır, çünkü uzak sunucu depoya salt okunur erişir. Adım durumunu yerel Sarmal sunucusuyla ya da VS Code eklentisiyle güncelle.",
@@ -256,6 +323,7 @@ const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
 const ERISIM_HATASI = "Erişim anahtarı eksik ya da yanlış. İstek `Authorization: Bearer <anahtar>` başlığını taşımalı.";
 const SINIR_HATASI = "Bu adresten çok sık istek geldi; bir dakika sonra yeniden dene. Daha yüksek sınır için erişim anahtarıyla bağlan.";
 const KURESEL_HATASI = "Sunucu şu anda çok yoğun; bir dakika sonra yeniden dene.";
+const GUNLUK_HATASI = "Sunucunun anahtarsız erişim için günlük tavanı doldu; tavan her gün 00:00 UTC'de yenilenir. Erişim anahtarıyla bağlanan istek bu tavana sayılmaz.";
 const IC_HATA = "Sunucuda beklenmeyen bir hata oldu; isteği yeniden dene.";
 /** Her yanıtta: tarayıcı içerik türünü tahmin etmesin. */
 const ORTAK_BASLIK = { "X-Content-Type-Options": "nosniff" } as const;
@@ -271,6 +339,9 @@ export const erisimYok = (): Response =>
 /** 429: IP başına ya da ortak sınır aşıldı; gövde okunmadan döner. */
 const sinirAsildi = (ileti = SINIR_HATASI, sonra = 60): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: ileti } }, 429, { "Retry-After": String(sonra) });
+/** Günlük tavan doldu: Retry-After ertesi UTC gününün başına kadar saniye. */
+const gunlukAsildi = (simdi: number): Response =>
+  sinirAsildi(GUNLUK_HATASI, Math.max(1, Math.ceil((GUN_MS - (simdi % GUN_MS)) / 1000)));
 
 export type Motor = (i: Istek) => Cevap | null;
 let motorSozu: Promise<Motor> | undefined;
@@ -302,9 +373,17 @@ function mesajIsle(m: Istek, isle: Motor, okuyucu: IndeksOkuyucu): Cevap | null 
   if (!cevap || !("result" in cevap)) return cevap;
   const depo = okuyucu.meta.depo;
   if (m.method === "tools/list") {
-    const r = cevap.result as { tools: Array<{ name: string; inputSchema?: { properties?: Record<string, { description?: string }> } }> };
+    const r = cevap.result as { tools: Array<{ name: string; description?: string; annotations?: Record<string, unknown>; inputSchema?: { properties?: Record<string, { description?: string }> } }> };
     r.tools = r.tools.filter((a) => !(a.name in KAPALI_ARACLAR));
     for (const a of r.tools) {
+      // Uzak kipte iskelet `uret: true` ile bile diske yazmaz (indeks.ts yalnız önizleme döndürür);
+      // ipucu ve açıklama bu davranışı beyan eder, yerel kipteki "yazar" ipucunu taşımaz.
+      if (a.name === "iskelet") {
+        const ipucu: Record<string, unknown> = { ...a.annotations, readOnlyHint: true };
+        delete ipucu.destructiveHint;
+        a.annotations = ipucu;
+        a.description = UZAK_ISKELET_NOTU + (a.description ?? "");
+      }
       const ozellik = a.inputSchema?.properties;
       if (ozellik?.dizin) ozellik.dizin.description = `Uzak kip: verilmez ya da "${depo}". ` + (ozellik.dizin.description ?? "");
       if (a.name === "denetle" && ozellik?.yol) ozellik.yol.description = `Uzak kip: ${depo} deposunda köke göre .sar yolu (ör. is/plan/faz/x.sar). ` + (ozellik.yol.description ?? "");
@@ -353,14 +432,17 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
   // makineler arası, gecikmeli). Katmanlar ancak birlikte geçilir.
   // İsteğe bağlı üçüncü katman SINIR_SAYACI bağıdır (Durable Object): her IP için
   // tek bir nesne sayar, bu yüzden her isteğe yeni bağlantı açan istemci de 11.
-  // istekte durur. Ortak sınır bu nesneye sorulmaz; çünkü tek bir ortak nesne her
-  // isteğin darboğazı olurdu ve ücretsiz planın günlük nesne isteği payını iki
-  // katına çıkarırdı.
+  // istekte durur. Aynı bağ günün tavanını tek bir günlük nesnede sayar. Dakikalık
+  // ortak sınır nesneye sorulmaz; nesneler yalnız dakikalık sınırları geçmiş istekte
+  // sorulur, böylece nesne payı en çok günlük tavanlar kadar harcanır.
   const yalitimSiniri = bellekHizSiniri(IP_SINIRI);
   const yalitimKuresel = bellekHizSiniri(KURESEL_SINIR);
+  const yalitimAnthropic = bellekHizSiniri(ANTHROPIC_SINIRI);
   let bagUyarisiYazildi = false;
   let sayacUyarisiAni = -Infinity;
   let sayacCevapsiz = 0;
+  // Günlük kovası dolmuş kovanın UTC gün numarası: yalıtım o gün nesneye bir daha sormaz.
+  const gunlukDolu = new Map<GunlukKova, number>();
   let bagHatasiYazildi = false;
   // Bağın kendisi hata verirse istek 500 almaz: yalıtım sayacı zaten sorulmuştur
   // ve karar ona kalır. Hata yalıtım başına bir kez günlüğe yazılır.
@@ -391,6 +473,33 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     engelliler.set(anahtar, Date.now() + Math.max(ENGEL_SURESI, sonra * 1000));
     return sinirAsildi(SINIR_HATASI, sonra);
   };
+  // Günlük pay dolunca nesne her istekte hata verir; bu yüzden uyarı yalnız bir kez değil,
+  // yalıtım başına en çok SAYAC_UYARI_ARALIGI_MS'de bir, aradaki cevapsız sayıyla yazılır.
+  const sayacCevapVermedi = (): void => {
+    sayacCevapsiz++;
+    const simdi = Date.now();
+    if (simdi - sayacUyarisiAni >= SAYAC_UYARI_ARALIGI_MS) {
+      console.warn(`sarmal uzak: kesin sayaç cevap vermedi (${sayacCevapsiz} istek); istek yalıtım sayacı ve Cloudflare bağıyla sayıldı. Günlük nesne payı dolmuş olabilir.`);
+      sayacUyarisiAni = simdi;
+      sayacCevapsiz = 0;
+    }
+  };
+  // Günlük tavan: kovanın tavanı dolunca 429 ve Retry-After ertesi UTC gününe kadar.
+  // Nesne cevap vermezse istek geçer (sunucu kapanmaz) ve uyarı yazılır.
+  const gunlukSay = async (kova: GunlukKova, ortam: Ortam, zatenCevapsiz = false): Promise<Response | undefined> => {
+    if (!ortam.SINIR_SAYACI) return undefined;
+    const tavan = kova === "anthropic"
+      ? tavanOku(ortam.GUNLUK_TAVAN_ANTHROPIC, GUNLUK_TAVAN_ANTHROPIC)
+      : tavanOku(ortam.GUNLUK_TAVAN, GUNLUK_TAVAN);
+    if (tavan === 0) return undefined;
+    const cevap = await gunlukSayacaSor(ortam.SINIR_SAYACI, kova, tavan);
+    // Aynı istekte IP nesnesi de cevap vermediyse cevapsız istek bir kez sayılır.
+    if (!cevap) { if (!zatenCevapsiz) sayacCevapVermedi(); return undefined; }
+    if (cevap.kabul) return undefined;
+    const simdi = Date.now();
+    gunlukDolu.set(kova, Math.floor(simdi / GUN_MS));
+    return gunlukAsildi(simdi);
+  };
   return async (istek, ortam) => {
     const url = new URL(istek.url);
     const acik = ortam.ERISIM_KIPI === "acik";
@@ -418,30 +527,29 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
           console.warn(`sarmal uzak: hız sınırı bağı yok (${eksik.join(" / ")}); eksik katman yerine öteki katmanlar sayıyor.`);
         }
       }
-      // Anthropic'in paylaşılan çıkış adresleri IP katmanlarına (kesin sayaç dâhil) sayılmaz, yalnız ortak sınıra sayılır.
-      if (!ortakCikis) {
-        // 1. Hızlı yol: yalıtımın kendi sayacı (dış istek yok).
-        if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari);
-        // 2. Kesin sayaç: bütün yalıtımlar için tek yerde sayar; cevap yoksa atlanır.
-        const kesin = await kesinSayacaSor(ortam.SINIR_SAYACI, ipAnahtari, IP_SINIRI);
-        if (kesin && !kesin.kabul) return engelle(ipAnahtari, kesin.sonra || 60);
-        if (ortam.SINIR_SAYACI && !kesin) {
-          // Günlük pay dolunca nesne her istekte hata verir; bu yüzden uyarı yalnız bir kez değil,
-          // yalıtım başına en çok SAYAC_UYARI_ARALIGI_MS'de bir, aradaki cevapsız sayıyla yazılır.
-          sayacCevapsiz++;
-          const simdi = Date.now();
-          if (simdi - sayacUyarisiAni >= SAYAC_UYARI_ARALIGI_MS) {
-            console.warn(`sarmal uzak: kesin sayaç cevap vermedi (${sayacCevapsiz} istek); istek yalıtım sayacı ve Cloudflare bağıyla sayıldı. Günlük nesne payı dolmuş olabilir.`);
-            sayacUyarisiAni = simdi;
-            sayacCevapsiz = 0;
-          }
-        }
-        // 3. Cloudflare bağı (gecikmeli eşlenir; kesin sayaç yokken asıl konum geneli katmandır).
-        if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
+      const kova: GunlukKova = ortakCikis ? "anthropic" : "genel";
+      // Günün tavanı bu yalıtımda dolmuş bilindiyse hiçbir sayaca (nesne dâhil) sorulmaz.
+      const simdi = Date.now();
+      if (gunlukDolu.get(kova) === Math.floor(simdi / GUN_MS)) return gunlukAsildi(simdi);
+      if (ortakCikis) {
+        // claude.ai kovası: IP ve genel ortak kova yerine yalnız bu kova sayar.
+        if (!(await yalitimAnthropic.limit({ key: "anthropic" })).success) return sinirAsildi(KURESEL_HATASI);
+        const bag = ortam.ANTHROPIC_SINIRI ?? ortam.KURESEL_SINIR;
+        if (bag && !(await bagaSor(bag, "anthropic"))) return sinirAsildi(KURESEL_HATASI);
+        return gunlukSay(kova, ortam);
       }
+      if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari);
+      if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
       if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
       if (ortam.KURESEL_SINIR && !(await bagaSor(ortam.KURESEL_SINIR, "kuresel"))) return sinirAsildi(KURESEL_HATASI);
-      return undefined;
+      // Kesin IP sayacı: yalnız dakikalık sınırları geçen istek sorulur; cevap yoksa atlanır.
+      let kesinCevapsiz = false;
+      if (ortam.SINIR_SAYACI) {
+        const kesin = await kesinSayacaSor(ortam.SINIR_SAYACI, ipAnahtari, IP_SINIRI);
+        if (kesin && !kesin.kabul) return engelle(ipAnahtari, kesin.sonra || 60);
+        if (!kesin) { sayacCevapVermedi(); kesinCevapsiz = true; }
+      }
+      return gunlukSay(kova, ortam, kesinCevapsiz);
     };
     if (yetki !== null || !acik) {
       if (!dogrulayici) {
