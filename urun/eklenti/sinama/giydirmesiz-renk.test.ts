@@ -236,13 +236,25 @@ test("A04/YUZ-1.3: üretici ikinci koşuda TEK BAYT fark üretmez", () => {
     GOMULU: join(dizin, "gomulu-kanon.ts"),
     TEMA_KOYU: join(dizin, "sarmal-koyu.json"),
     TEMA_ACIK: join(dizin, "sarmal-acik.json"),
+    // Paketin kanon kopyası da geçici dizine yazılır: verilmezse üretici deponun dist/kanon
+    // kopyasını süit koşarken yeniden yazar ve onu okuyan kardeş sınama yarım dosya görür.
+    KANON_KOPYA: join(dizin, "kanon"),
   };
   copyFileSync(yol("../package.json"), yollar.PAKET);
   copyFileSync(VARSAYILAN.AYAR!, yollar.AYAR);
+  const yazilan = uret(yollar);
+  for (const [ad, y] of Object.entries(yazilan))
+    assert.ok(y.startsWith(dizin), `${ad} geçici dizinin dışına yazıldı: ${y} — süitin paylaştığı dosya koşu sırasında değişir`);
+  // Kanon kopyası bir klasördür; kıyasa onun iki dosyası girer.
+  const { KANON_KOPYA, ...dosyaYollari } = yollar;
+  const kiyaslanan = {
+    ...dosyaYollari,
+    KANON_KAYDI: join(KANON_KOPYA, "oz", "siniflama", "kayit.json"),
+    KANON_REHBERI: join(KANON_KOPYA, "oz", "siniflama", "rehber.json"),
+  };
+  const ilk = Object.fromEntries(Object.entries(kiyaslanan).map(([ad, y]) => [ad, readFileSync(y, "utf8")]));
   uret(yollar);
-  const ilk = Object.fromEntries(Object.entries(yollar).map(([ad, y]) => [ad, readFileSync(y, "utf8")]));
-  uret(yollar);
-  for (const [ad, y] of Object.entries(yollar))
+  for (const [ad, y] of Object.entries(kiyaslanan))
     assert.equal(readFileSync(y, "utf8"), ilk[ad],
       `${ad} ikinci koşuda değişti — üretim deterministik değil (YUZ-1.3 idempotent yüz üretimi)`);
 });
@@ -275,6 +287,7 @@ test("A05: hedef bulunamadığında üreteç SESSİZ KALMAZ, dürüst hata basar
     GOMULU: join(dizin, "gomulu-kanon.ts"),
     TEMA_KOYU: join(dizin, "sarmal-koyu.json"),
     TEMA_ACIK: join(dizin, "sarmal-acik.json"),
+    KANON_KOPYA: join(dizin, "kanon"),
   };
   copyFileSync(yol("../package.json"), yollar.PAKET);
   assert.throws(() => uret(yollar), /çalışma-alanı ayarı beklenen yerde yok/,
