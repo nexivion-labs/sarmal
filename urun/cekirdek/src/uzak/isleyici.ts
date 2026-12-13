@@ -218,6 +218,9 @@ export function sinirAnahtari(ham: string | null): string {
   return tam.slice(0, 4).map((h) => h.toLowerCase().replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 
+/** Uzak kipte iskelet aracının açıklamasının başına eklenen not. */
+export const UZAK_ISKELET_NOTU = "Uzak kip salt okunurdur: `uret: true` verilse de dosya yazılmaz, yalnız önizleme döner. ";
+
 /** Uzak kipte hiç sunulmayan araçlar ve nedenleri. */
 const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
   "durum-guncelle": "durum-guncelle uzak kipte kapalıdır, çünkü uzak sunucu depoya salt okunur erişir. Adım durumunu yerel Sarmal sunucusuyla ya da VS Code eklentisiyle güncelle.",
@@ -274,9 +277,17 @@ function mesajIsle(m: Istek, isle: Motor, okuyucu: IndeksOkuyucu): Cevap | null 
   if (!cevap || !("result" in cevap)) return cevap;
   const depo = okuyucu.meta.depo;
   if (m.method === "tools/list") {
-    const r = cevap.result as { tools: Array<{ name: string; inputSchema?: { properties?: Record<string, { description?: string }> } }> };
+    const r = cevap.result as { tools: Array<{ name: string; description?: string; annotations?: Record<string, unknown>; inputSchema?: { properties?: Record<string, { description?: string }> } }> };
     r.tools = r.tools.filter((a) => !(a.name in KAPALI_ARACLAR));
     for (const a of r.tools) {
+      // Uzak kipte iskelet `uret: true` ile bile diske yazmaz (indeks.ts yalnız önizleme döndürür);
+      // ipucu ve açıklama bu davranışı beyan eder, yerel kipteki "yazar" ipucunu taşımaz.
+      if (a.name === "iskelet") {
+        const ipucu: Record<string, unknown> = { ...a.annotations, readOnlyHint: true };
+        delete ipucu.destructiveHint;
+        a.annotations = ipucu;
+        a.description = UZAK_ISKELET_NOTU + (a.description ?? "");
+      }
       const ozellik = a.inputSchema?.properties;
       if (ozellik?.dizin) ozellik.dizin.description = `Uzak kip: verilmez ya da "${depo}". ` + (ozellik.dizin.description ?? "");
       if (a.name === "denetle" && ozellik?.yol) ozellik.yol.description = `Uzak kip: ${depo} deposunda köke göre .sar yolu (ör. is/plan/faz/x.sar). ` + (ozellik.yol.description ?? "");
