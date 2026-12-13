@@ -66,7 +66,10 @@ const ortam: Ortam = {
   OAUTH_BICIM: process.env.OAUTH_BICIM,
   OAUTH_JWKS_ADRESI: process.env.OAUTH_JWKS_ADRESI,
   OAUTH_ALGORITMALAR: process.env.OAUTH_ALGORITMALAR,
+  OAUTH_JWT_TURLERI: process.env.OAUTH_JWT_TURLERI,
   OAUTH_IC_GOZLEM_ADRESI: process.env.OAUTH_IC_GOZLEM_ADRESI,
+  OAUTH_IC_GOZLEM_AUD: process.env.OAUTH_IC_GOZLEM_AUD,
+  OAUTH_KULLANICI_SINIRI: process.env.OAUTH_KULLANICI_SINIRI,
   OAUTH_IC_GOZLEM_ANAHTARI: process.env.OAUTH_IC_GOZLEM_ANAHTARI,
 };
 // Sırlar yalnız bu nesnede yaşar; süreç ortamından silinir.
