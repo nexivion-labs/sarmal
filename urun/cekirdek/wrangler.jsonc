@@ -66,7 +66,8 @@
   // Aynı bağ açılınca günlük tavan da çalışır: genel ve claude.ai kovalarının her
   // biri UTC günü başına varsayılan 20000 istek kabul eder. Değiştirmek için yukarıdaki
   // "vars" içine "GUNLUK_TAVAN" ve "GUNLUK_TAVAN_ANTHROPIC" yazılır; "0" o kovanın
-  // tavanını kapatır (OKU.md "Günlük tavan").
+  // tavanını kapatır. Genel kovada tek IP'nin günlük payı varsayılan 2000'dir
+  // ("GUNLUK_IP_PAYI") (OKU.md "Günlük tavan").
 
   "observability": { "enabled": true }
 }

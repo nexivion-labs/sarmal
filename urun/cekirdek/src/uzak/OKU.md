@@ -112,8 +112,13 @@ dağılabilir. Bu açığı kapatan isteğe bağlı üçüncü katman kesin saya
 Sıra şudur: IP yalıtım sayacı → `HIZ_SINIRI` bağı → ortak yalıtım sayacı →
 `KURESEL_SINIR` bağı → kesin sayaç → günlük tavan. Kesin sayaç dakikalık
 sınırlardan sonra sorulur: dakikalık sınıra takılan istek nesneye hiç gitmez, bu
-yüzden nesne kullanımı geçen trafikle sınırlıdır. Dakikalık ortak sınır kesin
-sayaca sorulmaz; tek bir ortak nesne her isteğin darboğazı olurdu.
+yüzden nesne kullanımı geçen trafikle sınırlıdır. Dakikalık ortak sınır nesneye
+sorulmaz, çünkü onu yalıtım sayacı ve bağ zaten sayar. Günlük tavan ise tek bir
+ortak nesnedir ve bütün sınırları geçen her anahtarsız istek ona sorulur: bu
+nesne o trafik için tek sıradır. Belgedeki nesne başına saniyede 1.000 isteklik
+yumuşak sınır, ortak sınırın izin verdiği hızın çok üstündedir; gecikme ölçülmedi
+(doğrulanmadı). İki nesne sorgusu sırayla yapılır ve birlikte en çok
+`SAYAC_ZAMAN_ASIMI_MS` (2 saniye) bekletir: süre biterse kalan sorgu atlanır.
 
 4. **Günlük tavan** (aynı `SINIR_SAYACI` bağı, tek nesne): bütün sınırları
    geçen anahtarsız istek UTC günü başına kendi kovasında sayılır. Tek bir
@@ -131,8 +136,23 @@ sayaca sorulmaz; tek bir ortak nesne her isteğin darboğazı olurdu.
   içindir. İkisi `wrangler.jsonc` `vars` içinden değiştirilir; `"0"` o kovanın
   tavanını kapatır, geçersiz değer varsayılana düşer, üst sınır 1.000.000'dur.
 - **Kovalar ayrıdır:** biri dolunca öteki etkilenmez; claude.ai kovası dolsa da
-  genel trafik, genel kova dolsa da claude.ai trafiği geçer. Anahtarlı istek
-  hiçbir kovaya sayılmaz.
+  genel trafik, genel kova dolsa da claude.ai trafiği geçer. Geçerli anahtarlı
+  istek hiçbir kovaya ve IP payına sayılmaz (sınamalı).
+- **IP başına günlük pay:** genel kovada tek bir IP (IPv6'da /64 bloğu) günde en
+  çok 2.000 istek kabul alır (`GUNLUK_IP_PAYI`, `"0"` kapatır). Böylece tek bir
+  adres genel kovanın onda birinden fazlasını alamaz. Pay IP nesnesinde tutulur;
+  pay açıkken nesnenin temizlik alarmı ertesi 00:00 UTC'ye kurulur, bu yüzden
+  adres başına yine tek alarm ve tek temizlik ödenir, depo da o gün sonuna kadar
+  kalır (adres başına yaklaşık 12 KB). Payı dolan adres o gün yalıtımda bellekte
+  tutulur ve nesneye yeniden sorulmaz.
+- **Bilinen açıklar:** claude.ai kovasına IP payı uygulanamaz, çünkü o adresler
+  bütün claude.ai kullanıcılarınca paylaşılır ve kimlik olmadan kullanıcılar
+  ayırt edilemez: tek bir claude.ai kullanıcısı kovayı birkaç saatte doldurup
+  bütün claude.ai kullanıcılarını 00:00 UTC'ye kadar 429'a düşürebilir. Bunu
+  kapatan yol kullanıcı başına kimliktir (anahtar ya da OAuth); bu dal bunu
+  yapmaz. Ayrıca /64 bloklarını çeviren bir IPv6 istemcisi her blok için ayrı
+  pay alır ve genel kovayı yine doldurabilir; o durumda kova günü kilitler,
+  ücretsiz planın payını değil.
 - **Yanıt:** kova dolunca istek 429 alır; `Retry-After` 00:00 UTC'ye kalan
   saniyedir. Yalıtım dolu kovayı o gün için bellekte tutar ve nesneye bir daha
   sormaz; böylece dolu günde 429'lar nesne payını tüketmez.

@@ -101,6 +101,13 @@ export const SAYAC_UYARI_ARALIGI_MS = 10 * 60_000;
  */
 export const GUNLUK_TAVAN = 20_000;
 export const GUNLUK_TAVAN_ANTHROPIC = 20_000;
+/**
+ * Genel kovada tek bir IP'nin (IPv6'da /64 bloğunun) günlük payı: varsayılan genel
+ * tavanın onda biri, böylece tek bir adres bütün genel kovayı dolduramaz.
+ * `GUNLUK_IP_PAYI` ile değişir; "0" kapatır. claude.ai kovasında uygulanmaz, çünkü
+ * o adresler bütün claude.ai kullanıcılarınca paylaşılır (OKU.md "Günlük tavan").
+ */
+export const GUNLUK_IP_PAYI = 2_000;
 /** Günlük sayacın nesne adı; IP anahtarlarıyla çakışmaz (sinirAnahtari "~" üretmez). */
 export const GUNLUK_NESNE_ADI = "~gunluk";
 
@@ -148,6 +155,8 @@ export interface Ortam extends DogrulamaOrtami {
   readonly GUNLUK_TAVAN?: string;
   /** claude.ai kovasının günlük tavanı (varsayılan GUNLUK_TAVAN_ANTHROPIC); "0" kapatır. */
   readonly GUNLUK_TAVAN_ANTHROPIC?: string;
+  /** Genel kovada IP başına günlük pay (varsayılan GUNLUK_IP_PAYI); "0" kapatır. */
+  readonly GUNLUK_IP_PAYI?: string;
 }
 
 /**
@@ -156,9 +165,9 @@ export interface Ortam extends DogrulamaOrtami {
  * kapatmaz). Ad alanı yoksa da undefined döner.
  */
 export async function kesinSayacaSor(
-  adAlani: SayacAdAlani | undefined, anahtar: string, sinir: number, zamanAsimi = SAYAC_ZAMAN_ASIMI_MS,
+  adAlani: SayacAdAlani | undefined, anahtar: string, sinir: number, zamanAsimi = SAYAC_ZAMAN_ASIMI_MS, gunlukPay = 0,
 ): Promise<SayacYaniti | undefined> {
-  const govde: SayacIstegi = { sinir, pencere: PENCERE_MS };
+  const govde: SayacIstegi = gunlukPay > 0 ? { sinir, pencere: PENCERE_MS, gunlukPay } : { sinir, pencere: PENCERE_MS };
   return nesneyeSor(adAlani, anahtar, govde, zamanAsimi);
 }
 
@@ -175,7 +184,8 @@ async function nesneyeSor(
     if (!yanit || !yanit.ok) return undefined;
     const g = (await yanit.json()) as Partial<SayacYaniti>;
     if (typeof g.kabul !== "boolean") return undefined;
-    return { kabul: g.kabul, sonra: typeof g.sonra === "number" && g.sonra > 0 ? Math.ceil(g.sonra) : 0 };
+    const sonra = typeof g.sonra === "number" && g.sonra > 0 ? Math.ceil(g.sonra) : 0;
+    return g.gunluk === true ? { kabul: g.kabul, sonra, gunluk: true } : { kabul: g.kabul, sonra };
   } catch {
     return undefined;
   } finally {
@@ -323,6 +333,7 @@ const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
 const ERISIM_HATASI = "Erişim anahtarı eksik ya da yanlış. İstek `Authorization: Bearer <anahtar>` başlığını taşımalı.";
 const SINIR_HATASI = "Bu adresten çok sık istek geldi; bir dakika sonra yeniden dene. Daha yüksek sınır için erişim anahtarıyla bağlan.";
 const KURESEL_HATASI = "Sunucu şu anda çok yoğun; bir dakika sonra yeniden dene.";
+const IP_GUNLUK_HATASI = "Bu adresin anahtarsız erişim için günlük payı doldu; pay her gün 00:00 UTC'de yenilenir. Daha yüksek sınır için erişim anahtarıyla bağlan.";
 const GUNLUK_HATASI = "Sunucunun anahtarsız erişim için günlük tavanı doldu; tavan her gün 00:00 UTC'de yenilenir. Erişim anahtarıyla bağlanan istek bu tavana sayılmaz.";
 const IC_HATA = "Sunucuda beklenmeyen bir hata oldu; isteği yeniden dene.";
 /** Her yanıtta: tarayıcı içerik türünü tahmin etmesin. */
@@ -340,8 +351,9 @@ export const erisimYok = (): Response =>
 const sinirAsildi = (ileti = SINIR_HATASI, sonra = 60): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: ileti } }, 429, { "Retry-After": String(sonra) });
 /** Günlük tavan doldu: Retry-After ertesi UTC gününün başına kadar saniye. */
-const gunlukAsildi = (simdi: number): Response =>
-  sinirAsildi(GUNLUK_HATASI, Math.max(1, Math.ceil((GUN_MS - (simdi % GUN_MS)) / 1000)));
+/** 00:00 UTC'ye kalan saniye (Retry-After için). */
+const geceYarisina = (simdi: number): number => Math.max(1, Math.ceil((GUN_MS - (simdi % GUN_MS)) / 1000));
+const gunlukAsildi = (simdi: number): Response => sinirAsildi(GUNLUK_HATASI, geceYarisina(simdi));
 
 export type Motor = (i: Istek) => Cevap | null;
 let motorSozu: Promise<Motor> | undefined;
@@ -486,13 +498,15 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
   };
   // Günlük tavan: kovanın tavanı dolunca 429 ve Retry-After ertesi UTC gününe kadar.
   // Nesne cevap vermezse istek geçer (sunucu kapanmaz) ve uyarı yazılır.
-  const gunlukSay = async (kova: GunlukKova, ortam: Ortam, zatenCevapsiz = false): Promise<Response | undefined> => {
+  // IP günlük payı dolan adresler o gün için bellekte tutulur; nesneye yeniden sorulmaz.
+  const ipGunlukDolu = new Map<string, number>();
+  const gunlukSay = async (kova: GunlukKova, ortam: Ortam, zatenCevapsiz = false, zamanAsimi = SAYAC_ZAMAN_ASIMI_MS): Promise<Response | undefined> => {
     if (!ortam.SINIR_SAYACI) return undefined;
     const tavan = kova === "anthropic"
       ? tavanOku(ortam.GUNLUK_TAVAN_ANTHROPIC, GUNLUK_TAVAN_ANTHROPIC)
       : tavanOku(ortam.GUNLUK_TAVAN, GUNLUK_TAVAN);
     if (tavan === 0) return undefined;
-    const cevap = await gunlukSayacaSor(ortam.SINIR_SAYACI, kova, tavan);
+    const cevap = zamanAsimi > 0 ? await gunlukSayacaSor(ortam.SINIR_SAYACI, kova, tavan, zamanAsimi) : undefined;
     // Aynı istekte IP nesnesi de cevap vermediyse cevapsız istek bir kez sayılır.
     if (!cevap) { if (!zatenCevapsiz) sayacCevapVermedi(); return undefined; }
     if (cevap.kabul) return undefined;
@@ -543,13 +557,23 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
       if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
       if (ortam.KURESEL_SINIR && !(await bagaSor(ortam.KURESEL_SINIR, "kuresel"))) return sinirAsildi(KURESEL_HATASI);
       // Kesin IP sayacı: yalnız dakikalık sınırları geçen istek sorulur; cevap yoksa atlanır.
+      // İki nesne sorgusu birlikte SAYAC_ZAMAN_ASIMI_MS içinde kalır: asılı bir nesne isteği
+      // en çok o kadar bekletir.
       let kesinCevapsiz = false;
+      const sayacBasi = Date.now();
       if (ortam.SINIR_SAYACI) {
-        const kesin = await kesinSayacaSor(ortam.SINIR_SAYACI, ipAnahtari, IP_SINIRI);
+        if (ipGunlukDolu.get(ipAnahtari) === Math.floor(simdi / GUN_MS)) return sinirAsildi(IP_GUNLUK_HATASI, geceYarisina(simdi));
+        const pay = tavanOku(ortam.GUNLUK_IP_PAYI, GUNLUK_IP_PAYI);
+        const kesin = await kesinSayacaSor(ortam.SINIR_SAYACI, ipAnahtari, IP_SINIRI, SAYAC_ZAMAN_ASIMI_MS, pay);
+        if (kesin && !kesin.kabul && kesin.gunluk) {
+          if (ipGunlukDolu.size >= 10_000) ipGunlukDolu.clear();
+          ipGunlukDolu.set(ipAnahtari, Math.floor(simdi / GUN_MS));
+          return sinirAsildi(IP_GUNLUK_HATASI, kesin.sonra || geceYarisina(simdi));
+        }
         if (kesin && !kesin.kabul) return engelle(ipAnahtari, kesin.sonra || 60);
         if (!kesin) { sayacCevapVermedi(); kesinCevapsiz = true; }
       }
-      return gunlukSay(kova, ortam, kesinCevapsiz);
+      return gunlukSay(kova, ortam, kesinCevapsiz, SAYAC_ZAMAN_ASIMI_MS - (Date.now() - sayacBasi));
     };
     if (yetki !== null || !acik) {
       if (!dogrulayici) {

@@ -61,10 +61,15 @@ interface GunlukKaydi {
   sayim: Record<GunlukKova, number>;
 }
 
-/** Depodaki kayıt: kabul zamanları ve onları sayan pencere (alarm penceresi bilmek için). */
+/**
+ * Depodaki kayıt: kabul zamanları, onları sayan pencere (alarm penceresi bilmek için)
+ * ve IP günlük payı açıksa o UTC gününün kabul sayısı.
+ */
 interface SayacKaydi {
   readonly zamanlar: readonly number[];
   readonly pencere: number;
+  readonly gun?: number;
+  readonly gunlukSayim?: number;
 }
 
 /** Kayan pencere kararı. */
@@ -106,17 +111,26 @@ export interface NesneDurumu {
   readonly storage: NesneDeposu;
 }
 
-/** Sayaç isteğinin gövdesi: işleyici sınırı ve pencereyi her istekte bildirir. */
+/**
+ * Sayaç isteğinin gövdesi: işleyici sınırı ve pencereyi her istekte bildirir.
+ * `gunlukPay` verilirse aynı adres UTC günü başına en çok o kadar kabul alır.
+ */
 export interface SayacIstegi {
   readonly sinir: number;
   readonly pencere?: number;
+  readonly gunlukPay?: number;
 }
 
-/** Sayaç yanıtının gövdesi. */
+/** Sayaç yanıtının gövdesi; `gunluk` ret günlük paydan geldiyse doğrudur. */
 export interface SayacYaniti {
   readonly kabul: boolean;
   readonly sonra: number;
+  readonly gunluk?: boolean;
 }
+
+/** UTC gün numarası ve ertesi güne kalan saniye. */
+const gunNo = (z: number): number => Math.floor(z / GUN_MS);
+const geceYarisinaSaniye = (z: number): number => Math.max(1, Math.ceil(((gunNo(z) + 1) * GUN_MS - z) / 1000));
 
 const tamSayiMi = (d: unknown, en: number, cok: number): d is number =>
   typeof d === "number" && Number.isInteger(d) && d >= en && d <= cok;
@@ -131,6 +145,9 @@ export class SayacNesnesi {
   readonly #saat: () => number;
   #zamanlar: readonly number[] | undefined;
   #pencere = PENCERE_MS;
+  /** IP günlük payının günü ve sayımı (yalnız `gunlukPay` gelen isteklerde kullanılır). */
+  #gun = -1;
+  #gunlukSayim = 0;
   /** Kurulu alarm: `undefined` bilinmiyor (depodan sorulur), `null` yok. */
   #alarm: number | null | undefined;
   #gunluk: GunlukKaydi | undefined;
@@ -149,7 +166,12 @@ export class SayacNesnesi {
       const okunan = await this.#depo.get<SayacKaydi | number[]>(DEPO_ANAHTARI);
       if (this.#zamanlar === undefined) {
         if (Array.isArray(okunan)) this.#zamanlar = okunan;
-        else if (okunan) { this.#zamanlar = okunan.zamanlar; this.#pencere = okunan.pencere; }
+        else if (okunan) {
+          this.#zamanlar = okunan.zamanlar;
+          this.#pencere = okunan.pencere;
+          this.#gun = okunan.gun ?? -1;
+          this.#gunlukSayim = okunan.gunlukSayim ?? 0;
+        }
         else this.#zamanlar = [];
       }
     }
@@ -166,26 +188,39 @@ export class SayacNesnesi {
       return SayacNesnesi.#json(await this.#gunlukKarar(govde.kova as GunlukKova, govde.tavan));
     }
     const pencere = govde.pencere ?? PENCERE_MS;
-    if (!tamSayiMi(govde.sinir, 1, EN_BUYUK_SINIR) || !tamSayiMi(pencere, 1_000, 3_600_000)) {
-      return new Response("Geçersiz sınır ya da pencere\n", { status: 400 });
+    const pay = govde.gunlukPay;
+    if (!tamSayiMi(govde.sinir, 1, EN_BUYUK_SINIR) || !tamSayiMi(pencere, 1_000, 3_600_000)
+      || (pay !== undefined && !tamSayiMi(pay, 1, EN_BUYUK_GUNLUK_TAVAN))) {
+      return new Response("Geçersiz sınır, pencere ya da günlük pay\n", { status: 400 });
     }
     // Depo beklenirken nesne başka olay işlemez (Cloudflare giriş kapısı).
     const simdi = this.#saat();
     await this.#yukle();
+    const bugun = gunNo(simdi);
+    if (this.#gun !== bugun) { this.#gun = bugun; this.#gunlukSayim = 0; }
+    // Günlük pay dolduysa pencereye bakılmaz ve hiçbir şey yazılmaz.
+    if (pay !== undefined && this.#gunlukSayim >= pay) {
+      return SayacNesnesi.#json({ kabul: false, sonra: geceYarisinaSaniye(simdi), gunluk: true });
+    }
     const karar = pencereKarari(this.#zamanlar!, simdi, govde.sinir, pencere);
     this.#zamanlar = karar.zamanlar;
     if (karar.kabul) {
       this.#pencere = pencere;
+      if (pay !== undefined) this.#gunlukSayim++;
       // Alarm yazımdan ÖNCE kurulur: alarm kurulamazsa kayıt da yazılmaz ve istek cevapsız
       // sayılır; böylece temizlik alarmı olmayan yetim depo kalmaz. Alarm yalnız kurulu
       // değilse kurulur: her kabulde yeniden kurmak her kabulü iki satır yazımına çıkarırdı.
+      // Günlük pay açıksa sayım gün boyu tutulmalıdır: alarm doğrudan ertesi UTC gece
+      // yarısına kurulur, böylece adres başına yine tek alarm ve tek temizlik ödenir.
       if (this.#alarm === undefined) this.#alarm = await this.#depo.getAlarm();
       if (this.#alarm === null) {
-        const zaman = simdi + pencere;
+        const zaman = pay !== undefined ? (bugun + 1) * GUN_MS : simdi + pencere;
         await this.#depo.setAlarm(zaman);
         this.#alarm = zaman;
       }
-      const kayit: SayacKaydi = { zamanlar: karar.zamanlar, pencere };
+      const kayit: SayacKaydi = this.#gunlukSayim > 0
+        ? { zamanlar: karar.zamanlar, pencere, gun: this.#gun, gunlukSayim: this.#gunlukSayim }
+        : { zamanlar: karar.zamanlar, pencere };
       await this.#depo.put(DEPO_ANAHTARI, kayit);
     }
     return SayacNesnesi.#json({ kabul: karar.kabul, sonra: karar.sonra });
@@ -206,9 +241,7 @@ export class SayacNesnesi {
     const g = this.#gunluk;
     let yaz = false;
     if (g.gun !== gun) { g.gun = gun; g.sayim = { genel: 0, anthropic: 0 }; yaz = true; }
-    if (g.sayim[kova] >= tavan) {
-      return { kabul: false, sonra: Math.max(1, Math.ceil(((gun + 1) * GUN_MS - simdi) / 1000)) };
-    }
+    if (g.sayim[kova] >= tavan) return { kabul: false, sonra: geceYarisinaSaniye(simdi) };
     g.sayim[kova]++;
     if (yaz || g.sayim[kova] % GUNLUK_KAYIT_ARALIGI === 0 || g.sayim[kova] >= tavan) {
       await this.#depo.put(GUNLUK_ANAHTARI, { gun: g.gun, sayim: { ...g.sayim } });
@@ -228,9 +261,19 @@ export class SayacNesnesi {
     const simdi = this.#saat();
     const pencere = this.#pencere;
     const kalan = this.#zamanlar!.filter((z) => z > simdi - pencere && z <= simdi);
+    // Bugünün günlük sayımı varsa depo gün sonuna kadar kalır.
+    if (this.#gun === gunNo(simdi) && this.#gunlukSayim > 0) {
+      this.#zamanlar = kalan;
+      const zaman = (gunNo(simdi) + 1) * GUN_MS;
+      await this.#depo.setAlarm(zaman);
+      this.#alarm = zaman;
+      return;
+    }
     if (kalan.length === 0) {
       await this.#depo.deleteAll();
       this.#zamanlar = [];
+      this.#gun = -1;
+      this.#gunlukSayim = 0;
       this.#alarm = null;
       return;
     }
