@@ -16,7 +16,7 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, request as httpIstegi } from "node:http";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { spawn, type ChildProcess } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -172,6 +172,57 @@ test("initialize ve tools/list: yazan ve alt süreç açan araçlar yok, dizin u
   for (const kapali of ["durum-guncelle", "dogus", "denetle-proje"]) assert.ok(!adlar.includes(kapali), kapali);
   const gezin = y.govde.result.tools.find((a: { name: string }) => a.name === "gezin");
   assert.match(gezin.inputSchema.properties.dizin.description, /^Uzak kip: verilmez ya da "nexivion-labs\/ornek"/);
+});
+
+test("tools/list: uzak kipte her araç başlık ve salt okunur ipucu taşır; iskelet yazar ipucu taşımaz", async () => {
+  const y = await cagir("tools/list", {});
+  for (const a of y.govde.result.tools as Array<{ name: string; title?: string; description?: string; annotations?: Record<string, unknown> }>) {
+    assert.ok(a.title, `${a.name}: title yok`);
+    assert.ok(a.name.length <= 64, `${a.name}: ad 64 karakteri aşıyor`);
+    assert.equal(a.annotations?.readOnlyHint, true, `${a.name}: readOnlyHint true değil`);
+    assert.ok(!("destructiveHint" in (a.annotations ?? {})), `${a.name}: destructiveHint taşımamalı`);
+  }
+  const iskelet = y.govde.result.tools.find((a: { name: string }) => a.name === "iskelet");
+  assert.ok(iskelet.description.startsWith("Uzak kip salt okunurdur"), iskelet.description);
+});
+
+/** Bir klasör ağacının bütün yolları, boyutları ve değişme anları; yazım olup olmadığını ölçer. */
+function agacIzi(kok: string): string[] {
+  return (readdirSync(kok, { recursive: true }) as string[]).sort().map((y) => {
+    const d = statSync(join(kok, y));
+    return `${y}|${d.size}|${d.mtimeMs}`;
+  });
+}
+
+test("tools/call: uzak kipte iskelet { uret: true } dosya yazmaz, yalnız önizleme döner", async () => {
+  const onceOrnek = agacIzi(ORNEK);
+  const oncePaket = agacIzi(PAKET);
+  const onceCalisma = readdirSync(process.cwd()).sort();
+  const y = await cagir("tools/call", { name: "iskelet", arguments: { uret: true } });
+  assert.equal(y.govde.result.isError, false, aracMetni(y.govde));
+  assert.match(aracMetni(y.govde), /^ℹ️ Uzak kip salt okunurdur; iskelet yalnız önizleme olarak gösterildi, hiçbir dosya yazılmadı\./);
+  const onizleme = await cagir("tools/call", { name: "iskelet", arguments: {} });
+  assert.ok(aracMetni(y.govde).endsWith(aracMetni(onizleme.govde)), "uret: true cevabı önizlemeden başka bir şey taşıyor");
+  assert.deepEqual(agacIzi(ORNEK), onceOrnek, "iskelet örnek ağaca yazdı");
+  assert.deepEqual(agacIzi(PAKET), oncePaket, "iskelet indeks paketine yazdı");
+  assert.deepEqual(readdirSync(process.cwd()).sort(), onceCalisma, "iskelet çalışma dizinine yazdı");
+});
+
+test("indeks: iskelet cevabı eksik indeks çökmez, anlaşılır hata verir", () => {
+  const eksik = new IndeksOkuyucu({ oku: (y) => {
+    if (y === "tek.json") {
+      const tek = JSON.parse(readFileSync(join(PAKET, y), "utf8")) as Record<string, unknown>;
+      delete tek.iskelet;
+      return JSON.stringify(tek);
+    }
+    try { return readFileSync(join(PAKET, y), "utf8"); } catch { return undefined; }
+  } });
+  eksik.isit();
+  for (const arg of [{}, { uret: true }]) {
+    const c = eksik.cagir("iskelet", arg) as Sonuc;
+    assert.equal(c.isError, true);
+    assert.match(c.content[0]!.text, /✖ iskelet: uzak indekste iskelet cevabı yok/);
+  }
 });
 
 test("tools/call: indeksli cevap işleme notunu taşır, canlı araç kanondan koşar, kapalı araç gerekçe verir", async () => {
