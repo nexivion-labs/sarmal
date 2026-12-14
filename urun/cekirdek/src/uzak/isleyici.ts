@@ -338,6 +338,13 @@ function mesajIsle(m: Istek, isle: Motor, okuyucu: IndeksOkuyucu): Cevap | null 
       if (a.name === "iskelet") a.description = UZAK_ISKELET_NOTU + (a.description ?? "");
       const ozellik = a.inputSchema?.properties;
       if (ozellik?.dizin) ozellik.dizin.description = `Uzak kip: verilmez ya da "${depo}". ` + (ozellik.dizin.description ?? "");
+      // Büyük kökler sayfalanır (indeks.ts GRAF_SAYFA_BAYTI); sayfa alanı yalnız uzak kipte vardır.
+      if (a.name === "graf" && ozellik) {
+        (ozellik as Record<string, unknown>).sayfa = {
+          type: "integer", minimum: 1,
+          description: "Uzak kip: büyük bir kökün cevabı sayfalanır; 1'den başlar, verilmezse 1. Cevabın son satırı toplam sayfayı ve sonraki çağrıyı söyler.",
+        };
+      }
       if (a.name === "denetle" && ozellik?.yol) ozellik.yol.description = `Uzak kip: ${depo} deposunda köke göre .sar yolu (ör. is/plan/faz/x.sar). ` + (ozellik.yol.description ?? "");
     }
   }

@@ -253,6 +253,7 @@ güncellenir.
 | Hatalar anlaşılır ileti veriyor | ✅ hazır (yerel sınama) |
 | Sunucu talimatı yalnız betimler, Claude'a davranış söylemez | ✅ hazır (uzak kip yerel talimatı devralmaz; sınama: `sinama/uzak-sunucu.test.ts`) |
 | Belge adresi | ✅ hazır (bu dosya ve OKU.md) |
+| Cevaplar makul boyutta | 🟡 graf sayfalanır (sayfa ≤ 64 KB düğüm metni); 32 KB üstü `kaynak` ile canlı araçlar açık |
 | Gizlilik politikası | 🟡 taslak hazır; KVKK bölümleri hukuk incelemesinde |
 | Örnek komutlar | 🟡 yerelde koşuldu; canlı koşu kurucuda |
 | Claude'da özel bağlayıcı olarak sınama | 👤 kurucuda |

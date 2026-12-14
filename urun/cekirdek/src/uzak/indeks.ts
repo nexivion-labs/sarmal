@@ -26,6 +26,13 @@ export const INDEKS_SURUMU = 1;
 export const KOVA_SAYISI = 64;
 /** graf iskeletinde düğüm listesinin yerini tutan işaret. */
 export const DUGUM_ISARETI = "@@DUGUMLER@@";
+/**
+ * graf { kok } cevabının bir sayfasındaki düğüm metninin bayt bütçesi. Büyük
+ * köklerin tam cevabı megabaytlara çıkar (PRJ-SARMAL ≈ 1,25 MB) ve ücretsiz
+ * plandaki 10 ms CPU sınırını aşar; Connectors dizini de makul boyutlu cevap
+ * ister. Bütçeye sığan kök motorla bayt bayt aynı döner, aşan kök sayfalanır.
+ */
+export const GRAF_SAYFA_BAYTI = 64 * 1024;
 /** bul aracının gösterdiği en çok sonuç; motordaki SONUC_SINIRI ile aynı. */
 export const BUL_SINIRI = 50;
 
@@ -83,9 +90,12 @@ export class IndeksOkuyucu {
   private tekCevaplar?: Record<string, AracSonucu>;
   private grafDugumleri?: string[];
   private bulTablosu?: { n: number; s: string[][] };
+  /** graf sayfa bütçesi; sınama küçük bir değerle sayfalamayı ölçer. */
+  private readonly grafSayfaBayti: number;
 
-  constructor(kaynak: IndeksKaynagi) {
+  constructor(kaynak: IndeksKaynagi, secenek: { grafSayfaBayti?: number } = {}) {
     this.kaynak = kaynak;
+    this.grafSayfaBayti = secenek.grafSayfaBayti ?? GRAF_SAYFA_BAYTI;
     const ham = kaynak.oku("meta.json");
     if (ham === undefined) throw new Error("✖ Uzak indeks bulunamadı (meta.json yok). Önce indeksi üret: node src/uzak/indeks-uret.ts");
     const meta = JSON.parse(ham) as IndeksMeta;
@@ -178,7 +188,7 @@ export class IndeksOkuyucu {
         const [ilk, ...kalan] = s.content;
         return { ...s, content: [{ type: "text", text: ek + (ilk?.text ?? "") }, ...kalan] };
       }
-      case "graf": return typeof arg.kok === "string" ? this.graf(arg.kok) : this.tek().graf;
+      case "graf": return typeof arg.kok === "string" ? this.graf(arg.kok, arg.sayfa) : this.tek().graf;
       case "bul": return this.bul(typeof arg.metin === "string" ? arg.metin : "");
     }
     return undefined;
@@ -195,15 +205,47 @@ export class IndeksOkuyucu {
       + "yol depo köküne göre verilir (ör. is/plan/faz/x.sar). Elindeki metni denetlemek için kaynak alanını kullan.", true);
   }
 
-  /** graf { kok }: düğüm bit dizisinden alt-graf JSON'u kurar (motorun çıktısıyla bayt bayt aynı). */
-  private graf(kok: string): AracSonucu {
+  /**
+   * graf { kok, sayfa }: düğüm bit dizisinden alt-graf JSON'u kurar. Düğüm metni
+   * sayfa bütçesine (GRAF_SAYFA_BAYTI) sığıyorsa ve sayfa istenmediyse cevap motorun çıktısıyla
+   * bayt bayt aynıdır. Sığmıyorsa düğümler sıralarını koruyarak sayfalara bölünür:
+   * birinci içerik geçerli JSON kalır (yalnız o sayfanın düğümleri), ikinci içerik
+   * sayfa bilgisini ve sonraki çağrıyı söyler. İskelet (kopuk uçlar, özet) her
+   * sayfada aynıdır.
+   */
+  private graf(kok: string, sayfaHam?: unknown): AracSonucu {
     const g = this.kovadan<[string, string]>("graf", kok);
     if (!g) return this.yokMetni("graf", "kok", kok);
     const parcalar = this.dugumler();
     const bit = Uint8Array.from(atob(g[0]), (c) => c.charCodeAt(0));
     const secilen: string[] = [];
     for (let i = 0; i < parcalar.length; i++) if (bit[i >> 3]! & (1 << (i & 7))) secilen.push(parcalar[i]!);
-    return metin(g[1].replace(`"${DUGUM_ISARETI}"`, "[\n" + secilen.join(",\n") + "\n  ]") + "\n", false);
+    const kur = (dugumler: readonly string[]): string =>
+      g[1].replace(`"${DUGUM_ISARETI}"`, "[\n" + dugumler.join(",\n") + "\n  ]") + "\n";
+
+    // Sayfa sınırları: her sayfa en az bir düğüm taşır, bütçe düğüm metni üzerinden sayılır.
+    const sinirlar: number[] = [0];
+    let boy = 0;
+    for (let i = 0; i < secilen.length; i++) {
+      const ek = secilen[i]!.length + 2;
+      if (boy > 0 && boy + ek > this.grafSayfaBayti) { sinirlar.push(i); boy = 0; }
+      boy += ek;
+    }
+    const toplamSayfa = sinirlar.length;
+    if (sayfaHam !== undefined && !(Number.isInteger(sayfaHam) && (sayfaHam as number) >= 1 && (sayfaHam as number) <= toplamSayfa)) {
+      return metin(`✖ graf: sayfa 1 ile ${toplamSayfa} arasında bir tam sayı olmalı ('${kok}' kökü ${toplamSayfa} sayfa).`, true);
+    }
+    if (toplamSayfa === 1) return metin(kur(secilen), false);
+    const s = (sayfaHam as number | undefined) ?? 1;
+    const parca = secilen.slice(sinirlar[s - 1], sinirlar[s] ?? secilen.length);
+    const sonraki = s < toplamSayfa ? ` Sonraki sayfa: graf { kok: "${kok}", sayfa: ${s + 1} }.` : " Bu son sayfa.";
+    return {
+      content: [
+        { type: "text", text: kur(parca) },
+        { type: "text", text: `📄 graf ${kok}: ${secilen.length} düğüm, sayfa ${s}/${toplamSayfa} (bu sayfada ${parca.length} düğüm; kopuk uçlar ve özet her sayfada tamdır).${sonraki}` },
+      ],
+      isError: false,
+    };
   }
 
   /** bul { metin }: motorun arama anlamıyla (Türkçe küçük harf, alan önceliği, 50 sonuç) tablo taraması. */

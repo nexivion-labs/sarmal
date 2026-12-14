@@ -158,8 +158,12 @@ Aşan sorgular ve açık seçenekler:
   sorgular mümkündür. Uzak kipte canlı araçların kaynağını 32 KB ile sınırlamak
   bunları sınıra sokar.
 - **`graf { kok: PRJ-SARMAL }`:** cevabın kendisi 1,25 MB olduğu için tekrarı da
-  15 ms sürer. Büyük köklerin cevabını indekste hazır metin olarak tutmak ya da
-  cevabı kısaltmak gerekir.
+  15 ms sürüyordu. Uzak kipte `graf { kok }` artık sayfalanır: bir sayfanın düğüm
+  metni en çok 64 KB'tır (`GRAF_SAYFA_BAYTI`, `indeks.ts`), kopuk uçlar ve özet her
+  sayfada tamdır, ikinci içerik toplam sayfayı ve sonraki çağrıyı (`sayfa`) söyler.
+  Bütçeye sığan kök motorla bayt bayt aynı döner. Yerel ölçüm (2026-12-14, bütün
+  depo indeksi): 2351 kökün 811'i sayfalanır, en büyük sayfa 66 KB, `PRJ-SARMAL`
+  18 sayfa ve sayfa başına yaklaşık 0,4 ms. Cloudflare'deki süre **doğrulanmadı**.
 - **`denetle { yol: …hatirlaticilar.sar, agac: true }` ve `kurallar`:** yalnız
   ilk istekte aşar; tekrarları sınırın altındadır.
 
