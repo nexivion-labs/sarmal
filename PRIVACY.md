@@ -145,8 +145,12 @@ döner. Uzak kip dosya yazan ve alt süreç açan araçları kapatır *(kodla
 doğrulandı: `isleyici.ts` içindeki `KAPALI_ARACLAR`; `iskelet` aracı önceden
 üretilmiş indeksten cevap verir)*. Motorun öteki kod yollarının hiçbirinin diske
 yazmadığı ayrıca **doğrulanmadı**. Sunucu çalışırken dışarıya istek atmaz *(kodla
-doğrulandı: `src/uzak/` altında tek dış istek `dogrulayici.ts` içindedir)*. Tek istisna, `DOGRULAMA_ADRESI` ayarı verildiğinde erişim
-anahtarının o adrese sorulmasıdır; bu ayar varsayılan yapılandırmada yoktur. Bir
+doğrulandı: `src/uzak/` altında dış istek yalnız `dogrulayici.ts` ve `oturum.ts`
+içindedir)*. İki istisna vardır. `DOGRULAMA_ADRESI` ayarı verildiğinde erişim
+anahtarı o adrese sorulur. Oturumlu kip açıldığında ise `oturum.ts`, yetkilendirme
+sunucusunun anahtar kümesini `OAUTH_JWKS_ADRESI` adresinden okur ya da belirteci
+`OAUTH_IC_GOZLEM_ADRESI` ucuna sorar. Bu ayarların hiçbiri varsayılan
+yapılandırmada yoktur *(kodla doğrulandı: `wrangler.jsonc`)*. Bir
 araç hata verirse hata nesnesi Cloudflare günlüğüne yazılır. Bu nesnenin
 girdinizden parça taşıyıp taşımadığı **doğrulanmadı**.
 
@@ -348,9 +352,13 @@ returned to you. Remote mode closes the tools that write files or spawn processe
 code: `KAPALI_ARACLAR` in `isleyici.ts`; the `iskelet` tool answers from the
 prebuilt index)*. That no other engine code path writes to disk is
 **unverified**. The server sends no outbound requests while running *(verified in
-code: the only outbound request under `src/uzak/` is in `dogrulayici.ts`)*. The one exception is that, when the
-`DOGRULAMA_ADRESI` setting is given, the access key is checked against that
-address; the default configuration does not set it. If a tool fails, the error
+code: outbound requests under `src/uzak/` exist only in `dogrulayici.ts` and
+`oturum.ts`)*. There are two exceptions. When the `DOGRULAMA_ADRESI` setting is
+given, the access key is checked against that address. When session mode is
+turned on, `oturum.ts` reads the authorization server's key set from
+`OAUTH_JWKS_ADRESI` or checks the token at the `OAUTH_IC_GOZLEM_ADRESI`
+endpoint. The default configuration sets none of these *(verified in code:
+`wrangler.jsonc`)*. If a tool fails, the error
 object is written to the Cloudflare log. Whether that object carries any part of
 your input is **unverified**.
 
