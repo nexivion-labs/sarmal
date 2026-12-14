@@ -17,7 +17,7 @@ git clone https://github.com/nexivion-labs/sarmal.git
 claude mcp add sarmal -e SARMAL_DIL=en -- node /absolute/path/to/sarmal/urun/cekirdek/src/mcp.ts
 ```
 
-Any MCP client can start the same command over stdio. The full setup and a tool-by-tool check are in the [repository README](https://github.com/nexivion-labs/sarmal/blob/main/README.en.md#mcp-server-setup-and-access).
+Any MCP client can start the same command over stdio. The full setup and a tool-by-tool check are in the [repository README](https://github.com/nexivion-labs/sarmal/blob/main/README.md#mcp-server-setup-and-access).
 
 ## What you get in the editor
 

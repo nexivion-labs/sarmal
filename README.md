@@ -1,33 +1,33 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Sarmal
 
-🇬🇧 [**Read in English**](README.en.md) · 🇹🇷 Türkçe
+🇬🇧 English · 🇹🇷 [**Türkçe oku**](README.tr.md)
 
 [![kapı](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml/badge.svg)](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml)
 
-## İNSAN MAKİNİST, AI HIZLI TREN, SARMAL HEDEFE SAPMADAN GÖTÜREN RAY
+## THE HUMAN IS THE ENGINEER, AI IS THE HIGH-SPEED TRAIN, SARMAL IS THE RAIL THAT CARRIES IT TO THE TARGET WITHOUT DRIFTING
 
-Sarmal, bir yazılım projesinin planını, kurallarını ve kararlarını `.sar` dosyalarında tutan açık kaynak bir dildir. Bu dosyalar insan için okunur, makine için denetlenebilir: motor her kaydetmede planı diskle karşılaştırır, VS Code eklentisi sonucu panellerde gösterir, MCP sunucusu aynı bilgiyi yapay zekâ ajanlarına verir. Sarmal kod üretmez; kodun neden ve hangi sırayla yazıldığını kaybolmaz hâle getirir.
+Sarmal is an open-source language that keeps a software project's plan, rules and decisions in `.sar` files. Those files are readable by people and checkable by machines: the engine compares the plan with the disk on every save, the VS Code extension shows the result in panels, and the MCP server hands the same information to AI agents. Sarmal does not generate code; it makes the why and the order of the code impossible to lose.
 
-## Neden Sarmal
+## Why Sarmal
 
-Her programlama dili, bir avuç karardan ve kuraldan, yani bir spesifikasyondan doğar. Flutter bunun en çarpıcı örneğidir: Google'ın mühendisleri aynı işi aynı anda birçok platform için yapmak zorundaydı; platformlar arasındaki bağımlılıkları kurallara bağladılar, kuralları otomatikleştirdiler ve tek koddan birçok platforma yazan bir spesifikasyon doğdu. Sarmal aynı yoldan geldi, ama tek bir insan için: bir kurumun yüzlerce mühendisinin değil, tek bir geliştiricinin kendi kararlarını ve kurallarını kendi dilinde düzenleyebilmesi için.
+Every programming language is born from a handful of decisions and rules, that is, from a specification. Flutter is the most striking example: Google's engineers had to do the same work for many platforms at once, so they bound the dependencies between platforms to rules, automated those rules, and a specification emerged that writes to many platforms from a single codebase. Sarmal came the same way, but for one person: not for hundreds of engineers in an organization, but so that a single developer can organize their own decisions and rules in their own language.
 
-Her işin planında bir ağaç vardır. Tohum niyettir; kök salar, gövde büyür, dallar açılır, yapraklar çıkar ve iş meyve verir. Sarmal'da Bloklar gövde, Katmanlar dal, AltKatmanlar ince dal, Adımlar yaprak, Meyveler ise işin sonunda ortaya çıkan ürünlerdir. Flutter Widget ağacıyla arayüzü nasıl düzene koyduysa, Sarmal da işin ağacını öyle düzene koyar: Flutter'ın arayüze yaptığını Sarmal projenin kendisine yapıyor.
+Every plan of work has a tree. The seed is intent; it takes root, the trunk grows, branches open, leaves appear and the work bears fruit. In Sarmal, Blocks are the trunk, Layers the branches, Sublayers the twigs, Steps the leaves, and Fruits are the products that emerge at the end of the work. Just as Flutter put the interface in order with its widget tree, Sarmal puts the tree of work in order: what Flutter does for the interface, Sarmal does for the project itself.
 
-Kuralları uzun süre basit Markdown dosyalarında yazdık ve yapay zekâ ajanlarının onlara uymadığını gördük, çünkü kuralları denetleyen kimse yoktu. Bu denetimi en iyi yapacak olan makinedir: deterministiktir, aynı soruya her seferinde aynı cevabı verir, yorulmaz, unutmaz, göz yummaz.
+For a long time we wrote rules in plain Markdown files and saw that AI agents did not follow them, because nobody checked the rules. The machine is the best at that check: it is deterministic, it gives the same answer to the same question every time, and it never tires, forgets or looks away.
 
-Sarmal'ı en iyi anlatan cümle şudur: yapay zekâ hızlı tren, insan makinist, Sarmal ray. Tren ne kadar hızlı giderse gitsin raydan çıkmamalıdır; makinist yönü belirler, ray treni ve içindeki insanları güvende tutar. Ray Git ile birleştiğinde her karar ve her adım iz bırakır.
+The sentence that describes Sarmal best is this: AI is the high-speed train, the human is the engineer, Sarmal is the rail. However fast the train goes, it must not leave the rail; the engineer sets the direction, and the rail keeps the train and the people inside it safe. When the rail meets Git, every decision and every step leaves a trace.
 
-## Hangi derdi çözüyor
+## The problem it solves
 
-Yapay zekâ ajanlarıyla çalışan bir projede plan sohbette kalır, karar bir önceki oturumun bağlamında kalır, kod plandan önde koşar ve üç hafta sonra kimse hangi işin neden yapıldığını söyleyemez. Ajan her oturuma sıfırdan başlar, insan bağlamı yeniden anlatır ve anlatılan şey her seferinde biraz değişir. Sorun ajanın zekâsı değil, projenin hafızasının makinenin okuyamadığı yerlerde durmasıdır.
+In a project driven by AI agents the plan stays in the chat, the decision stays in the previous session's context, the code runs ahead of the plan, and three weeks later nobody can say which task was done for what reason. Every session starts from zero, the human re-explains the context, and the explanation drifts a little each time. The agent's intelligence is not the problem; the problem is that the project's memory lives where no machine can read it.
 
-Sarmal bu hafızayı tek bir kaynağa indirir. Plan dört eksende yazılır: zaman (Faz), iş (Blok), teknoloji (Katman) ve akış (Adım). Her Adım görevini, kabul ölçütünü, sınırını, dayandığı kararı ve ürettiği dosyayı beyan eder. Kararlar gerekçesiyle kaydedilir, kurallar tek bir kanonda toplanır ve motor bütün bu beyanları gerçekle karşılaştırır: ilan edilen dosya diskte var mı, tamamlandı denen iş kanıt taşıyor mu, atıf verilen karar gerçekten tanımlı mı, açılan klasör ilan edilmiş mi.
+Sarmal pulls that memory into a single source. A plan is written on four axes: time (Faz), work (Blok), technology (Katman) and flow (Adım). Every Adım declares its task, its acceptance criteria, its boundary, the decision it rests on and the file it produces. Decisions are recorded with their rationale, rules live in one canon, and the engine checks all of these declarations against reality: does the declared file exist, does a task marked done carry evidence, is the referenced decision actually defined, is a newly created folder declared.
 
-## Nasıl çalışıyor: gerçek bir örnek
+## How it works: a real example
 
-Doğuş paketiyle doğan küçük bir projede ikinci Faz kendi dosyasında açılmış ve işin Bloku o Fazın gövdesine yazılmış olsun (`is/plan/faz/2_randevu.sar`):
+Suppose a small project born from the starter kit has opened its second Faz in a file of its own and written the work's Blok inside that Faz's body (`is/plan/faz/2_randevu.sar`):
 
 ```sar
 Faz( kod: FAZ-RANDEVU-UC, ad: "Randevu Ucu Mevsimi" ) {
@@ -49,7 +49,7 @@ Faz( kod: FAZ-RANDEVU-UC, ad: "Randevu Ucu Mevsimi" ) {
 }
 ```
 
-Birinci Adım tamamlandı diyor ama `src/randevu.ts` diskte yok; ikinci Adım hiç yazılmamış bir karara atıf veriyor. `sarmal denetle .` bunu şöyle bildirir (çıktı gerçektir, satırlar kırılmıştır):
+The first Adım claims to be done, but `src/randevu.ts` does not exist on disk; the second Adım references a decision nobody wrote. `sarmal denetle .` reports it like this (real output, lines wrapped; messages are in Turkish today):
 
 ```
 ✖ is/plan/faz/2_randevu.sar:11:52 [kırık-referans] 'referans: KRR-RANDEVU-03' hedefi çözülmüyor —
@@ -58,9 +58,9 @@ Birinci Adım tamamlandı diyor ama `src/randevu.ts` diskte yok; ikinci Adım hi
   bir teslim ama beyan edilen yol diskte çözülmüyor ("src/randevu.ts").
 ```
 
-Yukarıdaki blok yalnız iki hatayı gösterir; tam koşu uyarı ve bilgi satırlarını da taşır.
+The block above shows only the two errors; the full run carries the warning and info lines too.
 
-Dosya yazılıp atıf düzeltildiğinde motor bu kez başka bir şeyi fark eder: `src/` klasörü diskte var ama projenin giriş dosyasında ilan edilmemiştir.
+Once the file is written and the reference fixed, the engine notices something else: the `src/` folder exists on disk but was never declared in the project's entry file.
 
 ```
 ✖ [beyansız-yapı] 'src/' diskte var ama randevu_anadizin.sar'da ilan edilmemiş — açılan her
@@ -68,100 +68,100 @@ Dosya yazılıp atıf düzeltildiğinde motor bu kez başka bir şeyi fark eder:
    ↳ randevu_anadizin.sar'a ekle: Kitaplık( kod: KTP-…, yol: "src/", ne: "…" ) — ya da klasörü kaldır.
 ```
 
-Klasör ilan edilince karne temizdir: yirmi bir düğüm, üç Adım, sıfır hata. Plan yalan söyleyemez, disk de; ikisi ayrıştığında bunu bir insanın fark etmesi gerekmez.
+Declare the folder and the scorecard is clean: twenty-one nodes, three Adım, zero errors. The plan cannot lie and neither can the disk; when they diverge, no human has to notice.
 
-Aynı plan editörde de yaşar: Yol Haritası ağacı, Mini Graf ve Sorunlar paneli aynı kaynağı okur, dosya kaydedildiği anda tanı düşer.
+The same plan also lives in the editor: the Roadmap tree, the Mini Graph and the Problems panel read the same source, and a diagnostic lands the moment the file is saved.
 
-![Visual Studio Code içinde Sarmal: solda Yol Haritası ve Mini Graf, ortada renklendirilmiş plan dosyası, altta Sorunlar paneli](urun/eklenti/medya/ekran/editor.png)
+![Sarmal inside Visual Studio Code: the Roadmap and Mini Graph on the left, the highlighted plan file in the middle, the Problems panel at the bottom](urun/eklenti/medya/ekran/editor.png)
 
-## Çalışma ağacı
+## The working tree
 
-Sarmal'da her şey bir ağaçtır ve ağacın kökü projenin giriş dosyasıdır. Doğuş paketiyle doğan bir proje diskte şöyle durur:
+Everything in Sarmal is a tree and its root is the project's entry file. A project born from the starter kit looks like this on disk:
 
 ```
 randevu/
-├── randevu_anadizin.sar        giriş: Proje → Kitaplık → Raf, Teknoloji ve Takım burada ilan edilir
-├── is/                         işin kitaplığı
-│   ├── plan/faz/               her Faz sıra önekli kendi dosyasında: Faz → Blok → Katman → AltKatman → Adım
+├── randevu_anadizin.sar        entry: Proje → Kitaplık → Raf, plus Technology and Team
+├── is/                         the library of work
+│   ├── plan/faz/               every Faz in its own prefix-numbered file: Faz → Blok → Katman → AltKatman → Adım
 │   │   ├── 1_dogus.sar
 │   │   └── 2_randevu.sar
-│   └── durum/durum_devir.sar   nerede kaldık: oturum sonu devir kaydı
-├── ogreti/ogrenme/             dersler ve geribildirim; Bellek buradan Beceriye yükselir
-├── oz/siniflama/isaretci.json  tip kanonu işaretçisi; eklenti kanon kaydını bu raftan çözer
-├── CLAUDE.md · AGENTS.md       ajan yönergesi (ikisi bayt özdeş ikizdir)
-├── .mcp.json                   Sarmal MCP sunucusunun kaydı — ajan araçlara buradan bağlanır
-├── .claude/                    settings.json ve kanca/: denetim kapısı ile doğuş kilidi
-├── .gitignore                  "!*.sar" istisnası; küresel yok sayma plan hafızasını yutamaz
-└── src/                        kod; diskte açılan her klasör giriş dosyasında ilan edilmek zorundadır
+│   └── durum/durum_devir.sar   where we left off: the end-of-session handover record
+├── ogreti/ogrenme/             lessons and feedback; memory graduates into skills here
+├── oz/siniflama/isaretci.json  type-canon pointer; the extension resolves its canon from this shelf
+├── CLAUDE.md · AGENTS.md       agent instructions (the two are byte-identical twins)
+├── .mcp.json                   registration of the Sarmal MCP server; agents bind to the tools here
+├── .claude/                    settings.json and kanca/: the audit gate and the birth lock
+├── .gitignore                  a "!*.sar" exception; a global ignore cannot swallow the plan's memory
+└── src/                        code; every folder opened on disk must be declared in the entry file
 ```
 
-Çizimdeki `2_randevu.sar` ile `src/` klasörü işin kendisine aittir; geri kalan on üç dosyanın
-tamamını `dogus` aracı yazar ve hiçbiri elle kurulmaz. Çalışma alanı türü seçilirse
-aynı paket iki kere doğar: bir kere çatı için, bir kere de çatının altındaki ilk proje için.
+In the drawing `2_randevu.sar` and `src/` belong to the work itself; the remaining thirteen files
+are all written by the `dogus` tool and none of them is created by hand. Choose the
+workspace kind and the same kit is born twice: once for the roof, once for the first project under it.
 
-Mantık dört cümledir. Birincisi, yapı önce ilan edilir: giriş dosyası dallanan her klasörü Kitaplık, bir Kitaplığın içindeki her yaprak klasörü Raf olarak yazar ve ilansız klasör motor için drifttir. Kitaplık kademesi atlanamaz; kökün altına çıplak Raf dizilirse ağaç büyüdükçe giriş dosyası okunamaz bir liste hâline gelir. İkincisi, plan zamandan işe, işten teknolojiye, teknolojiden akışa iner: Faz bir mevsimdir, Blok tek kimlikli bir iş gövdesidir ve yaşadığı Fazın gövdesine sarılır, Katman bir Takıma ya da Teknolojiye bağlanır, AltKatman o teknolojinin içindeki konudur, Adım en küçük yürütme birimidir ve ürettiği Meyve diskte bir dosyaya çözülür. Üçüncüsü, her düğümün tekil bir kodu vardır ve düğümler yalnız kenarla bağlanır: `bağımlı` sırayı, `üretir` teslimi, `referans` dayanağı, `uygular` kuralı taşır; bir bağ tek yerde yazılır. Dördüncüsü, çalışma alanı birden çok projeyi kapsayabilir ve her proje kimliğini kendi kökünden türetir; bu depo da tam böyle yaşar: `is/` altındaki plan Sarmal'ın kendi ağacıdır.
+The logic is four sentences. First, structure is declared before it exists: the entry file declares every branching folder as a Kitaplık and every leaf folder inside it as a Raf, and an undeclared folder is drift to the engine. The Kitaplık level cannot be skipped; bare shelves under the root turn the entry file into an unreadable list as the tree grows. Second, the plan descends from time to work, from work to technology, from technology to flow: a Faz is a season, a Blok is a body of work with a single identity wrapped in the body of the Faz it lives in, a Katman binds to a Team or Technology, an AltKatman is a topic inside it, an Adım is the smallest unit of execution and the Meyve it produces resolves to a file on disk. Third, every node has a unique code and nodes connect only through edges: `bağımlı` carries order, `üretir` delivery, `referans` rationale, `uygular` rules; a bond is written in exactly one place. Fourth, a workspace may contain several projects and each derives its identity from its own root; this repository lives exactly that way: the plan under `is/` is Sarmal's own tree.
 
-## Ajanlar için ne değişiyor
+## What changes for agents
 
-Aynı dosyaları MCP sunucusu ajana on sekiz araçla açar. `sef` bir Adımın konisini, yani görevini, kabul ölçütünü, sınırını, dayanağını ve son koşu özetini tek istemde toplar; `gezin` bir kodun tanımını ve bütün atıflarını verir; `etki` bir düğüme dokununca hangi Adımların etkileneceğini söyler; `denetle-proje` bütün projenin hükmünü döndürür. Ajan dosya taramak yerine grafı sorar ve oturum değişince bağlam kaybolmaz, çünkü bağlam sohbette değil kaynaktadır. Üretici ile denetçi ayrıdır; bir Adımın kapanışı kanıt ister ve kanıt olmayan kapanışı motor gösterir.
+The MCP server exposes the same files to an agent through eighteen tools. `sef` assembles an Adım's cone, that is its task, acceptance criteria, boundary, rationale and last run summary, into a single prompt; `gezin` returns a code's definition and every reference to it; `etki` tells which Adım are affected when a node is touched; `denetle-proje` returns the verdict for the whole project. The agent queries the graph instead of scanning files, and context survives a new session because it lives in the source, not in the chat. Producer and reviewer are separate roles; closing an Adım requires evidence, and the engine surfaces closings that have none.
 
-## TEK TEKNOLOJİYLE, TEK AJANLA KÜÇÜK BİR PROJE YAPACAKSANIZ SARMAL SİZE TAVSİYE EDİLMEZ
+## IF YOU ARE BUILDING A SMALL PROJECT WITH ONE TECHNOLOGY AND ONE AGENT, SARMAL IS NOT RECOMMENDED FOR YOU
 
-Dürüst olalım: tek dilli, tek teknolojili, birkaç haftalık bir iş için Sarmal ağırdır. Yüz on dokuz maddelik bir kanon, yüz yetmiş beş tanı ve altı kademeli bir plan ağacı, üç ekranlık bir uygulamanın taşıyamayacağı bir törendir; o işte iyi bir README ve Git yeter. Sarmal'ın değeri üçüncü haftada, bir kararın gerekçesini ararken ya da kod plandan koptuğunda hissedilir; ondan önce yalnız bedelini ödersiniz.
+Let us be honest: for a single-language, single-technology job of a few weeks, Sarmal is heavy. A canon of one hundred nineteen articles, one hundred seventy-five diagnostics and a six-level plan tree is a ceremony a three-screen app cannot carry; a good README and Git are enough there. Sarmal's value shows in the third week, when you look for the rationale of a decision or when the code drifts from the plan; before that you only pay its price.
 
-## BİRDEN ÇOK YAPAY ZEKÂ AJANIYLA ON CİVARI TEKNOLOJİYİ BİR ARAYA GETİRİYORSANIZ YA DA SEKTÖREL VEYA KİŞİSEL BİR İŞLETİM SİSTEMİ KURUYORSANIZ SARMAL BUNUN İÇİN YAPILDI
+## IF YOU ARE BRINGING ABOUT TEN TECHNOLOGIES TOGETHER WITH SEVERAL AI AGENTS, OR BUILDING A SECTORAL OR PERSONAL OPERATING SYSTEM, SARMAL WAS MADE FOR THIS
 
-Birden çok ajanın aynı planda çalıştığı, arka yüzden mobil uygulamaya, veritabanından altyapıya on civarı teknolojinin tek ürün içinde buluştuğu, kararların aylarca geçerli kalması gereken ve işin çoğunu ajanların yaptığı projelerde Sarmal tam yerindedir. Ajanlar dosya taramak yerine aynı grafı sorar, her teknoloji kendi Katmanında kendi Takımına bağlanır, kararlar gerekçesiyle kalır ve plan ile disk ayrıştığında motor bunu insana taşır. Bir işletmenin ya da bir kişinin bütün işini ajan kadrosuyla yürüten bir işletim sistemi kurmak isteyen için Sarmal o kadronun ortak dili ve denetçisidir; bu deponun kendisi o düzenin ilk örneğidir.
+Where several agents work on the same plan, where about ten technologies from backend to mobile, from database to infrastructure meet in one product, where decisions must stay valid for months and agents do most of the work, Sarmal is exactly in place. Agents query the same graph instead of scanning files, each technology binds to its own team in its own Katman, decisions keep their rationale, and when the plan and the disk diverge the engine carries it to a human. For anyone building an operating system that runs a company's or a person's whole work with a staff of agents, Sarmal is that staff's shared language and auditor; this repository itself is the first instance of that arrangement.
 
-Beş yüz kişilik bir monorepo için yine değildir; orada olgun araçlar vardır ve Sarmal ikinci bir gerçek kaynağı olur. Git'e rakip değildir: Git satırın tarihini tutar, Sarmal aynı değişikliğin plan düzeyindeki anlamını. İş takip aracına da rakip değildir: iş listesi tutmaz, işin gerçekle tutarlılığını ölçer.
+It is still not for a five-hundred-person monorepo; mature tools exist there and Sarmal would become a second source of truth. It does not compete with Git: Git keeps the history of lines, Sarmal keeps the plan-level meaning of the same change. It does not compete with an issue tracker either: it keeps no task list, it measures whether the work matches reality.
 
-## Türkçe adların İngilizce karşılıkları
+## Reading Sarmal's Turkish names
 
-Dilin yüzü bilinçle Türkçedir: anahtar sözcükler, tanılar, kanon, klasör adları ve kod kimliklerinin çoğu Türkçe yazılır; eklenti, MCP araç metinleri ve ana belgeler ise iki dillidir. İngilizce eş anlamlı anahtar sözcükler ikinci sürümün kararıdır. O güne kadar Türkçe bilmeyen bir okur bir `.sar` dosyasını ve depoyu aşağıdaki iki tabloyla okur; İngilizce tanıtımda aynı tablolar yer alır.
+The language surface is Turkish by design: keywords, diagnostics, the canon, folder names and most code identifiers are written in Turkish, while the extension, the MCP tool texts and the main documents are bilingual. English aliases for keywords are a planned second-version decision. Until then, the two tables below are enough to read a `.sar` file and to find your way around the repository; the Turkish introduction carries the same tables.
 
-| Türkçe | İngilizce | Anlamı |
+| Turkish | English | Meaning |
 |---|---|---|
-| `Faz` | Phase | Zaman ekseni: büyüme dönemi; kardeş fazlar sırayla koşar |
-| `Blok` | Block | İş ekseni: fazlar boyunca kimliğini koruyan dikey iş dilimi |
-| `Katman` | Layer | Teknoloji ekseni: bir Takıma ya da Teknolojiye bağlanır |
-| `AltKatman` | Sublayer | Departman ekseni: planlama, kodlama, sınama, inceleme ya da güvenlik |
-| `Adım` | Step | Akış: en küçük iş birimi, bir ajan oturumu |
-| `Meyve` | Fruit | Adımın ürettiği teslim; diskte bir dosyaya çözülür |
-| `Kitaplık` · `Raf` | Library · Shelf | Var olmadan önce ilan edilen dallanan klasör ve yaprak klasör |
-| `Karar` · `Kural` · `Kapı` | Decision · Rule · Gate | Kayda geçmiş karar, kural düğümü ve kabul kapısı |
-| `Etmen` · `Beceri` · `Tetikleyici` | Agent · Skill · Trigger | Kimin çalıştığı, ne bildiği ve o bilginin ne zaman devreye girdiği |
-| `görev` · `kabul` · `sınır` | task · acceptance · boundary | Ne yapılacağı, nasıl sınanacağı ve neyin kapsam dışında kaldığı |
-| `bağımlı` · `referans` · `üretir` | depends on · reference · produces | Sırayı, dayanağı ve teslimi taşıyan kenarlar |
-| `durum` | status | `beklemede` waiting → `geliştirmede` in progress → `tamamlandı` done; ayrıca `bloklu` blocked |
-| `hata` · `uyarı` · `bilgi` | error · warning · info | Bir tanının üç düzeyi |
+| `Faz` | Phase | Time axis: a growth season; sibling phases run in order |
+| `Blok` | Block | Work axis: one vertical slice of work that keeps its identity across phases |
+| `Katman` | Layer | Technology axis: binds to a team or a technology |
+| `AltKatman` | Sublayer | Discipline axis: planning, coding, testing, review or security |
+| `Adım` | Step | Flow: the smallest unit of work, one agent session |
+| `Meyve` | Fruit | The deliverable a Step produces, resolved to a file on disk |
+| `Kitaplık` · `Raf` | Library · Shelf | A branching folder and a leaf folder, declared before they exist |
+| `Karar` · `Kural` · `Kapı` | Decision · Rule · Gate | A recorded decision, a rule node and an acceptance gate |
+| `Etmen` · `Beceri` · `Tetikleyici` | Agent · Skill · Trigger | Who works, what it knows and when that knowledge applies |
+| `görev` · `kabul` · `sınır` | task · acceptance · boundary | What to do, how it is checked and what stays out of scope |
+| `bağımlı` · `referans` · `üretir` | depends on · reference · produces | The edges that carry order, rationale and delivery |
+| `durum` | status | `beklemede` waiting → `geliştirmede` in progress → `tamamlandı` done; also `bloklu` blocked |
+| `hata` · `uyarı` · `bilgi` | error · warning · info | The three levels of a diagnostic |
 
-| Klasör | İngilizce | İçinde ne yaşar |
+| Folder | English | What lives there |
 |---|---|---|
-| `yasa/` | law | Kanon ve yönetişim kuralları |
-| `oz/` | core identity | Tip sistemi, kayıtlar ve çeviriler |
-| `ogreti/` | teaching | Şablonlar, örnekler, beceriler ve felsefe |
-| `is/` | work | Sarmal'ın kendi planı, durum kaydı ve hatırlatıcıları |
-| `urun/cekirdek/` | product / core | Motor, komut satırı ve MCP sunucusu |
-| `urun/eklenti/` | product / extension | VS Code eklentisi |
-| `kanca/` | hooks | Sürekli tümleştirmeyle aynı denetimleri koşan yerel Git kancaları |
-| `sinama/` | tests | Her paketin içindeki sınama süitleri |
+| `yasa/` | law | The canon and the governance rules |
+| `oz/` | core identity | The type system, registers and translations |
+| `ogreti/` | teaching | Templates, examples, skills and philosophy |
+| `is/` | work | Sarmal's own plan, status record and reminders |
+| `urun/cekirdek/` | product / core | The engine, the CLI and the MCP server |
+| `urun/eklenti/` | product / extension | The VS Code extension |
+| `kanca/` | hooks | The local Git hooks that run the same checks as CI |
+| `sinama/` | tests | Test suites inside each package |
 
-Bu depo Sarmal'ın kendisiyle yönetilir: `is/` altındaki plan, durum kaydı ve hatırlatıcılar dilin kendi üstünde koştuğunun kanıtıdır ve olduğu gibi açıktır.
+This repository is managed with Sarmal itself: the plan, status record and reminders under `is/` are the proof that the language runs on its own work, and they are published as they are.
 
-Aşağıdaki bölümler kanonik kaynaklardan üretilir; yalnız bu giriş elle yazılır.
+The sections below are generated from canonical sources; only this introduction is written by hand.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
-<!-- SARMAL:URETILEN:KOK-README-TR:BAS -->
+<!-- SARMAL:URETILEN:KOK-README-EN:BAS -->
 <!-- SARMAL:DIATAXIS README -->
-## Kurulum
+## Installation
 
-Çekirdek Node 23.6 ya da üstünü ister: `cd urun/cekirdek && npm link` komutu `sarmal` komutunu kabuğa bağlar; sürüm şartının kaynağı `urun/cekirdek/package.json` dosyasıdır. Eklenti mağazada yayımlandığında oradan kurulur; o güne kadar `urun/eklenti` içinde `npm install && npm run build` ile derlenir ve F5 ile geliştirme penceresinde koşar ([urun/eklenti/README.md](urun/eklenti/README.md)). MCP sunucusu `node urun/cekirdek/src/mcp.ts` komutuyla stdio üzerinden başlar; Claude Code için `claude mcp add sarmal -- node <depo>/urun/cekirdek/src/mcp.ts` yeterlidir.
+The core requires Node 23.6 or newer: `cd urun/cekirdek && npm link` binds the `sarmal` command to your shell; the version requirement lives in `urun/cekirdek/package.json`. The extension installs from the marketplace once published; until then it is built inside `urun/eklenti` with `npm install && npm run build` and run with F5 in a development window ([urun/eklenti/README.md](urun/eklenti/README.md)). The MCP server starts over stdio with `node urun/cekirdek/src/mcp.ts`; for Claude Code, `claude mcp add sarmal -- node <repo>/urun/cekirdek/src/mcp.ts` is enough.
 
-## MCP sunucusu: kurulum ve erişim
+## MCP server: setup and access
 
-Bu bölüm, sunucuyu inceleyen kişinin onu sıfırdan kurmasını ve her araca ulaşmasını sağlar. Sunucu yerelde stdio üzerinden koşar, hesap, anahtar ya da oturum açma istemez ve hiçbir ağ çağrısı yapmaz. Gereksinimler yalnız Node.js 23.6 ya da üstü ile Git'tir: Node sunucunun TypeScript kaynağını doğrudan koşturur ve sunucu yalnız Node'un yerleşik modüllerini içe aldığı için `npm install` adımı yoktur.
+This section lets a reviewer set the server up from nothing and reach every tool. The server runs locally over stdio, asks for no account, key or sign-in, and makes no network calls. The only requirements are Node.js 23.6 or newer and Git: Node runs the server's TypeScript source directly, and because the server imports only Node's built-in modules there is no `npm install` step.
 
-1. Kodu alın ve çalışma zamanını doğrulayın; `node --version` komutu v23.6.0 ya da üstünü basmalıdır.
+1. Get the code and check the Node version; `node --version` must print v23.6.0 or newer.
 
 ```sh
 git clone https://github.com/nexivion-labs/sarmal.git
@@ -169,78 +169,78 @@ cd sarmal
 node --version
 ```
 
-2. Sunucudan araç listesini hiçbir istemci olmadan isteyin. Araç başlıkları ve açıklamaları varsayılan olarak Türkçedir; komutun önüne `SARMAL_DIL=en` yazılırsa İngilizce döner.
+2. Ask the server for its tools without any client. `SARMAL_DIL=en` switches tool titles and descriptions to English; without it they are Turkish.
 
 ```sh
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
-  | node urun/cekirdek/src/mcp.ts 2>/dev/null \
-  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const t of JSON.parse(s).result.tools)console.log(t.name.padEnd(15),(t.annotations.readOnlyHint?"okur":"yazar").padEnd(10),t.title)})'
+  | SARMAL_DIL=en node urun/cekirdek/src/mcp.ts 2>/dev/null \
+  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const t of JSON.parse(s).result.tools)console.log(t.name.padEnd(15),(t.annotations.readOnlyHint?"read-only":"writes").padEnd(10),t.title)})'
 ```
 
-Beklenen çıktı her araç için bir satır olmak üzere 18 satırdır: 15 araç yalnız okur, 3 araç diske yazar.
+The expected output has 18 lines, one per tool: 15 tools only read and 3 tools write to disk.
 
 ```text
-sef             okur       Adım brifingi üret
-ogret           okur       Sarmal'ı öğret
-kavram          okur       Kavram sorgula
-karne           okur       Etmen karnesini oku
-basla           okur       Doğuş rehberi ve şablon iste
-dogus           yazar      Doğuş paketini diske yaz
-graf            okur       Proje grafını oku
-gezin           okur       Tanıma ve atıflara git
-denetle         okur       Tek .sar kaynağını denetle
-kurallar        okur       Kanon kurallarını oku
-siniflama       okur       Tip kanonunu oku
-denetle-proje   okur       Projeyi baştan sona denetle
-iskelet         yazar      İlan edilen iskeleti üret
-etki            okur       Etki analizini oku
-bul             okur       Düğüm metninde ara
-bicimle         okur       Kaynağı biçimlendir
-prizma          okur       Kaynağı başka yüze yansıt
-durum-guncelle  yazar      Adım durumunu yaz
+sef             read-only  Build Adım briefing
+ogret           read-only  Teach Sarmal
+kavram          read-only  Look up a concept
+karne           read-only  Read the Etmen report card
+basla           read-only  Request the birth guide and a template
+dogus           writes     Write the birth package to disk
+graf            read-only  Read the project graph
+gezin           read-only  Go to definition and references
+denetle         read-only  Check a single .sar source
+kurallar        read-only  Read the canon rules
+siniflama       read-only  Read the type canon
+denetle-proje   read-only  Check the whole project
+iskelet         writes     Generate the declared skeleton
+etki            read-only  Read the impact analysis
+bul             read-only  Search node text
+bicimle         read-only  Format the source
+prizma          read-only  Project the source to another surface
+durum-guncelle  writes     Write an Adım's status
 ```
 
-3. Sunucuyu bir istemciye bağlayın. Claude Code için aşağıdaki iki komutu çalışacağınız klasörde, klonunuzun mutlak yoluyla koşturun. Klonun kendi içinde bir şey eklemeye gerek yoktur, çünkü klonun `.mcp.json` dosyası sunucuyu zaten kaydeder ve `claude` ilk açılışta bir kez onay ister.
+3. Connect a client. For Claude Code, run the two commands below in the folder you want to work in, with the absolute path of your clone. The server name must come before `-e`, because `-e` takes every word after it as an environment variable. Nothing needs to be added inside the clone itself, because its `.mcp.json` already registers the server with Turkish texts and `claude` asks once for approval on first start.
 
 ```sh
-claude mcp add sarmal -- node /mutlak/yol/sarmal/urun/cekirdek/src/mcp.ts
+claude mcp add sarmal -e SARMAL_DIL=en -- node /absolute/path/to/sarmal/urun/cekirdek/src/mcp.ts
 claude mcp list
 ```
 
-Beklenen satır `sarmal: node /mutlak/yol/sarmal/urun/cekirdek/src/mcp.ts - ✔ Connected` biçimindedir.
+The expected line is `sarmal: node /absolute/path/to/sarmal/urun/cekirdek/src/mcp.ts - ✔ Connected`.
 
-4. Örnek bir proje doğurun ve üzerinde bir araç çağırın. MCP Inspector her aracı komut satırından çağırır; iki komutu klonun içinde koşturun. İlki `dogus` aracıyla bir proje yazar ve doğan dosyaları listeler; ikincisi o projeyi `denetle-proje` aracıyla denetler ve özet satırı sıfır hatayı `0 hata` olarak bildirir.
+4. Create a sample project and call a tool on it. MCP Inspector calls any tool from the command line; run the two commands below inside the clone. The first writes a project with the `dogus` tool and lists the files it created; the second checks that project with `denetle-proje`, and its summary line reports zero errors as `0 hata`. The text that the tools return is Turkish.
 
 ```sh
 npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name dogus --tool-arg hedef="$HOME/sarmal-demo" --tool-arg ad=Demo --tool-arg tur=proje
 npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name denetle-proje --tool-arg dizin="$HOME/sarmal-demo"
 ```
 
-## Gizlilik Politikası
+## Privacy Policy
 
-Sarmal'ın yerel parçaları hiçbir veri toplamaz: motor sizin makinenizde koşar, planınız makinenizden çıkmaz, eklenti hiçbir sunucuya bağlanmaz ve yerel MCP sunucusu kişisel bilgi, dosya içeriği ya da kullanım istatistiği toplamaz. İnternete açık ve salt okunur olan uzak MCP sunucusu Cloudflare Workers üzerinde koşar; hesap açtırmaz ve açık kipte oturum açmanızı istemez. Bu sunucu IP adresinizi (IPv6'da adresin /64 önekini) yalnız hız sınırının anahtarı olarak kullanır; sayaç sunucunun belleğinde ve Cloudflare'in hız sınırı altyapısında tutulur, Sarmal'ın kodu adresi kendi dosyalarına yazmaz ve başka hiçbir yere göndermez, sunucu da varsayılan yapılandırmada çalışırken ne GitHub'a ne de başka bir dış hizmete istek atar. Barındırıcı olarak Cloudflare her isteği taşır ve sunucunun yapılandırmasında gözlem açık olduğu için istek kayıtlarını ve sunucunun günlük çıktısını kendi tarafında tutar; Cloudflare'in Workers Logs belgesine göre (2026-12-12 okundu) bu kayıtlar istek adresini, yöntemini ve başlıklarını taşır, `cf-connecting-ip` gibi başlıklarda istemcinin IP adresini tutabilir, istek gövdesini tutmaz ve en çok 7 gün saklanır; bu bilgi belgeden okundu, canlı sunucuda ölçülmedi. Politikanın tam metni, iddiaların nasıl ölçüldüğü ve iletişim adresi [PRIVACY.md](https://github.com/nexivion-labs/sarmal/blob/main/PRIVACY.md) dosyasındadır.
+Sarmal's local parts collect no data: the engine runs on your machine, your plan never leaves it, the extension connects to no server, and the local MCP server collects no personal information, file contents or usage statistics. The internet-facing, read-only remote MCP server runs on Cloudflare Workers; it creates no accounts and requires no sign-in in its open mode. That server uses your IP address (for IPv6, the address's /64 prefix) only as the key of its rate limit; the counter is kept in the server's memory and in Cloudflare's rate-limiting infrastructure, Sarmal's code neither writes the address to its own files nor sends it anywhere else, and in its default configuration the server calls neither GitHub nor any other outside service while running. As the host, Cloudflare carries every request, and because observability is enabled in the server's configuration it keeps request logs and the server's log output on its side; according to Cloudflare's Workers Logs documentation (read 2026-12-12), these logs hold the request URL, method and headers, may retain the client's IP address in headers such as `cf-connecting-ip`, do not hold the request body and are kept for at most 7 days; this was read from the documentation and not measured on the live server. The full policy, how its claims were measured and the contact address are in [PRIVACY.md](https://github.com/nexivion-labs/sarmal/blob/main/PRIVACY.md).
 
-## İlk beş dakika
+## First five minutes
 
-1. `sarmal doğuş <klasör> --tur proje --ad <Ad>` boş bir klasörde giriş dosyasını, ilk planı, durum kaydını ve ajan yönergesini doğurur.
-2. `sarmal denetle <klasör>` ilk hükmü verir; doğan proje sıfır hata ile başlar ve tek açık Adımı kuruluş diyaloğudur.
-3. Kuruluş Adımı kod yazmaz: teknolojiyi ve takımı giriş dosyasına ilan eder, doğuş paketinin bıraktığı yönerge metinlerini kendi cümlelerinle doldurur.
-4. `sarmal sef <ADIM-KOD> <klasör>` bir Adımın konisini ajana verilecek istem olarak basar; `sarmal sonraki <klasör>` koşulabilir Adımları listeler.
-5. `sarmal ogret` karşılama kartını, `sarmal başla` şablon kütüphanesini, `sarmal gezin <KOD> <klasör>` bir kodun tanımı ile atıflarını gösterir.
+1. `sarmal doğuş <folder> --tur proje --ad <Name>` creates the entry file, the first plan, the status record and the agent instructions in an empty folder.
+2. `sarmal denetle <folder>` gives the first verdict; a newborn project starts with zero errors and its only open Adım is the founding dialogue.
+3. The founding Adım writes no code: it declares the technology and the team in the entry file and replaces the starter kit's instruction texts with your own sentences.
+4. `sarmal sef <ADIM-CODE> <folder>` prints an Adım's cone as the prompt to hand to an agent; `sarmal sonraki <folder>` lists the Adım that can run now.
+5. `sarmal ogret` shows the welcome card, `sarmal başla` the template library, and `sarmal gezin <CODE> <folder>` a code's definition with every reference to it.
 
-## Raf haritası
+## Shelf map
 
-[`yasa/kanon/`](yasa/kanon/) kanonun tek adresidir: sekiz bölüm dosyasında 163 tekil madde yaşar, 38 Karar ve 125 Kural. [`oz/siniflama/`](oz/siniflama/) tip sistemidir; [`ogreti/`](ogreti/) şablonları, örnekleri ve öğretim yüzlerini taşır; [`is/`](is/) Sarmal'ın kendi planı, durum kaydı ve hatırlatıcılarıdır; [`urun/cekirdek/`](urun/cekirdek/) motor, komut satırı ve MCP sunucusu, [`urun/eklenti/`](urun/eklenti/) VS Code eklentisidir. Kalıcı belgeler hüküm kopyası değil, bu kaynaklardan üretilen okuma yüzleridir.
+[`yasa/kanon/`](yasa/kanon/) is the only address of the canon: eight section files hold 163 unique articles, 38 Decisions and 125 Rules. [`oz/siniflama/`](oz/siniflama/) is the type system; [`ogreti/`](ogreti/) carries templates, examples and teaching surfaces; [`is/`](is/) is Sarmal's own plan, status record and reminders; [`urun/cekirdek/`](urun/cekirdek/) is the engine, CLI and MCP server, [`urun/eklenti/`](urun/eklenti/) the VS Code extension. Documents are derived reading surfaces, not a second canon.
 
-## Öğren
+## Learn
 
-[NEDIR.md](NEDIR.md) kavramsal açıklamayı, [KAVRAMLAR.md](KAVRAMLAR.md) başvuru indeksini, [ROL-HARITASI.md](ROL-HARITASI.md) açık/kapalı rol sınırını, [urun/eklenti/README.md](urun/eklenti/README.md) eklentiyi kullanma görevini ve [oz/siniflama/kayit.md](oz/siniflama/kayit.md) tam tip/alan Reference tablosunu verir. Kendi etmenini yazma yeteneği açık kapsamın parçasıdır: **Etmen · Beceri · Tetikleyici + sef**. `Etmen` kimliği ve yetkisi, `Beceri` uygulanabilir bilgisini, `Tetikleyici` ne zaman devreye gireceğini bildirir; `sef` ise Adım konisini bu bağlamla kurar.
+[NEDIR.md](NEDIR.md) is the conceptual explanation (Turkish), [KAVRAMLAR.md](KAVRAMLAR.md) the reference index, [ROL-HARITASI.md](ROL-HARITASI.md) the open/closed role boundary, [urun/eklenti/README.md](urun/eklenti/README.md) the how-to for the extension and [oz/siniflama/kayit.md](oz/siniflama/kayit.md) the full type and field reference. Writing your own agent is part of the open capability: **Etmen · Beceri · Tetikleyici + sef**. `Etmen` declares identity and authority, `Beceri` holds applicable knowledge, `Tetikleyici` states when it applies, and `sef` assembles that context around an Adım.
 
-## Katkı ve lisans
+## Contributing and license
 
-Katkı yolu [CONTRIBUTING.md](CONTRIBUTING.md), davranış kuralları [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), güvenlik bildirimi [SECURITY.md](SECURITY.md) dosyasındadır. Sarmal [Apache-2.0](LICENSE.md) lisansı ile açıktır; üçüncü taraf atıfları [NOTICE.md](NOTICE.md) dosyasında yaşar. Sarmal ile yönetilen ayrı bir kapalı ürün vardır; bu belge o ürünün içeriğini anlatmaz.
+Contribution flow is in [CONTRIBUTING.md](CONTRIBUTING.md), conduct in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), security reporting in [SECURITY.md](SECURITY.md). Sarmal is open under [Apache-2.0](LICENSE.md); third-party attributions live in [NOTICE.md](NOTICE.md). A separate closed product is managed with Sarmal; this document does not describe its contents.
 
-## Ölçülen yüzler
+## Measured surfaces
 
-Yeni tanı kümesi 50 hata, 27 uyarı ve 21 bilgi düzeyindedir. Sabit sicilin yönlendirme matrisi 158 Problems, 3 Hatırlatıcılar ve 38 Bildirimler (Gözlemler) olarak ölçülür. Tanı metinlerinin 198'i, 18 MCP aracının açıklamaları, manifest, karşılama kartı ve bu belge yüzleri iki dillidir; sayılar kaynaktan ölçülür ve elle yazılmaz.
-<!-- SARMAL:URETILEN:KOK-README-TR:SON -->
+The new diagnostic set contains 50 errors, 27 warnings, and 21 informational diagnostics. The fixed registry routing matrix sends 158 items to Problems, 3 to Reminders, and 38 to Notifications (Observations). 198 diagnostic messages, the descriptions of 18 MCP tools, the manifest, the welcome card and these document surfaces are bilingual; the numbers are measured from source, never typed by hand.
+<!-- SARMAL:URETILEN:KOK-README-EN:SON -->

@@ -288,7 +288,7 @@ test("BKM-OLG-A11: README iki dilde, blok şablonu, teknoloji becerisi, sınıfl
   const oku = (yol: string): string => readFileSync(join(kok, yol), "utf8");
   // Örnek Katman satırı kaçış taşımaz: kaçış yalnız doğuş şablonunun Kuruluş Katmanında yaşar.
   const kacisliKatman = /Katman\([^)\n]*teknolojiBağımsız:/u;
-  for (const yol of ["README.md", "README.en.md", "ogreti/sablon/blok.sar", "ogreti/ogrenme/teknoloji_becerisi.sar"]) {
+  for (const yol of ["README.md", "README.tr.md", "ogreti/sablon/blok.sar", "ogreti/ogrenme/teknoloji_becerisi.sar"]) {
     assert.doesNotMatch(oku(yol), kacisliKatman, `${yol} kaçışı bir Katman örneğinde gösteriyor`);
   }
   assert.match(oku("ogreti/sablon/blok.sar"), /yalnız doğuş\s*\/\/\s*anında/u);

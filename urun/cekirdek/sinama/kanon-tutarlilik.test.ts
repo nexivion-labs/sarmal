@@ -459,7 +459,7 @@ function a02KopyadaSina(sb: string): void {
   const belge = belgeYuzleriniUret(sb);
   assert.equal(belge.kanonMaddesi, canli + 1, "belge yüzleri kanonu diskten saymalı");
   assert.ok(belge.kanonSayimiBulgusu?.includes("artırma adımı"), "belge yüzü üreticisi ayrışmayı anlaşılır bir bulguyla bildirmeli");
-  assert.ok(readFileSync(join(sb, "README.md"), "utf8").includes(`${canli + 1} tekil madde`),
+  assert.ok(readFileSync(join(sb, "README.tr.md"), "utf8").includes(`${canli + 1} tekil madde`),
     "kalıcı yüzler sayı kaydı beklenmeden tazelenebilmeli");
   assert.equal(kanonOlc(sb).sayim.tekil, canli + 1);
 }
@@ -749,7 +749,7 @@ test("HST-MTR-A12 kırmızı fikstür: sicile tanı eklenir, artırma adımı iz
 
       const matris = readFileSync(join(sb, MATRIS_KAYDI), "utf8");
       const bildirimler = Number(/^\| Bildirimler \| (\d+) \|/m.exec(matris)?.[1]);
-      const readme = readFileSync(join(sb, "README.md"), "utf8");
+      const readme = readFileSync(join(sb, "README.tr.md"), "utf8");
       assert.ok(readme.includes(`ve ${olculen.yeni.bilgi} bilgi düzeyindedir`) && readme.includes(`ve ${bildirimler} Bildirimler (Gözlemler)`),
         "tazelenen yüz yeni kümenin ve matrisin yeni sayılarını taşımalı");
       const ikinci = kopyaKomutu(sb, "belge-yuzleri-uret");

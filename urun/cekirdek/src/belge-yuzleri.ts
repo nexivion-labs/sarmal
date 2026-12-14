@@ -61,8 +61,8 @@ export const URETIM_BAS = (kimlik: string): string => `<!-- SARMAL:URETILEN:${ki
 export const URETIM_SON = (kimlik: string): string => `<!-- SARMAL:URETILEN:${kimlik}:SON -->`;
 
 export const BELGE_YUZU_HEDEFLERI: readonly BelgeYuzuHedefi[] = [
-  { kimlik: "KOK-README-TR", yol: "README.md", amac: "README" },
-  { kimlik: "KOK-README-EN", yol: "README.en.md", amac: "README" },
+  { kimlik: "KOK-README-TR", yol: "README.tr.md", amac: "README" },
+  { kimlik: "KOK-README-EN", yol: "README.md", amac: "README" },
   { kimlik: "KOK-NEDIR", yol: "NEDIR.md", amac: "Explanation" },
   { kimlik: "KOK-KAVRAMLAR", yol: "KAVRAMLAR.md", amac: "indeks" },
   { kimlik: "KOK-ROLLER", yol: "ROL-HARITASI.md", amac: "Explanation" },

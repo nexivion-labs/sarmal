@@ -121,7 +121,7 @@ test("KPS-SIR-A03: sayının iyelik eki okunuşun son sözcüğüne uyar ve üre
   assert.deepEqual([1, 2, 3, 6, 9, 10, 20, 40, 60, 70, 100, 185, 186, 189, 190, 1000].map(sayiIyelik),
     ["1'i", "2'si", "3'ü", "6'sı", "9'u", "10'u", "20'si", "40'ı", "60'ı", "70'i", "100'ü", "185'i", "186'sı", "189'u", "190'ı", "1000'i"]);
   const kok = fileURLToPath(new URL("../../..", import.meta.url));
-  for (const yol of ["README.md", "urun/eklenti/README.md"]) {
+  for (const yol of ["README.tr.md", "urun/eklenti/README.md"]) {
     const metin = readFileSync(join(kok, yol), "utf8");
     const m = metin.match(/Tanı metinlerinin (\d+'[a-zıüşöç]+)/u);
     assert.ok(m, `${yol} sayılı cümleyi taşımıyor`);
