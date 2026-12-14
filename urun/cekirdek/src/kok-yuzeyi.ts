@@ -138,8 +138,8 @@ export interface KokKapsamDisi {
  * yeni bir yüzey doğduğunda yapılacak iş bu diziye tek bir kayıt eklemektir.
  */
 export const KOK_YUZEYLERI: readonly KokYuzeyi[] = [
-  { yol: "README.md", ne: "Türkçe tanıtım yüzü — deponun ilk okunan sayfası ve raf haritası" },
-  { yol: "README.en.md", ne: "İngilizce tanıtım yüzü — aynı karşılamanın ikinci dili" },
+  { yol: "README.md", ne: "İngilizce tanıtım yüzü — deponun ilk okunan sayfası ve raf haritası" },
+  { yol: "README.tr.md", ne: "Türkçe tanıtım yüzü — aynı karşılamanın ikinci dili" },
   { yol: "CONTRIBUTING.md", ne: "Katkı rehberi — kaynağın nerede yaşadığını ve hangi kapıdan geçildiğini anlatır" },
   { yol: "SECURITY.md", ne: "Güvenlik bildirimi — zafiyet bildirim yolu ve sorumluluk sınırı" },
   { yol: "CODE_OF_CONDUCT.md", ne: "Davranış kuralı — topluluk yüzü" },

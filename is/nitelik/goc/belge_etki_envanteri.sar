@@ -43,8 +43,8 @@ Veri( kod: VR-GOC-BELGE-KAYNAK-MUHURLERI,
 
 | Kimlik | Yüz | Amaç | Kaynak | Üretici | Elle korunan / üretilen sınırı | Kabul sahibi | Başlangıç mührü | A01 hükmü |
 |---|---|---|---|---|---|---|---:|---|
-| `YUZ-B01` | `README.md` | README | `SRC-KANON-8` + `SRC-SINIFLAMA` + `SRC-TANI` + `SRC-TERFI-DEVIR` | bugün yalnız `agac.ts`; A02: birleşik belge-yüzü üreticisi | giriş anlatısı korunur; `SARMAL:KANONIK-OZET` ile `SARMAL:AGAC` üretilir | GOC-BELGE-A02 | `b7760329228e` | BAYAT · yalnız eski ağaç bloğu var |
-| `YUZ-B02` | `README.en.md` | README | Türkçe README ile aynı kaynak demeti + İngilizce haneler | A02: birleşik belge-yüzü üreticisi | giriş anlatısı korunur; kanonik özet üretilir | GOC-BELGE-A02 | — | EKSİK · kökte dosya yok |
+| `YUZ-B01` | `README.tr.md` | README | `SRC-KANON-8` + `SRC-SINIFLAMA` + `SRC-TANI` + `SRC-TERFI-DEVIR` | bugün yalnız `agac.ts`; A02: birleşik belge-yüzü üreticisi | giriş anlatısı korunur; `SARMAL:KANONIK-OZET` ile `SARMAL:AGAC` üretilir | GOC-BELGE-A02 | `b7760329228e` | BAYAT · yalnız eski ağaç bloğu var |
+| `YUZ-B02` | `README.md` | README | Türkçe README ile aynı kaynak demeti + İngilizce haneler | A02: birleşik belge-yüzü üreticisi | giriş anlatısı korunur; kanonik özet üretilir | GOC-BELGE-A02 | — | EKSİK · kökte dosya yok |
 | `YUZ-B03` | `NEDIR.md` | Explanation | `SRC-KANON-8` + `SRC-TERFI-DEVIR` | bugün elle; A02: birleşik belge-yüzü üreticisi | kısa giriş korunur; kanonik açıklama üretilir | GOC-BELGE-A02 | `7f0780140c7b` | BAYAT · eski kod, eski omurga ve yanlış kapalı-ürün anlatısı |
 | `YUZ-B04` | `KAVRAMLAR.md` | indeks | `SRC-KANON-8` + `SRC-SINIFLAMA` | bugün elle; A02: birleşik belge-yüzü üreticisi | giriş korunur; kaynak ve kavram indeksi üretilir | GOC-BELGE-A02 | `cbbe36a6d7dd` | BAYAT · eski kod, emekli tren öğretimi, eksik AltKatman |
 | `YUZ-B05` | `ROL-HARITASI.md` | Explanation | `SRC-KANON-8` + `SRC-TERFI-DEVIR` | bugün elle; A02: birleşik belge-yüzü üreticisi | giriş korunur; açık/kapalı sınır açıklaması üretilir | GOC-BELGE-A02 | `28cb81200b6b` | BAYAT · eski kod ve kapalı ürün içeriği |
@@ -61,6 +61,12 @@ Veri( kod: VR-GOC-BELGE-KAYNAK-MUHURLERI,
 
 Bu on beş kaydın on dördü yaşayan ya da A02'de doğacak yüzdür. `KARARLAR.md`
 bilinçli yokluktur: yeni bir defter veya karar ikizi üretilmeyecektir.
+
+2026-12-14 yol değişikliği: deponun ilk görünen sayfası İngilizce olsun diye
+İngilizce tanıtım `README.en.md` adından `README.md` adına, Türkçe tanıtım
+`README.md` adından `README.tr.md` adına taşındı. `YUZ-B01` ile `YUZ-B02`
+kayıtları yüzün bugünkü yolunu taşır; başlangıç mühürleri ve A01 hükümleri
+o günkü dosyaların tarihidir.
 |<--
 
 Veri( kod: VR-GOC-BELGE-KALICI-YUZLER,

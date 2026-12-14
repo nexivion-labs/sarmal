@@ -1,6 +1,8 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Kavramlar
 
+🇬🇧 *This page is in Turkish. English readers start with [README.md](README.md), which also explains the Turkish names.*
+
 Bu giriş elle korunur; aşağıdaki gezinme indeksi canlı kaynaklardan üretilir.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 

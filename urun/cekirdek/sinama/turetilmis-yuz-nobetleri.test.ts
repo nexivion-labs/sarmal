@@ -118,11 +118,11 @@ test("② + ④ temiz kopyada on altı yüzün ilk ve ikinci koşusu sıfır far
 
 test("② kırmızı fikstür: üretilen bölgeye elle dokunan bayt ilk koşuda yakalanır ve onarılır", () => {
   const sb = sandboxKur();
-  const readme = join(sb, "README.md");
+  const readme = join(sb, "README.tr.md");
   const madde = kanonMaddeleriniOlc(sb).maddeler.length;
   writeFileSync(readme, readFileSync(readme, "utf8").replace(`${madde} tekil madde`, `${madde - 12} tekil madde`), "utf8");
   const koşu = belgeYuzleriniUret(sb);
-  assert.deepEqual(koşu.degisen, ["README.md"], "elle değiştirilen üretilen bölge ilk koşuda görünmedi");
+  assert.deepEqual(koşu.degisen, ["README.tr.md"], "elle değiştirilen üretilen bölge ilk koşuda görünmedi");
   assert.ok(readFileSync(readme, "utf8").includes(`${madde} tekil madde`), "nöbet yüzü kanonik ölçüme onarmadı");
   assert.deepEqual(belgeYuzleriniUret(sb).degisen, [], "onarım sonrası koşu sıfır fark vermeli");
 });

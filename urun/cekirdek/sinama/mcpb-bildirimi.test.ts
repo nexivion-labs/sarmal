@@ -106,7 +106,7 @@ const GERCEK: Gercek = {
   lisansMetni: readFileSync(join(DEPO_KOKU, "LICENSE.md"), "utf8"),
   tanitimYuzleri: [
     ["README.md", readFileSync(join(DEPO_KOKU, "README.md"), "utf8")],
-    ["README.en.md", readFileSync(join(DEPO_KOKU, "README.en.md"), "utf8")],
+    ["README.tr.md", readFileSync(join(DEPO_KOKU, "README.tr.md"), "utf8")],
   ],
 };
 
@@ -286,7 +286,7 @@ test("EKL-F6-A03 nöbeti ③: gizlilik adresi HTTPS'tir ve iki tanıtım yüzün
   assert.ok(boz({ privacy_policies: ["http://example.com/gizlilik"] }).includes("privacy_policies[0](https-değil)"));
   const uydurma = boz({ privacy_policies: ["https://example.com/gizlilik"] });
   assert.ok(uydurma.includes("privacy_policies[0](README.md-içinde-yok)"));
-  assert.ok(uydurma.includes("privacy_policies[0](README.en.md-içinde-yok)"));
+  assert.ok(uydurma.includes("privacy_policies[0](README.tr.md-içinde-yok)"));
 });
 
 // ── ④ sıfır bağımlılık (STR-3.1): yayın hazırlığı çalışma zamanı borcu ekleyemez ──

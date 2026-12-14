@@ -1,6 +1,8 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Rol haritası
 
+🇬🇧 *This page is in Turkish. English readers start with [README.md](README.md), which also explains the Turkish names.*
+
 Bu giriş elle korunur; rol ve ürün sınırı bağlayıcı karardan üretilir.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
