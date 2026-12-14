@@ -1,11 +1,23 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Sarmal
 
+🇬🇧 English · 🇹🇷 [**Türkçe oku**](README.md)
+
 [![kapı](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml/badge.svg)](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml)
 
 ## THE HUMAN IS THE ENGINEER, AI IS THE HIGH-SPEED TRAIN, SARMAL IS THE RAIL THAT CARRIES IT TO THE TARGET WITHOUT DRIFTING
 
 Sarmal is an open-source language that keeps a software project's plan, rules and decisions in `.sar` files. Those files are readable by people and checkable by machines: the engine compares the plan with the disk on every save, the VS Code extension shows the result in panels, and the MCP server hands the same information to AI agents. Sarmal does not generate code; it makes the why and the order of the code impossible to lose.
+
+## Why Sarmal
+
+Every programming language is born from a handful of decisions and rules, that is, from a specification. Flutter is the most striking example: Google's engineers had to do the same work for many platforms at once, so they bound the dependencies between platforms to rules, automated those rules, and a specification emerged that writes to many platforms from a single codebase. Sarmal came the same way, but for one person: not for hundreds of engineers in an organization, but so that a single developer can organize their own decisions and rules in their own language.
+
+Every plan of work has a tree. The seed is intent; it takes root, the trunk grows, branches open, leaves appear and the work bears fruit. In Sarmal, Blocks are the trunk, Layers the branches, Sublayers the twigs, Steps the leaves, and Fruits are the products that emerge at the end of the work. Just as Flutter put the interface in order with its widget tree, Sarmal puts the tree of work in order: what Flutter does for the interface, Sarmal does for the project itself.
+
+For a long time we wrote rules in plain Markdown files and saw that AI agents did not follow them, because nobody checked the rules. The machine is the best at that check: it is deterministic, it gives the same answer to the same question every time, and it never tires, forgets or looks away.
+
+The sentence that describes Sarmal best is this: AI is the high-speed train, the human is the engineer, Sarmal is the rail. However fast the train goes, it must not leave the rail; the engineer sets the direction, and the rail keeps the train and the people inside it safe. When the rail meets Git, every decision and every step leaves a trace.
 
 ## The problem it solves
 
@@ -103,7 +115,36 @@ Where several agents work on the same plan, where about ten technologies from ba
 
 It is still not for a five-hundred-person monorepo; mature tools exist there and Sarmal would become a second source of truth. It does not compete with Git: Git keeps the history of lines, Sarmal keeps the plan-level meaning of the same change. It does not compete with an issue tracker either: it keeps no task list, it measures whether the work matches reality.
 
-The language surface is Turkish by design: keywords, diagnostics and the canon are written in Turkish, and the extension and MCP texts are bilingual. English aliases for keywords are a planned second-version decision.
+## Reading Sarmal's Turkish names
+
+The language surface is Turkish by design: keywords, diagnostics, the canon, folder names and most code identifiers are written in Turkish, while the extension, the MCP tool texts and the main documents are bilingual. English aliases for keywords are a planned second-version decision. Until then, the two tables below are enough to read a `.sar` file and to find your way around the repository; the Turkish introduction carries the same tables.
+
+| Turkish | English | Meaning |
+|---|---|---|
+| `Faz` | Phase | Time axis: a growth season; sibling phases run in order |
+| `Blok` | Block | Work axis: one vertical slice of work that keeps its identity across phases |
+| `Katman` | Layer | Technology axis: binds to a team or a technology |
+| `AltKatman` | Sublayer | Discipline axis: planning, coding, testing, review or security |
+| `Adım` | Step | Flow: the smallest unit of work, one agent session |
+| `Meyve` | Fruit | The deliverable a Step produces, resolved to a file on disk |
+| `Kitaplık` · `Raf` | Library · Shelf | A branching folder and a leaf folder, declared before they exist |
+| `Karar` · `Kural` · `Kapı` | Decision · Rule · Gate | A recorded decision, a rule node and an acceptance gate |
+| `Etmen` · `Beceri` · `Tetikleyici` | Agent · Skill · Trigger | Who works, what it knows and when that knowledge applies |
+| `görev` · `kabul` · `sınır` | task · acceptance · boundary | What to do, how it is checked and what stays out of scope |
+| `bağımlı` · `referans` · `üretir` | depends on · reference · produces | The edges that carry order, rationale and delivery |
+| `durum` | status | `beklemede` waiting → `geliştirmede` in progress → `tamamlandı` done; also `bloklu` blocked |
+| `hata` · `uyarı` · `bilgi` | error · warning · info | The three levels of a diagnostic |
+
+| Folder | English | What lives there |
+|---|---|---|
+| `yasa/` | law | The canon and the governance rules |
+| `oz/` | core identity | The type system, registers and translations |
+| `ogreti/` | teaching | Templates, examples, skills and philosophy |
+| `is/` | work | Sarmal's own plan, status record and reminders |
+| `urun/cekirdek/` | product / core | The engine, the CLI and the MCP server |
+| `urun/eklenti/` | product / extension | The VS Code extension |
+| `kanca/` | hooks | The local Git hooks that run the same checks as CI |
+| `sinama/` | tests | Test suites inside each package |
 
 This repository is managed with Sarmal itself: the plan, status record and reminders under `is/` are the proof that the language runs on its own work, and they are published as they are.
 

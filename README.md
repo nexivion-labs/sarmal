@@ -1,6 +1,8 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Sarmal
 
+🇬🇧 [**Read in English**](README.en.md) · 🇹🇷 Türkçe
+
 [![kapı](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml/badge.svg)](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml)
 
 ## İNSAN MAKİNİST, AI HIZLI TREN, SARMAL HEDEFE SAPMADAN GÖTÜREN RAY
@@ -112,6 +114,37 @@ Dürüst olalım: tek dilli, tek teknolojili, birkaç haftalık bir iş için Sa
 Birden çok ajanın aynı planda çalıştığı, arka yüzden mobil uygulamaya, veritabanından altyapıya on civarı teknolojinin tek ürün içinde buluştuğu, kararların aylarca geçerli kalması gereken ve işin çoğunu ajanların yaptığı projelerde Sarmal tam yerindedir. Ajanlar dosya taramak yerine aynı grafı sorar, her teknoloji kendi Katmanında kendi Takımına bağlanır, kararlar gerekçesiyle kalır ve plan ile disk ayrıştığında motor bunu insana taşır. Bir işletmenin ya da bir kişinin bütün işini ajan kadrosuyla yürüten bir işletim sistemi kurmak isteyen için Sarmal o kadronun ortak dili ve denetçisidir; bu deponun kendisi o düzenin ilk örneğidir.
 
 Beş yüz kişilik bir monorepo için yine değildir; orada olgun araçlar vardır ve Sarmal ikinci bir gerçek kaynağı olur. Git'e rakip değildir: Git satırın tarihini tutar, Sarmal aynı değişikliğin plan düzeyindeki anlamını. İş takip aracına da rakip değildir: iş listesi tutmaz, işin gerçekle tutarlılığını ölçer.
+
+## Türkçe adların İngilizce karşılıkları
+
+Dilin yüzü bilinçle Türkçedir: anahtar sözcükler, tanılar, kanon, klasör adları ve kod kimliklerinin çoğu Türkçe yazılır; eklenti, MCP araç metinleri ve ana belgeler ise iki dillidir. İngilizce eş anlamlı anahtar sözcükler ikinci sürümün kararıdır. O güne kadar Türkçe bilmeyen bir okur bir `.sar` dosyasını ve depoyu aşağıdaki iki tabloyla okur; İngilizce tanıtımda aynı tablolar yer alır.
+
+| Türkçe | İngilizce | Anlamı |
+|---|---|---|
+| `Faz` | Phase | Zaman ekseni: büyüme dönemi; kardeş fazlar sırayla koşar |
+| `Blok` | Block | İş ekseni: fazlar boyunca kimliğini koruyan dikey iş dilimi |
+| `Katman` | Layer | Teknoloji ekseni: bir Takıma ya da Teknolojiye bağlanır |
+| `AltKatman` | Sublayer | Departman ekseni: planlama, kodlama, sınama, inceleme ya da güvenlik |
+| `Adım` | Step | Akış: en küçük iş birimi, bir ajan oturumu |
+| `Meyve` | Fruit | Adımın ürettiği teslim; diskte bir dosyaya çözülür |
+| `Kitaplık` · `Raf` | Library · Shelf | Var olmadan önce ilan edilen dallanan klasör ve yaprak klasör |
+| `Karar` · `Kural` · `Kapı` | Decision · Rule · Gate | Kayda geçmiş karar, kural düğümü ve kabul kapısı |
+| `Etmen` · `Beceri` · `Tetikleyici` | Agent · Skill · Trigger | Kimin çalıştığı, ne bildiği ve o bilginin ne zaman devreye girdiği |
+| `görev` · `kabul` · `sınır` | task · acceptance · boundary | Ne yapılacağı, nasıl sınanacağı ve neyin kapsam dışında kaldığı |
+| `bağımlı` · `referans` · `üretir` | depends on · reference · produces | Sırayı, dayanağı ve teslimi taşıyan kenarlar |
+| `durum` | status | `beklemede` waiting → `geliştirmede` in progress → `tamamlandı` done; ayrıca `bloklu` blocked |
+| `hata` · `uyarı` · `bilgi` | error · warning · info | Bir tanının üç düzeyi |
+
+| Klasör | İngilizce | İçinde ne yaşar |
+|---|---|---|
+| `yasa/` | law | Kanon ve yönetişim kuralları |
+| `oz/` | core identity | Tip sistemi, kayıtlar ve çeviriler |
+| `ogreti/` | teaching | Şablonlar, örnekler, beceriler ve felsefe |
+| `is/` | work | Sarmal'ın kendi planı, durum kaydı ve hatırlatıcıları |
+| `urun/cekirdek/` | product / core | Motor, komut satırı ve MCP sunucusu |
+| `urun/eklenti/` | product / extension | VS Code eklentisi |
+| `kanca/` | hooks | Sürekli tümleştirmeyle aynı denetimleri koşan yerel Git kancaları |
+| `sinama/` | tests | Her paketin içindeki sınama süitleri |
 
 Bu depo Sarmal'ın kendisiyle yönetilir: `is/` altındaki plan, durum kaydı ve hatırlatıcılar dilin kendi üstünde koştuğunun kanıtıdır ve olduğu gibi açıktır.
 
