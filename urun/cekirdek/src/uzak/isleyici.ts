@@ -282,6 +282,21 @@ const oturumGerekli = (ayar: OturumAyari, hata?: "invalid_token"): Response =>
 const kapsamYetmez = (ayar: OturumAyari): Response =>
   jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: KAPSAM_HATASI } }, 403, { "WWW-Authenticate": yetkiBasligi(ayar, "insufficient_scope") });
 
+/**
+ * Uzak kipin `initialize` talimatı: yalnız betimler, yönlendirmez. Kapalı araçlar
+ * listelenmez, çünkü tools/list onları zaten göstermez; adlarını anmak ajanı var
+ * olmayan araçlara yöneltir.
+ */
+export function uzakTalimati(depo: string, islem: string, zaman: string): string {
+  return `Sarmal uzak MCP sunucusu (salt okunur). Sarmal dilinin tip kanonunu ve kurallarını, `
+    + `${depo} deposunun ön-hesaplı indeksini (işleme ${islem} · ${zaman}) sunar; ayrıca kullanıcının verdiği `
+    + `.sar metnini denetler, biçimlendirir ve başka yüze yansıtır. Hiçbir dosyaya yazmaz. `
+    + `\`dizin\` alanı verilmez ya da "${depo}" verilir.\n\n`
+    + `Sarmal remote MCP server (read-only). It serves the Sarmal language's type canon and rules and a `
+    + `prebuilt index of the ${depo} repository (commit ${islem} · ${zaman}); it also checks, formats and `
+    + `re-renders .sar text that the user provides. It writes no files. Omit the \`dizin\` field or pass "${depo}".`;
+}
+
 export type Motor = (i: Istek) => Cevap | null;
 let motorSozu: Promise<Motor> | undefined;
 /** Motor ilk istekte içe alınır: kabuk uzak kipi açtıktan SONRA (stdio döngüsü kurulmaz). */
@@ -327,10 +342,13 @@ function mesajIsle(m: Istek, isle: Motor, okuyucu: IndeksOkuyucu): Cevap | null 
     }
   }
   if (m.method === "initialize") {
+    // Yerel sunucunun talimatı ajana çalışma düzeni dayatır ("ÖNCE bu araçlara sor",
+    // "ELLE YAZILMAZ", Founder onayı) ve uzakta kapalı araçları anar. Uzak sunucu
+    // herkesin sohbetine bağlanır: Connectors dizini ölçütleri, Claude'a nasıl
+    // davranacağını söyleyen ya da başka araçları kullanmasına karışan metni reddeder.
+    // Bu yüzden uzak kip yerel talimatı DEVRALMAZ; yalnız sunucunun ne sunduğunu anlatır.
     const r = cevap.result as { instructions?: string };
-    r.instructions = (r.instructions ?? "") + `\n\nUzak kip: bu Sarmal sunucusu ${depo} deposunun ön-hesaplı indeksini salt okunur sunar `
-      + `(işleme ${okuyucu.meta.islem.slice(0, 7)} · ${okuyucu.meta.zaman}). \`dizin\` alanını verme ya da "${depo}" ver. `
-      + `Burada olmayan araçlar: ${Object.keys(KAPALI_ARACLAR).join(", ")}.`;
+    r.instructions = uzakTalimati(depo, okuyucu.meta.islem.slice(0, 7), okuyucu.meta.zaman);
   }
   return cevap;
 }
