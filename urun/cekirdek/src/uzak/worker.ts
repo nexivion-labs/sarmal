@@ -30,7 +30,7 @@ const okuyucu = new IndeksOkuyucu({
 // İki büyük tablo yalıtım açılırken bir kez ayrıştırılır; istekler bu işi tekrarlamaz.
 okuyucu.isit();
 
-const fetch = uzakIsleyici({ okuyucu, kanonKoku: `${PAKET}/kanon`, motor: isle });
+const fetch = uzakIsleyici({ okuyucu, kanonKoku: `${PAKET}/kanon`, motor: isle, bagBeklenir: true });
 
 // Isınma: canlı araçlar her yalıtımda ilk çağrılarında kanonu ayrıştırır ve kod
 // yollarını derler. Bu iş istek başına 10 ms CPU sınırına değil, başlangıcın 1 sn

@@ -9,13 +9,14 @@
 //       istek 403 alır, /.well-known yolları 404'tür (Claude OAuth akışına girmez);
 //     - açık kipte anahtarsız istek IP (IPv6'da /64) başına ve ortak sınırla geçer
 //       (429), yanlış anahtar sınıra sayılır ve 403 alır, toplu istek en çok 10 mesaj;
+//     - sınır iki katmanlıdır: geciken Cloudflare bağı yalıtımın kesin sayacını aşamaz;
 //     - salt okunur kip, dizin kilidi, gövde sınırı, doğrulayıcı arayüzü;
 //     - Node kabuğu gövdeyi okumadan önce kimliği denetler.
 // ═══════════════════════════════════════════════════════════════════════════
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, request as httpIstegi } from "node:http";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { spawn, type ChildProcess } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -26,7 +27,7 @@ uzakKipiAc();
 
 const { disGirisler, indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { bellekHizSiniri, EN_COK_TOPLU, sinirAnahtari, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { ANTHROPIC_SINIRI, anthropicCikisiMi, bellekHizSiniri, EN_COK_TOPLU, IP_SINIRI, KURESEL_SINIR, sinirAnahtari, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const { belirtecAl, disDogrulayici, dogrulayiciKur, esitMi, statikDogrulayici } = await import("../src/uzak/dogrulayici.ts");
 const { isle: motorIsle } = await import("../src/mcp.ts");
 
@@ -164,6 +165,57 @@ test("initialize ve tools/list: yazan ve alt süreç açan araçlar yok, dizin u
   assert.match(gezin.inputSchema.properties.dizin.description, /^Uzak kip: verilmez ya da "nexivion-labs\/ornek"/);
 });
 
+test("tools/list: uzak kipte her araç başlık ve salt okunur ipucu taşır; iskelet yazar ipucu taşımaz", async () => {
+  const y = await cagir("tools/list", {});
+  for (const a of y.govde.result.tools as Array<{ name: string; title?: string; description?: string; annotations?: Record<string, unknown> }>) {
+    assert.ok(a.title, `${a.name}: title yok`);
+    assert.ok(a.name.length <= 64, `${a.name}: ad 64 karakteri aşıyor`);
+    assert.equal(a.annotations?.readOnlyHint, true, `${a.name}: readOnlyHint true değil`);
+    assert.ok(!("destructiveHint" in (a.annotations ?? {})), `${a.name}: destructiveHint taşımamalı`);
+  }
+  const iskelet = y.govde.result.tools.find((a: { name: string }) => a.name === "iskelet");
+  assert.ok(iskelet.description.startsWith("Uzak kip salt okunurdur"), iskelet.description);
+});
+
+/** Bir klasör ağacının bütün yolları, boyutları ve değişme anları; yazım olup olmadığını ölçer. */
+function agacIzi(kok: string): string[] {
+  return (readdirSync(kok, { recursive: true }) as string[]).sort().map((y) => {
+    const d = statSync(join(kok, y));
+    return `${y}|${d.size}|${d.mtimeMs}`;
+  });
+}
+
+test("tools/call: uzak kipte iskelet { uret: true } dosya yazmaz, yalnız önizleme döner", async () => {
+  const onceOrnek = agacIzi(ORNEK);
+  const oncePaket = agacIzi(PAKET);
+  const onceCalisma = readdirSync(process.cwd()).sort();
+  const y = await cagir("tools/call", { name: "iskelet", arguments: { uret: true } });
+  assert.equal(y.govde.result.isError, false, aracMetni(y.govde));
+  assert.match(aracMetni(y.govde), /^ℹ️ Uzak kip salt okunurdur; iskelet yalnız önizleme olarak gösterildi, hiçbir dosya yazılmadı\./);
+  const onizleme = await cagir("tools/call", { name: "iskelet", arguments: {} });
+  assert.ok(aracMetni(y.govde).endsWith(aracMetni(onizleme.govde)), "uret: true cevabı önizlemeden başka bir şey taşıyor");
+  assert.deepEqual(agacIzi(ORNEK), onceOrnek, "iskelet örnek ağaca yazdı");
+  assert.deepEqual(agacIzi(PAKET), oncePaket, "iskelet indeks paketine yazdı");
+  assert.deepEqual(readdirSync(process.cwd()).sort(), onceCalisma, "iskelet çalışma dizinine yazdı");
+});
+
+test("indeks: iskelet cevabı eksik indeks çökmez, anlaşılır hata verir", () => {
+  const eksik = new IndeksOkuyucu({ oku: (y) => {
+    if (y === "tek.json") {
+      const tek = JSON.parse(readFileSync(join(PAKET, y), "utf8")) as Record<string, unknown>;
+      delete tek.iskelet;
+      return JSON.stringify(tek);
+    }
+    try { return readFileSync(join(PAKET, y), "utf8"); } catch { return undefined; }
+  } });
+  eksik.isit();
+  for (const arg of [{}, { uret: true }]) {
+    const c = eksik.cagir("iskelet", arg) as Sonuc;
+    assert.equal(c.isError, true);
+    assert.match(c.content[0]!.text, /✖ iskelet: uzak indekste iskelet cevabı yok/);
+  }
+});
+
 test("tools/call: indeksli cevap işleme notunu taşır, canlı araç kanondan koşar, kapalı araç gerekçe verir", async () => {
   const kod = anahtarlar("gezin")[0]!;
   const g = await cagir("tools/call", { name: "gezin", arguments: { kod } });
@@ -285,6 +337,166 @@ test("hız sınırı: IPv6 /64 bloğuna, IPv4 adresine indirgenir; ortak sınır
   assert.deepEqual(sorulan, ["2001:db8:aa:bb::/64", "kuresel"], "önce IP, sonra ortak sınır sorulur");
 });
 
+test("hız sınırı iki katmanlı: geciken bağ yalıtım sayacını aşamaz, bağın reddi yine 429", async () => {
+  // Üretim belirtisi (2026-12-12): bağ takılıyken tek adresten 41 istek geçti, çünkü
+  // Cloudflare bağı sayacı yerelde tutar ve gecikmeli eşler. Burada bağ her isteğe
+  // "geç" der (gecikmenin en kötü hâli); yalıtım sayacı 11. istekte durdurmalıdır.
+  const taze = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+  let bagaSorulan = 0;
+  const gecikenBag = { limit: () => { bagaSorulan++; return Promise.resolve({ success: true }); } };
+  const ortam = { ERISIM_KIPI: "acik", HIZ_SINIRI: gecikenBag, KURESEL_SINIR: gecikenBag };
+  const istek = (ip: string): Request => new Request("http://yerel/mcp", {
+    method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  });
+  const kodlar: number[] = [];
+  for (let i = 0; i < 12; i++) kodlar.push((await taze(istek("198.51.100.9"), ortam)).status);
+  assert.deepEqual(kodlar, [...Array(10).fill(200), 429, 429], "yalıtım sayacı dakikada IP_SINIRI isteği geçirir");
+  assert.equal((await taze(istek("198.51.100.10"), ortam)).status, 200, "başka adres kendi sayacıyla geçer");
+  assert.equal(bagaSorulan, 11 * 2, "yalıtım sayacını geçen her istek bağa da sorulur (IP ve ortak)");
+  // Bağın kendisi reddederse yalıtım sayacı boş olsa bile 429.
+  const reddeden = { limit: () => Promise.resolve({ success: false }) };
+  const ret = await taze(istek("198.51.100.11"), { ERISIM_KIPI: "acik", HIZ_SINIRI: reddeden, KURESEL_SINIR: gecikenBag });
+  assert.equal(ret.status, 429);
+  // Ortak sınır da yalıtımda kesin sayılır: bağ geçirse de 51. anahtarsız istek durur.
+  const ortak = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+  const ortakKodlar: number[] = [];
+  for (let i = 0; i < 51; i++) ortakKodlar.push((await ortak(istek(`192.0.2.${i}`), ortam)).status);
+  assert.equal(ortakKodlar.filter((k) => k === 200).length, 50);
+  assert.equal(ortakKodlar[50], 429);
+});
+
+test("hız sınırı: bağ hata verirse istek 500 almaz, yalıtım sayacı karar verir", async () => {
+  const asil = console.error;
+  const yazilan: string[] = [];
+  console.error = (...p: unknown[]) => { yazilan.push(String(p[0])); };
+  try {
+    const taze = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const bozuk = { limit: () => Promise.reject(new Error("bağ çöktü")) };
+    const ortam = { ERISIM_KIPI: "acik", HIZ_SINIRI: bozuk, KURESEL_SINIR: bozuk };
+    const kodlar: number[] = [];
+    for (let i = 0; i < 11; i++) {
+      kodlar.push((await taze(new Request("http://yerel/mcp", {
+        method: "POST", headers: { "CF-Connecting-IP": "198.51.100.77" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+      }), ortam)).status);
+    }
+    assert.deepEqual(kodlar, [...Array(10).fill(200), 429]);
+    assert.equal(yazilan.filter((y) => /bağı hata verdi/.test(y)).length, 1, "hata yalıtım başına bir kez yazılır");
+  } finally {
+    console.error = asil;
+  }
+});
+
+test("hız sınırı: dış doğrulamada sınırı aşan adres doğrulamaya sokulmaz", async () => {
+  const asilFetch = globalThis.fetch;
+  let n = 0;
+  globalThis.fetch = (async () => { n++; return new Response(JSON.stringify({ active: false }), { status: 200 }); }) as typeof fetch;
+  try {
+    const taze = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    const ortam = { ERISIM_KIPI: "anahtarli", DOGRULAMA_ADRESI: "https://yetki.ornek.test/dogrula" };
+    const istek = (): Request => new Request("http://yerel/mcp", {
+      method: "POST", headers: { "CF-Connecting-IP": "198.51.100.88", Authorization: "Bearer yanlis" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+    const kodlar: number[] = [];
+    for (let i = 0; i < 13; i++) kodlar.push((await taze(istek(), ortam)).status);
+    assert.deepEqual(kodlar, [...Array(10).fill(403), 429, 429, 429]);
+    assert.equal(n, 10, "sınır dolduktan sonra dış uca istek gitmez");
+  } finally {
+    globalThis.fetch = asilFetch;
+  }
+});
+
+test("doğrulayıcı: yalnız dış uca giden doğrulayıcı dışarı gider diye işaretlidir", () => {
+  assert.equal(disDogrulayici("https://yetki.ornek.test/dogrula").disariGider, true);
+  assert.notEqual(statikDogrulayici("gizli").disariGider, true);
+});
+
+test("hız sınırı: Anthropic çıkış aralıkları sınırlarıyla tanınır", () => {
+  assert.equal(anthropicCikisiMi("160.79.104.1"), true);
+  assert.equal(anthropicCikisiMi("160.79.104.0"), true);
+  assert.equal(anthropicCikisiMi("160.79.111.254"), true);
+  assert.equal(anthropicCikisiMi("160.79.112.0"), false);
+  assert.equal(anthropicCikisiMi("160.79.103.255"), false, "alt dış sınır");
+  assert.equal(anthropicCikisiMi("153.61.208.0"), true);
+  assert.equal(anthropicCikisiMi("153.61.223.9"), true);
+  assert.equal(anthropicCikisiMi("153.61.224.0"), false);
+  assert.equal(anthropicCikisiMi("153.61.207.255"), false, "alt dış sınır");
+  assert.equal(anthropicCikisiMi("::ffff:160.79.105.5"), true);
+  assert.equal(anthropicCikisiMi("2001:db8::1"), false);
+  assert.equal(anthropicCikisiMi("160.79.104"), false);
+  assert.equal(anthropicCikisiMi(null), false);
+});
+
+const pingGonderici = (isle: ReturnType<typeof uzakIsleyici>, ortam: Record<string, unknown>) => async (ip: string): Promise<number> =>
+  (await isle(new Request("http://yerel/mcp", {
+    method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+  }), ortam as never)).status;
+
+test("hız sınırı: claude.ai adresleri IP kovasına sayılmaz, kendi büyük kovasına sayılır", async () => {
+  assert.ok(ANTHROPIC_SINIRI > KURESEL_SINIR, "claude.ai kovası genel kovadan büyük olmalı");
+  const gonder = pingGonderici(uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU }), { ERISIM_KIPI: "acik" });
+  const kodlar: number[] = [];
+  for (let i = 0; i < KURESEL_SINIR + IP_SINIRI; i++) kodlar.push(await gonder("160.79.104.10"));
+  assert.ok(kodlar.every((k) => k === 200), "paylaşılan çıkış adresi ne IP sınırına ne genel kovaya takılır");
+  const kalan: number[] = [];
+  for (let i = KURESEL_SINIR + IP_SINIRI; i <= ANTHROPIC_SINIRI; i++) kalan.push(await gonder("153.61.208.20"));
+  assert.ok(kalan.slice(0, -1).every((k) => k === 200));
+  assert.equal(kalan.at(-1), 429, "claude.ai kovası da dolunca 429 verir");
+});
+
+test("hız sınırı: claude.ai kovası ile genel kova birbirini düşürmez", async () => {
+  const gonder = pingGonderici(uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU }), { ERISIM_KIPI: "acik" });
+  for (let i = 0; i < ANTHROPIC_SINIRI; i++) assert.equal(await gonder("160.79.104.30"), 200);
+  assert.equal(await gonder("160.79.104.31"), 429, "claude.ai kovası doldu");
+  // Genel trafik etkilenmez: farklı adreslerden genel kovanın tamamı geçer.
+  for (let i = 0; i < KURESEL_SINIR; i++) assert.equal(await gonder(`198.51.100.${i + 1}`), 200, "claude.ai kovası genel trafiği düşürmemeli");
+  assert.equal(await gonder("198.51.100.200"), 429, "genel kova doldu");
+  const taze = pingGonderici(uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU }), { ERISIM_KIPI: "acik" });
+  for (let i = 0; i < KURESEL_SINIR; i++) assert.equal(await taze(`203.0.113.${i + 1}`), 200);
+  assert.equal(await taze("203.0.113.250"), 429, "genel kova doldu");
+  assert.equal(await taze("160.79.104.40"), 200, "genel kova dolu iken claude.ai trafiği geçer");
+});
+
+test("hız sınırı: claude.ai kovası bağı varsa onu, yoksa genel bağı kendi anahtarıyla sorar", async () => {
+  const sorulan: Array<[string, string]> = [];
+  const bag = (ad: string) => ({ limit: ({ key }: { key: string }) => { sorulan.push([ad, key]); return Promise.resolve({ success: true }); } });
+  const kendi = pingGonderici(uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU }),
+    { ERISIM_KIPI: "acik", HIZ_SINIRI: bag("ip"), KURESEL_SINIR: bag("kuresel"), ANTHROPIC_SINIRI: bag("anthropic") });
+  assert.equal(await kendi("160.79.104.50"), 200);
+  assert.deepEqual(sorulan, [["anthropic", "anthropic"]], "kendi bağı varken IP ve genel bağ sorulmaz");
+  sorulan.length = 0;
+  const yedek = pingGonderici(uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU }),
+    { ERISIM_KIPI: "acik", HIZ_SINIRI: bag("ip"), KURESEL_SINIR: bag("kuresel") });
+  assert.equal(await yedek("160.79.104.51"), 200);
+  assert.deepEqual(sorulan, [["kuresel", "anthropic"]], "kendi bağı yokken genel bağ ayrı anahtarla sorulur");
+  const red = pingGonderici(uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU }),
+    { ERISIM_KIPI: "acik", ANTHROPIC_SINIRI: { limit: () => Promise.resolve({ success: false }) } });
+  assert.equal(await red("160.79.104.52"), 429, "bağın reddi uygulanır");
+});
+
+test("hız sınırı: Workers kabuğunda bağ yoksa yalıtım bunu bir kez günlüğe yazar", async () => {
+  const asil = console.warn;
+  const yazilan: string[] = [];
+  console.warn = (...p: unknown[]) => { yazilan.push(p.join(" ")); };
+  try {
+    const istek = (): Request => new Request("http://yerel/mcp", {
+      method: "POST", headers: { "CF-Connecting-IP": "203.0.113.200" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+    const workers = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, bagBeklenir: true });
+    await workers(istek(), { ERISIM_KIPI: "acik" });
+    await workers(istek(), { ERISIM_KIPI: "acik" });
+    assert.equal(yazilan.length, 1, "uyarı yalıtım başına bir kez");
+    assert.match(yazilan[0], /hız sınırı bağı yok/);
+    const bag = { limit: () => Promise.resolve({ success: true }) };
+    const bagli = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, bagBeklenir: true });
+    await bagli(istek(), { ERISIM_KIPI: "acik", HIZ_SINIRI: bag, KURESEL_SINIR: bag });
+    const node = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU });
+    await node(istek(), { ERISIM_KIPI: "acik" });
+    assert.equal(yazilan.length, 1, "bağ varken ya da Node kabuğunda uyarı yazılmaz");
+  } finally {
+    console.warn = asil;
+  }
+});
+
 test("indeks üretici: kökün dışında (üstte ya da kardeşte) varlık girişi varsa bulur", () => {
   const cati = mkdtempSync(join(tmpdir(), "uzak-cati-"));
   const kok = join(cati, "depo");
@@ -307,7 +519,32 @@ test("bellek hız sınırı: pencere başına sınır, anahtarlar ayrı, pencere
   const kucuk = bellekHizSiniri(1, 60_000, 2);
   await kucuk.limit({ key: "x" });
   await kucuk.limit({ key: "y" });
-  assert.equal((await kucuk.limit({ key: "z" })).success, true, "bellek dolunca sayaç boşaltılır, yeni anahtar geçer");
+  assert.equal((await kucuk.limit({ key: "z" })).success, false, "bellek sınırı dolmuş sayaçlarla doluysa yeni anahtar sayılmadan reddedilir");
+  assert.equal((await kucuk.limit({ key: "x" })).success, false, "dolmuş sayaç bellek baskısıyla açılmaz");
+  const genis = bellekHizSiniri(2, 60_000, 2);
+  await genis.limit({ key: "x" });
+  await genis.limit({ key: "y" });
+  assert.equal((await genis.limit({ key: "z" })).success, true, "sınırı dolmamış en eski anahtar bırakılır, yeni anahtar geçer");
+});
+
+test("bellek hız sınırı: kayan pencere, pencere kıyısında sınırın iki katı geçmez", async () => {
+  const asil = Date.now;
+  let simdi = 1_000_000;
+  Date.now = () => simdi;
+  try {
+    const s = bellekHizSiniri(10, 60_000);
+    let gecen = 0;
+    for (let i = 0; i < 10; i++) if ((await s.limit({ key: "a" })).success) gecen++;
+    simdi += 59_999;
+    for (let i = 0; i < 10; i++) if ((await s.limit({ key: "a" })).success) gecen++;
+    assert.equal(gecen, 10);
+    assert.equal(s.dolu("a"), true);
+    simdi += 1;
+    assert.equal(s.dolu("a"), false, "en eski istekler pencereden çıkınca yer açılır");
+    assert.equal((await s.limit({ key: "a" })).success, true);
+  } finally {
+    Date.now = asil;
+  }
 });
 
 // ── doğrulayıcı ────────────────────────────────────────────────────────────
