@@ -381,7 +381,11 @@ test("A08 performans: büyük plan dosyasında görünür aralık kararı ölçe
     `A08 nöbeti: görünür aralık kararı ortanca ${kararOrtanca.toFixed(2)} ms — ölçekli bütçe ${olcekliButceMs.toFixed(2)} ms (taban ${tabanOrtanca.toFixed(2)} ms × 16) aşıldı`,
   );
 
-  // Mutasyon kanıtı: işlemeye 20× taban maliyeti bindiren yapay yavaşlama eşiği yakalar.
+  // Mutasyon kanıtı: işlemeye bütçenin iki katı kadar taban maliyeti bindiren yapay
+  // yavaşlama eşiği yakalar. Tekrar sayısı bütçeden türetilir: bütçe 0,25 ms tabanla
+  // alttan kırpıldığında sabit 20 tekrar hızlı makinede bütçenin altında kalıyor ve
+  // nöbet kendi mutasyonunu yakalayamıyordu (CI'da 3,77 ms < 4,00 ms).
+  const yavasTekrar = Math.ceil((olcekliButceMs * 2) / Math.max(tabanOrtanca, 0.001));
   let ilk = true;
   const yavasSureler: number[] = [];
   for (let i = 0; i < 5; i++) {
@@ -390,7 +394,7 @@ test("A08 performans: büyük plan dosyasında görünür aralık kararı ölçe
     parametreDekorKararlari(program, (n) => {
       if (ilk) {
         ilk = false;
-        for (let k = 0; k < 20; k++) koruma += tabanTaramaOlc(satirlar);
+        for (let k = 0; k < yavasTekrar; k++) koruma += tabanTaramaOlc(satirlar);
       }
       return satirlar[n];
     }, aralik);
