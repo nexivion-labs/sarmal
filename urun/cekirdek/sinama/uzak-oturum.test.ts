@@ -25,7 +25,7 @@ uzakKipiAc();
 
 const { indeksUret } = await import("../src/uzak/indeks-uret.ts");
 const { IndeksOkuyucu } = await import("../src/uzak/indeks.ts");
-const { AYAR_EKSIK_ILETISI, bellekHizSiniri, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { AYAR_EKSIK_ILETISI, bellekHizSiniri, IP_SINIRI, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
 const {
   icGozlemDogrulayici, jwtDogrulayici, kaynakBilgisi, kaynakBilgisiAdresi, oturumAyariCoz, yetkiBasligi,
   IC_GOZLEM_BEKLEME, JWKS_ONBELLEK, JWKS_YENIDEN_OKUMA, KULLANICI_SINIRI,
@@ -107,10 +107,14 @@ function ayar(ek: Record<string, string> = {}): OturumAyari {
 }
 
 const INIT = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
-const istek = (yol: string, secenek: { yetki?: string; govde?: string; yontem?: string } = {}): Request =>
+const istek = (yol: string, secenek: { yetki?: string; govde?: string; yontem?: string; ip?: string } = {}): Request =>
   new Request(`https://sarmal.ornek.test${yol}`, {
     method: secenek.yontem ?? (secenek.govde !== undefined ? "POST" : "GET"),
-    headers: { "Content-Type": "application/json", ...(secenek.yetki ? { Authorization: secenek.yetki } : {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(secenek.yetki ? { Authorization: secenek.yetki } : {}),
+      ...(secenek.ip ? { "CF-Connecting-IP": secenek.ip } : {}),
+    },
     body: secenek.govde,
   });
 
@@ -202,13 +206,26 @@ test("oturumlu kip: geçersiz belirteç 401 invalid_token alır", async () => {
     "bozuk": "abc.def",
     "oynanmış gövde": (await belirtec(rsa)).replace(/\.([^.]+)\./, (_m, g: string) => `.${g.slice(0, -2)}AA.`),
   };
+  // Her örnek ayrı adresten gelir: geçersiz belirteç IP sınırına sayılır ve
+  // yalıtım sayacı bağ ne derse desin 11. istekte durdurur.
+  let n = 0;
   for (const [ad, b] of Object.entries(ornekler)) {
-    const y = await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${b}` }));
+    const y = await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${b}`, ip: `198.51.100.${++n}` }));
     assert.equal(y.status, 401, ad);
     assert.equal(y.headers.get("WWW-Authenticate"), `Bearer error="invalid_token", resource_metadata="${BILGI}", scope="sarmal:read"`, ad);
   }
   // Süre payı: 60 saniyeden az geçmiş belirteç hâlâ geçer.
   assert.equal((await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${await belirtec(rsa, { exp: SIMDI - 30 })}` }))).status, 200);
+});
+
+test("oturumlu kip: iki katmanlı sınır; bağ gevşek olsa da yalıtım sayacı durdurur, claude.ai adresi kovaya sayılmaz", async () => {
+  const kos = sunucu(jwksUcu(() => [rsa.jwk]).getir);
+  const kodlar: number[] = [];
+  for (let i = 0; i < IP_SINIRI + 2; i++) kodlar.push((await kos(istek("/mcp", { govde: INIT, yetki: "Bearer bozuk", ip: "203.0.113.9" }))).status);
+  assert.deepEqual(kodlar, [...Array(IP_SINIRI).fill(401), 429, 429]);
+  const claude: number[] = [];
+  for (let i = 0; i < IP_SINIRI + 2; i++) claude.push((await kos(istek("/mcp", { govde: INIT, yetki: "Bearer bozuk", ip: "160.79.104.20" }))).status);
+  assert.ok(claude.every((k) => k === 401), "Anthropic çıkış adresi IP kovasına sayılmaz");
 });
 
 test("oturumlu kip: geçerli belirteç sahibi başına dakikada 60 istek; başka sahip ve sub'suz belirteç ayrı sayılır", async () => {
@@ -429,6 +446,76 @@ test("iç gözlemde sınırı aşan adres doğrulamaya sokulmaz: 429 dış uca i
   assert.equal(n, 3, "sınır aşıldıktan sonra uca istek gitmez");
   assert.equal((await isle(istek("/mcp", { govde: INIT, yetki: "Bearer opak-iyi" }), ortam)).status, 429, "engel süresince aynı adres doğrulanmaz");
   assert.equal(n, 3);
+});
+
+test("iç gözlemde genel kova ya da claude.ai kovası doluysa doğrulamaya sokulmaz: 429 dış uca istek attırmaz", async () => {
+  for (const kova of ["genel", "claude.ai"] as const) {
+    let n = 0;
+    const getir = (async (_a: string | URL | Request, s?: RequestInit) => {
+      n++;
+      const t = new URLSearchParams(String(s?.body)).get("token");
+      return new Response(JSON.stringify(t === "opak-iyi" ? { active: true, iss: YAYINCI, aud: KAYNAK, scope: "sarmal:read" } : { active: false }), { status: 200 });
+    }) as typeof fetch;
+    const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, oturum: { getir, simdi: () => SIMDI } });
+    const ortam = { ...OTURUM_ORTAMI, OAUTH_BICIM: "ic-gozlem", OAUTH_IC_GOZLEM_ADRESI: IC_GOZLEM, OAUTH_JWKS_ADRESI: undefined,
+      HIZ_SINIRI: bellekHizSiniri(1000), KURESEL_SINIR: bellekHizSiniri(kova === "genel" ? 2 : 1000),
+      ...(kova === "claude.ai" ? { ANTHROPIC_SINIRI: bellekHizSiniri(2) } : {}) } as Ortam;
+    // Her istek başka bir adresten: IP sayacı hiç dolmaz, yalnız kova dolar.
+    const adres = (k: number): string => (kova === "genel" ? `203.0.113.${k + 1}` : `160.79.104.${k + 1}`);
+    const kodlar: number[] = [];
+    for (let k = 0; k < 6; k++) kodlar.push((await isle(istek("/mcp", { govde: INIT, yetki: "Bearer opak-kotu", ip: adres(k) }), ortam)).status);
+    assert.deepEqual(kodlar, [401, 401, 429, 429, 429, 429], kova);
+    assert.equal(n, 3, `${kova}: kova dolduktan sonra uca istek gitmez`);
+    const iyi = await isle(istek("/mcp", { govde: INIT, yetki: "Bearer opak-iyi", ip: adres(9) }), ortam);
+    assert.equal(iyi.status, 429, `${kova}: kova doluyken geçerli belirteç de doğrulanmaz (bilinen bedel)`);
+    assert.equal(n, 3);
+    if (kova === "claude.ai") {
+      assert.equal((await isle(istek("/mcp", { govde: INIT, yetki: "Bearer opak-iyi", ip: "203.0.113.50" }), ortam)).status, 200,
+        "claude.ai kovasının dolması öteki adresleri kapatmaz");
+    }
+  }
+});
+
+test("oturum önbelleği ortam nesnesinin kimliğine bağlı değildir: aynı değerli yeni ortam sayacı sıfırlamaz", async () => {
+  const getir = jwksUcu(() => [rsa.jwk]);
+  const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, oturum: { getir: getir.getir, simdi: () => SIMDI } });
+  const b = await belirtec(rsa, { sub: "zeynep" });
+  const kodlar: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    const ortam = { ...OTURUM_ORTAMI, OAUTH_KULLANICI_SINIRI: "2" } as Ortam;   // her istekte yeni nesne
+    kodlar.push((await isle(istek("/mcp", { govde: INIT, yetki: `Bearer ${b}` }), ortam)).status);
+  }
+  assert.deepEqual(kodlar, [200, 200, 429]);
+  assert.equal(getir.sayac.n, 1, "JWKS önbelleği de korunur");
+  const baska = { ...OTURUM_ORTAMI, OAUTH_KULLANICI_SINIRI: "3" } as Ortam;
+  assert.equal((await isle(istek("/mcp", { govde: INIT, yetki: `Bearer ${b}` }), baska)).status, 200, "değeri değişen ortam yeni ayarla kurulur");
+});
+
+test("kullanıcı sınırı: sub'suz belirteçte client_id sahibi belirler; yenilenen belirteç sayacı sıfırlamaz", async () => {
+  const isle = uzakIsleyici({ okuyucu, kanonKoku: MOTOR_KOKU, oturum: { getir: jwksUcu(() => [rsa.jwk]).getir, simdi: () => SIMDI } });
+  const ortam = { ...OTURUM_ORTAMI, OAUTH_KULLANICI_SINIRI: "2" } as Ortam;
+  const kos = async (govde: Record<string, unknown>): Promise<number> =>
+    (await isle(istek("/mcp", { govde: INIT, yetki: `Bearer ${await belirtec(rsa, { sub: undefined, ...govde })}` }), ortam)).status;
+  assert.deepEqual([await kos({ client_id: "istemci-a", jti: "1" }), await kos({ client_id: "istemci-a", jti: "2" }), await kos({ client_id: "istemci-a", jti: "3" })],
+    [200, 200, 429]);
+  assert.equal(await kos({ client_id: "istemci-b" }), 200, "başka istemci ayrı sayılır");
+});
+
+test("JWT: jku, x5u ve jwk başlıkları yok sayılır; anahtar yalnız ayardaki JWKS adresinden okunur", async () => {
+  const adresler: string[] = [];
+  const getir = (async (adres: string | URL | Request) => {
+    adresler.push(String(adres));
+    if (String(adres) !== JWKS) return new Response(JSON.stringify({ keys: [yabanci.jwk] }), { status: 200 });
+    return new Response(JSON.stringify({ keys: [rsa.jwk] }), { status: 200 });
+  }) as typeof fetch;
+  const kos = sunucu(getir);
+  const saldiri = { jku: "https://saldirgan.ornek.test/jwks.json", x5u: "https://saldirgan.ornek.test/sertifika.pem", jwk: yabanci.jwk };
+  const sahte = await belirtec(yabanci, {}, saldiri);
+  const r = await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${sahte}` }));
+  assert.equal(r.status, 401, "saldırganın anahtarıyla imzalanmış belirteç geçmez");
+  const gercek = await belirtec(rsa, {}, saldiri);
+  assert.equal((await kos(istek("/mcp", { govde: INIT, yetki: `Bearer ${gercek}` }))).status, 200);
+  assert.ok(adresler.length > 0 && adresler.every((a) => a === JWKS), adresler.join(", "));
 });
 
 // ── Öteki kipler değişmez ──────────────────────────────────────────────────

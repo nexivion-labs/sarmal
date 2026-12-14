@@ -95,7 +95,7 @@ export interface OturumAyari {
 
 /** Doğrulamanın sonucu. Neden yalnız günlük ve sınama içindir; istemciye ayrıntı dönmez. */
 export type OturumSonucu =
-  | { readonly durum: "gecerli"; readonly ozne?: string }
+  | { readonly durum: "gecerli"; readonly ozne?: string; readonly istemci?: string }
   | { readonly durum: "gecersiz"; readonly neden: string }
   | { readonly durum: "yetersiz-kapsam" };
 
@@ -206,7 +206,7 @@ export function yetkiBasligi(ayar: OturumAyari, hata?: "invalid_token" | "insuff
 
 interface Iddialar {
   iss?: unknown; aud?: unknown; exp?: unknown; nbf?: unknown; sub?: unknown;
-  scope?: unknown; scp?: unknown; active?: unknown; token_type?: unknown;
+  scope?: unknown; scp?: unknown; active?: unknown; token_type?: unknown; client_id?: unknown;
 }
 
 /** Kapsamlar: `scope` boşlukla ayrılmış metin (RFC 9068/7662) ya da `scp` dizisi. */
@@ -231,7 +231,11 @@ function iddiaDenetle(i: Iddialar, ayar: OturumAyari, simdi: number, zorunluExp:
   if (typeof i.nbf === "number" && i.nbf - SAAT_PAYI > simdi) return { durum: "gecersiz", neden: "nbf" };
   const tasinan = kapsamlar(i);
   if (!ayar.kapsamlar.every((k) => tasinan.includes(k))) return { durum: "yetersiz-kapsam" };
-  return { durum: "gecerli", ozne: typeof i.sub === "string" ? i.sub : undefined };
+  return {
+    durum: "gecerli",
+    ozne: typeof i.sub === "string" ? i.sub : undefined,
+    ...(typeof i.client_id === "string" ? { istemci: i.client_id } : {}),
+  };
 }
 
 // ── JWT bağdaştırıcısı ─────────────────────────────────────────────────────

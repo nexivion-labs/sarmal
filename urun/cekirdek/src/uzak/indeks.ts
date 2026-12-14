@@ -169,10 +169,14 @@ export class IndeksOkuyucu {
       case "sef": return anahtarli("adim", "sef");
       case "karne": return this.tek().karne;
       case "iskelet": {
-        const s = this.tek().iskelet!;
+        const s = this.tek().iskelet;
+        // Eksik üretilmiş indeks çökme değil, anlaşılır bir hata verir.
+        if (!s) return metin(`✖ iskelet: uzak indekste iskelet cevabı yok (${this.meta.depo} @ ${this.meta.islem.slice(0, 7)}). `
+          + "İndeks eksik üretilmiş; yeniden üretilmesi gerekir.", true);
         if (arg.uret !== true) return s;
         const ek = "ℹ️ Uzak kip salt okunurdur; iskelet yalnız önizleme olarak gösterildi, hiçbir dosya yazılmadı.\n\n";
-        return { ...s, content: [{ type: "text", text: ek + s.content[0]!.text }, ...s.content.slice(1)] };
+        const [ilk, ...kalan] = s.content;
+        return { ...s, content: [{ type: "text", text: ek + (ilk?.text ?? "") }, ...kalan] };
       }
       case "graf": return typeof arg.kok === "string" ? this.graf(arg.kok) : this.tek().graf;
       case "bul": return this.bul(typeof arg.metin === "string" ? arg.metin : "");
