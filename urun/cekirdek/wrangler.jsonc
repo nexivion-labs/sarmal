@@ -41,6 +41,9 @@
   // Anahtarsız isteklerin sınırları (isleyici.ts: IP_SINIRI, KURESEL_SINIR ile aynı tutulur):
   //   HIZ_SINIRI   → her Cloudflare konumunda IP (IPv6'da /64) başına dakikada 10 istek;
   //   KURESEL_SINIR → her konumda bütün anahtarsız isteklere birlikte dakikada 50 istek.
+  //   claude.ai çıkış adresleri bu iki kovaya sayılmaz; kendi kovaları (ANTHROPIC_SINIRI,
+  //   dakikada 200) yalıtımda sayılır ve KURESEL_SINIR bağına "anthropic" anahtarıyla sorulur.
+  //   Kendi bağı (ANTHROPIC_SINIRI) burada bilerek yoktur: yeni bağ Founder kararıdır.
   // Bu bağlar gecikmeli eşlenir; isleyici.ts önce yalıtımın kendi kesin sayacına
   // sorar, sonra bağa (iki katman, OKU.md "Hız sınırı nasıl sayılır").
   // Sınırı aşan istek gövdesi okunmadan 429 alır, ama Cloudflare'in günlük istek

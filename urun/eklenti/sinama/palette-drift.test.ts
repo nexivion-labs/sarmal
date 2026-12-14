@@ -224,11 +224,19 @@ test("YUZ-4.1 ÜRETİCİ KİLİDİ: renk-uret koşturulur — ürettiği paket s
     PAKET: join(dizin, "package.json"),
     AYAR: join(dizin, "settings.json"),
     GOMULU: join(dizin, "gomulu-kanon.ts"),
+    // Temalar ve paketin kanon kopyası da geçici dizine yazılır: verilmezse üretici depodaki
+    // temaları ve dist/kanon kopyasını süit koşarken yeniden yazar, onları okuyan kardeş sınama
+    // yarım dosya görür (PNL-A26 eşitlik nöbetinin ara sıra düşmesinin ölçülmüş sebebi).
+    TEMA_KOYU: join(dizin, "sarmal-koyu.json"),
+    TEMA_ACIK: join(dizin, "sarmal-acik.json"),
+    KANON_KOPYA: join(dizin, "kanon"),
   };
   const kok = (u: string): string => fileURLToPath(new URL(u, import.meta.url));
   copyFileSync(kok("../package.json"), yollar.PAKET);
   copyFileSync(VARSAYILAN.AYAR!, yollar.AYAR);
-  uret(yollar);   // ← üretici GERÇEKTEN koşar (davranış, metin-avı değil)
+  const yazilan = uret(yollar);   // ← üretici GERÇEKTEN koşar (davranış, metin-avı değil)
+  for (const [ad, y] of Object.entries(yazilan))
+    assert.ok(y.startsWith(dizin), `${ad} geçici dizinin dışına yazıldı: ${y} — süitin paylaştığı dosya koşu sırasında değişir`);
   const uretilen = JSON.parse(readFileSync(yollar.PAKET, "utf8"));
   const katkilar = uretilen.contributes.colors as Array<{ id: string; defaults: { dark: string } }>;
   assert.equal(katkilar.filter((c) => c.id.startsWith("sarmal.ray.")).length, 0,

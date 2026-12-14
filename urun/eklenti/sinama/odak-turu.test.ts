@@ -141,6 +141,10 @@ test("PNL-A26 · bayatlamış projeye odak geçişi yalnız o projeyi denetler v
   await turBitince(tam, 0, "kıyas tam turu");
   assert.match(turSatirlari(tam).at(-1)!, /tetik=başlangıç/);
   assert.doesNotMatch(turSatirlari(tam).at(-1)!, /dar kapsam/, "kıyas turu tam koşmadı");
+  // Kıyas turunun çapraz denetimi gerçekten koşmuş olmalı: kök çöktüyse ya da eksik koştuysa panel yalnız
+  // tek-dosya tanılarını gösterir ve eşitlik farkı yanlış yerde (dar turda) arar. Kanal satırı sebebi söyler.
+  const kokSorunu = kanal(tam).filter((s) => /tam denetim şu kökte|full check (failed|ran incompletely)/.test(s));
+  assert.deepEqual(kokSorunu, [], `kıyas turunun tam denetimi bir kökte çöktü ya da eksik koştu: ${kokSorunu.join(" || ")}`);
   const tamSonuc = projeninKayitlari(tam, a.site);
   assert.notDeepEqual(tamSonuc, duzenlemesiz, "fikstürün düzenlemesi sitenin sonucunu değiştirmiyor; eşitlik bir şey ölçmüyor");
   assert.deepEqual(darSonuc, tamSonuc, "dar turun site sonucu tam turunkinden ayrıştı");

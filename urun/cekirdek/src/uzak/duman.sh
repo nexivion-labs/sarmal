@@ -2,9 +2,17 @@
 # ═══════════════════════════════════════════════════════════════════════════
 # uzak/duman.sh — yayın sonrası duman sınaması (yalnız POSIX sh ve curl)
 #
-#   Kullanım:  sh src/uzak/duman.sh <adres>
+#   Kullanım:  sh src/uzak/duman.sh [--yaklasik-sinir] <adres>
 #              adres: https://sarmal-mcp.<hesap-alt-alanı>.workers.dev
 #              (sonuna /mcp eklenmişse kendisi ayıklar)
+#
+#   --yaklasik-sinir: canlı Cloudflare yayını için. Workers'ın hız sınırı bağı
+#   belgesine göre izinkârdır ve geç eşitlenir: sayaç önce isteği karşılayan
+#   makinede tutulur, konumdaki ortak sayaca arka planda yazılır. Kısa bir
+#   patlamada 429'un hiç gelmemesi bu yüzden kusur değildir. Bu kipte 429
+#   gelmezse denetim düşmez, uyarı basılır; 429 gelirse Retry-After ve
+#   WWW-Authenticate denetimleri yine kesindir. Kesin sayım her PR'da aynı
+#   işleyiciyle Node kabuğuna karşı (bayraksız) ve birim sınamalarında yapılır.
 #
 #   Denetler:
 #     1. initialize, tools/list ve bir araç çağrısı (karne) 200 ile döner;
@@ -13,7 +21,8 @@
 #     3. /.well-known/oauth-protected-resource ve
 #        /.well-known/oauth-authorization-server 404 döner.
 #     4. IP başına sınırı aşan anahtarsız istek 429 ve Retry-After alır
-#        (sınır dakikada 10; konum başına ortak sınır 50).
+#        (sınır dakikada 10; konum başına ortak sınır 50). --yaklasik-sinir
+#        kipinde 429'un gelmemesi uyarıdır, düşüş değildir.
 #
 #   Son denetim sınayan adresi bir dakika sınırlar; başka bir şey değiştirmez.
 #   Bir denetim düşerse çıkış kodu 1'dir.
@@ -21,8 +30,14 @@
 
 set -u
 
+YAKLASIK=0
+if [ "${1:-}" = "--yaklasik-sinir" ]; then
+  YAKLASIK=1
+  shift
+fi
+
 if [ $# -ne 1 ] || [ -z "$1" ]; then
-  echo "Kullanım: sh duman.sh <adres>   (ör. https://sarmal-mcp.<hesap-alt-alanı>.workers.dev)" >&2
+  echo "Kullanım: sh duman.sh [--yaklasik-sinir] <adres>   (ör. https://sarmal-mcp.<hesap-alt-alanı>.workers.dev)" >&2
   exit 2
 fi
 
@@ -30,7 +45,10 @@ KOK=${1%/}
 KOK=${KOK%/mcp}
 UC="$KOK/mcp"
 SINIR=10
-EN_COK=40
+# Kesin kipte (Node kabuğu, yalıtım içi sayaç) 11. istekte 429 beklenir; 40 bol paydır.
+# Yaklaşık kipte daha çok istek, onarlık gruplar arasında birer saniye arayla
+# gönderilir ki makinedeki sayaç konumdaki ortak sayaçla eşitlenebilsin.
+if [ "$YAKLASIK" -eq 1 ]; then EN_COK=60; else EN_COK=40; fi
 
 GECICI=$(mktemp -d) || exit 2
 trap 'rm -rf "$GECICI"' EXIT INT TERM
@@ -40,6 +58,11 @@ DUSEN=0
 
 basarili() { echo "✓ $1"; }
 dustu() { echo "✖ $1"; DUSEN=$((DUSEN + 1)); }
+uyari() {
+  echo "⚠ $1"
+  # GitHub Actions'ta koşunun özetinde de görünsün.
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::warning::$1"; fi
+}
 
 # istek <yöntem> <yol> [gövde] → durum kodunu yazar; gövde $GECICI/govde, başlıklar $GECICI/baslik.
 istek() {
@@ -92,14 +115,14 @@ for yol in /.well-known/oauth-protected-resource /.well-known/oauth-protected-re
   if [ "$kod" = "404" ]; then basarili "$yol 404"; else dustu "$yol: 404 beklendi, $kod geldi"; fi
 done
 
-# 4. IP başına hız sınırı: önceki istekler de sayılır; sınır konum başına ve
-#    yaklaşık olduğundan birkaç fazla istek geçebilir, en çok $EN_COK istek gönderilir.
+# 4. IP başına hız sınırı: önceki istekler de sayılır; en çok $EN_COK ek istek gönderilir.
 sayac=0
 sinir_kodu=""
 while [ "$sayac" -lt "$EN_COK" ]; do
   sayac=$((sayac + 1))
   kod=$(istek POST /mcp '{"jsonrpc":"2.0","id":9,"method":"ping"}')
   if [ "$kod" = "429" ]; then sinir_kodu=429; break; fi
+  if [ "$YAKLASIK" -eq 1 ] && [ $((sayac % 10)) -eq 0 ]; then sleep 1; fi
 done
 if [ "$sinir_kodu" = "429" ]; then
   if grep -qi '^retry-after:' "$GECICI/baslik"; then
@@ -108,6 +131,8 @@ if [ "$sinir_kodu" = "429" ]; then
     dustu "429 geldi ama Retry-After başlığı yok"
   fi
   if grep -qi '^www-authenticate:' "$GECICI/baslik"; then dustu "429 yanıtı WWW-Authenticate taşıyor"; fi
+elif [ "$YAKLASIK" -eq 1 ]; then
+  uyari "$EN_COK ek istekte 429 gelmedi (son durum $kod); Cloudflare'in hız sınırı bağı geç eşitlendiği için düşüş sayılmadı"
 else
   dustu "$EN_COK ek istekte 429 gelmedi (son durum $kod)"
 fi
