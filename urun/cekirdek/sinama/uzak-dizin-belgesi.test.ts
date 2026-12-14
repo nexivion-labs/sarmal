@@ -137,17 +137,18 @@ test("PRIVACY.md'nin 'kodla doğrulandı' diye andığı dosyalar ve adlar yerin
   assert.ok(WRANGLER.includes('"observability": { "enabled": true }'), "wrangler.jsonc observability");
 });
 
-test("PRIVACY.md'nin 'src/uzak/ altında tek dış istek dogrulayici.ts içindedir' iddiası koda uyar", () => {
-  // fetch ya da enjekte edilen getir çağrısı yapan kaynak dosyalar sayılır. Yeni bir
-  // dış istek eklenince (ör. oturumlu kipte anahtar kümesi okuma) bu sınama kırmızıya
-  // döner ve gizlilik metninin güncellenmesi gerektiğini söyler.
+test("PRIVACY.md'nin 'src/uzak/ altında dış istek yalnız dogrulayici.ts ve oturum.ts içindedir' iddiası koda uyar", () => {
+  // fetch ya da enjekte edilen getir çağrısı yapan kaynak dosyalar sayılır. Oturumlu
+  // kipteki anahtar kümesi okuması ve iç gözlem isteği oturum.ts içindedir. Yeni bir
+  // dış istek eklenince bu sınama kırmızıya döner ve gizlilik metninin güncellenmesi
+  // gerektiğini söyler.
   const istekYapanlar = readdirSync(UZAK)
     .filter((ad) => ad.endsWith(".ts"))
     .filter((ad) => /\b(?:fetch|getir)\s*\(/.test(readFileSync(`${UZAK}${ad}`, "utf8")))
     .sort();
-  assert.deepEqual(istekYapanlar, ["dogrulayici.ts"]);
-  assert.ok(GIZLILIK_TR_DUZ.includes("tek dış istek `dogrulayici.ts`"), "PRIVACY.md (TR) iddia değişti; sınamayı güncelle");
-  assert.ok(GIZLILIK_EN_DUZ.includes("the only outbound request under `src/uzak/` is in `dogrulayici.ts`"), "PRIVACY.md (EN) iddia değişti; sınamayı güncelle");
+  assert.deepEqual(istekYapanlar, ["dogrulayici.ts", "oturum.ts"]);
+  assert.ok(GIZLILIK_TR_DUZ.includes("dış istek yalnız `dogrulayici.ts` ve `oturum.ts` içindedir"), "PRIVACY.md (TR) iddia değişti; sınamayı güncelle");
+  assert.ok(GIZLILIK_EN_DUZ.includes("outbound requests under `src/uzak/` exist only in `dogrulayici.ts` and `oturum.ts`"), "PRIVACY.md (EN) iddia değişti; sınamayı güncelle");
 });
 
 test("DIZIN.md'nin bağlantı verdiği OKU.md ve andığı 'Bağlanma rehberi' bölümü yerinde", () => {
