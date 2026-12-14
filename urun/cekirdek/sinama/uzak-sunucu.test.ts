@@ -165,7 +165,14 @@ test("hiçbir yanıt 401 değil: anahtarsız ve yanlış anahtar 403, OAuth keş
 test("initialize ve tools/list: yazan ve alt süreç açan araçlar yok, dizin uzak biçimi anlatır", async () => {
   const ilk = await cagir("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "sinama", version: "1" } });
   assert.equal(ilk.status, 200);
-  assert.match(ilk.govde.result.instructions, /Uzak kip: .*nexivion-labs\/ornek.*abc1234/s);
+  const talimat: string = ilk.govde.result.instructions;
+  assert.match(talimat, /salt okunur.*nexivion-labs\/ornek.*abc1234/s);
+  // Dizin ölçütü: talimat yalnız betimler; ajana çalışma düzeni dayatmaz ve
+  // uzakta olmayan araçları anmaz (yerel talimat devralınmaz).
+  assert.ok(talimat.length < 1200, `talimat kısa kalmalı (${talimat.length} karakter)`);
+  for (const yasak of [/ÖNCE|FIRST/, /ELLE YAZILMAZ|NEVER hand-written/, /Founder/, /denetle-proje/, /dogus/, /durum-guncelle/, /grep/]) {
+    assert.doesNotMatch(talimat, yasak, `talimat '${yasak}' taşımamalı`);
+  }
   const y = await cagir("tools/list", {});
   const adlar: string[] = y.govde.result.tools.map((a: { name: string }) => a.name);
   assert.equal(adlar.length, 15, adlar.join(","));

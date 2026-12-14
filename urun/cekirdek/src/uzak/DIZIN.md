@@ -251,6 +251,7 @@ güncellenir.
 | Her araçta `title` ve `readOnlyHint` | ✅ hazır |
 | Araç adları 64 karakteri aşmıyor | ✅ hazır |
 | Hatalar anlaşılır ileti veriyor | ✅ hazır (yerel sınama) |
+| Sunucu talimatı yalnız betimler, Claude'a davranış söylemez | ✅ hazır (uzak kip yerel talimatı devralmaz; sınama: `sinama/uzak-sunucu.test.ts`) |
 | Belge adresi | ✅ hazır (bu dosya ve OKU.md) |
 | Gizlilik politikası | 🟡 taslak hazır; KVKK bölümleri hukuk incelemesinde |
 | Örnek komutlar | 🟡 yerelde koşuldu; canlı koşu kurucuda |
