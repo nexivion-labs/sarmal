@@ -72,6 +72,39 @@ test("indeks: gezin ve etki her KOD için motorla bayt bayt aynı", () => {
   }
 });
 
+test("indeks: büyük graf kökü sayfalanır; sayfalar birleşince motorun düğüm listesi çıkar", () => {
+  const kucukButce = new IndeksOkuyucu({ oku: (y) => { try { return readFileSync(join(PAKET, y), "utf8"); } catch { return undefined; } } }, { grafSayfaBayti: 256 });
+  // En çok düğümlü kök: sayfalanmaya en elverişli olan.
+  const kok = anahtarlar("graf").map((k) => [k, (JSON.parse(motorCevabi("graf", { dizin: ORNEK, kok: k }).content[0]!.text) as { düğümler: unknown[] }).düğümler.length] as const)
+    .sort((a, b) => b[1] - a[1])[0]![0];
+  const motor = JSON.parse(motorCevabi("graf", { dizin: ORNEK, kok }).content[0]!.text) as { düğümler: unknown[] } & Record<string, unknown>;
+  const ilk = kucukButce.cagir("graf", { kok })!;
+  assert.equal(ilk.isError, false);
+  assert.equal(ilk.content.length, 2, "sayfalı cevap sayfa bilgisini ikinci içerikte taşır");
+  const m = /sayfa 1\/(\d+)/.exec(ilk.content[1]!.text);
+  assert.ok(m, ilk.content[1]!.text);
+  const toplam = Number(m[1]);
+  assert.ok(toplam > 1, "küçük bütçeyle kök birden çok sayfaya bölünmeli");
+  const birlesik: unknown[] = [];
+  for (let s = 1; s <= toplam; s++) {
+    const c = kucukButce.cagir("graf", { kok, sayfa: s })!;
+    assert.equal(c.isError, false, `sayfa ${s}`);
+    const j = JSON.parse(c.content[0]!.text) as { düğümler: unknown[] } & Record<string, unknown>;
+    assert.ok(j.düğümler.length >= 1);
+    // İskelet (kopuk uçlar, özet) her sayfada tam ve motorla aynı.
+    assert.deepEqual({ ...j, düğümler: [] }, { ...motor, düğümler: [] }, `sayfa ${s} iskeleti`);
+    birlesik.push(...j.düğümler);
+    if (s === toplam) assert.match(c.content[1]!.text, /son sayfa/);
+    else assert.match(c.content[1]!.text, new RegExp(`sayfa: ${s + 1}`));
+  }
+  assert.deepEqual(birlesik, motor.düğümler, "sayfalar sırayla birleşince motorun düğüm listesi");
+  for (const kotu of [0, toplam + 1, 1.5, "2"]) {
+    assert.equal(kucukButce.cagir("graf", { kok, sayfa: kotu })!.isError, true, `geçersiz sayfa ${String(kotu)}`);
+  }
+  // Varsayılan bütçede örnek kökler sığar: sayfa: 1 de tam cevabı verir.
+  assert.deepEqual(okuyucu.cagir("graf", { kok, sayfa: 1 }), motorCevabi("graf", { dizin: ORNEK, kok }));
+});
+
 test("indeks: graf { kok } her kök için motorla bayt bayt aynı; kök verilmezse özet", () => {
   for (const kok of anahtarlar("graf")) {
     assert.deepEqual(okuyucu.cagir("graf", { kok }), motorCevabi("graf", { dizin: ORNEK, kok }), `graf ${kok}`);
@@ -172,6 +205,8 @@ test("initialize ve tools/list: yazan ve alt süreç açan araçlar yok, dizin u
   for (const kapali of ["durum-guncelle", "dogus", "denetle-proje"]) assert.ok(!adlar.includes(kapali), kapali);
   const gezin = y.govde.result.tools.find((a: { name: string }) => a.name === "gezin");
   assert.match(gezin.inputSchema.properties.dizin.description, /^Uzak kip: verilmez ya da "nexivion-labs\/ornek"/);
+  const graf = y.govde.result.tools.find((a: { name: string }) => a.name === "graf");
+  assert.equal(graf.inputSchema.properties.sayfa?.type, "integer", "uzak kipte graf sayfa alanı taşır");
 });
 
 test("tools/list: uzak kipte her araç başlık ve salt okunur ipucu taşır; iskelet yazar ipucu taşımaz", async () => {

@@ -252,6 +252,7 @@ güncellenir.
 | Araç adları 64 karakteri aşmıyor | ✅ hazır |
 | Hatalar anlaşılır ileti veriyor | ✅ hazır (yerel sınama) |
 | Belge adresi | ✅ hazır (bu dosya ve OKU.md) |
+| Cevaplar makul boyutta | 🟡 graf sayfalanır (sayfa ≤ 64 KB düğüm metni); 32 KB üstü `kaynak` ile canlı araçlar açık |
 | Gizlilik politikası | 🟡 taslak hazır; KVKK bölümleri hukuk incelemesinde |
 | Örnek komutlar | 🟡 yerelde koşuldu; canlı koşu kurucuda |
 | Claude'da özel bağlayıcı olarak sınama | 👤 kurucuda |
