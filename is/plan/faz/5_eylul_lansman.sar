@@ -7416,7 +7416,7 @@ sessizce körleşmez.
       AltKatman( kod: ALT-CDL-ENTRY-KOD, departman: kodlama, ad: "Entry File Recognition",
         ne: "☘️ Giriş dosyası adının tek bir çözücüde toplanması ve İngilizce adın tanınması" ) {
 
-        Adım( kod: CDL-ENTRY-A01, ad: "Recognize the English Entry File Name", durum: geliştirmede, öncelik: p1, bağımlı: [],
+        Adım( kod: CDL-ENTRY-A01, ad: "Recognize the English Entry File Name", durum: geliştirmede, öncelik: p1, bağımlı: [], üretir: [ KOD-SNM-GIRIS-ADI ],
           ne: "🚪 Motorun bir varlığın giriş dosyasını bugünkü `<varlık>_anadizin.sar` adının yanında `<varlık>_main.sar` adıyla da tanıması ve bu ad ölçütünün çekirdekte tek bir yerde yaşaması" ) {
           görev: [
             "Üretimden önce ana dalda çekirdek süitini, tür denetimini ve eklenti süitini koştur; geçen ve kalan sayılarını taban olarak kaydet. Taban kırmızıysa dur ve bildir.",
@@ -7961,3 +7961,7 @@ Kod( kod: KOD-SNM-BINA, dosya: "urun/cekirdek/sinama/bina.test.ts",
   ne: "🧪 Bina okumasının nöbeti — etkin katın atadan devralındığını, iç içe ve pozitif olmayan katın kusur sayıldığını ve kök dışı, sembolik bağlı, SVG olmayan, betikli ya da dış kaynaklı logonun reddedildiğini ölçer (PNL-A31)" )
 Kod( kod: KOD-SNM-BINA-GORUNUMU, dosya: "urun/eklenti/sinama/bina-gorunumu.test.ts",
   ne: "🧪 Bina görünümünün nöbeti — yol haritasının kat bantlarını ve bina dışı şeridini, katsız çalışma alanının değişmeyen görünümünü, Tren şemasının kanon kutusunu, apex koltuğunu ve iş akışı yuvalarını ve logonun güvenli çizimini ölçer (PNL-A31)" )
+
+// ── BLK-CDL-ENTRY meyveleri — Adım→ürün izi ──
+Kod( kod: KOD-SNM-GIRIS-ADI, dosya: "urun/cekirdek/sinama/giris-dosyasi-adi.test.ts",
+  ne: "🍎 Giriş dosyası adı sınaması — `_main.sar` girişinin dokuz yüzeyde tanındığını, seçim önceliğini ve geriye uyumu ölçer (CDL-ENTRY-A01 ürünü)" )
