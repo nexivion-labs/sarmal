@@ -18,6 +18,10 @@ import { fileURLToPath } from "node:url";
 import { uzakKipiAc, uzakKokleriniAyarla } from "./kip.ts";
 import type { Dugum } from "../sozdizim.ts";
 import { DUGUM_ISARETI, INDEKS_SURUMU, KOVA_SAYISI, kovaAdi, kucuk, type AracSonucu, type IndeksMeta } from "./indeks.ts";
+// Giriş adı ölçütü (MIM-3) tek çözücüden okunur. Durağan ithalat uzak kip
+// açılmadan önce değerlendirilir; kimlik.ts ve ithal ettikleri (belirteçleyici,
+// ayrıştırıcı) kip bayrağını okumadığı için bu sıra motorun davranışını değiştirmez.
+import { girisSinifi } from "../kimlik.ts";
 
 // mcp.ts içe alınmadan ÖNCE: stdio döngüsü kurulmaz, motor uzak kip kurallarıyla çalışır.
 uzakKipiAc();
@@ -203,8 +207,8 @@ export async function indeksUret(ayar: UretimAyari): Promise<UretimOzeti> {
   return { anahtar, dosya, bayt };
 }
 
-/** Varlık girişi (MIM-3): `*_anadizin.sar` ya da eski `ana.sar`. */
-const girisMi = (ad: string): boolean => ad.endsWith("_anadizin.sar") || ad === "ana.sar";
+/** Varlık girişi (MIM-3): ölçüt tek çözücüdedir (kimlik.ts girisSinifi). */
+const girisMi = (ad: string): boolean => girisSinifi(ad) !== undefined;
 
 /**
  * Kökün dışındaki varlık girişleri: üst dizinlerde ve kardeş dizinlerde. Motor bir

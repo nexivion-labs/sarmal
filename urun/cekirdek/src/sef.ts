@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import type { Program, Dugum, Deger } from "./sozdizim.ts";
 import { kodIndeksle, programlariYukle } from "./denetci.ts";
 import { koniCikar } from "./koni.ts";
-import { GERIBILDIRIM_KANALLARI, dosyaMuhru } from "./kimlik.ts";   // EKL-F10-A12: Founder geribildirim kanalları · OSS-A12: mühürlü giriş canlı değildir
+import { GERIBILDIRIM_KANALLARI, girisSinifi } from "./kimlik.ts";   // EKL-F10-A12: Founder geribildirim kanalları · OSS-A12: giriş adı tek çözücüden okunur, mühürlü giriş canlı değildir
 import type { Koni } from "./koni.ts";
 import { paramMetni, degerMetni } from "./yolcoz.ts";
 import { ifadeDegerlendir } from "./kuralci.ts";
@@ -452,8 +452,8 @@ export function referansDosyalariniCoz(
   return out;
 }
 
-/** Bir dizinden yukarı doğru proje kökünü arar: canlı bir `*_anadizin.sar` ya da
- *  `ana.sar` taşıyan ilk dizin (etkili — diski okur). Bulunamazsa undefined. */
+/** Bir dizinden yukarı doğru proje kökünü arar: canlı bir giriş dosyası (kimlik.ts
+ *  girisSinifi) taşıyan ilk dizin (etkili — diski okur). Bulunamazsa undefined. */
 function projeKokuBul(başlangıç: string, okuma: Map<string, string[]>): string | undefined {
   let d = başlangıç;
   for (;;) {
@@ -462,7 +462,7 @@ function projeKokuBul(başlangıç: string, okuma: Map<string, string[]>): strin
       try { girdiler = readdirSync(d); } catch { girdiler = []; }
       okuma.set(d, girdiler);
     }
-    if (girdiler.some((g) => (g.endsWith("_anadizin.sar") || g === "ana.sar") && !dosyaMuhru(g))) return d;
+    if (girdiler.some((g) => girisSinifi(g) !== undefined)) return d;   // tek çözücü; mühürlü giriş canlı değildir
     const üst = dirname(d);
     if (üst === d) return undefined;
     d = üst;
