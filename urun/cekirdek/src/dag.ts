@@ -13,7 +13,7 @@ import type { Dugum, Program, Deger } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
 import { eskiTani } from "./tani-metinleri.ts";   // tanı cümlesi tek kaynakta yaşar (CDL-A02)
 import { durumTuret, adimDurumlariTopla, ADIM_YASAM_DURUMLARI } from "./durum.ts";   // kapsayıcı sayaçları tek tanımdan gelir (durum ikizi yazılmaz)
-import { DERS_DUNYASI, AD_ALANI_AYRACI, adAlaniAyir, projeKapsamlari, kesinProjeKapsami, sahipProjeKapsami, onekKapsar, catiKapsamlari, kesinCatiKapsami, catiAltindaMi, type ProjeKapsami, type CatiKapsami } from "./kimlik.ts";   // OGR-5: karne ürün kapsamı — ders dünyası tek kaynaktan ayrılır · ORK-4: ad alanı çözümü TEK kaynaktan (KPS-ADA-A01) · MIM-1.2: klasör→Proje çözümü TEK kaynaktan (KPS-FAZ-A01) · MIM-1.1: klasör→ÇalışmaAlanı çözümü TEK kaynaktan (KPS-CAT-A01)
+import { DERS_DUNYASI, AD_ALANI_AYRACI, girisSinifi, adAlaniAyir, projeKapsamlari, kesinProjeKapsami, sahipProjeKapsami, onekKapsar, catiKapsamlari, kesinCatiKapsami, catiAltindaMi, type ProjeKapsami, type CatiKapsami } from "./kimlik.ts";   // OGR-5: karne ürün kapsamı — ders dünyası tek kaynaktan ayrılır · ORK-4: ad alanı çözümü TEK kaynaktan (KPS-ADA-A01) · MIM-1.2: klasör→Proje çözümü TEK kaynaktan (KPS-FAZ-A01) · MIM-1.1: klasör→ÇalışmaAlanı çözümü TEK kaynaktan (KPS-CAT-A01)
 
 /** MIM-1.2 · katı üretim omurgasının plan kademeleri — proje çevriminin öznesi.
  *  Bir Proje kökü YALNIZ bu tiplere içerme kenarı verir; kanon, karar, hatırlatıcı
@@ -1254,7 +1254,7 @@ export function projeSahibi(dosya: string, kapsamlar: readonly ProjeKapsami[]): 
  * bir dosya bir Projenin hanesinde sayılıp başka bir kökten ölçülebilirdi.
  *
  * Devredilen kök, bir ALT dizindeki giriş dosyasında (MIM-3 · `*_anadizin.sar`,
- * eski `ana.sar`) ilan edilmiş Projedir, çünkü denetimin o kökten koşabilmesi
+ * `*_main.sar`, eski `ana.sar`; ölçüt kimlik.ts girisSinifi) ilan edilmiş Projedir, çünkü denetimin o kökten koşabilmesi
  * için orada bir giriş dosyası bulunmak zorundadır. Koşulan kökün kendisinde
  * ilan edilen Proje (boş önek) devredilmez: tek projeli bir depo kendi kökünden
  * koşar ve liste boş döner. Giriş dosyası dışında ilan edilmiş bir Proje de
@@ -1268,7 +1268,7 @@ export function projeSahibi(dosya: string, kapsamlar: readonly ProjeKapsami[]): 
 export function projeKokleri(kapsamlar: readonly ProjeKapsami[]): ProjeKapsami[] {
   const girisMi = (k: ProjeKapsami): boolean => {
     const ad = k.dosya.replace(/\\/g, "/").slice(k.onek.length);
-    return !ad.includes("/") && (ad.endsWith("_anadizin.sar") || ad === "ana.sar");
+    return !ad.includes("/") && girisSinifi(ad) !== undefined;
   };
   const adaylar = kapsamlar.filter((k) => k.onek !== "" && girisMi(k));
   const kokler: ProjeKapsami[] = [];

@@ -41,7 +41,7 @@ import { binaOku, katDegeri, logoCoz, type KatKusuru } from "./bina.ts";   // PN
 import { girintiYapiFarklari } from "./bicimle.ts";   // KPS-SIR-A02: girinti-yapı-uyumsuz biçimlendiricinin kendi derinlik kuralından okunur
 import { kurallariCikar, ciftCatismasi, KAPSAM_JOKER, ebediEnvanter } from "./kuralci.ts";
 import type { KuralBilgi } from "./kuralci.ts";
-import { DERS_DUNYASI, AYRISTIRILMAZ_SENTETIK, dosyaMuhru, okunmazMuhurlu, dosyaAdiKusuru, klasorAdiKusuru, klasorMuhru, DOSYA_MUHRU_KUMESI, DOSYA_MUHRU_BICIMI, kapsamOneki, adAlaniAyir, projeKapsamlari, sahipProjeKapsami, kesinProjeKapsami, onekKapsar, adAlaniKapsamiKur, MADDE_KUYRUGU, type AdAlaniKapsami, type KimlikIndeksi, type ProjeKapsami } from "./kimlik.ts";   // kanıt-ekseni turu: gezginin GÖZÜ ödünç (indeksler AYRI) · OGR-5: ders-kapsamı tek kaynaktan · ORK-4: proje kapsamı TEK kaynaktan (KPS-ADA-A01) · HST-MTR-A10: şekil süzgecinin madde kuyruğu kimlik tanımından
+import { DERS_DUNYASI, AYRISTIRILMAZ_SENTETIK, dosyaMuhru, girisSinifi, canliGirisSec, okunmazMuhurlu, dosyaAdiKusuru, klasorAdiKusuru, klasorMuhru, DOSYA_MUHRU_KUMESI, DOSYA_MUHRU_BICIMI, kapsamOneki, adAlaniAyir, projeKapsamlari, sahipProjeKapsami, kesinProjeKapsami, onekKapsar, adAlaniKapsamiKur, MADDE_KUYRUGU, type AdAlaniKapsami, type KimlikIndeksi, type ProjeKapsami } from "./kimlik.ts";   // kanıt-ekseni turu: gezginin GÖZÜ ödünç (indeksler AYRI) · OGR-5: ders-kapsamı tek kaynaktan · ORK-4: proje kapsamı TEK kaynaktan (KPS-ADA-A01) · HST-MTR-A10: şekil süzgecinin madde kuyruğu kimlik tanımından
 import { rbacGrafDenetle, rbacKapsami } from "./rbac.ts";   // V1B-RBAC-A01: RBAC ihlalleri proje-çapı akışa iş bölümü kapısından katılır; kapsam süzgeci iki yüzeyde ortaktır
 import { GIZLI_KOK_ADI } from "./kok-yuzeyi.ts";   // açık-gizli sınır nöbeti kapalı ürünün kök adını TEK kaynaktan okur (ad koda gömülü kalırsa yeniden adlandırmada nöbet sessizce körleşir)
 
@@ -559,7 +559,7 @@ export function ilansizGovdeDenetle(
   for (const g of disk.girdiler) {
     if (g.tur !== "dosya" || !g.yol.toLowerCase().endsWith(ILANSIZ_KAYNAK_UZANTI)) continue;
     const yol = g.yol.toLowerCase();
-    if (GIRIS_DOSYASI.test(yol)) continue;                       // giriş dosyası kendi ilanını bekleyemez
+    if (girisDosyasiMi(yol)) continue;                           // giriş dosyası kendi ilanını bekleyemez
     if (ilanliDosya.has(yol)) continue;                          // dosya düzeyinde ilan edilmiş
     if (izKokler.some((k) => yol === k || yol.startsWith(k + "/"))) continue;   // sahipli ayak izi
     const dizin = ustDizin(yol);
@@ -1065,13 +1065,12 @@ export function yerelEvre1Yumusat(tanilar: Tani[], plan: IskeletPlan): Tani[] {
 }
 
 export function anadizinBul(dizin: string): string | undefined {
-  try {
-    // MIM-3.4: mühürlü bir giriş dosyası canlı giriş sayılmaz (tek çözücü: dosyaMuhru).
-    const adaylar = readdirSync(dizin).filter((a) => a.endsWith("_anadizin.sar") && !dosyaMuhru(a)).sort();
-    if (adaylar.length) return join(dizin, adaylar[0]);
-  } catch { /* dizin okunamadı — eski ada düş */ }
-  const eski = join(dizin, "ana.sar");
-  return existsSync(eski) ? eski : undefined;
+  // Seçim tek çözücüdedir (kimlik.ts canliGirisSec): sınıf önceliği,
+  // sınıf içinde sıralamada önce gelen; mühürlü giriş canlı sayılmaz (MIM-3.4).
+  let adlar: string[];
+  try { adlar = readdirSync(dizin); } catch { return undefined; }   // okunamayan dizinde giriş yoktur
+  const giris = canliGirisSec(adlar);
+  return giris === undefined ? undefined : join(dizin, giris);
 }
 
 /** DIL-1.2 ②: ad-ayracı önerisi — `.sar` dosya adında tire yerine ALT-ÇİZGİ kanoniktir.
@@ -1525,8 +1524,8 @@ export function programlariYukle(dizin: string, anaYolu?: string, disk?: DiskAnl
   const sarlar: Array<[string, string]> = anaYolu ? [["ana.sar", anaYolu]] : [];
   for (const g of disk.girdiler) {
     if (g.tur !== "dosya" || !g.yol.endsWith(".sar")) continue;
-    // dış spec verildiyse dizinin KENDİ giriş dosyası (anadizin/ana.sar) tekrar yüklenmez
-    if (anaYolu && !g.yol.includes("/") && (g.yol === "ana.sar" || g.yol.endsWith("_anadizin.sar"))) continue;
+    // dış spec verildiyse dizinin KENDİ giriş dosyası (tek çözücü: girisSinifi) tekrar yüklenmez
+    if (anaYolu && !g.yol.includes("/") && girisSinifi(g.yol) !== undefined) continue;
     sarlar.push([g.yol, join(dizin, g.yol)]);
   }
 
@@ -1666,10 +1665,11 @@ export function mevsimNormalize(programlar: ReadonlyMap<string, Program>): void 
 const yolNormal = (etiket: string): string => etiket.replace(/\\/g, "/");
 
 /**
- * MIM-3: bir VARLIĞIN girişi `<varlık>_anadizin.sar` dosyasıdır (eski `ana.sar`
- * adı da tanınır) ve o dosyanın bulunduğu dizin varlığın SINIRIDIR.
+ * MIM-3: bir VARLIĞIN girişi `<varlık>_anadizin.sar` ya da `<varlık>_main.sar`
+ * dosyasıdır (eski `ana.sar` adı da tanınır) ve o dosyanın bulunduğu dizin
+ * varlığın SINIRIDIR. Ad ölçütü tek çözücüdedir (kimlik.ts girisSinifi).
  */
-const GIRIS_DOSYASI = /(?:^|\/)(?:[^/]*_anadizin\.sar|ana\.sar)$/;
+const girisDosyasiMi = (yol: string): boolean => girisSinifi(yol) !== undefined;
 
 /**
  * Her dosyayı kendisini kapsayan EN YAKIN varlık köküne bağlar (saf — diske
@@ -1689,7 +1689,7 @@ export function varlikSinirlari(etiketler: Iterable<string>): Map<string, string
   const kokler: string[] = [];
   for (const etiket of liste) {
     const yol = yolNormal(etiket);
-    if (!GIRIS_DOSYASI.test(yol)) continue;
+    if (!girisDosyasiMi(yol)) continue;
     const kesim = yol.lastIndexOf("/");
     kokler.push(kesim < 0 ? "" : yol.slice(0, kesim));
   }
@@ -2016,7 +2016,7 @@ export function kodStandardiTanilari(
   const sinir = varlikSinirlari(programlar.keys());
   const siciller = new Map<string, OnekSicili>();
   for (const [etiket, p] of programlar) {
-    if (!GIRIS_DOSYASI.test(yolNormal(etiket))) continue;
+    if (!girisDosyasiMi(yolNormal(etiket))) continue;
     const proje = p.bildirimler.find((b) => b.tur === "widget" && b.ad === "Proje");
     const sicil = proje && onekSiciliOku(proje);
     if (sicil) siciller.set(sinir.get(etiket) ?? "", sicil);
@@ -4152,7 +4152,7 @@ export function fazDosyasiTanilari(
   const kodu = (n: Dugum): string => alan(n, "kod") ?? n.ad;
   const muaf = (dosya: string): boolean =>
     DERS_DUNYASI.test(dosya) || MOTOR_FIKSTURU.test(dosya) ||
-    GIRIS_DOSYASI.test(dosya) || (muaflar?.has(dosya) ?? false);
+    girisDosyasiMi(dosya) || (muaflar?.has(dosya) ?? false);
   const kapsamlar = projeKapsamlari(programlar);
 
   // Fazların GERÇEK `çağır` satırları (sanal kenar mevsim çevriminden gelir ve

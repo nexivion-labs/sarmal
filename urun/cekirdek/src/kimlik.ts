@@ -25,7 +25,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { readFileSync, readdirSync } from "node:fs";
-import { join, dirname, resolve, basename, isAbsolute } from "node:path";
+import { join, dirname, resolve, isAbsolute } from "node:path";
 import { belirtecle } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import type { Deger, Dugum, DugumTuru, Program } from "./sozdizim.ts";
@@ -377,6 +377,53 @@ export function dosyaMuhru(yol: string): DosyaMuhru | undefined {
   return m && tur ? { etiket: m[1], tur } : undefined;
 }
 
+// ── GİRİŞ DOSYASI ADI (MIM-3) ────────────────────────────────────────────────
+//   Bir varlığın giriş dosyası üç adla tanınır: `<varlık>_anadizin.sar`, onun
+//   İngilizce eşi `<varlık>_main.sar` ve geçişten kalan eski `ana.sar`. Adı ölçen
+//   bütün yüzeyler (giriş çözümü, varlık sınırı, kök devri, varlık adı, çatı
+//   rafı, çatı kardeşleri, ŞEF proje kökü ve yayın paketi koruması) bu üç saf
+//   işleve sorar; ikinci bir ad karşılaştırması yazılmaz. Ölçüt yalnız yolun son
+//   parçasına bakar, iki ayracı da kabul eder, harfe duyarlıdır, diski okumaz ve
+//   fırlatmaz. Mühürlü bir ad canlı giriş değildir (MIM-3.4). Öneksiz `main.sar`
+//   bir giriş sayılmaz, çünkü ek ancak önüne yazılan varlık adıyla anlam taşır.
+
+/** Giriş adının sınıfı; dizi sırası aynı dizindeki iki giriş arasındaki önceliktir. */
+export type GirisSinifi = "anadizin" | "main" | "eski";
+
+/** Sınıf → ölçüt: ekli sınıflar adın SONUNA, eski sınıf adın TAMAMINA bakar. */
+const GIRIS_OLCUTLERI: ReadonlyArray<{ sinif: GirisSinifi; ek?: string; tamAd?: string }> = [
+  { sinif: "anadizin", ek: "_anadizin.sar" },
+  { sinif: "main", ek: "_main.sar" },
+  { sinif: "eski", tamAd: "ana.sar" },
+];
+
+/** TEK ÇÖZÜCÜ: yolun son parçası canlı bir giriş adıysa sınıfını, değilse tanımsız döndürür. */
+export function girisSinifi(yol: string): GirisSinifi | undefined {
+  const ad = yolunDosyaAdi(yol);
+  if (dosyaMuhru(ad)) return undefined;
+  return GIRIS_OLCUTLERI.find((o) => (o.ek !== undefined ? ad.endsWith(o.ek) : ad === o.tamAd))?.sinif;
+}
+
+/** Bir ad (ya da aynı dizindeki yol) kümesinden canlı girişi seçer: önce sınıf
+ *  önceliği, sınıf içinde sıralamada önce gelen. Canlı giriş yoksa tanımsız. */
+export function canliGirisSec(adlar: Iterable<string>): string | undefined {
+  const sira = (ad: string): number => GIRIS_OLCUTLERI.findIndex((o) => o.sinif === girisSinifi(ad));
+  const adaylar = [...adlar].filter((a) => girisSinifi(a) !== undefined).sort();
+  return adaylar.sort((a, b) => sira(a) - sira(b))[0];
+}
+
+/** Giriş adından varlık adını çıkarır (`sarmal_anadizin.sar` → "sarmal"). Eski
+ *  `ana.sar` adı varlık adını taşımadığı için onun adı bulunduğu klasörden okunur;
+ *  yol klasör taşımıyorsa ya da ad canlı bir giriş değilse tanımsız döner. */
+export function girisVarlikAdi(yol: string): string | undefined {
+  const sinif = girisSinifi(yol);
+  const olcut = GIRIS_OLCUTLERI.find((o) => o.sinif === sinif);
+  if (!olcut) return undefined;
+  if (olcut.ek !== undefined) return yolunDosyaAdi(yol).slice(0, -olcut.ek.length);
+  const kesim = Math.max(yol.lastIndexOf("/"), yol.lastIndexOf("\\"));
+  return kesim < 0 ? undefined : yolunDosyaAdi(yol.slice(0, kesim));
+}
+
 // ── KPS-MHR-A02 · KLASÖR MÜHRÜ (MIM-3.4 · Founder hükmü 2026-11-03) ──────────
 //   Aynı mühür bir klasörün ADINA da basılabilir ve o klasörün bütün içeriğini
 //   kapsar. Biçim ve küme dosya mührününkiyle aynıdır, dolayısıyla klasör adı da
@@ -519,16 +566,16 @@ const BOLGE_ROZETLERI: Record<string, string> = {
   arsiv: "🗄️ arşiv", ornek: "🎓 örnek dünyası", fikstur: "🧪 fikstür", sablon: "📋 şablon",
 };
 
-/** Dosyadan yukarı yürüyüp varlık girişini (MIM-3: *_anadizin.sar · eski ana.sar) arar;
+/** Dosyadan yukarı yürüyüp varlık girişini (MIM-3: *_anadizin.sar · *_main.sar · eski ana.sar) arar;
  *  bulunca varlık adını döndürür (sarmal_anadizin.sar → "sarmal"). Saf değil (disk okur)
  *  ama enjekte edilebilir — testler kendi çözücüsünü verir. */
 export function varlikAdi(dosya: string): string | undefined {
   let d = dirname(resolve(dosya));
   for (let i = 0; i < 12; i++) {
     try {
-      // MIM-3.4: mühürlü bir giriş dosyası canlı varlık girişi sayılmaz.
-      const giris = readdirSync(d).find((g) => (g.endsWith("_anadizin.sar") || g === "ana.sar") && !dosyaMuhru(g));
-      if (giris) return giris === "ana.sar" ? basename(d) : giris.replace(/_anadizin\.sar$/, "");
+      // Giriş seçimi ve ad çıkarımı tek çözücüdedir; mühürlü giriş canlı sayılmaz (MIM-3.4).
+      const giris = canliGirisSec(readdirSync(d));
+      if (giris) return girisVarlikAdi(join(d, giris));
     } catch { /* okunamayan dizin — yürümeye devam */ }
     const ust = dirname(d);
     if (ust === d) break;
@@ -942,7 +989,7 @@ export function catiIlaniProjeleri(catiDosyasi: string, program: Program): Map<s
         try { girisler = readdirSync(rafDizini); } catch { continue; }
         const projeler: Array<{ kod: string; ad?: string; dosya: string }> = [];
         for (const g of girisler) {
-          if ((!g.endsWith("_anadizin.sar") && g !== "ana.sar") || dosyaMuhru(g)) continue;
+          if (girisSinifi(g) === undefined) continue;   // tek çözücü: mühürlü giriş canlı değildir (MIM-3.4)
           const dosya = join(rafDizini, g);
           try {
             const p = ayristir(belirtecle(readFileSync(dosya, "utf8")));
@@ -994,13 +1041,13 @@ function calismaAlaniRaflari(program: Program): string[] {
   return yollar;
 }
 
-/** Bir dizindeki *_anadizin.sar dosyalarını ayrıştırıp döndürür (okunamayan atlanır). */
+/** Bir dizindeki canlı giriş dosyalarını (girisSinifi) ayrıştırıp döndürür (okunamayan atlanır). */
 function anadizinProgramlari(dizin: string): Program[] {
   let girisler: string[];
   try { girisler = readdirSync(dizin); } catch { return []; }
   const out: Program[] = [];
   for (const g of girisler) {
-    if ((!g.endsWith("_anadizin.sar") && g !== "ana.sar") || dosyaMuhru(g)) continue;   // MIM-3.4: mühürlü giriş canlı değildir
+    if (girisSinifi(g) === undefined) continue;   // tek çözücü: mühürlü giriş canlı değildir (MIM-3.4)
     try { out.push(ayristir(belirtecle(readFileSync(join(dizin, g), "utf8")))); }
     catch { /* kırık anadizin çatı çözümünü düşürmez */ }
   }
