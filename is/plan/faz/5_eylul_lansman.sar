@@ -4764,18 +4764,20 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
           sınır: "Adlar değişir, kodlar değişmez; kapanmış Adımların metnine ve tarihine dokunulmaz."
         }
 
-        Adım( kod: UYM-DRM-A01, ad: "Blok Durum Kayıtlarının Doğması", durum: beklemede, onay: "onaylandı — 2026-09-11 · ŞERH 2026-12-09 · FOUNDER HÜKMÜ 2026-09-11: Founder, Durumlar panelinin ve onun öncülü olan Blok durum kayıtlarının geliştirmeye alınmasına ve bu işin mağaza yüklemesini beklememesine hükmetmiştir. 2026-09-12 tarihli devir, bu Adımın mağaza Adımına bağımlı kenarının hükümle çeliştiğini ve düzeltileceğini kaydetmiştir; kenar bu şerhle kaldırılmıştır. Gerekçe şudur: hüküm üç ay boyunca yalnız durum kaydında kalmış ve kenar yerinde durduğu için Adım seçilebilir olmamıştır; mağaza Adımının açık kalan tek kabul kalemi Founder'ın gözüyle yapılacak bir denetimdir ve bu Adımın işiyle ilgisi yoktur.", öncelik: p1,
-          bağımlı: [],
+        Adım( kod: UYM-DRM-A01, ad: "Blok Durum Kayıtlarının Doğması", durum: beklemede, onay: "onaylandı — 2026-09-11 · ŞERH 2026-12-09 · FOUNDER HÜKMÜ 2026-09-11: Founder, Durumlar panelinin ve onun öncülü olan Blok durum kayıtlarının geliştirmeye alınmasına ve bu işin mağaza yüklemesini beklememesine hükmetmiştir. 2026-09-12 tarihli devir, bu Adımın mağaza Adımına bağımlı kenarının hükümle çeliştiğini ve düzeltileceğini kaydetmiştir; kenar bu şerhle kaldırılmıştır. Gerekçe şudur: hüküm üç ay boyunca yalnız durum kaydında kalmış ve kenar yerinde durduğu için Adım seçilebilir olmamıştır; mağaza Adımının açık kalan tek kabul kalemi Founder'ın gözüyle yapılacak bir denetimdir ve bu Adımın işiyle ilgisi yoktur. ŞERH 2026-12-19 · FOUNDER HÜKMÜ 2026-12-19: Founder, Durumlar yüzeyinin bu Adımı beklemeden yalın hâliyle yapılmasına hükmetmiştir (UYM-DRM-A02). Yüzeyin Blok kayıtlarını ana kaydın altında gruplaması bu Adımın görevine ve kabul ölçütüne taşınmış ve Adım yüzeyin Adımına bağımlı yazılmıştır, çünkü gruplamanın dayandığı kenar burada doğar ve gösterileceği yüzey orada kurulur.", öncelik: p1,
+          bağımlı: [ UYM-DRM-A02 ],
           referans: [ MIM-3.3, HTR-BLOK-DURUM-KAYITLARI ],
           ne: "🗂️ MIM-3.3 hükmünün uygulanması: is/durum/blok_durum rafı anadizine ilan edilir, bin yüz seksen altı satırlık ana kayıt Blok kayıtlarına ayrıştırılır, ana kayıt her Blok kaydına referans kenarıyla bağlanır, kaydı olmayan Blok ile bağlanmamış kayıt tanıları doğar ve doğuş paketi ile oturum ritüelleri Blok kaydını öğrenir. Beş ayak HTR-BLOK-DURUM-KAYITLARI kaydındadır." ) {
           görev: [
             "Rafı önce anadizine ilan et; ilansız dizinde doğan gövde ilansız gövde tanısına düşer.",
             "Ana kaydı okuyarak hangi paragrafın hangi Bloka ait olduğunu kararlaştır ve Blok kayıtlarını aç; hiçbir cümle çöpe gitmez.",
             "Ana kayıttan her Blok kaydına referans kenarını yaz ve kilitler listesindeki tek durum kaynağı kilidini düşür.",
-            "Kaydı olmayan Blok ile ana kayda bağlanmamış kayıt tanılarını doğur ve MIM-3.3 maddesinin zorlama paragrafını tazele; doğuş paketi ile açılış ve kapanış ritüellerine Blok kaydını öğret."
+            "Kaydı olmayan Blok ile ana kayda bağlanmamış kayıt tanılarını doğur ve MIM-3.3 maddesinin zorlama paragrafını tazele; doğuş paketi ile açılış ve kapanış ritüellerine Blok kaydını öğret.",
+            "Durumlar yüzeyine Blok kayıtlarını öğret: yüzey her projenin ana kaydının altında, o kayda referans kenarıyla bağlı Blok kayıtlarını gruplayarak gösterir (YUZ-3.5)."
           ]
           kabul: [
             "Durum taşıyan her Blokun kendi kaydı vardır ve ana kayıt hepsine referans kenarıyla bağlıdır; motor bu evreni graftan okur.",
+            "Durumlar yüzeyi her projenin Blok kayıtlarını ana kaydının altında gruplayarak gösterir; Founder canlı pencerede gözle doğrular.",
             "İki yeni tanı fikstürde kırmızı yanar ve canlı ağaçta sessizdir.",
             "`sarmal denetle-proje` sıfır hata ve sıfır uyarı verir."
           ]
@@ -4825,21 +4827,22 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
       AltKatman( kod: ALT-UYM-PANEL, ad: "Panel ve Mercek", departman: kodlama,
                  ne: "Durumlar yüzeyi ve Blokun Fazının görünmesi" ) {
 
-        Adım( kod: UYM-DRM-A02, ad: "Durumlar Yüzeyi", durum: beklemede, onay: "onaylandı — 2026-09-10", öncelik: p2,
-          bağımlı: [ UYM-DRM-A01 ],
+        Adım( kod: UYM-DRM-A02, ad: "Durumlar Yüzeyi", durum: geliştirmede, onay: "onaylandı — 2026-09-10 · ŞERH 2026-12-19 · FOUNDER HÜKMÜ 2026-12-19: Founder, Durumlar yüzeyinin Blok durum kayıtlarının doğmasını beklemeden yalın hâliyle yapılmasına hükmetmiştir: yüzey Makinist ağacının en alttaki üst düğümüdür, her projenin durum kaydı bir satırdır, satırlar en yeni kayıttan eskiye doğru dizilir ve satıra tıklandığında kayıt kaynağında açılır. Bu hükümle Adımın UYM-DRM-A01 Adımına bağımlı kenarı kaldırılmış, görevin ve kabul ölçütünün Blok kayıtlarına ilişkin yarısı o kayıtları ve aralarındaki kenarı doğuran UYM-DRM-A01 Adımına taşınmıştır. Gerekçe şudur: yüzeyin göstereceği ana kayıtlar bugün her projede vardır ve okunmaları için dosya ağacına inmek gerekmektedir; Blok kayıtlarını ana kayda bağlayan kenar ise tip şemasında henüz doğmamıştır ve o kenar doğmadan bir gruplama kuralı yazılamaz.", öncelik: p2,
+          bağımlı: [],
+          üretir: [ KOD-DURUM-CEKIRDEK, KOD-DURUMLAR, KOD-SNM-DURUMLAR ],
           referans: [ YUZ-3.5, HTR-DURUM-YUZEYI ],
-          ne: "🪟 YUZ-3.5 hükmünün uygulanması: durum kayıtları Hatırlatıcılar, Fikirler ve Bildirimler ile aynı kademede Durumlar adıyla kendi yüzeyini kazanır; yüzey her projenin ana kaydını ve ona referans kenarıyla bağlı Blok kayıtlarını proje kökü altında gruplar, her satırdan kaynağına gidilir ve yüzey kaydı düzenlemez." ) {
+          ne: "🪟 YUZ-3.5 hükmünün uygulanması: durum kaydı bugüne dek yalnız dosya ağacından elle açılarak okunabiliyordu ve en çok okunan kayıt cinsi olduğu hâlde hiçbir yüzeyi yoktu. Bu Adımla durum kayıtları Hatırlatıcılar ve Fikirler ile aynı kademede, Makinist ağacının bir üst düğümü olarak Durumlar adıyla kendi yüzeyini kazanır; yüzey çalışma alanındaki her projenin durum kaydını en yeni kayıttan eskiye doğru dizer, her satırdan kaynağına gidilir ve yüzey kaydı düzenlemez." ) {
           görev: [
-            "Eklentinin görünüm sözleşmesine Durumlar görünümünü ekle ve görünümü turun yayınından besle; panelin veri yolu sınırını koru.",
-            "Ağacı proje kökü altında ana kayıt ve Blok kayıtları olarak kur; hiçbir satır kaynaktan bağımsız üretilmez ve tıklama kaynağa gider.",
+            "Makinist ağacına Durumlar üst düğümünü ekle ve düğümü turun yayınından besle; panelin veri yolu sınırını koru.",
+            "Her projenin durum kaydını bir satır olarak kur ve satırları en yeni kayıttan eskiye doğru diz; hiçbir satır kaynaktan bağımsız üretilmez ve tıklama kaynağa gider.",
             "Kapsam süzgecini komşu panellerle aynı tek kaynaktan al."
           ]
           kabul: [
-            "Durumlar paneli çalışma alanındaki her projenin ana ve Blok kayıtlarını gruplayarak gösterir; Founder canlı pencerede gözle doğrular.",
+            "Durumlar düğümü çalışma alanındaki her projenin durum kaydını en yeni kayıttan eskiye doğru gösterir ve satıra tıklamak kaydı kaynağındaki satırda açar; Founder canlı pencerede gözle doğrular.",
             "Panel kaydı düzenleyemez ve bu bir nöbetle korunur.",
             "Eklenti süiti yeşildir."
           ]
-          sınır: "Yüzey yalnız gösterir; kayıt yazımı ve oturum ritüelleri bu Adımın dışındadır."
+          sınır: "Yüzey yalnız gösterir; kayıt yazımı ve oturum ritüelleri bu Adımın dışındadır. Blok durum kayıtlarının ana kaydın altında gruplanması, o kayıtları doğuran UYM-DRM-A01 Adımının işidir."
         }
 
         Adım( kod: UYM-FAZ-A01, ad: "Blokun Fazının Dosyasında Görünmesi", durum: beklemede, onay: "onaylandı — 2026-09-10 · ŞERH 2026-10-10 · FOUNDER (karar sayfası): Founder, Blok dosyasında Faz adının Blok satırının üstünde bir satır merceğiyle görünmesine ve mercek tıklanınca Faza gidilmesine hükmetmiştir; gerekçe, merceğin dosya açıldığı anda gözün olduğu yerde durması ve kaynağa satır eklememesidir.", öncelik: p2,
@@ -7966,3 +7969,11 @@ Kod( kod: KOD-SNM-BINA-GORUNUMU, dosya: "urun/eklenti/sinama/bina-gorunumu.test.
 // ── BLK-CDL-ENTRY meyveleri — Adım→ürün izi ──
 Kod( kod: KOD-SNM-GIRIS-ADI, dosya: "urun/cekirdek/sinama/giris-dosyasi-adi.test.ts",
   ne: "🍎 Giriş dosyası adı sınaması — `_main.sar` girişinin dokuz yüzeyde tanındığını, seçim önceliğini ve geriye uyumu ölçer (CDL-ENTRY-A01 ürünü)" )
+
+// ── BLK-UYUM meyveleri — Adım→ürün izi ──
+Kod( kod: KOD-DURUM-CEKIRDEK, dosya: "urun/eklenti/src/durum-cekirdek.ts",
+  ne: "🍎 Durumlar yüzeyinin saf çekirdeği — ayrışmış ağaçtan DurumKaydı düğümlerini toplar, kayıtları en yeniden eskiye dizer ve satırın tarifini kurar; dosyaya yazan hiçbir yolu yoktur (UYM-DRM-A02 ürünü)" )
+Kod( kod: KOD-DURUMLAR, dosya: "urun/eklenti/src/durumlar.ts",
+  ne: "🍎 Durumlar yüzeyi — Makinist ağacının en alttaki üst düğümünün sağlayıcısı; her projenin durum kaydı bir satırdır ve satır kaydı kaynağındaki satırda açar (UYM-DRM-A02 ürünü)" )
+Kod( kod: KOD-SNM-DURUMLAR, dosya: "urun/eklenti/sinama/durumlar.test.ts",
+  ne: "🧪 Durumlar yüzeyinin nöbeti — satırların kaynaktan türediğini, sıranın en yeniden eskiye doğru olduğunu, tıklamanın kaynağa gittiğini ve yüzeyin kaydı düzenleyemediğini mutasyonla ölçer (UYM-DRM-A02 ürünü)" )

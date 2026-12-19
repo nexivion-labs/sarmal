@@ -132,6 +132,9 @@ export const YUZEY_ACIKLAMALARI = {
   get onayPaneli(): string {
     return yuzeyMetni("kararınızı bekleyen kapılar", "gates awaiting your decision");
   },
+  get durumlar(): string {
+    return yuzeyMetni("her projenin kaldığı yer", "where each project left off");
+  },
 } as const;
 
 /**
@@ -216,6 +219,17 @@ export const YUZEY_BOS_DURUM = {
       "No gate is awaiting your decision. When an Adım's kabul criteria " +
         "require your approval, its gate lands here automatically; the decision " +
         "you make is written back to the Adım's own record.",
+    );
+  },
+  /** Durumlar yüzeyinin boşluk cümlesi (YUZ-3.5 · UYM-DRM-A02). */
+  get durumlar(): string {
+    return yuzeyMetni(
+      "Bu kapsamda bir durum kaydı yok. Bir projenin nerede kaldığını ve " +
+        "sıradaki işini kaynağın içine bir DurumKaydı düğümü olarak yazın; " +
+        "yazdığınız an burada belirir ve satıra tıklayınca kaydın kendisi açılır.",
+      "There is no status record in this scope. Write where a project left off " +
+        "and what comes next into the source as a DurumKaydı node; it appears " +
+        "here the moment you write it, and selecting the row opens the record itself.",
     );
   },
 } as const;
@@ -740,6 +754,64 @@ export function fikirIpucu(p: {
       `Kaynak: ${p.dosya}:${p.satir}`,
       "",
       "Fikri kaynağındaki satırda açmak için bu satıra tıklayın.",
+    ];
+  return satirlar.join("\n");
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 📍 DURUM SATIRI — Durumlar yüzeyinin metinleri (YUZ-3.5 · UYM-DRM-A02)
+//
+//   Satırın etiketi Projenin adıdır ve katalogdan gelmez. Gri açıklama kaydın
+//   tarihini ve sıradaki işi kaynakta yazıldığı biçimde taşır; ipucu kaydın
+//   bütün başlık alanlarını ve kaynağın tam konumunu verir. Yazılmamış bir alan
+//   uydurulmaz, eksik olduğu söylenir.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Durum satırının gri açıklaması: kaydın tarihi ve sıradaki iş. */
+export function durumAciklamasi(tarih: string, sıradaki: string): string {
+  return [
+    tarih.trim() || yuzeyMetni("tarih yazılmamış", "no date written"),
+    sıradaki.trim() || yuzeyMetni("sıradaki iş yazılmamış", "no next step written"),
+  ].join(" · ");
+}
+
+/** Durum satırının ipucu metni: kaydın başlık alanları, Projenin adı ve kaynağın tam konumu. */
+export function durumIpucu(p: {
+  proje: string;
+  kod: string;
+  tarih: string;
+  oturum: string;
+  neredeyiz: string;
+  sıradaki: string;
+  dosya: string;
+  satir: number;
+}): string {
+  const en = yuzeyDili === "en";
+  const yok = en ? "not written" : "yazılmamış";
+  const kimlik = p.kod.trim() || (en ? "DurumKaydı without a kod" : "kimliksiz durum kaydı");
+  const oturum = p.oturum.trim();
+  // İPUCU DÜZ METİNDİR. Panel ipucunu satırın `title` niteliğine yazar ve orada
+  // biçim işaretleri çizilmez, olduğu gibi görünür; bu yüzden vurgu işareti kullanılmaz.
+  const satirlar = en
+    ? [
+      `${p.proje} · DurumKaydı ${kimlik}`,
+      `tarih: ${p.tarih.trim() || yok}${oturum ? ` · oturum: ${oturum}` : ""}`,
+      "",
+      `neredeyiz: ${p.neredeyiz.trim() || yok}`,
+      `sıradaki: ${p.sıradaki.trim() || yok}`,
+      "",
+      `Source: ${p.dosya}:${p.satir}`,
+      "Select this row to open the status record at its source line. This surface never edits the record.",
+    ]
+    : [
+      `${p.proje} · durum kaydı ${kimlik}`,
+      `Tarih: ${p.tarih.trim() || yok}${oturum ? ` · Oturum: ${oturum}` : ""}`,
+      "",
+      `Neredeyiz: ${p.neredeyiz.trim() || yok}`,
+      `Sıradaki: ${p.sıradaki.trim() || yok}`,
+      "",
+      `Kaynak: ${p.dosya}:${p.satir}`,
+      "Durum kaydını kaynağındaki satırda açmak için bu satıra tıklayın. Bu yüzey kaydı düzenlemez.",
     ];
   return satirlar.join("\n");
 }
@@ -2747,6 +2819,8 @@ export const MAKINIST_METINLERI = {
   get hatirlaticilar(): string { return yuzeyMetni("Hatırlatıcılar", "Reminders"); },
   get gozlemler(): string { return yuzeyMetni("Gözlemler", "Observations"); },
   get fikirler(): string { return yuzeyMetni("Fikirler", "Ideas"); },
+  /** YUZ-3.5 · UYM-DRM-A02: her projenin durum kaydına götüren üst düğüm. */
+  get durumlar(): string { return yuzeyMetni("Durumlar", "Status records"); },
   rozetIpucu: (n: number): string => yuzeyMetni(`Sizi bekleyen ${n} kayıt: onay kapıları ve hatırlatıcılar`, `${n} items waiting for you: approval gates and reminders`),
   /** PNL-A08: Adımı beklemede olan kapıların grubu; bugün karar istemez ve hiçbir sayaca girmez. */
   get ileride(): string { return yuzeyMetni("İleride onay isteyecek", "Will ask for approval later"); },

@@ -187,6 +187,10 @@ svg.ik{background:none}
 #sinyaller-agac .sat[data-d="0"] .et{flex-shrink:0}
 #sinyaller-agac .sat[data-komut] .ac{flex-shrink:0;max-width:60%}
 #sinyaller-agac .sat:not([data-komut]) .et{flex-shrink:0}
+/* DURUMLAR (UYM-DRM-A02): satırın etiketi Projenin adıdır ve hiç kısalmaz; dar panelde kısalan yanındaki tarih
+   ile sıradaki iştir (tamamı satırın ipucundadır). Kısalan ad iki projeyi ayırt edilemez kılıyordu. Alt paneldeki
+   tek bölümlü görünüm (.tek) satırı zaten sarar; kural orada uygulanmaz, yoksa uzun ad satırı yana taşırırdı. */
+body:not(.tek) #makinist-agac .sat[data-id^="makinist/makinist.durumlar/"] .et{flex-shrink:0}
 /* RAY İŞARETİ (PNL-A21): tanı taşıyan düğümün satırında Dur ve Dikkat rozetleri. Açık dal kendi tanılarını,
    kapalı dal alt ağacının toplamını gösterir; seçim satırın açıklığından okunur, eklenti beklenmez. */
 .sny{flex:none;display:inline-flex;gap:2px;margin-left:6px;cursor:pointer}

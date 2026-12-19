@@ -29,6 +29,8 @@ import { MiniGrafGorunumu } from "../src/minigraf.ts";
 import { projeGrafiCikar } from "../src/minigraf-cekirdek.ts";
 import { Tren } from "../src/tren.ts";
 import { makinistKaydi } from "../src/makinist.ts";
+import { Durumlar } from "../src/durumlar.ts";
+import { durumKayitlariniTopla } from "../src/durum-cekirdek.ts";
 import { OnayPaneli } from "../src/onay-paneli.ts";
 import { onayKapilariTopla } from "../src/onay-cekirdek.ts";
 import { panelKaydi } from "../src/panel.ts";
@@ -109,10 +111,17 @@ const ONAY_ORNEGI =
 const onayDefteri = new OnayPaneli();
 onayDefteri.simgeKaynaginiBagla(koku as never);
 onayDefteri.yerlestirHepsi(onayKapilariTopla(ayristir(belirtecle(ONAY_ORNEGI)).bildirimler).map((kapi) => ({ dosya: ONAY_DOSYASI, kapi })));
+// Durumlar (UYM-DRM-A02) üründeki yoldan kurulur: projenin gerçek DurumKaydı düğümleri aynı toplayıcıdan,
+// aynı sağlayıcıdan geçer; yüzeyin sırası ve satır çizimi ancak gerçek kayıtla görülür.
+const durumlar = new Durumlar();
+durumlar.eklentiKoku = koku as never;
+durumlar.yerlestir([...programlar].flatMap(([dosya, program]) =>
+  durumKayitlariniTopla(program.bildirimler).map((durum) => ({ proje: projeKimligi(dosya), dosya, durum }))));
 const makinist = makinistKaydi({ subscriptions: [], extensionUri: koku } as never, {
   onayPaneli: onayDefteri,
   hatirlaticilar: ornek(1, "yerimi", "uyari", [["Örnek hatırlatıcı", "ORNEK-FAZ"]]) as never,
   fikirler: ornek(1, "fikir", "bilgi", [["Örnek fikir", "ORNEK-FKR"]]) as never,
+  durumlar,
 });
 
 // ── Sinyaller (PNL-A09): projenin gerçek tek-dosya tanıları ─────────────────

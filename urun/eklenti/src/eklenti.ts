@@ -93,6 +93,8 @@ import { adaGoreSay, type ProjePayi, type SayiKapsami } from "./kapsam-sayaci.ts
 // bir tarama, ikinci bir dosya okuması ve ikinci bir ayrıştırma kurulmaz:
 // kayıtlar tanı turunun ZATEN ürettiği ağaçtan çıkar (VIT-POSTA-A03 dersi).
 import { fikirleriTopla, FikirDefteri, type FikirKaydi } from "./fikir-cekirdek.ts";
+import { durumlarKaydi, type Durumlar } from "./durumlar.ts";                    // 📍 UYM-DRM-A02 Durumlar yüzeyi (YUZ-3.5)
+import { durumKayitlariniTopla, type DurumSatiri } from "./durum-cekirdek.ts";
 import { kuzeyYildiziKaydi } from "./yildiz.ts";
 import { takdirKaydi } from "./takdir.ts";
 import { giydirKaydi } from "./giydir.ts";               // BKM-SNV2-A03: görünüm paritesi
@@ -164,6 +166,7 @@ let bildirimler: Bildirimler | undefined;
 //   2026-08-08 tarihinde Fikrin kendi panelini hak ettiğine hükmetti ve hükmün
 //   doğruluğu 2026-08-09 tarihinde canlı görünümde ölçüldü.
 let fikirler: Fikirler | undefined;
+let durumlar: Durumlar | undefined;
 let sinyaller: SinyallerAgaci | undefined;   // 🚦 PNL-A09
 
 // ── 📬 VIT-POSTA-A01 DÖRDÜNCÜ YÜZEY: ONAYLAR PANELİ ────────────────────────────
@@ -191,6 +194,8 @@ export interface SarmalEklentiYuzu {
   yuzeyKayitlari(): YuzeyDagilimi;
   /** 🚦 PNL-A09: Sinyaller sekmesinin girdisi — kapsamdaki bütün tanı kayıtları (salt okur ölçüm). */
   sinyalKayitlari(): Array<{ dosya: string; kod: string; duzey: string; satir: number; proje: string }>;
+  /** 📍 UYM-DRM-A02: Durumlar yüzeyinin girdisi — kapsamdaki durum kayıtları (salt okur ölçüm). */
+  durumKayitlari(): Array<{ dosya: string; kod: string; tarih: string; sıradaki: string; satir: number; proje: string }>;
   /**
    * 📬 Onay yüzeyinin bugünkü sayaçları (VIT-POSTA-A03). Kabul ölçütleri
    * "etkinleşmeden sonra canlı Comments iş parçacığı sayısı sıfırdır" ve
@@ -466,6 +471,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
   bolumYuvasi = bolumYuvasiKaydi(context);
   hatirlaticilar = hatirlaticilarKaydi(context);
   fikirler = fikirlerKaydi(context);
+  durumlar = durumlarKaydi(context);   // 📍 UYM-DRM-A02: her projenin durum kaydına götüren Makinist düğümü
   bildirimler = bildirimlerKaydi(context);
   onayPaneli = onayPaneliKaydi(context);
   // 🚆 Founder 2026-10-21: Tren görünümü turun yayınından beslenir (kendi taraması yoktur).
@@ -473,7 +479,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
   // 🧑‍✈️ Founder 2026-10-21: Onaylar · Hatırlatıcılar · Fikirler tek Makinist ağacının üst
   // düğümleridir; sağlayıcılar veri ve satır çizimini olduğu gibi verir. 🚦 PNL-A09 (OZK-14):
   // Gözlemler Makinist'ten çıktı; Sinyaller sekmesinin Bilgi bandı onun yerini alır (YUZ-3.3).
-  const makinistAgaci = makinistKaydi(context, { onayPaneli, hatirlaticilar, fikirler });
+  const makinistAgaci = makinistKaydi(context, { onayPaneli, hatirlaticilar, fikirler, durumlar });
   sinyaller = sinyallerKaydi(context);
   // 📋 VIT-GRAF-A13: ağaç panellerinin satırı sağ tık menüsünden panoya iner.
   // Founder'ın cümlesi şudur: "hatırlatıcı ve bildirim metinlerini
@@ -665,6 +671,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
       koleksiyon.clear(); taniDefteri.clear(); yuzeyDefteri.temizle();
       editorSinyalDefteri.clear(); sorunTanilariDegisti(); editorSinyalleri?.hepsiniTazele();   // 〰️ PNL-A22
       fikirDefteri.temizle();   // 💡 KYN-YUZ-A01: Fikir hanesi de susar — bayat kayıt kalmaz
+      durumDefteri.temizle();   // 📍 UYM-DRM-A02: Durumlar yüzeyi de susar
       sinyalDefteri.temizle();   // 🚦 PNL-A09: Sinyaller de susar
       tamDenetimSonucu([], [], true);   // 📦 EKL-F6-A09: kapalı denetimde "koşmadı" işareti bayat kalmaz
     }
@@ -876,6 +883,9 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     // hayalet olarak kalmaz ve tur başına yalnız bir çizim istenir.
     fikirDefteri.buda(new Set(doclar.keys()));
     fikirDefteri.yayımla();
+    // 📍 UYM-DRM-A02: Durumlar defteri aynı budama ve tek yayın disiplinini izler.
+    durumDefteri.buda(new Set(doclar.keys()));
+    durumDefteri.yayımla();
     // 🚦 PNL-A09: Sinyaller defteri aynı budama ve tek yayın disiplinini izler.
     sinyalDefteri.buda(new Set(doclar.keys()));
     sinyalDefteri.yayımla();
@@ -1012,6 +1022,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
         yuzeyDiliniAyarla(etkinDil());
         hatirlaticilar?.diliTazele();
         fikirler?.diliTazele();
+        durumlar?.diliTazele();
         bildirimler?.diliTazele();
         sinyaller?.yenile();   // 🚦 PNL-A09: bant başlıkları yeni dilde
         onayPaneli?.diliTazele();
@@ -1128,6 +1139,10 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     yuzeyKayitlari: () => yuzeyDefteri.gorunenler(),
     // 🚦 PNL-A09: Sinyaller defterinin kapsamdaki kayıtları (sekmenin girdisi; nöbet çıktıyı buna karşı ölçer).
     sinyalKayitlari: () => sinyalDefteri.gorunenler().map((k) => ({ dosya: k.dosya, kod: k.tani.kod, duzey: k.tani.duzey, satir: k.tani.satir, proje: k.proje.kod })),
+    // 📍 UYM-DRM-A02: Durumlar defterinin kapsamdaki kayıtları (salt okur; gerçek VS Code nöbeti buna karşı ölçer).
+    durumKayitlari: () => durumDefteri.gorunenler().map((k) => ({
+      dosya: k.dosya, kod: k.durum.kod, tarih: k.durum.tarih, sıradaki: k.durum.sıradaki, satir: k.durum.satir, proje: k.proje.kod,
+    })),
     onayOlcumleri: () => ({ ...onayYuzeyiOlcumleri(), ...tarayiciOlcumleri() }),
     onayKapilari: () => onayPaneli?.kapiKodlari() ?? [],
     // 🗺️ PRF-TA-A04 salt okur ölçüm kapıları: hepsi üretimin KENDİ sayaçlarını
@@ -1163,6 +1178,7 @@ export function deactivate(): void {
   // buradaki tutamaklar da bırakılır ki kapanmış bir görünüme yayın denenmesin.
   hatirlaticilar = undefined;
   fikirler = undefined;       // 💡 VIT-GRAF-A16: kapanmış görünüşe Fikir basılmasın
+  durumlar = undefined;       // 📍 UYM-DRM-A02: kapanmış görünüşe durum satırı basılmasın
   bildirimler = undefined;
   sinyaller = undefined;        // 🚦 PNL-A09: kapanmış sekmeye sinyal basılmasın
   onayPaneli = undefined;       // kapanmış görünüme kapı yazılmasın
@@ -1172,6 +1188,7 @@ export function deactivate(): void {
   odakDinleyicileri.length = 0;  // kapanmış görünüme odak haberi gitmesin
   yuzeyDefteri.temizle(false);   // tutamaklar bırakıldı; kapanışta çizim istenmez
   fikirDefteri.temizle(false);   // 💡 KYN-YUZ-A01: Fikir hanesi de sessizce boşalır
+  durumDefteri.temizle(false);   // 📍 UYM-DRM-A02
   sinyalDefteri.temizle(false);  // 🚦 PNL-A09
 }
 
@@ -1311,6 +1328,16 @@ const fikirDefteri = new FikirDefteri(
   (dosya) => panelDeGorunur(dosya),
 );
 
+// ── 📍 DURUM DEFTERİ (YUZ-3.5 · UYM-DRM-A02) ─────────────────────────────────
+//   Durum kayıtları da dosya başına tutulur ve Durumlar yüzeyine tek noktadan
+//   basılır. Defter Sinyaller'in genel defteridir; kapsam süzgeci komşu
+//   yüzeylerle AYNI tek kaynaktan gelir (`panelDeGorunur`) ve yayın tur başına
+//   bir kez yapılır. Sıra yüzeyin saf çekirdeğinde kurulur.
+const durumDefteri = new KayitDefteri<DurumSatiri>(
+  (kayitlar) => durumlar?.yerlestir(kayitlar),
+  (dosya) => panelDeGorunur(dosya),
+);
+
 /**
  * Bir dosyanın kanonik tanılarını üç kanonik yüzeye dağıtır. Hata ve uyarı
  * düzeyli sapma Problems'a yayınlanır, kalan iki doğa kendi görünüşüne gider.
@@ -1360,6 +1387,16 @@ function yuzeylereDagit(
     fikirProgrami
       ? fikirleriTopla(fikirProgrami.bildirimler)
         .map((fikir): FikirKaydi => ({ proje, dosya: doc.uri.fsPath, fikir }))
+      : [],
+    yayımlansın,
+  );
+  // 📍 UYM-DRM-A02: Durumlar yüzeyi de AYNI dağıtım noktasından ve aynı ağaçtan
+  // beslenir; ayrıştırılamayan belgenin durum kaydı defterden düşer.
+  durumDefteri.yaz(
+    doc.uri.fsPath,
+    program
+      ? durumKayitlariniTopla(program.bildirimler)
+        .map((durum): DurumSatiri => ({ proje, dosya: doc.uri.fsPath, durum }))
       : [],
     yayımlansın,
   );
@@ -1486,6 +1523,7 @@ function taniSil(uri: vscode.Uri, yayımlansın = true): void {
   // çağrıldığında yayın ertelenir; turun tek yayını bu silmeyi de kapsar.
   yuzeyDefteri.sil(uri.fsPath, yayımlansın);
   fikirDefteri.sil(uri.fsPath, yayımlansın);   // 💡 KYN-YUZ-A01: Fikir hanesi de aynı anda temizlenir
+  durumDefteri.sil(uri.fsPath, yayımlansın);   // 📍 UYM-DRM-A02
   sinyalDefteri.sil(uri.fsPath, yayımlansın);  // 🚦 PNL-A09
 }
 
@@ -1541,6 +1579,7 @@ function hepsiniYenidenYayinla(): void {
   editorSinyalleri?.hepsiniTazele();
   yuzeyDefteri.yayımla();
   fikirDefteri.yayımla();   // 💡 KYN-YUZ-A01: Fikir hanesi de odakla birlikte yeniden basılır
+  durumDefteri.yayımla();   // 📍 UYM-DRM-A02: Durumlar da odakla birlikte yeniden basılır
   sinyalDefteri.yayımla();  // 🚦 PNL-A09: Sinyaller de odakla birlikte yeniden basılır
   for (const dinleyici of odakDinleyicileri) dinleyici();
 }
