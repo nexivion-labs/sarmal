@@ -126,6 +126,10 @@ import type { Dugum } from "../../cekirdek/src/sozdizim.ts";
 
 /** Kabın tek görünümü. */
 export const GORUNUS_PANEL = "sarmalPanel";
+/** Alt paneldeki Sinyaller görünümü: soldaki Sinyaller bölümünün aynı çizimi. */
+export const GORUNUS_SINYAL_ALT = "sarmalSinyalAlt";
+/** Alt paneldeki Makinist görünümü (Onaylar, Hatırlatıcılar, Fikirler): soldaki Makinist bölümünün aynı çizimi. */
+export const GORUNUS_MAKINIST_ALT = "sarmalMakinistAlt";
 /** `sarmal.dosyaAc` seçeneği: panelden açılan dosya editörde açılır, odak panelde kalır (OZK-13). */
 const ODAK_PANELDE: DosyaAcSecenegi = { odakPanelde: true };
 
@@ -260,6 +264,9 @@ export interface SarmalPaneliYuzu {
   rozetiTazele(): void;
 }
 
+/** Alt paneldeki Makinist görünümleri: onay yüzeyi tazelendiğinde onlar da yeniden çizilir. */
+const ALT_MAKINISTLER = new Set<{ onayYuzuTazele(odakNot?: string): void }>();
+
 class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPaneliYuzu {
   private gorunum?: vscode.WebviewView;
   private sekme: SekmeKimligi;
@@ -307,14 +314,38 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
   private sira: SekmeKimligi[];
   private siraYazimi = 0;
 
-  constructor(private readonly context: vscode.ExtensionContext, private readonly g: PanelGirdileri) {
+  /** Dal açıklığının saklandığı anahtar; alttaki Sinyaller görünümü kendi anahtarını kullanır. */
+  private readonly acikAnahtari: string;
+
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly g: PanelGirdileri,
+    /** Tam panel dışındaki kipler alt paneldeki görünümlerdir: yalnız o bölümü, soldakiyle aynı çizimle gösterir. */
+    private readonly kip: "tam" | "sinyaller" | "makinist" = "tam",
+  ) {
     // Her açılış sıranın ilk sekmesiyle başlar; önceki oturumun sekmesi okunmaz (başlıktaki çizim kuralı).
     this.sira = sekmeSirasiOku();
-    this.sekme = this.sira[0]!;
-    this.acik = { ...(context.workspaceState.get<Record<string, boolean>>(ACIK_ANAHTARI) ?? {}) };
+    this.sekme = kip === "tam" ? this.sira[0]! : kip;
+    this.acikAnahtari = kip === "tam" ? ACIK_ANAHTARI : `${ACIK_ANAHTARI}.alt.${kip}`;
+    this.acik = { ...(context.workspaceState.get<Record<string, boolean>>(this.acikAnahtari) ?? {}) };
     // Yol Haritası açık başlar (PNL-A03); oturum içindeki katlama yine korunur.
     delete this.acik[bolumAnahtari("agac")];
     const abone = (d: vscode.Disposable | { dispose(): unknown }): void => { context.subscriptions.push(d as vscode.Disposable); };
+    if (kip !== "tam") {
+      // Alttaki görünüm yalnız kendi bölümünü dinler; sekme bağlamına ve dış rozete dokunmaz.
+      if (kip === "sinyaller" && g.sinyaller) abone(g.sinyaller.onDidChangeTreeData(() => this.zamanla("sinyaller", () => this.agacTazele("sinyaller"))));
+      if (kip === "makinist") {
+        ALT_MAKINISTLER.add(this);
+        abone({ dispose: () => { ALT_MAKINISTLER.delete(this); } });
+        abone(g.makinist.onDidChangeTreeData(() => this.zamanla("makinist", () => this.agacTazele("makinist"))));
+        abone(vscode.workspace.onDidChangeConfiguration((e) => {
+          if (e.affectsConfiguration(`sarmal.${MAKINIST_GORUNUM_AYARI}`)) this.yaz({ tip: "makinistGorunum", ad: makinistGorunumOku() });
+        }));
+      }
+      abone(this.sekmeSecildi);
+      abone({ dispose: () => { for (const z of this.zamanlayicilar.values()) clearTimeout(z); this.zamanlayicilar.clear(); } });
+      return;
+    }
     // Yol Haritası: öğe hedefli olay (nabız) tek satır yamasıdır, öğesiz olay ağacın tazelenmesidir.
     abone(g.yol.saglayici.onDidChangeTreeData((e) => {
       if (e === undefined || e === null) this.zamanla("ray", () => this.agacTazele("ray"));
@@ -569,6 +600,7 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
 
   /** Canlı görünümü görünür mü (panel görünür, Tren seçili, Canlı seçili): kardeşe bildirilir (PNL-A13). */
   private canliGorunurlukYaz(): void {
+    if (this.kip !== "tam") return;
     const y = this.g.trenYuvasi;
     if (!y) return;
     y.gorunurlukYaz(y.canliVar() && (this.gorunum?.visible ?? false) && this.sekme === "tren" && this.trenGorunumu === "canli");
@@ -581,6 +613,7 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
   }
 
   private async sekmeBaglami(): Promise<void> {
+    if (this.kip !== "tam") return;
     await vscode.commands.executeCommand("setContext", BAGLAM_SEKME, this.sekme);
   }
 
@@ -596,6 +629,7 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
    * proje proje döker. Makinist sekmesinin şeritteki rozeti değişmez: kapılar ve hatırlatıcılar.
    */
   private rozetiYaz(): void {
+    if (this.kip !== "tam") return;
     const m = this.g.makinist;
     const acil: AcilSayilar = { onay: m.onaySayisi, dur: this.g.sinyaller?.sayilar.dur ?? 0, atesmis: m.atesmisSayisi };
     const kapsam = this.g.kapsam?.oku();
@@ -648,10 +682,13 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
     // Yeni belgenin geçiş sayacı sıfırdan başlar; beş sekmenin bölümü birlikte üretilir (PNL-A18).
     this.gorulenGecis = 0;
     this.gorulenGec = 0;
-    const bolumler = Object.fromEntries(SEKMELER.map((s) => [s, this.bolumUret(s)])) as Record<SekmeKimligi, SekmeBolumu>;
+    const tek = this.kip !== "tam";
+    const bos: SekmeBolumu = { html: "", ikonStili: "" };
+    const bolumler = Object.fromEntries(SEKMELER.map((s) => [s, tek && s !== this.kip ? bos : this.bolumUret(s)])) as Record<SekmeKimligi, SekmeBolumu>;
     return panelHtml({
       sekme: this.sekme, bolumler, simgeler: this.simgeler(), sira: this.sira,
       nonce: randomBytes(16).toString("base64"), cspSource, rozet: this.g.makinist.rozetSayisi, sinyalRozeti: this.sinyalRozeti(),
+      tekBolum: tek,
     });
   }
 
@@ -864,11 +901,15 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
 
   /** Onay yüzeyinin tazelemesi: Makinist ağacı hemen yeniden çizilir; istenirse gerekçe kutusuna odaklanılır. */
   private onayTazele(odakNot?: string): void {
+    if (this.kip === "tam") for (const a of ALT_MAKINISTLER) a.onayYuzuTazele(odakNot);
     if (!this.gorunum) return;
     if (!this.gorunum.visible) { this.kirli = true; return; }
     this.agacTazele("makinist");
     if (odakNot) this.yaz({ tip: "onayOdak", kimlik: odakNot });
   }
+
+  /** Alt paneldeki Makinist görünümünün onay tazelemesi (tam panelin tazelemesiyle birlikte çağrılır). */
+  onayYuzuTazele(odakNot?: string): void { this.onayTazele(odakNot); }
 
   /** Onay yüzeyinin gösterimi: Makinist sekmesi seçilir, Onaylar düğümü açılır ve panel öne gelir. */
   private async onayGoster(): Promise<void> {
@@ -943,6 +984,7 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
     if (!this.gorunum) return;
     if (!this.gorunum.visible) { this.kirli = true; return; }
     for (const sekme of s ? [s] : SEKMELER) {
+      if (this.kip !== "tam" && sekme !== this.kip) continue;
       const b = this.bolumUret(sekme);
       this.sayac.parca += 1;
       this.yaz({ tip: "bolum", sekme, html: b.html, ikonStili: b.ikonStili, gec: this.gorulenGec });
@@ -955,6 +997,7 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
    */
   private agacTazele(k: Kaynak): void {
     if (!this.gorunum) return;
+    if (this.kip !== "tam" && k !== this.kip) return;
     if (!this.gorunum.visible) { this.kirli = true; return; }
     if (k === "ray" && (this.g.yol.saglayici.bosMesaj() !== undefined) !== this.sonBos) { this.bolumGonder("ray"); return; }
     if (k === "tren") { this.bolumGonder("tren"); return; }   // boş durum ve kardeş bağlantısı aynı bölümdedir
@@ -1068,7 +1111,7 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
   private acikKaydet(): void {
     const anahtarlar = Object.keys(this.acik);
     if (anahtarlar.length > ACIK_USTU) for (const a of anahtarlar.slice(0, anahtarlar.length - ACIK_USTU)) delete this.acik[a];
-    void this.context.workspaceState.update(ACIK_ANAHTARI, this.acik);
+    void this.context.workspaceState.update(this.acikAnahtari, this.acik);
   }
 
   private async iletiyiIsle(ham: unknown): Promise<void> {
@@ -1079,10 +1122,16 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
       case "sekme": {
         // Kullanıcı sekmeyi webview'de değiştirdi ve içerik orada zaten görünüyor (PNL-A18). Eklenti
         // seçimi yalnız kaydeder; hiçbir içerik göndermez ve yanıt beklenmez.
+        if (this.kip !== "tam") return;
         if (!(SEKMELER as readonly unknown[]).includes(m.ad)) return;
         if (typeof m.n === "number" && m.n > this.gorulenGecis) this.gorulenGecis = m.n;
         this.sekmeyiYaz(m.ad as SekmeKimligi);
         await this.sekmeBaglami();
+        // Kullanıcı soldaki şeritte Sinyaller'e ya da Makinist'e bastı: aynı görünüm altta, geniş alanda açılır.
+        const altGorunus = m.ad === "sinyaller" ? GORUNUS_SINYAL_ALT : m.ad === "makinist" ? GORUNUS_MAKINIST_ALT : undefined;
+        if (altGorunus && this.context.extensionMode !== vscode.ExtensionMode.Test) {
+          try { await vscode.commands.executeCommand(`${altGorunus}.focus`); } catch { /* görünüm henüz yoksa beklenmez */ }
+        }
         return;
       }
       case "gec": {
@@ -1216,12 +1265,22 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
 /** Görünümü kaydeder (kapta tek görünüm). */
 export function panelKaydi(context: vscode.ExtensionContext, g: PanelGirdileri): SarmalPaneliYuzu & { sekmeSecVeOdakla(s: SekmeKimligi): Promise<void> } {
   const panel = new SarmalPaneli(context, g);
+  // Alttaki Sinyaller: soldaki Sinyaller bölümünün aynı çizimi, alt panelde geniş alanda.
+  const alt = new SarmalPaneli(context, g, "sinyaller");
+  const makinistAlt = new SarmalPaneli(context, g, "makinist");
   context.subscriptions.push(
     // Sekme sırasını paketin varsayılanına döndürür (PNL-A23).
     vscode.commands.registerCommand(SEKME_SIRASI_SIFIRLA_KOMUTU, () => panel.siraSifirla()),
     vscode.window.registerWebviewViewProvider(GORUNUS_PANEL, panel, { webviewOptions: { retainContextWhenHidden: true } }),
-    // Gözlemler sayacı (durum çubuğu) ve öteki yollar Sinyaller sekmesine buradan gider (PNL-A09).
-    vscode.commands.registerCommand(SINYALLER_ODAK_KOMUTU, () => panel.sekmeSecVeOdakla("sinyaller")),
+    vscode.window.registerWebviewViewProvider(GORUNUS_SINYAL_ALT, alt, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.window.registerWebviewViewProvider(GORUNUS_MAKINIST_ALT, makinistAlt, { webviewOptions: { retainContextWhenHidden: true } }),
+    // Durum çubuğundaki Dur ve Dikkat sayacı alttaki Sinyaller'i açar; açıkken bir daha basılınca kapatır.
+    vscode.commands.registerCommand(SINYALLER_ODAK_KOMUTU, async () => {
+      if (alt.gorunurMu()) { await vscode.commands.executeCommand("workbench.action.closePanel"); return; }
+      // Soldaki şerit de Sinyaller'i seçer (öteki yollar seçimi oradan okur); görünüm altta, geniş alanda açılır.
+      await panel.sekmeSec("sinyaller");
+      try { await vscode.commands.executeCommand(`${GORUNUS_SINYAL_ALT}.focus`); } catch { await panel.sekmeSecVeOdakla("sinyaller"); }
+    }),
   );
   return panel;
 }

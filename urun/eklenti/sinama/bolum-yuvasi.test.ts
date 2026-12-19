@@ -152,11 +152,17 @@ test("metinler iki dilde de dolu: QuickPick yer tutucusu ve kayıt reddi sebeple
 // ── ③ PAKET BİLDİRİMİ ───────────────────────────────────────────────────────
 
 test("etkinlik çubuğunda tek kap vardır ve simgesi Sarmal sarmalıdır", () => {
-  const kaplar = Object.values(PAKET.contributes.viewsContainers).flat();
-  assert.equal(kaplar.length, 1, `birden çok görünüm kabı ilan edilmiş: ${kaplar.map((k) => k.id).join(" · ")}`);
+  const kaplar = PAKET.contributes.viewsContainers.activitybar;
+  assert.equal(kaplar.length, 1, `etkinlik çubuğunda birden çok görünüm kabı ilan edilmiş: ${kaplar.map((k) => k.id).join(" · ")}`);
   assert.equal(kaplar[0].icon, KAPSAYICI_SIMGE);
   assert.ok(oku(KAPSAYICI_SIMGE).includes("sarmal"), "kap simgesi marka sarmalının izini taşımalı");
-  assert.deepEqual(Object.keys(PAKET.contributes.views), ["sarmal-yol"], "görünüşler tek kaba iner");
+  // Alt panelde Sinyaller ve Makinist'in birer kabı vardır; her kap soldaki bölümün aynı çizimini tek görünümle taşır.
+  const alt = (PAKET.contributes.viewsContainers as unknown as { panel: Array<{ id: string }> }).panel.map((k) => k.id);
+  assert.deepEqual(alt, ["sarmal-sinyal", "sarmal-makinist"], "alt paneldeki kaplar değişmiş");
+  assert.deepEqual(Object.keys(PAKET.contributes.views), ["sarmal-yol", "sarmal-sinyal", "sarmal-makinist"], "görünüşler bu üç kaba iner");
+  const gorunumler = PAKET.contributes.views as unknown as Record<string, Array<{ id: string; type?: string; when?: string }>>;
+  assert.deepEqual(gorunumler["sarmal-sinyal"]!.map((g) => [g.id, g.type, g.when]), [["sarmalSinyalAlt", "webview", "isWorkspaceTrusted"]]);
+  assert.deepEqual(gorunumler["sarmal-makinist"]!.map((g) => [g.id, g.type, g.when]), [["sarmalMakinistAlt", "webview", "isWorkspaceTrusted"]]);
 });
 
 test("bölüm şeridi webview değildir: sarmalBolumSirasi görünümü, adı ve sağlayıcı kaydı kalkmıştır", () => {

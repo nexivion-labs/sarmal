@@ -382,6 +382,8 @@ test("MGZ-A08: kısıtlı modda hiçbir görünüm sağlayıcısı kurulmaz; gü
     ...gorunenler({ [GUVEN_ANAHTARI]: true, [MINI_GRAF_AYARI]: true, [BAGLAM.secili]: GRAF_BOLUMU }),
     ...gorunenler({ [GUVEN_ANAHTARI]: true, [MINI_GRAF_AYARI]: true, [BAGLAM.secili]: TREN_BOLUMU }),
     ...gorunenler({ [GUVEN_ANAHTARI]: true, [MINI_GRAF_AYARI]: true, [BAGLAM.secili]: MAKINIST_BOLUMU }),
+    // Alt paneldeki Sinyaller ve Makinist görünümleri panelle birlikte kaydolur.
+    "sarmalSinyalAlt", "sarmalMakinistAlt",
   ])];
   const a = agacKur();
   const e = etkinlestir({ klasorler: [a.alan], etkinDosya: a.plan, guvenilir: false });

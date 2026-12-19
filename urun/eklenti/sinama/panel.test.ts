@@ -28,7 +28,7 @@ const { YolHaritasi } = await import("../src/yolharitasi.ts");
 const { MiniGrafGorunumu } = await import("../src/minigraf.ts");
 const { Tren } = await import("../src/tren.ts");
 const { MakinistAgaci } = await import("../src/makinist.ts");
-const { panelKaydi, odakPaneldeArgumanlar, GORUNUS_PANEL, BAGLAM_SEKME, TREN_KARDES_KOMUTU, SEKME_SIRASI_SIFIRLA_KOMUTU } = await import("../src/panel.ts");
+const { panelKaydi, odakPaneldeArgumanlar, GORUNUS_PANEL, GORUNUS_SINYAL_ALT, GORUNUS_MAKINIST_ALT, BAGLAM_SEKME, TREN_KARDES_KOMUTU, SEKME_SIRASI_SIFIRLA_KOMUTU } = await import("../src/panel.ts");
 const { OnayPaneli } = await import("../src/onay-paneli.ts");
 const { onayKuyruguKaydi } = await import("../src/onay-kuyrugu.ts");
 const { makinistKaydi } = await import("../src/makinist.ts");
@@ -245,15 +245,105 @@ const kapaliSatirlar = (html: string): string[] =>
 
 // ── ① KURULUM: KAPTA TEK GÖRÜNÜM, AĞAÇ GÖRÜNÜMÜ YOK ──────────────────────────
 
-test("kurulum: kapta TEK webview görünümü kaydolur (sarmalPanel); hiçbir ağaç görünümü kurulmaz; sekme bağlama yazılır", async () => {
+test("kurulum: kapta TEK webview görünümü kaydolur (sarmalPanel), alt panelde Sinyaller ve Makinist; hiçbir ağaç görünümü kurulmaz; sekme bağlama yazılır", async () => {
   const o = ortamKur();
   await otur();
   assert.equal(GORUNUS_PANEL, "sarmalPanel");
-  assert.deepEqual([...kabuk.webviewSaglayicilari.keys()], ["sarmalPanel"], "tam bir webview sağlayıcısı kayıtlı olmalı");
+  assert.deepEqual([...kabuk.webviewSaglayicilari.keys()], ["sarmalPanel", GORUNUS_SINYAL_ALT, GORUNUS_MAKINIST_ALT],
+    "sol kabın tek sağlayıcısı ile alt panelin iki sağlayıcısı kayıtlı olmalı");
   assert.equal(kabuk.agaclar.length, 0, "Yol Haritası, Tren ya da Makinist kendi TreeView'ünü kurmuş");
   const baglam = kabuk.komutCagrilari.filter((c) => c.komut === "setContext" && c.argumanlar[0] === BAGLAM_SEKME);
   assert.deepEqual(baglam.at(-1)?.argumanlar, [BAGLAM_SEKME, "ray"], "başlık eylemleri için sekme bağlamı yazılmamış");
   assert.equal((o.gorunum.webview.options as { enableScripts?: boolean }).enableScripts, true);
+});
+
+// ── ①b ALT PANEL: Sinyaller ve Makinist soldaki bölümün aynı çizimiyle altta durur ──
+
+function altGorunum(kimlik: string): InstanceType<typeof SahteWebviewGorunusu> {
+  const saglayici = kabuk.webviewSaglayicilari.get(kimlik) as { resolveWebviewView(g: unknown): void };
+  const g = new SahteWebviewGorunusu();
+  saglayici.resolveWebviewView(g);
+  return g;
+}
+
+test("alt panel: Sinyaller ve Makinist görünümleri soldaki bölümün aynı satırlarını çizer; şerit gizlidir ve öteki bölümler boştur", async () => {
+  const o = ortamKur("sinyaller");
+  await otur();
+  for (const [kimlik, bolum] of [[GORUNUS_SINYAL_ALT, "sinyaller"], [GORUNUS_MAKINIST_ALT, "makinist"]] as const) {
+    const h = altGorunum(kimlik).webview.html;
+    assert.match(h, /<body class="tek">/, `${bolum}: alt görünüm tek bölüm kipinde değil`);
+    assert.ok(h.includes(".tek .seritler{display:none}"), `${bolum}: sekme şeridi gizlenmemiş`);
+    assert.ok(h.includes(".tek .et{") && h.includes("white-space:normal"), `${bolum}: uzun satır alt satıra sarılmıyor`);
+    assert.ok(h.includes(".tek .eyler{display:inline-flex}"), `${bolum}: satır düğmeleri üzerine gelmeden görünmüyor`);
+    assert.equal(gizliMi(h, bolum), false, `${bolum}: alt görünümde kendi bölümü gizli`);
+    assert.equal(panelIcerigi(h, bolum), panelIcerigi(o.gorunum.webview.html, bolum), `${bolum}: alttaki çizim soldakinden ayrışmış`);
+    for (const s of SEKMELER) if (s !== bolum) assert.equal(panelIcerigi(h, s), "", `${bolum}: alt görünüm ${s} bölümünün içeriğini de taşıyor`);
+  }
+  // Sol panelin belgesi tek bölüm kipine girmez.
+  assert.ok(!o.gorunum.webview.html.includes('<body class="tek">'));
+});
+
+test("alt panel: alttaki görünüm sekme bağlamına ve dış rozete dokunmaz; Sinyaller değişince yalnız kendi bölümünü yeniden çizer", async () => {
+  const o = ortamKur();
+  await otur();
+  const alt = altGorunum(GORUNUS_SINYAL_ALT);
+  await otur();
+  const baglam = kabuk.komutCagrilari.filter((c) => c.komut === "setContext" && c.argumanlar[0] === BAGLAM_SEKME);
+  assert.ok(baglam.every((c) => c.argumanlar[1] === "ray"), "alttaki görünüm sekme bağlamını değiştirdi");
+  assert.equal(alt.badge, undefined, "alttaki görünüm dış rozeti yazdı");
+  alt.gonderilen.length = 0;
+  o.sinyaller.yerlestir(SINYAL_KAYITLARI.slice(1), "SARMAL");
+  await bekle(200);
+  const bolumler = (alt.gonderilen as Array<Record<string, unknown>>).filter((m) => m.tip === "bolum").map((m) => m.sekme);
+  assert.ok(bolumler.length > 0 && bolumler.every((s) => s === "sinyaller"), `alttaki görünüm yanlış bölüm çizdi: ${bolumler.join(" · ")}`);
+});
+
+test("alt panel: sinyal satırları kopyalama düğmesi taşır; düğme tek kopyalama komutunu satırın öğesiyle çağırır ve pano metni düzeyi, kimliği, dosyayı, iletiyi taşır", async () => {
+  const o = ortamKur("sinyaller");
+  await otur();
+  const alt = altGorunum(GORUNUS_SINYAL_ALT);
+  const h = panelIcerigi(alt.webview.html, "sinyaller");
+  const bantId = "sinyaller/bant.dur";
+  assert.ok(h.includes(`data-id="${bantId}"`), "Dur bandının kimliği beklenen biçimde değil");
+  assert.ok(h.includes('data-komut="sarmal.satiriKopyala"'), "sinyal satırı kopyalama düğmesini taşımalı");
+  const once = kabuk.komutCagrilari.length;
+  alt.mesajGonder({ tip: "eylem", id: bantId, komut: "sarmal.satiriKopyala" });
+  await otur();
+  const c = kabuk.komutCagrilari.slice(once);
+  assert.equal(c.length, 1);
+  assert.equal(c[0]!.komut, "sarmal.satiriKopyala");
+  const pano = o.sinyaller.panoMetni(c[0]!.argumanlar[0]);
+  assert.ok(pano, "Dur bandının pano metni üretilmedi");
+  const durlar = o.sinyaller.bantSatirlari(["dur"]);
+  assert.equal(pano!.adet, durlar.length);
+  const ilk = durlar[0]!;
+  assert.ok(pano!.metin.startsWith(`Dur · ${ilk.kayit.tani.kod} · ${ilk.kayit.dosya}:${ilk.kayit.tani.satir}\n${ilk.kayit.tani.mesaj}`), "pano metninin ilk kaydı beklenen biçimde değil");
+  assert.equal(pano!.metin.split("\n\n").length, durlar.length, "kayıtlar boş satırla ayrılmalı");
+  // Tek kaydın pano metni yalnız o kaydı taşır; sinyal olmayan öğe için metin üretilmez.
+  const proje = (o.sinyaller.getChildren((o.sinyaller.getChildren() as unknown[])[0]) as unknown[])[0];
+  assert.equal(o.sinyaller.panoMetni(proje)!.adet, (proje as { grup: { satirlar: unknown[] } }).grup.satirlar.length);
+  assert.equal(o.sinyaller.panoMetni({ tur: "sinyal-madde", madde: "YAS-1" }), undefined);
+  assert.equal(o.sinyaller.panoMetni(undefined), undefined);
+});
+
+test("alt panel: Dur ve Dikkat sayacının komutu soldaki Sinyaller sekmesini seçer ve alttaki görünümü açar; görünüm açıkken alt paneli kapatır", async () => {
+  const o = ortamKur();
+  await otur();
+  const cagir = async (): Promise<string[]> => {
+    const once = kabuk.komutCagrilari.length;
+    await kabuk.komutlar.get("sarmal.sinyallerAc")!();
+    await otur();
+    return kabuk.komutCagrilari.slice(once).map((c) => c.komut);
+  };
+  // Alttaki görünüm henüz çözülmedi: komut onu açar ve soldaki sekmeyi Sinyaller'e getirir.
+  const ilk = await cagir();
+  assert.ok(ilk.includes(`${GORUNUS_SINYAL_ALT}.focus`), `alttaki Sinyaller görünümü açılmadı: ${ilk.join(" · ")}`);
+  assert.ok(!ilk.includes("workbench.action.closePanel"));
+  assert.equal(o.panel.seciliSekme, "sinyaller", "soldaki şerit Sinyaller'i seçmedi");
+  // Görünüm açıkken aynı komut alt paneli kapatır.
+  altGorunum(GORUNUS_SINYAL_ALT);
+  const ikinci = await cagir();
+  assert.deepEqual(ikinci.filter((k) => k !== "setContext"), ["workbench.action.closePanel"], "açık görünümde komut alt paneli kapatmalı");
 });
 
 // ── ② SEKME SEÇİMİNE GÖRE DOĞRU BÖLÜM ÇİZİLİR ───────────────────────────────
