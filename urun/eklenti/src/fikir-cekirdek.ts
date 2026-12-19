@@ -75,7 +75,7 @@ export interface FikirDugumu {
  * Sözdizimi aynı alanı iki biçimde yazmaya izin verir; okuyucu ikisini de
  * tanımazsa kullanıcının yazdığı geçerli bir Fikir panelde eksik görünür.
  */
-function alanMetni(d: Dugum, ad: string): string {
+export function alanMetni(d: Dugum, ad: string): string {
   const alan = d.parametreler.find((p) => p.ad === ad) ?? d.ozellikler.find((p) => p.ad === ad);
   return alan?.deger.metin ?? "";
 }

@@ -1,8 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // makinist.ts — 🧑‍✈️ MAKINIST AĞACI (Founder 2026-10-21 · üçüncü hüküm)
 //
-//   Makinist (insan) bölümü TEK bir ağaçtır: Onaylar, Hatırlatıcılar ve
-//   Fikirler bu ağacın üst düğümleridir. Gözlemler PNL-A09'dan beri (OZK-14)
+//   Makinist (insan) bölümü TEK bir ağaçtır: Onaylar, Hatırlatıcılar, Fikirler
+//   ve Durumlar (YUZ-3.5) bu ağacın üst düğümleridir. Gözlemler PNL-A09'dan beri (OZK-14)
 //   Sinyaller sekmesinin ayrı bölümündedir (sinyaller.ts). Ağacın kendi TreeView'ü
 //   yoktur (Founder 2026-10-21, dördüncü hüküm): Sarmal paneli (Makinist sekmesi)
 //   sağlayıcıyı olduğu gibi okur ve satırları kendi webview'ünde çizer; bekleyen
@@ -77,13 +77,17 @@ class OnayKaynagi implements MakinistKaynagi {
 }
 
 const GRUP_SIMGESI: Readonly<Record<MakinistGrubu, SatirSimgesi>> = {
-  onaylar: "kapi", ileride: "kapi", hatirlaticilar: "yerimi", fikirler: "fikir",
+  onaylar: "kapi", ileride: "kapi", hatirlaticilar: "yerimi", fikirler: "fikir", durumlar: "konum",
 };
 
 export { GORUNUS_MAKINIST, MAKINIST_GRUPLARI, type MakinistGrubu };
 
-/** Grupların kaynakları; "İleride onay isteyecek" kaynağı isteğe bağlıdır, verilmezse grup hiç çizilmez (PNL-A08). */
-export type MakinistKaynaklari = Readonly<Record<Exclude<MakinistGrubu, "ileride">, MakinistKaynagi>> & { readonly ileride?: MakinistKaynagi };
+/**
+ * Grupların kaynakları; "İleride onay isteyecek" (PNL-A08) ve Durumlar (UYM-DRM-A02) kaynakları isteğe
+ * bağlıdır, verilmeyen kaynağın grubu hiç çizilmez.
+ */
+export type MakinistKaynaklari = Readonly<Record<Exclude<MakinistGrubu, "ileride" | "durumlar">, MakinistKaynagi>>
+  & { readonly ileride?: MakinistKaynagi; readonly durumlar?: MakinistKaynagi };
 
 export class MakinistAgaci implements vscode.TreeDataProvider<unknown> {
   private readonly degisti = new vscode.EventEmitter<unknown>();
@@ -109,7 +113,8 @@ export class MakinistAgaci implements vscode.TreeDataProvider<unknown> {
 
   private grupBaslik(g: MakinistGrubu): string {
     return { onaylar: MAKINIST_METINLERI.onaylar, ileride: MAKINIST_METINLERI.ileride,
-      hatirlaticilar: MAKINIST_METINLERI.hatirlaticilar, fikirler: MAKINIST_METINLERI.fikirler }[g];
+      hatirlaticilar: MAKINIST_METINLERI.hatirlaticilar, fikirler: MAKINIST_METINLERI.fikirler,
+      durumlar: MAKINIST_METINLERI.durumlar }[g];
   }
 
   /** Makinist sekmesinin rozeti: kararı bugün verilebilecek kapılar + hatırlatıcılar. */
@@ -132,9 +137,14 @@ export class MakinistAgaci implements vscode.TreeDataProvider<unknown> {
     return this.kaynaklar.hatirlaticilar.atesmisPaylari?.() ?? [];
   }
 
-  /** Görünen üst düğümler: "İleride onay isteyecek" grubu yalnız böyle bir kapı varken görünür (PNL-A08). */
+  /**
+   * Görünen üst düğümler: "İleride onay isteyecek" grubu yalnız böyle bir kapı varken görünür (PNL-A08);
+   * Durumlar grubu kaynağı bağlandığında görünür ve kayıt yokken de boş durum cümlesiyle durur.
+   */
   private gorunenGruplar(): MakinistGrubu[] {
-    return MAKINIST_GRUPLARI.filter((g) => g !== "ileride" || (this.kaynaklar.ileride?.kayitSayisi ?? 0) > 0);
+    return MAKINIST_GRUPLARI.filter((g) =>
+      g === "ileride" ? (this.kaynaklar.ileride?.kayitSayisi ?? 0) > 0
+        : g === "durumlar" ? this.kaynaklar.durumlar !== undefined : true);
   }
 
   getChildren(oge?: unknown): unknown[] {
@@ -174,6 +184,8 @@ export interface MakinistGirdileri {
   onayPaneli: OnayPaneli;
   hatirlaticilar: MakinistKaynagi;
   fikirler: MakinistKaynagi;
+  /** Durumlar yüzeyi (YUZ-3.5 · UYM-DRM-A02); verilmezse grup çizilmez. */
+  durumlar?: MakinistKaynagi;
 }
 
 /** Ağacı kurar: kaynakların değişimi tek yenilemeye bağlanır; kendi görünümü yoktur. */
@@ -181,7 +193,7 @@ export function makinistKaydi(context: vscode.ExtensionContext, g: MakinistGirdi
   const onay = new OnayKaynagi(g.onayPaneli, context.extensionUri);
   const ileride = new OnayKaynagi(g.onayPaneli, context.extensionUri, "ileride");
   const agac = new MakinistAgaci(
-    { onaylar: onay, ileride, hatirlaticilar: g.hatirlaticilar, fikirler: g.fikirler },
+    { onaylar: onay, ileride, hatirlaticilar: g.hatirlaticilar, fikirler: g.fikirler, durumlar: g.durumlar },
     context.extensionUri,
   );
   agac.onay = g.onayPaneli;
@@ -190,6 +202,7 @@ export function makinistKaydi(context: vscode.ExtensionContext, g: MakinistGirdi
     g.fikirler.onDidChangeTreeData(() => agac.yenile()),
     onay.onDidChangeTreeData(() => agac.yenile()),
   );
+  if (g.durumlar) context.subscriptions.push(g.durumlar.onDidChangeTreeData(() => agac.yenile()));
   agac.yenile();
   return agac;
 }

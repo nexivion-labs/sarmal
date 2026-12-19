@@ -115,13 +115,14 @@ export const DENETLEYICI_ONAY = "sarmal-onay";
  *  Hatırlatıcılar · Fikirler ayrı görünüm değil, bu tek ağacın üst düğümleridir. Gözlemler
  *  PNL-A09'dan beri (OZK-14) Makinist'te değil, Sinyaller sekmesinin ayrı bölümündedir. */
 export const GORUNUS_MAKINIST = "sarmalMakinist";
-export type MakinistGrubu = "onaylar" | "ileride" | "hatirlaticilar" | "fikirler";
+export type MakinistGrubu = "onaylar" | "ileride" | "hatirlaticilar" | "fikirler" | "durumlar";
 /**
  * Üst düğümlerin sırası: Onaylar (kararı bugün verilebilecek kapılar) en üstte. "İleride onay isteyecek"
  * grubu (PNL-A08) Adımı beklemede olan kapıları taşır, Onaylar'ın hemen altında durur, kapalı başlar ve
- * yalnız böyle bir kapı varken görünür.
+ * yalnız böyle bir kapı varken görünür. Durumlar (YUZ-3.5 · UYM-DRM-A02) en alttadır: karar ya da iş
+ * istemez, yalnız her projenin durum kaydına götürür.
  */
-export const MAKINIST_GRUPLARI: readonly MakinistGrubu[] = ["onaylar", "ileride", "hatirlaticilar", "fikirler"];
+export const MAKINIST_GRUPLARI: readonly MakinistGrubu[] = ["onaylar", "ileride", "hatirlaticilar", "fikirler", "durumlar"];
 
 /** Dört Makinist yüzeyinin (durum çubuğu) ortak odak komutu: Makinist bölümünü seçer ve ağacı öne alır. */
 export const MAKINIST_ODAK_KOMUTU = "sarmal.bolum.makinist";

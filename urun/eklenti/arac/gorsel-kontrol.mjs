@@ -606,6 +606,22 @@ try {
         kontrol(`${etiket}: beklemedeki kapı "İleride onay isteyecek" grubunda, bugünkü kapılar Onaylar'da; Onaylar yalnız bugünkü kapıları sayar (PNL-A08)`,
           k.kokler[1] === "makinist/makinist.ileride" && k.ileride.join() === "ORNEK-A03" && k.onaylar.join() === "ORNEK-A01,ORNEK-A02" && k.onaySayisi === "2",
           JSON.stringify(k));
+        // UYM-DRM-A02 (YUZ-3.5): Durumlar en alttaki üst düğümdür; satırında Projenin adı hiçbir ölçüde kesilmez
+        // (kısalan gri açıklamadır) ve kayıtlar en yeniden eskiye dizilir. Ad kesildiğinde iki proje ayırt
+        // edilemiyordu; bunu yalnız tarayıcının yerleşimi gösterir, HTML metni göstermez.
+        const dr = await p.evaluate(() => {
+          const satirlar = [...document.querySelectorAll("#makinist-agac .sat")];
+          const kokler = satirlar.filter((x) => x.dataset.d === "0").map((x) => x.dataset.id);
+          const durum = satirlar.filter((x) => x.dataset.id.startsWith("makinist/makinist.durumlar/"));
+          return {
+            sonKok: kokler.at(-1), adet: durum.length,
+            kesik: durum.filter((x) => { const e = x.querySelector(".et"); return e.scrollWidth > e.clientWidth + 1; }).map((x) => x.querySelector(".et").textContent),
+            tarihler: durum.map((x) => { const t = (x.querySelector(".ac")?.textContent ?? "").slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : ""; }),
+          };
+        });
+        kontrol(`${etiket}: Durumlar en alttaki üst düğümdür, satırında Projenin adı kesilmez ve kayıtlar en yeniden eskiye dizilir (UYM-DRM-A02)`,
+          dr.sonKok === "makinist/makinist.durumlar" && dr.kesik.length === 0 && dr.tarihler.every((t, i) => i === 0 || dr.tarihler[i - 1] >= t),
+          JSON.stringify(dr));
       }
       if (d.ad === "sinyaller" || d.ad === "sinyaller-acik") {
         // SİNYALLER (PNL-A09 · OZK-14 · YUZ-3.3): yalnız üç bant, ayrı Gözlemler bölümü yok; Bilgi kapalı başlar;

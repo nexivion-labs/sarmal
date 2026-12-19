@@ -303,6 +303,37 @@ describe("Sarmal eklenti — gerçek VS Code entegrasyonu", () => {
       "bilinçli hatırlatıcı Bildirimler yüzeyinde de görünüyor; çift yayın vardır");
   });
 
+  it("durum kaydı taşıyan .sar açılınca kayıt Durumlar yüzeyinde TAM BİR KEZ görünür ve kaynağındaki satırı gösterir (UYM-DRM-A02)", async () => {
+    const ext = vscode.extensions.getExtension(EKLENTI);
+    assert.ok(ext, `${EKLENTI} bulunamadı`);
+    const yuz = (await ext!.activate()) as {
+      durumKayitlari?(): Array<{ dosya: string; kod: string; tarih: string; sıradaki: string; satir: number }>;
+    };
+    assert.ok(typeof yuz?.durumKayitlari === "function",
+      "eklenti Durumlar okuma kapısını dışarı vermiyor; gerçek yüzey ölçülemez");
+
+    const uri = geciciSar(
+      "_gecici-durum.sar",
+      "// geçici durum kaydı\n" +
+        'DurumKaydı( kod: DRM-GECICI, tarih: "2026-03-02", oturum: 7,\n' +
+        "            neredeyiz: GECICI-KAYIT-YAZILDI, sıradaki: GECICI-SIRADAKI-IS )\n",
+    );
+    const doc = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(doc);
+
+    const bizimkiler = () => yuz.durumKayitlari!().filter((k) => k.dosya === uri.fsPath);
+    await bekle(() => bizimkiler().length > 0, 20_000);
+    assert.deepStrictEqual(
+      bizimkiler().map((k) => [k.kod, k.tarih, k.sıradaki, k.satir]),
+      [["DRM-GECICI", "2026-03-02", "GECICI-SIRADAKI-IS", 2]],
+      "Durumlar yüzeyinde tam bir kayıt ve kaynağın gerçek satırı beklenirdi");
+
+    // Kayıt kaynaktan silinince yüzeyden de düşer: satır kaynaktan bağımsız yaşamaz (YUZ-3.5).
+    fs.writeFileSync(uri.fsPath, "// kayıt silindi\n", "utf8");
+    const bitti = await bekle(() => bizimkiler().length === 0, 20_000);
+    assert.ok(bitti, "kaynaktan silinen durum kaydı yüzeyde hayalet olarak kaldı");
+  });
+
   it("DAG döngüsü Problems'e düşer — cross-file döngü-denetimi (ORK-1.2)", async () => {
     // X↔Y karşılıklı bağımlı: tek-dosya `tanila` (şema) bunu GÖREMEZ; yalnız
     // denetleHepsi'nin cross-file DAG motoru yakalar → gerçek Problems kanıtı.

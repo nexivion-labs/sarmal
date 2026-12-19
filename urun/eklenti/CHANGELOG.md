@@ -2,6 +2,11 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur.
 
+## 0.9.206 — 2026-12-19 (Durumlar ve alt paneldeki bölümler)
+
+- **Durumlar Makinist'in en altındadır.** Makinist ağacına Onaylar, Hatırlatıcılar ve Fikirler'den sonra dördüncü bir üst düğüm gelir: kapsamdaki her projenin durum kaydı bir satırdır. Satır projenin adını, yanında kaydın tarihini ve sıradaki işi kaynakta yazıldığı biçimde taşır; kayıtlar en yeniden eskiye doğru dizilir ve satıra tıklanınca kayıt kaynağındaki satırda açılır. İpucu tarihi, oturum numarasını, neredeyiz ve sıradaki alanlarını ve dosyanın tam konumunu verir. Dar panelde projenin adı kesilmez, kısalan yanındaki metindir. Yüzey yalnız gösterir: kaydı değiştiren bir eylemi yoktur, bekleyen iş rozetine sayılmaz ve kapsam süzgeci komşu bölümlerle aynıdır. Düğüm, Makinist'in alt paneldeki görünümünde de aynı çizimle durur (YUZ-3.5).
+- **Sinyaller ve Makinist alt panelde de açılır.** İki bölüm, soldaki çizimin aynısıyla alt panelde birer görünüm olarak da açılır. Alttaki görünümde uzun satır kesilmez, alt satıra sarılır ve satır düğmeleri üzerine gelmeden görünür; sinyal satırları kopyalama düğmesi taşır. Soldaki şeritte Sinyaller ya da Makinist seçilince ve durum çubuğundaki Dur ve Dikkat sayacına basılınca alttaki görünüm açılır.
+
 ## 0.9.205 — 2026-11-05 (Yönetim katının yasası, bina dışı klasörler ve dibe yapışık Mini Graf)
 
 - **Yönetim katı proje çağırmaz.** Birinci katta proje satırı, roket, plan sayacı ya da plan ağacı görünmez; yasa grupları doğrudan kat başlığının altında durur: Anayasa ve onun kuralları, Yönetmelikler, Kararlar ve Arayüz Dili. Gruplar yalnız düğüm tiplerinden türer: Anayasa düğümü ve sardığı Kurallar; Politika ve Mevzuat düğümleri ile Kural ya da Politika saran ya da yasa taşıyan bir Kitaplıkta duran Mekanizmalar; Karar düğümleri; Tema düğümleri. Boş grup yerini korur ve boş diye yazılır. Kat başlığı kural, yönetmelik ve karar sayılarını taşır ve tıklanınca anayasa açılır; her grup ve satır tıklanınca düğümün tanımına gider. Kararlar grubu durum dağılımını sayılarla verir. Katta birden çok yönetim projesi varsa her biri roketsiz bir yasa başlığı alır. Yönetim projesi şirketin proje sayısına girmez; yönetim projelerinin planı Ray ağacında görünmez, öteki yüzeylerde değişmez.
