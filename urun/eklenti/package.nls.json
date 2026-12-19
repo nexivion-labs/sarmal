@@ -97,6 +97,8 @@
   "walkthrough.navigation.description": "F12 jumps to a definition, ⇧F12 lists every reference, F2 renames a code at every occurrence, and ⌘T finds a definition by code or name.\nThe `gezin` tool exposes the same precise, single-call navigation to automation.",
   "view.container": "Sarmal",
   "view.panel": "Sarmal",
+  "view.signalsBottom": "Signals",
+  "view.driverBottom": "Driver",
   "view.sectionSlot1": "Section 1",
   "view.sectionSlot2": "Section 2",
   "view.sectionSlot3": "Section 3",

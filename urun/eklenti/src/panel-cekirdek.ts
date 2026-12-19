@@ -673,6 +673,8 @@ export interface PanelBelgesi {
   nonce: string;
   /** `webview.cspSource` (sınamada boş verilebilir). */
   cspSource: string;
+  /** Alt paneldeki görünüm: sekme şeridi gizlenir, yalnız seçili bölüm görünür. */
+  tekBolum?: boolean;
   /** Makinist sekmesinin yanındaki sayı (bekleyen kayıt); 0 ise gizli. */
   rozet: number;
   /** Sinyaller sekmesinin yanındaki Dur ve Dikkat sayıları (PNL-A09); 0 olan gizlidir. */
@@ -720,6 +722,16 @@ export function sekmePaneliHtml(s: SekmeKimligi, secili: SekmeKimligi, icerik: s
 }
 
 /** Webview'in tam belgesi: şerit, beş sekmenin bölümü, betik. Bölümler ilk çizimle birlikte gelir. */
+/**
+ * Alt paneldeki tek bölümlü görünümün stili: sekme şeridi gizlidir, uzun satır kesilmez ve alt satıra
+ * sarılır, satırın düğmeleri (kopyalama) üzerine gelmeden de görünür.
+ */
+const TEK_BOLUM_STILI = ".tek .seritler{display:none}"
+  + ".tek .sat{height:auto;min-height:22px;align-items:flex-start;white-space:normal;padding-top:3px;padding-bottom:3px}"
+  + ".tek .et{flex:0 1 auto;min-width:0;overflow:visible;text-overflow:clip;white-space:normal}"
+  + ".tek .ac{flex:0 0 auto;max-width:60%;overflow:visible;text-overflow:clip;white-space:normal}"
+  + ".tek .eyler{display:inline-flex}";
+
 export function panelHtml(b: PanelBelgesi): string {
   const csp = [
     "default-src 'none'",
@@ -732,10 +744,10 @@ export function panelHtml(b: PanelBelgesi): string {
     + `<meta http-equiv="Content-Security-Policy" content="${csp}">`
     + `<meta name="viewport" content="width=device-width, initial-scale=1.0">`
     + `<title>${kacir(PANEL_METINLERI.panelAdi)}</title>`
-    + `<style>${PANEL_STILI}${TREN_STILI}${TREN_CANLI_STILI}${BINA_STILI}</style>`
+    + `<style>${PANEL_STILI}${TREN_STILI}${TREN_CANLI_STILI}${BINA_STILI}${b.tekBolum ? TEK_BOLUM_STILI : ""}</style>`
     // Her sekmenin satır ikonları kendi stil öğesindedir: bir sekmenin güncellemesi ötekinin ikonlarını silmez.
     + SEKMELER.map((s) => `<style id="ikon-stil-${s}">${b.bolumler[s].ikonStili}</style>`).join("")
-    + `</head><body>`
+    + `</head><body${b.tekBolum ? ' class="tek"' : ""}>`
     + sekmeSeridiHtml(b.sekme, b.simgeler, b.rozet, b.sinyalRozeti, b.sira)
     + `<div id="icerik">${SEKMELER.map((s) => sekmePaneliHtml(s, b.sekme, b.bolumler[s].html)).join("")}</div>`
     + `<script nonce="${b.nonce}">${PANEL_BETIGI}${TREN_BETIGI}${TREN_CANLI_BETIGI}</script></body></html>`;
@@ -756,7 +768,7 @@ export function satirEylemleri(contextValue: string | undefined): PanelEylemi[] 
   if (contextValue === "sarmalHatirlaticiAtesledi") {
     return [{ komut: "sarmal.hatirlaticiKapat", ad: PANEL_METINLERI.hatirlaticiKapat, ikon: "onay" }, kopya];
   }
-  if (/^sarmal(Hatirlatici|Bildirim|Fikir)/.test(contextValue)) return [kopya];
+  if (/^sarmal(Hatirlatici|Bildirim|Fikir|Sinyal)/.test(contextValue)) return [kopya];
   return [];
 }
 

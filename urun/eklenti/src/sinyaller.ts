@@ -133,6 +133,33 @@ export class SinyallerAgaci {
     return o?.tur === "sinyal-tur" ? (o as { grup: SinyalTuru }).grup : undefined;
   }
 
+  /**
+   * Satırın pano metni: düzey, tanı kimliği, dosya ve satır, ileti, öneri ve kanon maddesi. Bant, proje ve
+   * tür satırı altındaki bütün kayıtları verir; böylece bir grubun bağlamı tek tıkla bir ajana taşınır.
+   */
+  panoMetni(oge: unknown): { metin: string; adet: number } | undefined {
+    const o = oge as Partial<SinyalOgesi> | undefined;
+    let satirlar: readonly SinyalSatiri[];
+    switch (o?.tur) {
+      case "sinyal": case "sinyal-oneri": satirlar = [(o as { satir: SinyalSatiri }).satir]; break;
+      case "sinyal-tur": satirlar = (o as { grup: SinyalTuru }).grup.satirlar; break;
+      case "sinyal-proje": satirlar = (o as { grup: ProjeSinyalleri }).grup.satirlar; break;
+      case "sinyal-bant": satirlar = this.bantSatirlari([(o as { bant: SinyalBandi }).bant]); break;
+      default: return undefined;
+    }
+    if (satirlar.length === 0) return undefined;
+    const metin = satirlar.map((s) => {
+      const t = s.kayit.tani;
+      return [
+        `${SINYAL_METINLERI.bantAdi(s.bant)} · ${t.kod} · ${s.kayit.dosya}:${t.satir}`,
+        t.mesaj,
+        ...(t.oneri ? [`${SINYAL_METINLERI.oneri}: ${t.oneri}`] : []),
+        ...(s.maddeler.length ? [`${SINYAL_METINLERI.kanonMaddesi}: ${s.maddeler.join(", ")}`] : []),
+      ].join("\n");
+    }).join("\n\n");
+    return { metin, adet: satirlar.length };
+  }
+
   getChildren(oge?: unknown): unknown[] {
     if (!oge) return SINYAL_BANTLARI.map((b) => this.bantlar.get(b)!);
     const o = oge as SinyalOgesi;
@@ -171,6 +198,7 @@ export class SinyallerAgaci {
         item.description = String(o.grup.satirlar.length);
         // PNL-A25: Proje satırı Yol Haritasının varlık simgesini taşır; çatı simgesi yalnız çatının kendi satırındadır.
         item.iconPath = projeSatiriIkonu(this.kok, o.grup.proje, "duz");
+        item.contextValue = "sarmalSinyalProjesi";
         return item;
       }
       case "sinyal-tur": return this.turSatiri(o.bant, o.grup);

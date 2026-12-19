@@ -97,6 +97,8 @@
   "walkthrough.navigation.description": "F12 tanıma zıplar, ⇧F12 tüm atıfları listeler, F2 kodu her dokunuşuyla yeniden adlandırır, ⌘T kod/ad ile tanıma atlar.\nAI ajanınız aynı gücü MCP `gezin` aracıyla kullanır: grep'siz, tek çağrıda, konum kesinliğinde.",
   "view.container": "Sarmal",
   "view.panel": "Sarmal",
+  "view.signalsBottom": "Sinyaller",
+  "view.driverBottom": "Makinist",
   "view.sectionSlot1": "Bölüm 1",
   "view.sectionSlot2": "Bölüm 2",
   "view.sectionSlot3": "Bölüm 3",

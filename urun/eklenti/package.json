@@ -851,6 +851,18 @@
           "title": "%view.container%",
           "icon": "medya/simgeler/panel-sarmal.svg"
         }
+      ],
+      "panel": [
+        {
+          "id": "sarmal-sinyal",
+          "title": "%view.signalsBottom%",
+          "icon": "medya/simgeler/panel-sarmal.svg"
+        },
+        {
+          "id": "sarmal-makinist",
+          "title": "%view.driverBottom%",
+          "icon": "medya/simgeler/panel-sarmal.svg"
+        }
       ]
     },
     "views": {
@@ -901,6 +913,26 @@
           "icon": "medya/simgeler/panel-sarmal.svg",
           "contextualTitle": "%view.restricted%",
           "when": "!isWorkspaceTrusted"
+        }
+      ],
+      "sarmal-sinyal": [
+        {
+          "id": "sarmalSinyalAlt",
+          "type": "webview",
+          "name": "%view.signalsBottom%",
+          "icon": "medya/simgeler/panel-sarmal.svg",
+          "contextualTitle": "%view.signalsBottom%",
+          "when": "isWorkspaceTrusted"
+        }
+      ],
+      "sarmal-makinist": [
+        {
+          "id": "sarmalMakinistAlt",
+          "type": "webview",
+          "name": "%view.driverBottom%",
+          "icon": "medya/simgeler/panel-sarmal.svg",
+          "contextualTitle": "%view.driverBottom%",
+          "when": "isWorkspaceTrusted"
         }
       ]
     },
