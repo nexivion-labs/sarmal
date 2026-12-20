@@ -5835,6 +5835,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-PK-A04, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-PK-A03 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, YUZ-3.1, YUZ-3.3 ],
+          üretir:   [ KOD-PRF-SNM-PANELKIPI ],
           ne:       "🧪 Panel kipi eşitlik nöbeti. Denetçinin şartı tek cümledir: panel kipinin akışı tam kipin süzülmüş akışıyla birebir olmadıkça teslim sayılmaz." ) {
           görev:    [
             "Eşitlik nöbeti yazılır ve yedi alan karşılaştırılır.",
@@ -7767,6 +7768,9 @@ Kod( kod: KOD-PRF-DENETIM-PANELKIPI, dosya: "urun/cekirdek/src/denetim.ts",
 
 Kod( kod: KOD-PRF-KAPI-KAPSAMI, dosya: "urun/cekirdek/src/kapi-kapsami.ts",
   ne: "🍎 Üreticilerin yüzey ilanı — panel kipinin tek atlama kaynağı (PRF-PK-A02 ürünü)" )
+
+Kod( kod: KOD-PRF-SNM-PANELKIPI, dosya: "urun/cekirdek/sinama/panel-kipi.test.ts",
+  ne: "🧪 Panel kipi eşitlik nöbeti — panel akışını tam kipin süzülmüş akışıyla yedi alanda karşılaştırır; atlanan panel üreticisi ve panele alınan komut satırı üreticisi mutasyonlarında kırmızıya döner (PRF-PK-A04 ürünü)" )
 
 // ── BLK-PRF-ISCI gövdesinin Faz dışı ilanları · eski dosyası is/plan/blok/@SONRA@_prf_isci.sar (KPS-SIR-A04) ──
 Kod( kod: KOD-PRF-ESBUILD, dosya: "urun/eklenti/esbuild.mjs",
