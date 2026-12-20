@@ -3107,6 +3107,14 @@ export const SINYAL_METINLERI = {
     `${madde} maddesinin tanımı bu çalışma alanında bulunamadı.`,
     `The definition of ${madde} was not found in this workspace.`),
   get bos(): string { return yuzeyMetni("Sarmal'ın bu kapsamda bir sinyali yok.", "Sarmal has no signals in this scope."); },
+  /** PNL-A33: durum çubuğu balonunda ilk kayıtlardan sonra dışarıda kalanların sayısı ve okunacağı yer. */
+  balonKalan: (adet: number): string => yuzeyMetni(
+    `ve ${adet} sinyal daha; tamamı Sinyaller'de okunur.`,
+    `and ${adet} more ${adet === 1 ? "signal" : "signals"}; all of them are listed in Signals.`),
+  /** PNL-A33: başlıktaki kopyalama düğmesine sinyal yokken basılınca gösterilen ileti. */
+  get kopyalanacakYok(): string {
+    return yuzeyMetni("Bu kapsamda kopyalanacak sinyal yok.", "There are no signals to copy in this scope.");
+  },
   rozetIpucu: (dur: number, dikkat: number): string => yuzeyMetni(
     `${dur} Dur · ${dikkat} Dikkat sinyali`, `${dur} Stop · ${dikkat} Caution signals`),
   /** PNL-A21: Ray satırındaki işaretin ipucu; açık dal kendi, kapalı dal alt ağacının tanılarını sayar. */

@@ -35,7 +35,7 @@ import * as vscode from "vscode";
 import { kimlikIndeksi } from "../../cekirdek/src/kimlik.ts";
 import { sonTurGoruntusu } from "./tur-goruntusu.ts";
 import {
-  SINYAL_BANTLARI, kanonMaddeleri, kanonTaniHaritasi, sinyalModeli,
+  BALON_SINYAL_SAYISI, SINYAL_BANTLARI, ilkKayitlar, kanonMaddeleri, kanonTaniHaritasi, sinyalModeli,
   type ProjeSinyalleri, type SinyalBandi, type SinyalModeli, type SinyalSatiri, type SinyalTuru,
 } from "./sinyaller-cekirdek.ts";
 import { yuzeyDosyaAdiniAl, type YuzeyKaydi } from "./yuzey-cekirdek.ts";
@@ -148,16 +148,37 @@ export class SinyallerAgaci {
       default: return undefined;
     }
     if (satirlar.length === 0) return undefined;
-    const metin = satirlar.map((s) => {
-      const t = s.kayit.tani;
-      return [
-        `${SINYAL_METINLERI.bantAdi(s.bant)} · ${t.kod} · ${s.kayit.dosya}:${t.satir}`,
-        t.mesaj,
-        ...(t.oneri ? [`${SINYAL_METINLERI.oneri}: ${t.oneri}`] : []),
-        ...(s.maddeler.length ? [`${SINYAL_METINLERI.kanonMaddesi}: ${s.maddeler.join(", ")}`] : []),
-      ].join("\n");
-    }).join("\n\n");
-    return { metin, adet: satirlar.length };
+    return { metin: satirlar.map((s) => this.kayitMetni(s)).join("\n\n"), adet: satirlar.length };
+  }
+
+  /** Bir kaydın düz metni: düzey, tanı kimliği, dosya ve satır; altında ileti, öneri ve kanon maddesi. */
+  private kayitMetni(s: SinyalSatiri): string {
+    const t = s.kayit.tani;
+    return [
+      `${SINYAL_METINLERI.bantAdi(s.bant)} · ${t.kod} · ${s.kayit.dosya}:${t.satir}`,
+      t.mesaj,
+      ...(t.oneri ? [`${SINYAL_METINLERI.oneri}: ${t.oneri}`] : []),
+      ...(s.maddeler.length ? [`${SINYAL_METINLERI.kanonMaddesi}: ${s.maddeler.join(", ")}`] : []),
+    ].join("\n");
+  }
+
+  /**
+   * Bütün bantların kayıtları, şeritteki bant sırasıyla ve satır kopyalamanın biçimiyle (PNL-A33). Görünümün
+   * başlığındaki düğme bunu panoya yazar; sinyal yoksa metin de yoktur.
+   */
+  tumPanoMetni(): { metin: string; adet: number } | undefined {
+    const satirlar = this.bantSatirlari(SINYAL_BANTLARI);
+    if (satirlar.length === 0) return undefined;
+    return { metin: satirlar.map((s) => this.kayitMetni(s)).join("\n\n"), adet: satirlar.length };
+  }
+
+  /**
+   * Durum çubuğu balonunun dökümü (PNL-A33): verilen bantların ilk kayıtları tam metniyle. Dışarıda kalan
+   * varsa son satır sayısını ve nerede okunacağını söyler; kayıt yoksa döküm boştur.
+   */
+  onizleme(bantlar: readonly SinyalBandi[], adet: number = BALON_SINYAL_SAYISI): string[] {
+    const { ilk, kalan } = ilkKayitlar(this.bantSatirlari(bantlar), adet);
+    return [...ilk.map((s) => this.kayitMetni(s)), ...(kalan > 0 ? [SINYAL_METINLERI.balonKalan(kalan)] : [])];
   }
 
   getChildren(oge?: unknown): unknown[] {

@@ -2,7 +2,7 @@
   "name": "sarmal",
   "displayName": "%sarmal.displayName%",
   "description": "%sarmal.description%",
-  "version": "0.9.206",
+  "version": "0.9.207",
   "publisher": "nexivion-labs",
   "license": "Apache-2.0",
   "icon": "ikonlar/sarmal-ikon.png",
@@ -445,6 +445,12 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "sarmal.sinyalleriKopyala",
+        "title": "%command.copyAllSignals%",
+        "category": "%sarmal.category%",
+        "icon": "$(copy)"
+      },
+      {
         "command": "sarmal.rayDegistir",
         "title": "%command.switchTrack%",
         "category": "%sarmal.category%",
@@ -659,6 +665,16 @@
           "command": "sarmal.yolHaritasiYenile",
           "when": "view == sarmalPanel && sarmal.panel.sekme == ray",
           "group": "navigation@3"
+        },
+        {
+          "command": "sarmal.sinyalleriKopyala",
+          "when": "view == sarmalPanel && sarmal.panel.sekme == sinyaller",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sarmal.sinyalleriKopyala",
+          "when": "view == sarmalSinyalAlt",
+          "group": "navigation@1"
         }
       ],
       "comments/commentThread/context": [

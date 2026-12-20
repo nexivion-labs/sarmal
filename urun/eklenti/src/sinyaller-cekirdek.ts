@@ -46,6 +46,28 @@ import { kaydinYuzeyi, kokeGoreOzetle, turDagilimi, type ProjeKimligi, type Yuze
 export const SINYAL_BANTLARI = ["dur", "dikkat", "bilgi"] as const;
 export type SinyalBandi = (typeof SINYAL_BANTLARI)[number];
 
+/** Satır sonuna yazılan tanı metninin gösterilen en uzun boyu, harf sayısıyla (PNL-A33). */
+export const SATIR_ICI_SINIR = 60;
+/** Durum çubuğu balonunda tam metniyle dökülen en çok sinyal sayısı (PNL-A33). */
+export const BALON_SINYAL_SAYISI = 10;
+
+/**
+ * Metni `sinir` harfe indirir ve kesildiğini üç nokta imiyle söyler (PNL-A33). Harf kod noktasıyla sayılır ki
+ * iki birimlik bir im ortasından bölünmesin; sınıra sığan metin olduğu gibi döner ve hiçbir metin uzamaz.
+ */
+export function kisalt(metin: string, sinir: number = SATIR_ICI_SINIR): string {
+  const harfler = Array.from(metin);
+  if (harfler.length <= sinir) return metin;
+  if (sinir <= 0) return "";
+  return harfler.slice(0, sinir - 1).join("").trimEnd() + "…";
+}
+
+/** Listenin ilk `adet` öğesi ile dışarıda kalanların sayısı (PNL-A33: balon dökümü hiçbir kaydı sessizce düşürmez). */
+export function ilkKayitlar<T>(liste: readonly T[], adet: number = BALON_SINYAL_SAYISI): { ilk: readonly T[]; kalan: number } {
+  const ilk = liste.slice(0, Math.max(0, adet));
+  return { ilk, kalan: liste.length - ilk.length };
+}
+
 /** Bandın taşıdığı YAS-3.1 düzeyi (OZK-14). Eşleme birebirdir; nöbeti sicilin bütün düzeyleri üzerinden koşar. */
 export const BANT_DUZEYI: Readonly<Record<SinyalBandi, Duzey>> = { dur: "hata", dikkat: "uyarı", bilgi: "bilgi" };
 

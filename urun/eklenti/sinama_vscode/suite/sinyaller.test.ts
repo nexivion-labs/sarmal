@@ -215,4 +215,10 @@ describe("PNL-A09 — Sinyaller sekmesi (gerçek VS Code)", () => {
     }
     assert.strictEqual(o().sinyaller!.tekilKayit, o().sinyaller!.cizilenSatir, "bir kayıt iki kez çizildi");
   });
+
+  it("PNL-A33: toplu sinyal kopyası komutu gerçek pencerede kayıtlıdır (pano bu süitte yazılmaz; metnin biçimini birim nöbeti ölçer)", async () => {
+    // Komut burada koşturulmaz, çünkü geliştiricinin kendi panosunun üzerine yazardı.
+    const komutlar = await vscode.commands.getCommands(true);
+    assert.ok(komutlar.includes("sarmal.sinyalleriKopyala"), "komut kayıtlı değil; başlıktaki düğme hiçbir şey yapmaz");
+  });
 });

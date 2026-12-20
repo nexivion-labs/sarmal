@@ -213,6 +213,8 @@ export const ViewColumn = { Active: -1, Beside: -2, One: 1, Two: 2 } as const;
 export const ExtensionMode = { Production: 1, Development: 2, Test: 3 } as const;
 export const EndOfLine = { LF: 1, CRLF: 2 } as const;
 export const StatusBarAlignment = { Left: 1, Right: 2 } as const;
+/** Süsleme aralığının kenar davranışı (satır içi tanı modülü yüklenirken okur; PNL-A33 nöbeti). */
+export const DecorationRangeBehavior = { OpenOpen: 0, ClosedClosed: 1, OpenClosed: 2, ClosedOpen: 3 } as const;
 export const DiagnosticSeverity = { Error: 0, Warning: 1, Information: 2, Hint: 3 } as const;
 export const ConfigurationTarget = { Global: 1, Workspace: 2, WorkspaceFolder: 3 } as const;
 

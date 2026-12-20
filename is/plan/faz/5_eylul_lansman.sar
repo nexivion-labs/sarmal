@@ -7076,6 +7076,25 @@ sessizce körleşmez.
           üretir: [ KOD-SNM-PROJE-SIMGESI, KD-GOC-YUZEY-CEKIRDEK, KOD-EKL-ORTAK, KD-GOC-YUZEY-HATIRLATICILAR, KD-GOC-YUZEY-BILDIRIMLER, KOD-FIKIR-PANELI, KOD-SINYALLER, KOD-PRF-KABUK-PANEL ]
           koşu: Koşum( kod: KSM-PNL-A25, tarih: 2026-10-28, mühür: COMPLETED, model: "claude-opus-5-5", kanıt: "kontrolcü sırayla koşturdu: eklenti süiti 1165/1165, tip ve dil temiz · üretici: gerçek VS Code süiti 79/79, çatı görsel kontrolü 805/805 · dört bozmanın dördü yakalandı", ne: "Sinyaller ile Makinist'in Hatırlatıcılar ve Fikirler gruplarındaki her Proje satırı Yol Haritasının simgesini taşır; simge tek kaynaktan, kökün tipinden okunur ve çatı simgesi yalnız çatının kendi satırında kalır. Panellerin kendi seçtiği proje simgesi sabitleri kaldırılmıştır." )
         }
+
+        Adım( kod: PNL-A33, ad: "Sinyallerin Okunurluğu", durum: geliştirmede, öncelik: p1, bağımlı: [ PNL-A09, PNL-A22 ],
+          referans: [ OZK-14, YAS-3.1 ],
+          ne: "🔎 Sinyallerin dar alanda okunur ve tek tıkla taşınır kılınması. Founder 2026-12-18 tarihinde üç eksik bildirmiştir. Motorun bir dosyada yakaladığı sorunun iletisi satır sonuna tam metniyle yazılmakta ve uzun ileti sağa doğru bitmeden uzamaktadır. Sinyallerin tamamı bir ajana tek tıkla taşınamamaktadır. Durum çubuğundaki Dur ve Dikkat sayacı yalnız sayı söylemekte, sinyalin ne olduğunu göstermemektedir." ) {
+          görev: [
+            "Satır sonuna yazılan tanı metnini en çok altmış harfle göster ve kesildiğini üç nokta imiyle belirt; kısaltılan metnin tamamı satırın üzerine gelince okunur.",
+            "Sinyaller görünümünün başlığına bütün sinyalleri panoya yazan bir düğme ekle; düğme yan paneldeki Sinyaller sekmesinde ve alt paneldeki Sinyaller görünümünde durur, metni satır kopyalamanın biçimiyle ve bantların şeritteki sırasıyla yazar.",
+            "Durum çubuğundaki Dur ve Dikkat sayacının balonunda ilk on sinyali tam metniyle dök; dışarıda kalan sinyal varsa sayısını ve tamamının nerede okunacağını son satırda söyle."
+          ]
+          kabul: [
+            "Altmış harfi aşan tanı iletisi satır sonunda tam altmış harfle ve üç nokta imiyle görünür, tamamı ipucunda okunur; altmış harfe sığan iletiye ipucu eklenmez. Bunu bir nöbet gerçek çizim çağrısı üzerinden ölçer.",
+            "Toplu kopyanın metni, üç bandın tek tek kopyalanan metinlerinin şerit sırasıyla birleşimine eşittir ve kayıt sayısı bantların toplamıdır; sinyal yokken panoya hiçbir şey yazılmaz ve bunu söyleyen bir ileti gösterilir.",
+            "Balon on kayda kadar yalnız kayıtları, onu aşan sayıda ise ilk on kaydı ve kalanın sayısını taşır; Bilgi bandının kayıtları balona girmez ve öteki girdilerin balonu değişmez.",
+            "Toplu kopya düğmesi yalnız Sinyaller'in iki görünümünün başlığında görünür; Ray, Tren, Makinist ve Ayarlar sekmelerinde görünmez.",
+            "Founder satır sonu metnini, düğmeyi ve balonu kendi penceresinde görür."
+          ]
+          sınır: "Tanıların düzeyi, sayısı, sırası ve metni değişmez; kısaltma yalnız satır sonundaki gösterimdir. VS Code'un Sorunlar paneline gönderim (PNL-A22) ve satır kopyalama komutu değişmez. Düzenleyicinin başlığına ya da panelin dışına yeni bir düğme şeridi eklenmez."
+          üretir: [ KOD-SNM-SINYAL-OKUNURLUK, KOD-SINYALLER, KOD-SINYALLER-CEKIRDEK, KOD-EKL-EKLENTI, KOD-YUZEY-METINLERI, KOD-EKL-MANIFEST ]
+        }
       }
     }
 
@@ -7977,3 +7996,7 @@ Kod( kod: KOD-DURUMLAR, dosya: "urun/eklenti/src/durumlar.ts",
   ne: "🍎 Durumlar yüzeyi — Makinist ağacının en alttaki üst düğümünün sağlayıcısı; her projenin durum kaydı bir satırdır ve satır kaydı kaynağındaki satırda açar (UYM-DRM-A02 ürünü)" )
 Kod( kod: KOD-SNM-DURUMLAR, dosya: "urun/eklenti/sinama/durumlar.test.ts",
   ne: "🧪 Durumlar yüzeyinin nöbeti — satırların kaynaktan türediğini, sıranın en yeniden eskiye doğru olduğunu, tıklamanın kaynağa gittiğini ve yüzeyin kaydı düzenleyemediğini mutasyonla ölçer (UYM-DRM-A02 ürünü)" )
+
+// ── BLK-PNL-YENIDEN-KURULUM meyveleri (PNL-A33) — Adım→ürün izi ──
+Kod( kod: KOD-SNM-SINYAL-OKUNURLUK, dosya: "urun/eklenti/sinama/sinyal-okunurluk.test.ts",
+  ne: "🧪 Sinyallerin okunurluğu nöbeti — satır sonu metninin altmış harfte kesildiğini, toplu kopyanın satır kopyalamanın biçimini taşıdığını ve sayaç balonunun ilk on sinyali döktüğünü mutasyonla ölçer (PNL-A33 ürünü)" )
