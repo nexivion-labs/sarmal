@@ -79,6 +79,7 @@
   "command.approveWithNote": "Approve with note — the decision is made in the Approvals panel",
   "command.reject": "Reject — the decision is made in the Approvals panel",
   "command.copyRow": "Copy row to clipboard",
+  "command.copyAllSignals": "Copy all signals",
   "command.writeCanonPointer": "Write Canon Pointer",
   "customEditor.reading": "Sarmal Reading",
   "walkthrough.title": "Get Started with Sarmal",

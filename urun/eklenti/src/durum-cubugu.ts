@@ -59,7 +59,11 @@ export class DurumCubugu {
       oge.text = g.parcalar
         ? g.parcalar(this.kaynak).map((p) => `${SINYAL_METINLERI.bantAdi(p.bant)} ${p.adet}`).join(" · ")
         : `${g.simge} ${adet}`;
-      oge.tooltip = durumCubuguIpucu(metin.ad, adet, metin.eylem, kapsam, this.kaynak.paylar?.(g.metin) ?? []);
+      const ipucu = durumCubuguIpucu(metin.ad, adet, metin.eylem, kapsam, this.kaynak.paylar?.(g.metin) ?? []);
+      // PNL-A33: balon girdinin kayıtlarını da taşıyabilir. Dur ve Dikkat girdisinde ilk sinyaller tam metniyle
+      // dökülür; döküm sinyallerin kendi ağacından türer ve burada ikinci bir kayıt tutulmaz.
+      const onizleme = this.kaynak.onizleme?.(g.metin) ?? [];
+      oge.tooltip = onizleme.length > 0 ? [ipucu, ...onizleme].join("\n\n") : ipucu;
       oge.show();
     });
   }

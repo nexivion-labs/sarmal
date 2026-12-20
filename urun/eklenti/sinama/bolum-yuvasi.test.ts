@@ -348,8 +348,12 @@ test("kapta her an TAM BİR görünüm görünür: güvenilir klasörde sarmalPa
   }
 });
 
-test("görünüm başlığı eylemleri yalnız sarmalPanel'dedir ve yalnız Ray sekmesindeyken görünür; bölüm düğmeleri ve bağlam menüsü kalmamıştır", () => {
-  const baslik = MANIFEST.contributes.menus["view/title"];
+test("görünüm başlığı eylemleri: Ray'in eylemleri yalnız sarmalPanel'de ve yalnız Ray sekmesindeyken, toplu sinyal kopyası yalnız Sinyaller'in iki görünümünde görünür; bölüm düğmeleri ve bağlam menüsü kalmamıştır", () => {
+  // PNL-A33: Sinyaller'in toplu kopyası başlığa eklenen tek yeni eylemdir ve Ray'in eylemleriyle aynı kuralı izler:
+  // yalnız kendi bölümü görünürken çizilir. Alttaki Sinyaller görünümü tek bölüm taşıdığı için sekme koşulu istemez.
+  const TOPLU_KOPYA = "sarmal.sinyalleriKopyala";
+  const tum = MANIFEST.contributes.menus["view/title"];
+  const baslik = tum.filter((m) => m.command !== TOPLU_KOPYA);
   assert.ok(baslik.length > 0);
   for (const m of baslik) {
     assert.ok(/(^|&&\s*)view == sarmalPanel(\s*&&|$)/.test(m.when ?? ""), `${m.command}: başlık eylemi sarmalPanel dışında bir görünümde`);
@@ -357,6 +361,14 @@ test("görünüm başlığı eylemleri yalnız sarmalPanel'dedir ve yalnız Ray 
     assert.ok((m.when ?? "").includes(`${BAGLAM_SEKME} == ray`), `${m.command}: Ray'e özgü eylem her sekmede görünüyor`);
   }
   assert.deepEqual(baslik.map((m) => m.command), ["sarmal.miniGraf.gorunumDegistir", "sarmal.rayDegistir", "sarmal.yolHaritasiYenile"]);
+  assert.deepEqual(tum.filter((m) => m.command === TOPLU_KOPYA).map((m) => m.when), [
+    `view == ${PANEL_GORUNUSU} && ${BAGLAM_SEKME} == sinyaller`,
+    "view == sarmalSinyalAlt",
+  ], "toplu sinyal kopyası Sinyaller dışında bir bölümde de görünüyor");
+  for (const sekme of ["ray", "tren", "makinist", "ayarlar"]) {
+    assert.ok(!tum.some((m) => m.command === TOPLU_KOPYA && kosulTutarla(m.when, { view: PANEL_GORUNUSU, [BAGLAM_SEKME]: sekme })),
+      `${sekme}: toplu sinyal kopyası başka bir sekmede görünüyor`);
+  }
   assert.equal(MANIFEST.contributes.menus["view/item/context"], undefined, "satır eylemleri artık webview'in içindedir; ağaç bağlam menüsü kalmamalı");
 });
 

@@ -114,6 +114,7 @@ import {
   panelOdakMesaji,
   panoyaYazildi,
   panoyaKopyalanacakSatirYok,
+  SINYAL_METINLERI,
   SURUM_TAZELIGI_METINLERI,
   yuzeyDiliniAyarla,
   yuzeyKokleriniAyarla,
@@ -516,6 +517,17 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
       await vscode.env.clipboard.writeText(pano.metin);
       vscode.window.setStatusBarMessage(panoyaYazildi(pano.adet), 4000);
     }),
+    // 📋 PNL-A33: Sinyaller görünümünün başlığındaki düğme bütün sinyalleri panoya yazar. Metin sinyallerin
+    // kendi ağacından türer ve satır kopyalamanın biçimini taşır; burada ikinci bir kayıt ya da biçim yoktur.
+    vscode.commands.registerCommand("sarmal.sinyalleriKopyala", async () => {
+      const pano = sinyaller?.tumPanoMetni();
+      if (!pano) {
+        void vscode.window.showInformationMessage(SINYAL_METINLERI.kopyalanacakYok);
+        return;
+      }
+      await vscode.env.clipboard.writeText(pano.metin);
+      vscode.window.setStatusBarMessage(panoyaYazildi(pano.adet), 4000);
+    }),
     // ✅ ATEŞLEMİŞ HATIRLATICIYI KAPAT (KYN-YUZ-A03). Komut yalnız bir kapı
     // açar; hüküm, doğrulama ve yazım sağlayıcının tek yazar kapısındadır ve
     // ikinci bir yazım yolu doğmaz. Tazeleme gövdenin KENDİ denetim kilidinden
@@ -583,6 +595,8 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     sorunlarPaneli: () => sorunlarPaneliAcik(),
     kapsam: () => sayiKapsami(),
     paylar: (girdi) => girdiPaylari(girdi),
+    // 🗒️ PNL-A33: Dur ve Dikkat girdisinin balonu ilk sinyalleri tam metniyle döker.
+    onizleme: (girdi) => girdi === "sinyaller" ? sinyaller?.onizleme(["dur", "dikkat"]) ?? [] : [],
   });
   context.subscriptions.push(durumCubugu);
   // 🔗 Panel ile durum çubuğu AYNI OLAYDAN beslenir. Ölçülmüş kusur (KUSUR-DURUM-ÇUBUĞU):

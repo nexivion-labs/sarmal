@@ -34,12 +34,16 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `urun/cekirdek/src/tani-sicili.ts` | `ec83e9a4ee63f4130e3fcb287d644dbbafdfad35c4b7ec09a230fb2a6afb485c` |
 | `urun/cekirdek/src/mcp-metinleri.ts` | `cc57bb2fa7b8c303466bb03a93c0a21baab54fdebaa60bb1e20157ac5783b557` |
 | `urun/cekirdek/src/dil-baglami.ts` | `37212e330b73a9cf577f69ecab5134bab257b1c6403f03e169e2df5467980f69` |
-| `urun/eklenti/package.nls.tr.json` | `3c28a31407722816d7207ba12ba68bdede2c2d68bfeb27dba26886cb404124fc` |
-| `urun/eklenti/package.nls.json` | `507f5215b9850ff4e66c276a8d76513ee27a1ce63d7ee03a9e58d2fc0b907d68` |
+| `urun/eklenti/package.nls.tr.json` | `e3b369a6fd503cffebaefff666045f3f95ce250348201363c8bcd1ab858c4bf1` |
+| `urun/eklenti/package.nls.json` | `64d3aecc28919d93b852c21436500d218a337ca8d4e0fd564e2238f8c641e65a` |
 | `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `32424d20614a6fc0dd9080e2f4db247a0bbdb88370461ca6d35450661559fecd` |
 
 Tazeleme notları aşağıdadır ve tabloyu bölmemeleri için buraya toplanmıştır;
 her not hangi kaynağın niçin ilerlediğini söyler.
+
+Tazeleme notu (2026-12-20 · sinyallerin toplu kopyası · PNL-A33): Sinyaller görünümünün
+başlığına bütün sinyalleri panoya yazan bir komut eklenmiştir. İki yerelleştirme
+kataloğuna yalnız bu komutun adı yazılmıştır; var olan hiçbir anahtar değişmemiştir.
 
 Tazeleme notu (2026-12-19 · alt paneldeki Sinyaller ve Makinist görünümleri): Eklentiye
 alt panelde Sinyaller ve Makinist bölümlerini soldaki çizimle gösteren iki görünüm

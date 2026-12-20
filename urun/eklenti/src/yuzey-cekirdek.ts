@@ -928,6 +928,8 @@ export interface SayacKaynagi {
   readonly kapsam?: () => SayiKapsami | undefined;
   /** Girdinin proje kırılımı; çatı kapsamında ipucunda proje proje dökülür (PNL-A08). */
   readonly paylar?: (girdi: Girdi["metin"]) => readonly ProjePayi[];
+  /** Girdinin kayıt dökümü (PNL-A33): Dur ve Dikkat girdisinin balonunda ilk sinyaller tam metniyle okunur. */
+  readonly onizleme?: (girdi: Girdi["metin"]) => readonly string[];
 }
 
 /** Tek bir durum çubuğu girdisinin tarifi. */

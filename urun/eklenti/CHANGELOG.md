@@ -2,6 +2,13 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur.
 
+## 0.9.207 — 2026-12-20 (Sinyallerin okunurluğu)
+
+- **Satır sonundaki uyarı altmış harfte kesilir.** Motorun bir dosyada yakaladığı sorunun iletisi satır sonuna en çok altmış harfle yazılır ve kesildiğini üç nokta imiyle söyler; tamamı satırın üzerine gelince ve Sinyaller'de okunur. Altmış harfe sığan ileti olduğu gibi kalır.
+- **Sinyallerin tümü tek tıkla kopyalanır.** Sinyaller'in yan paneldeki sekmesinin ve alt paneldeki görünümünün başlığında bir kopyalama düğmesi durur. Düğme Dur, Dikkat ve Bilgi bantlarının bütün kayıtlarını satır kopyalamanın biçimiyle panoya yazar: düzey, tanı kimliği, dosya ve satır, ileti, öneri ve kanon maddesi. Aynı iş komut paletinde "Sinyallerin tümünü kopyala" adıyla bulunur.
+- **Sayacın balonu sinyalleri gösterir.** Durum çubuğundaki Dur ve Dikkat sayacının üzerine gelince ilk on sinyal tam metniyle okunur; daha çok sinyal varsa balon kalanın sayısını söyler.
+- **Değişmeyenler.** Tanıların düzeyi, sayısı ve metni, satır kopyalama düğmeleri ve VS Code'un Sorunlar paneline gönderim önceki gibidir (PNL-A33).
+
 ## 0.9.206 — 2026-12-19 (Durumlar ve alt paneldeki bölümler)
 
 - **Durumlar Makinist'in en altındadır.** Makinist ağacına Onaylar, Hatırlatıcılar ve Fikirler'den sonra dördüncü bir üst düğüm gelir: kapsamdaki her projenin durum kaydı bir satırdır. Satır projenin adını, yanında kaydın tarihini ve sıradaki işi kaynakta yazıldığı biçimde taşır; kayıtlar en yeniden eskiye doğru dizilir ve satıra tıklanınca kayıt kaynağındaki satırda açılır. İpucu tarihi, oturum numarasını, neredeyiz ve sıradaki alanlarını ve dosyanın tam konumunu verir. Dar panelde projenin adı kesilmez, kısalan yanındaki metindir. Yüzey yalnız gösterir: kaydı değiştiren bir eylemi yoktur, bekleyen iş rozetine sayılmaz ve kapsam süzgeci komşu bölümlerle aynıdır. Düğüm, Makinist'in alt paneldeki görünümünde de aynı çizimle durur (YUZ-3.5).

@@ -1242,9 +1242,17 @@ test("kopyalama komutu ağaç satırlarında eylem olarak ilan edilmiştir (Foun
       `"${kaynak}" satırında kopyalama eylemi yok`);
   }
   // Komut TEKTİR: paneller aynı komuta bağlanır, ikinci bir kopyalama yolu
-  // doğarsa iki panel panoya farklı metin yazmaya başlar.
-  const kopyaKomutlari = paket.contributes.commands.filter((k) => /Kopyala|copyRow/i.test(k.command + k.title));
+  // doğarsa iki panel panoya farklı metin yazmaya başlar. Sinyaller'in toplu
+  // kopyası (PNL-A33) ayrı bir SATIR komutu değildir: başlıkta durur, hiçbir
+  // satıra bağlanmaz ve metnini satır kopyalamanın kapısını taşıyan aynı
+  // ağaçtan ister; biçimin tekliğini sinyal-okunurluk.test.ts ölçer.
+  const TOPLU_KOPYA = "sarmal.sinyalleriKopyala";
+  const kopyaKomutlari = paket.contributes.commands
+    .filter((k) => k.command !== TOPLU_KOPYA && /Kopyala|copyRow/i.test(k.command + k.title));
   assert.equal(kopyaKomutlari.length, 1, "birden çok satır kopyalama komutu ilan edilmiş");
+  for (const kaynak of ["sarmalSinyal", "sarmalSinyalTuru", "sarmalSinyalProjesi", "sarmalSinyalBandi.dur"]) {
+    assert.ok(!satirEylemleri(kaynak).some((e) => e.komut === TOPLU_KOPYA), `"${kaynak}": toplu kopya bir satıra bağlanmış`);
+  }
   // Canlı yol gerçekten bağlı: komut kaydı eklenti gövdesinde yaşar ve panoya
   // yazan tek el odur (sağlayıcılar yalnız METNİ hesaplar).
   const eklenti = oku("../src/eklenti.ts");

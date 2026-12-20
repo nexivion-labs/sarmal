@@ -14,6 +14,8 @@ import * as vscode from "vscode";
 import { nabizAbone } from "./nabiz.ts";   // VIT-K78-A01: hata lensi TEK kalpten nabız atar
 // PNL-A22: tanılar editörün tanı kaynağından okunur; Sorunlar paneli kapalıyken de satır içi tanı yazılır.
 import { sorunTanilari, sorunTanilariDegisince } from "./sorun-tanilari.ts";
+// PNL-A33: satır sonu metni en çok altmış harf gösterir; sınırı ve kısaltmayı saf çekirdek taşır.
+import { kisalt } from "./sinyaller-cekirdek.ts";
 
 // Kanon rozet renkleri (settings.json workbench.colorCustomizations ile aynı).
 //
@@ -109,11 +111,16 @@ export function satiriciCiz(editor: vscode.TextEditor | undefined): void {
   for (const [satır, t] of enAgir) {
     const d = düzey(t.severity);
     const satırUzunluk = editor.document.lineAt(satır).text.length;
+    const tam = tekSatır(t.message);
+    const kisa = kisalt(tam);
     const secenek = (renk: string): vscode.DecorationOptions => ({
       range: new vscode.Range(satır, satırUzunluk, satır, satırUzunluk),
+      // PNL-A33: kısaltılan metnin tamamı üzerine gelince okunur. Kısalmayan metne ipucu eklenmez, çünkü
+      // tamamı zaten görünür ve aynı cümle iki kez okunmaz.
+      ...(kisa !== tam ? { hoverMessage: new vscode.MarkdownString().appendText(tam) } : {}),
       renderOptions: {
         after: {
-          contentText: "   " + tekSatır(t.message),
+          contentText: "   " + kisa,
           color: renk,
           fontStyle: "italic",
         },

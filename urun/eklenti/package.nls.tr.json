@@ -79,6 +79,7 @@
   "command.approveWithNote": "Şerhle onayla — karar Onaylar panelinde verilir",
   "command.reject": "Reddet — karar Onaylar panelinde verilir",
   "command.copyRow": "Satırı panoya kopyala",
+  "command.copyAllSignals": "Sinyallerin tümünü kopyala",
   "command.writeCanonPointer": "Kanon İşaretçisini Yaz",
   "customEditor.reading": "Sarmal Okuma",
   "walkthrough.title": "Sarmal'a Başla",
