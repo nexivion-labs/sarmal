@@ -8,6 +8,7 @@
 //   SAF: vscode/node importu yok — node:test doğrudan koşar.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { Dugum } from "./sozdizim.ts";
+import { wordFor, type Lang } from "./vocabulary.ts";
 
 /** Adım durum enum'u (kanon ortakEnum ikizi — STR-4 bloklu · YAS-4.2 doğrulanmamış dahil). */
 export type AdimDurumu = "beklemede" | "geliştirmede" | "tamamlandı" | "doğrulanmamış" | "bloklu";
@@ -103,12 +104,20 @@ export function gecisSinifla(
   return "bilinmeyen";
 }
 
-/** Yasak geçişin RED mesajı — üç yazıcı (MCP · koniYaz · panel) AYNI cümleyi söyler. */
-export function yasakGecisMesaji(eski: string, yeni: string, kod: string): string {
+/**
+ * Yasak geçişin RED mesajı — üç yazıcı (MCP · koniYaz · panel) AYNI cümleyi söyler. Cümle okuyanın, durum adları dosyanın dilindedir.
+ * The reason of a refused status change, the same for all three writers: the sentence follows the reader, the status names follow the file.
+ */
+export function yasakGecisMesaji(eski: string, yeni: string, kod: string, reader: Lang = "tr", file: Lang = "tr"): string {
+  const [from, to, pending, active, done] = [eski, yeni, "beklemede", "geliştirmede", "tamamlandı"].map((state) => wordFor(state, "value", file, "durum"));
   if (eski === "doğrulanmamış") {
-    return `'${kod}' ${eski} → ${yeni} YAZILAMAZ — kanıtsız iş bitmiş ilan edilemez; koşuyu yeniden koştur, sicil kanıtlı VERIFIED mühür 'tamamlandı'yı kendisi yazar.`;
+    return reader === "en"
+      ? `'${kod}' ${from} → ${to} is NOT ALLOWED — work without evidence cannot be declared finished; run it again, and a VERIFIED seal with evidence in the run registry writes '${done}' itself.`
+      : `'${kod}' ${from} → ${to} YAZILAMAZ — kanıtsız iş bitmiş ilan edilemez; koşuyu yeniden koştur, sicil kanıtlı VERIFIED mühür ${file === "en" ? `'${done}' değerini` : "'tamamlandı'yı"} kendisi yazar.`;
   }
-  return `'${kod}' ${eski} → ${yeni} YAZILAMAZ — bloklu iş bitmiş ilan edilemez; önce blokajı çöz (bloklu → beklemede/geliştirmede), sonra kapat.`;
+  return reader === "en"
+    ? `'${kod}' ${from} → ${to} is NOT ALLOWED — blocked work cannot be declared finished; first resolve the blocker (${from} → ${pending} or ${active}), then close it.`
+    : `'${kod}' ${from} → ${to} YAZILAMAZ — bloklu iş bitmiş ilan edilemez; önce blokajı çöz (${from} → ${pending}/${active}), sonra kapat.`;
 }
 
 /** Alt-ağaçtaki Adım durumlarını toplar (AST yüzü — denetçi/panel ortak). */

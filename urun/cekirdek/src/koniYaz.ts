@@ -17,10 +17,12 @@
 
 import { readFileSync, writeFileSync, mkdirSync, rmdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { belirtecle } from "./belirtec.ts";
+import { belirtecle, SozDizimHatasi } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import type { Dugum, Param, Program } from "./sozdizim.ts";
 import { degerBicimle, satirdaDegerDegistir } from "./deger-yaz.ts";
+import { nameAsInFile } from "./message-names.ts";
+import { sourceLanguage } from "./file-language.ts";
 import { projectLanguage } from "./project-language.ts";
 import { columnMap } from "./translate-text.ts";
 import { canonicalOf, wordFor, writtenForm } from "./vocabulary.ts";
@@ -65,6 +67,34 @@ export function yazmaKilidiAl(dosyaYolu: string): (() => void) | null {
 export interface GeriYazSonuc {
   yazildi: boolean;
   sebep?: string;    // yazılamadıysa neden (fail-safe görünür — sessiz düşme yok)
+}
+
+/**
+ * Yazım reddinin sebepleri, iki dilde; adlar asıl yazımla durur, `refusal` dosyanın diline çevirir.
+ * Why nothing was written, in both languages; the names are canonical and `refusal` gives them the language of the file.
+ */
+const REASONS = {
+  lockedWaited: ["yazma kilidi alınamadı — başka yazar aktif (2sn bekledi, fail-safe: dokunulmadı)", "the write lock could not be taken because another writer is active (waited 2 s; nothing was written)"],
+  locked: ["yazma kilidi alınamadı — başka yazar aktif (fail-safe)", "the write lock could not be taken because another writer is active"],
+  unreadable: ["dosya okunamadı: {}", "the file could not be read: {}"],
+  noStep: ["{} kodlu Adım dosyada yok", "the file has no Adım with the KOD {}"],
+  runOpen: ["mevcut koşu kaydı tek satırda kapanmıyor — dokunulmadı (fail-safe)", "the existing `koşu:` record does not close on its own line; nothing was written"],
+  noPlace: ["Adım açılışında güvenli bir yer bulunamadı — dokunulmadı", "there is no safe place for the new field in the Adım; nothing was written"],
+  parse: ["parse: {}", "the file does not parse: {}"],
+  runBroke: ["koşu yazımı Adım'ı bozdu — geri alındı (yazılmadı)", "the `koşu:` record would break the Adım; nothing was written"],
+  stale: ["durum konumu bayat — dokunulmadı (fail-safe)", "the place of the `durum:` field has changed in the meantime; nothing was written"],
+  reparse: ["re-parse (koşu sonrası): {} — yazılmadı", "with the `koşu:` record the file would not parse: {}; nothing was written"],
+  unverified: ["guard: yazım sonucu doğrulanamadı — dosyaya yazılmadı", "the result could not be verified; nothing was written"],
+  statusUnverified: ["guard: durum yazımı doğrulanamadı — yazılmadı", "the new `durum:` could not be verified; nothing was written"],
+  stepBroke: ["guard: yazım Adım'ı bozdu — yazılmadı", "the change would break the Adım; nothing was written"],
+  fileBroke: ["guard: yazım .sar'ı bozuyordu — yazılmadı ({})", "the change would break the .sar file; nothing was written ({})"],
+} as const satisfies Record<string, readonly [string, string]>;
+
+/** Yazılmadı: sebep okuyanın dilinde. `detail` bir kod ya da bir hatadır. / Not written: the reason in the language of the reader. `detail` is a code or an error. */
+function refusal(reader: Lang, file: Lang, reason: keyof typeof REASONS, detail?: unknown): GeriYazSonuc {
+  const text = nameAsInFile(REASONS[reason][reader === "en" ? 1 : 0], reader, file);
+  const shown = detail instanceof SozDizimHatasi && reader === "en" ? detail.ingilizceMesaj : detail instanceof Error ? detail.message : `'${String(detail)}'`;
+  return { yazildi: false, sebep: text.replace("{}", () => shown) };
 }
 
 interface AdimKonum { program: Program; dugum: Dugum; kodP: Param; durumP?: Param; kosuP?: Param }
@@ -179,12 +209,13 @@ export function adimGeriYaz(
   adimKod: string,
   sonuç: DonguSonuç,
   ek?: { tarih?: string; model?: string },
+  reader: Lang = "tr",
 ): GeriYazSonuc {
   // ── ⓪ YAZMA KİLİDİ (SENK-A05): oku-değiştir-yaz bütünü tek-yazar korumasında ──
   const birak = yazmaKilidiAl(dosyaYolu);
-  if (!birak) return { yazildi: false, sebep: "yazma kilidi alınamadı — başka yazar aktif (2sn bekledi, fail-safe: dokunulmadı)" };
+  if (!birak) return refusal(reader, "tr", "lockedWaited");
   try {
-    return kilitAltindaGeriYaz(dosyaYolu, adimKod, sonuç, ek);
+    return kilitAltindaGeriYaz(dosyaYolu, adimKod, sonuç, ek, reader);
   } finally {
     birak();
   }
@@ -194,19 +225,19 @@ function kilitAltindaGeriYaz(
   dosyaYolu: string,
   adimKod: string,
   sonuç: DonguSonuç,
-  ek?: { tarih?: string; model?: string },
+  ek: { tarih?: string; model?: string } | undefined,
+  reader: Lang,
 ): GeriYazSonuc {
-  let kaynak: string;
+  let kaynak: string, lang: Lang = "tr";
   try { kaynak = readFileSync(dosyaYolu, "utf8"); }
-  catch (e) { return { yazildi: false, sebep: `dosya okunamadı: ${(e as Error).message}` }; }
+  catch (e) { return refusal(reader, lang, "unreadable", e); }
 
   const yeniDurum = muhurDurum(sonuç.mühür);
 
   // ── ① koşu kaydı: varsa DEĞİŞTİR (son koşu kazanır), yoksa durumun ya da kodun ardına EKLE ──
-  let lang: Lang;
   try {
     const bul = adimBul(kaynak, adimKod);
-    if (!bul) return { yazildi: false, sebep: `'${adimKod}' kodlu Adım dosyada yok` };
+    if (!bul) return refusal(reader, sourceLanguage(kaynak, projectLanguage(dirname(dosyaYolu))), "noStep", adimKod);
     lang = languageOf(bul.program, dosyaYolu);
     const parca = kosumYaz(sonuç, ek, lang);
     if (bul.kosuP) {
@@ -216,34 +247,34 @@ function kilitAltindaGeriYaz(
       const adBas = rawColumn(satir)(bul.kosuP.sutun - 1);
       const ac = satir.indexOf("(", adBas);
       const kapa = ac < 0 ? -1 : parenKapat(satir, ac);
-      if (kapa < 0) return { yazildi: false, sebep: "mevcut koşu kaydı tek satırda kapanmıyor — dokunulmadı (fail-safe)" };
+      if (kapa < 0) return refusal(reader, lang, "runOpen");
       satirlar[s] = satir.slice(0, adBas) + parca + satir.slice(kapa + 1);
       kaynak = satirlar.join("\n");
     } else {
       const once = bul.durumP && bul.dugum.parametreler.includes(bul.durumP) ? bul.durumP : bul.kodP;
       const ayrac = parca.indexOf(": ");
       const yeni = insertAfter(kaynak, bul.dugum, once, parca.slice(0, ayrac), parca.slice(ayrac + 2));
-      if (yeni === null) return { yazildi: false, sebep: "Adım açılışında güvenli bir yer bulunamadı — dokunulmadı" };
+      if (yeni === null) return refusal(reader, lang, "noPlace");
       kaynak = yeni;
     }
-  } catch (e) { return { yazildi: false, sebep: `parse: ${(e as Error).message}` }; }
+  } catch (e) { return refusal(reader, lang, "parse", e); }
 
   // ── ② durum: TAZE parse ile güncelle/ekle (① konumları kaydırmış olabilir) ──
   try {
     const bul = adimBul(kaynak, adimKod);
-    if (!bul) return { yazildi: false, sebep: "koşu yazımı Adım'ı bozdu — geri alındı (yazılmadı)" };
+    if (!bul) return refusal(reader, lang, "runBroke");
     const yeni = durumYerlestir(kaynak, bul, yeniDurum, lang);
-    if (yeni === null) return { yazildi: false, sebep: "durum konumu bayat — dokunulmadı (fail-safe)" };
+    if (yeni === null) return refusal(reader, lang, "stale");
     kaynak = yeni;
-  } catch (e) { return { yazildi: false, sebep: `re-parse (koşu sonrası): ${(e as Error).message} — yazılmadı` }; }
+  } catch (e) { return refusal(reader, lang, "reparse", e); }
 
   // ── ③ re-parse guard + DAVRANIŞSAL doğrulama (VARLIK≠DOĞRULUK) — sonra yaz ──
   try {
     const dogrulama = adimBul(kaynak, adimKod);
     if (dogrulama?.durumP?.deger.metin !== yeniDurum || !dogrulama.kosuP) {
-      return { yazildi: false, sebep: "guard: yazım sonucu doğrulanamadı — dosyaya yazılmadı" };
+      return refusal(reader, lang, "unverified");
     }
-  } catch (e) { return { yazildi: false, sebep: `guard: yazım .sar'ı bozuyordu — yazılmadı (${(e as Error).message})` }; }
+  } catch (e) { return refusal(reader, lang, "fileBroke", e); }
 
   writeFileSync(dosyaYolu, kaynak);
   return { yazildi: true };
@@ -257,31 +288,33 @@ function kilitAltindaGeriYaz(
  * AYNI kilit mekanizması (yazmaKilidiAl) — SENK-A05 ile TEK-YAZAR garantisi.
  * Durum iki dilde de verilebilir; dosyaya dosyanın dilindeki sözcük yazılır.
  * The status may be given in either language; the file gets the word of its own language.
+ * `reader`: ret sebebinin dili. / the language of the reason when nothing is written.
  */
-export function adimDurumYaz(dosyaYolu: string, adimKod: string, durumSozu: string, gecisler?: DurumGecisleri): GeriYazSonuc {
+export function adimDurumYaz(dosyaYolu: string, adimKod: string, durumSozu: string, gecisler?: DurumGecisleri, reader: Lang = "tr"): GeriYazSonuc {
   const durum = canonicalOf(durumSozu, "value", "durum", "Adım") ?? durumSozu;
   const birak = yazmaKilidiAl(dosyaYolu);
-  if (!birak) return { yazildi: false, sebep: "yazma kilidi alınamadı — başka yazar aktif (fail-safe)" };
+  if (!birak) return refusal(reader, "tr", "locked");
   try {
-    let kaynak: string;
+    let kaynak: string, lang: Lang = "tr", bul: AdimKonum | null;
     try { kaynak = readFileSync(dosyaYolu, "utf8"); }
-    catch (e) { return { yazildi: false, sebep: `dosya okunamadı: ${(e as Error).message}` }; }
-    const bul = adimBul(kaynak, adimKod);
-    if (!bul) return { yazildi: false, sebep: `'${adimKod}' kodlu Adım dosyada yok` };
+    catch (e) { return refusal(reader, lang, "unreadable", e); }
+    try { bul = adimBul(kaynak, adimKod); } catch (e) { return refusal(reader, lang, "parse", e); }
+    if (!bul) return refusal(reader, sourceLanguage(kaynak, projectLanguage(dirname(dosyaYolu))), "noStep", adimKod);
+    lang = languageOf(bul.program, dosyaYolu);
     // ── TUR-2 DURUM MAKİNESİ (Founder kilidi): yasak geçiş YAZ-ANINDA reddedilir —
     //    bloklu→tamamlandı üç yazıcının hiçbirinden geçemez (MCP bu kapıdan geçer).
     const eskiDurum = bul.durumP?.deger.metin;
     if (gecisSinifla(eskiDurum, durum, gecisler) === "yasak") {
-      return { yazildi: false, sebep: yasakGecisMesaji(eskiDurum!, durum, adimKod) };
+      return { yazildi: false, sebep: yasakGecisMesaji(eskiDurum!, durum, adimKod, reader, lang) };
     }
-    const yeniKaynak = durumYerlestir(kaynak, bul, durum, languageOf(bul.program, dosyaYolu));
-    if (yeniKaynak === null) return { yazildi: false, sebep: "durum konumu bayat — dokunulmadı (fail-safe)" };
+    const yeniKaynak = durumYerlestir(kaynak, bul, durum, lang);
+    if (yeniKaynak === null) return refusal(reader, lang, "stale");
     // re-parse guard: yazım .sar'ı bozuyorsa DOSYAYA DOKUNULMAZ
     try {
       const dogrulama = adimBul(yeniKaynak, adimKod);
-      if (dogrulama && dogrulama.durumP?.deger.metin !== durum) return { yazildi: false, sebep: "guard: durum yazımı doğrulanamadı — yazılmadı" };
-      if (!dogrulama) return { yazildi: false, sebep: "guard: yazım Adım'ı bozdu — yazılmadı" };
-    } catch (e) { return { yazildi: false, sebep: `guard: yazım .sar'ı bozuyordu — yazılmadı (${(e as Error).message})` }; }
+      if (dogrulama && dogrulama.durumP?.deger.metin !== durum) return refusal(reader, lang, "statusUnverified");
+      if (!dogrulama) return refusal(reader, lang, "stepBroke");
+    } catch (e) { return refusal(reader, lang, "fileBroke", e); }
     writeFileSync(dosyaYolu, yeniKaynak);
     return { yazildi: true };
   } finally {

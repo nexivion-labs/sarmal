@@ -89,7 +89,10 @@ function sozDizimTanisiniDogrula(tanilar: readonly { code?: unknown; severity: n
   assert.equal(t.severity, 0, `${baglam}: sözdizimi hatası hata düzeyinde basılmadı`);
   assert.equal(t.range.start.line, h.satir - 1, `${baglam}: tanı yanlış satırda`);
   assert.equal(t.range.start.character, h.sutun - 1, `${baglam}: tanı yanlış sütunda`);
-  assert.equal(t.message, h.message, `${baglam}: tanının cümlesi ayrıştırıcının cümlesi değil`);
+  const [cumle, oneri] = t.message.split("\n");
+  assert.equal(cumle, h.message, `${baglam}: tanının cümlesi ayrıştırıcının cümlesi değil`);
+  // En sık yazım hatası çaresini söyler. / The most frequent mistake comes with its remedy.
+  assert.match(oneri ?? "", /^↳ .*önüne virgül koy/u, `${baglam}: tanı önerisini taşımıyor`);
 }
 
 test("MGZ-A03: odak başka projedeyken kırık dosya da Sorunlar panelinde satır ve sütunuyla görünür", async () => {
@@ -134,15 +137,16 @@ test("MGZ-A03: komut satırı Sorunlar panelindeki tanının kimliğini, satır�
   const { a, e } = await odakDisiKur();
   const panel = (e.kayit.tanilar.get(a.kirik) ?? []).find((d) => d.code === "söz-dizim");
   assert.ok(panel, "panelde söz-dizim tanısı yok — karşılaştırma kurulamaz");
+  const cumle = panel.message.split("\n")[0]!;   // panel öneriyi ikinci satırda taşır / the panel has the advice on its second line
   const konum = `${panel.range.start.line + 1}:${panel.range.start.character + 1}`;
   const kos = (args: string[]): string => {
     try { return execFileSync(process.execPath, [SARMAL, ...args], { encoding: "utf8", stdio: "pipe", timeout: 30_000, env: { ...process.env, SARMAL_DIL: "tr" } }); }   // panel Türkçe / the panel is Turkish
     catch (h) { const x = h as { stdout?: string; stderr?: string }; return `${x.stdout ?? ""}${x.stderr ?? ""}`; }
   };
   const tek = kos([a.kirik]);
-  assert.ok(tek.includes(`${a.kirik}:${konum} [${String(panel.code)}] ${panel.message}`),
+  assert.ok(tek.includes(`${a.kirik}:${konum} [${String(panel.code)}] ${cumle}`),
     `tek dosya kipi panelle aynı kimliği ve konumu basmıyor:\n${tek}`);
   const proje = kos(["denetle", join(a.alan, "proje_b")]);
-  assert.ok(proje.includes(`plan.sar:${konum} [${String(panel.code)}] ${panel.message}`),
+  assert.ok(proje.includes(`plan.sar:${konum} [${String(panel.code)}] ${cumle}`),
     `proje kipi panelle aynı kimliği ve konumu basmıyor:\n${proje}`);
 });

@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { belirtecle } from "../src/belirtec.ts";
@@ -157,4 +157,36 @@ test("adimDurumYaz: durum kilit altında yazılır (geliştirmede→bloklu geri-
   assert.equal(yok.yazildi, false);
   // yorumlar korunur (string-splice — AST yeniden-yazımı yok)
   assert.ok(readFileSync(yol, "utf8").includes("üst yorum — geri-yazım BUNA dokunmamalı"));
+});
+
+// ── Ret sebebi: cümle okuyanın, adlar dosyanın dilinde / the reason of a refusal: sentence of the reader, names of the file ──
+test("refused status change: both readers get a whole sentence with the words of the file", async () => {
+  const { adimDurumYaz } = await import("../src/koniYaz.ts");
+  const { foreignWords } = await import("../src/mixed-language.ts");
+  const dir = mkdtempSync(join(tmpdir(), "status-refusal-"));
+  try {
+    const reason = (source: string, status: string, reader: "tr" | "en", code = "STP-1"): string => {
+      const path = join(dir, "plan.sar");
+      writeFileSync(path, source);
+      const result = adimDurumYaz(path, code, status, undefined, reader);
+      assert.equal(result.yazildi, false);
+      assert.equal(readFileSync(path, "utf8"), source, "the file was touched");
+      return result.sebep!;
+    };
+    const step = (state: string): string => `Step( id: STP-1, what: "x", status: ${state} )\n`, adim = (state: string): string => `Adım( kod: STP-1, ne: "x", durum: ${state} )\n`;
+    assert.equal(reason(step("blocked"), "done", "en"), "'STP-1' blocked → done is NOT ALLOWED — blocked work cannot be declared finished; first resolve the blocker (blocked → pending or in-progress), then close it.");
+    assert.match(reason(step("unverified"), "done", "en"), /^'STP-1' unverified → done is NOT ALLOWED — work without evidence .* writes 'done' itself\.$/u);
+    assert.match(reason(step("unverified"), "done", "tr"), /^'STP-1' unverified → done YAZILAMAZ — .* mühür 'done' değerini kendisi yazar\.$/u);
+    assert.match(reason(step("blocked"), "done", "tr"), /^'STP-1' blocked → done YAZILAMAZ — .*\(blocked → pending\/in-progress\)/u);
+    assert.match(reason(adim("bloklu"), "done", "en"), /^'STP-1' bloklu → tamamlandı is NOT ALLOWED/u);
+    assert.equal(reason(adim("doğrulanmamış"), "tamamlandı", "tr"), "'STP-1' doğrulanmamış → tamamlandı YAZILAMAZ — kanıtsız iş bitmiş ilan edilemez; koşuyu yeniden koştur, sicil kanıtlı VERIFIED mühür 'tamamlandı'yı kendisi yazar.");
+    assert.equal(reason(step("pending"), "done", "en", "STP-9"), "the file has no Step with the ID 'STP-9'");
+    assert.equal(reason(step("pending"), "done", "tr", "STP-9"), "'STP-9' kodlu Step dosyada yok");
+    assert.equal(reason(adim("beklemede"), "tamamlandı", "tr", "STP-9"), "'STP-9' kodlu Adım dosyada yok");
+    assert.equal(reason("Step( id: STP-1 what: x )", "done", "en"), 'the file does not parse: ")" (end of parameter list) was expected, "what" was found.');
+    mkdirSync(join(dir, "plan.sar.sarmal-kilit"));   // başka yazar / another writer
+    const locked = reason(step("pending"), "done", "en");
+    assert.match(locked, /write lock could not be taken because another writer is active/u);
+    assert.deepEqual(foreignWords(locked, "en"), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

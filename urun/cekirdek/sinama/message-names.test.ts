@@ -11,16 +11,18 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { ayristir } from "../src/ayristirici.ts";
-import { belirtecle } from "../src/belirtec.ts";
+import { belirtecle, type SozDizimHatasi } from "../src/belirtec.ts";
 import { denetimKos } from "../src/denetim.ts";
 import { dogrula } from "../src/dogrulayici.ts";
 import { canonicalDiagnostic, diagnosticName, nameAsInFile, ownWords } from "../src/message-names.ts";
 import { foreignWords } from "../src/mixed-language.ts";
-import { ONCEKI_TANI_METINLERI, ONCEKI_TANI_METINLERI_EN, TANI_METINLERI, TANI_METINLERI_EN, attachToFile, eskiTani, taniDilineCevir, yeniTani, type TaniBaglami } from "../src/tani-metinleri.ts";
+import { ONCEKI_TANI_METINLERI, ONCEKI_TANI_METINLERI_EN, TANI_METINLERI, TANI_METINLERI_EN, attachToFile, eskiTani, sozDizimTanisi, taniDilineCevir, yeniTani, type TaniBaglami } from "../src/tani-metinleri.ts";
 import { siniflamaYukle } from "../src/siniflama.ts";
 import { SABIT_TANI_KODLARI, taniKodCoz } from "../src/tani-sicili.ts";
 import { translateText } from "../src/translate-text.ts";
 import { withTurkishSuffix } from "../src/turkish-suffix.ts";
+import { VOCABULARY_DATA } from "../src/vocabulary-data.ts";
+import { wordFor } from "../src/vocabulary.ts";
 
 const TYPE_CANON = fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url));
 
@@ -210,4 +212,99 @@ test("audit: a folder without a root file names it in the language of the senten
     assert.match(tr.mesaj, /_anadizin\.sar/u);
     assert.match(en.mesaj, /<project>_main\.sar/u);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+// ── Söylenen ad yazılabilir olmalı / a name in a message must be a name the engine accepts ─────
+const checked = (source: string, reader: "tr" | "en") => dogrula(ayristir(belirtecle(source)), siniflamaYukle(TYPE_CANON), "x.sar", undefined, { dil: reader, ozetle: false });
+const SCHEMAS = Object.entries(siniflamaYukle(TYPE_CANON).semalar ?? {}).filter(([type]) => type !== "*" && type !== "Kural");
+
+test("advice: every value that is listed for a closed field is accepted when it is written", () => {
+  let tried = 0;
+  for (const [type, schema] of SCHEMAS) {
+    for (const field of Object.keys({ ...siniflamaYukle(TYPE_CANON).ortakEnum, ...(schema.enum ?? {}) })) {
+      const name = wordFor(field, "field", "en"), node = (value: string): string => `${wordFor(type, "type", "en")}( id: A, ${name}: ${value} )`;
+      const unknown = (value: string, reader: "tr" | "en") => checked(node(value), reader).filter((t) => (t.kod === "geçersiz-enum" && t.mesaj.includes(`"${name}"`)) || t.kod === "geçersiz-durum");
+      const [en, tr] = (["en", "tr"] as const).map((reader) => unknown("zzz", reader)[0]?.oneri?.replace(/^[^:]*: |\.$|`/gu, ""));
+      if (en === undefined) continue;
+      assert.equal(tr, en, `${type}.${field}: the two readers see different words`);
+      for (const value of en.split(" · ")) { tried++; assert.deepEqual(unknown(/^\p{L}[\p{L}\p{N}_-]*$/u.test(value) ? value : `"${value}"`, "en"), [], `${type}.${field}: ${value}`); }
+    }
+  }
+  assert.ok(tried > 300, `only ${tried} values were tried`);
+  // Aile bir alanla değil kendi tanısıyla söylenir. / Families have a finding of their own.
+  const family = (value: string, reader: "tr" | "en") => checked(`Type Plan9( family: ${value}, what: "y" )`, reader).find((t) => t.kod === "aile-geçersiz")?.oneri;
+  assert.equal(family("foo", "tr")!.split(": ")[1], family("foo", "en")!.split(": ")[1]);
+  for (const value of family("foo", "en")!.split(": ")[1]!.replace(/\.$/u, "").split(" · ")) assert.equal(family(value, "en"), undefined, value);
+});
+
+test("advice: a node without fields is told the field names of its own language", () => {
+  const fields = new Set(Object.values(VOCABULARY_DATA.fields) as string[]);
+  for (const [type] of SCHEMAS) for (const reader of ["en", "tr"] as const) {
+    const name = wordFor(type, "type", "en");
+    for (const found of checked(`${name}( color: "x" )`, reader).filter((t) => t.kod === "eksik-alan")) {
+      const listed = found.mesaj.slice(found.mesaj.indexOf(": ") + 2).replace(/\.$/u, "").split(/ · (?!##)| \| |\+/u).filter((part) => /^\p{L}+$/u.test(part));
+      assert.ok(listed.length > 0, found.mesaj);
+      assert.deepEqual(listed.filter((part) => !fields.has(part)), [], found.mesaj);
+      if (reader === "tr" && found.oneri!.includes(" için ")) assert.ok(found.oneri!.startsWith(`${name} için`), found.oneri ?? "");
+    }
+  }
+});
+
+test("a Turkish sentence about an English file keeps no Turkish name", () => {
+  const tr = (code: string, context: TaniBaglami): string => {
+    const found = taniDilineCevir(eskiTani(code, "uyarı", context, {}), "tr", "en");
+    return `${found.mesaj} ${found.oneri ?? ""}`;
+  };
+  assert.match(tr("eksik-alan", { ad: "Döngü", kimlik: "L", secenekler: "durunca · turLimiti", enAzBiri: true }), /^"Loop" \(L\) en az bir yüz taşımalı: stopWhen · maxRounds\./u);
+  assert.match(tr("tarif-eksik", { ad: "X" }), /Gövdeye ekle: what: "bu kavram nedir/u);
+  assert.match(tr("bilinmeyen-tip", { ad: "Stp" }), /Kendi tipini tanımla: Type Stp\(/u);
+  assert.match(tr("bilinmeyen-kapsam", { kod: "R", kapsam: "x", aileler: ["temel", "yuzey"] }), /joker \(global\) · aile adı \(örn\. surface · plan · agent\) · tip adı \(örn\. Theme\).*: foundation · surface\./u);
+  assert.match(tr("durum-tutarsızlığı", { kod: "A", öncül: "B", öncülDurumu: "beklemede" }), /durumunu done yap, ya 'A' durumunu in-progress'e indir/u);
+  assert.match(tr("bloklu-çapa", { kimlik: "A", ne: "x" }), /^⛔ Bloklu \(A\)/u);
+  assert.match(tr("ham-renk", { ad: "Ekran", kimlik: "E", alan: "stil", deger: "#fff" }), /\(primary · secondary · accent · error · surface · background · neutral — kanon/u);
+  assert.equal(nameAsInFile('Tip "Policy" (orkestrasyon) kanonda tanımlı; makine-zorlamalı katman (yapısal), ya da katmanı niyet yap.', "tr", "en"), 'Type "Policy" (orchestration) kanonda tanımlı; makine-zorlamalı katman (structural), ya da katmanı intent yap.');
+  assert.equal(nameAsInFile("KOD listesi taşıyan kenarın adı 'bağımlı'dır; değer (metin · KOD · #anahtar · ifade) onu üretir/referans verir.", "tr", "en"), "KOD listesi taşıyan kenarın adı 'dependsOn'dur; değer (metin · KOD · #anahtar · ifade) onu üretir/referans verir.");
+  assert.match(tr("geçersiz-tür", { ad: "Etmen", kimlik: "A", alan: "kalıcı", kusur: "mantiksal", deger: "zzz", tür: "mantıksal" }), /mantıksal olmalı \(yes·no\); yazılan değer: "zzz"/u);
+});
+
+test("a wrong value is shown as it is written in the file", () => {
+  for (const [reader, file, written] of [["en", "en", "finished"], ["tr", "en", "finished"], ["tr", "tr", "finished"], ["en", "tr", "finished"], ["en", "en", "açık"], ["tr", "tr", "open"]] as const) {
+    for (const [code, context] of [["geçersiz-durum", { kimlik: "A", deger: "bitti", written }], ["geçersiz-enum", { ad: "Ekran", kimlik: "E", alan: "durum", deger: "bitti", izinli: ["açık"], written }]] as const) {
+      assert.ok(taniDilineCevir(eskiTani(code, "uyarı", context, {}), reader, file).mesaj.endsWith(`"${written}".`), `${code} ${reader} ${file}`);
+    }
+  }
+});
+
+test("wrong date: one whole sentence in each language", () => {
+  const found = checked('Faz( kod: FAZ-X, ad: "n", hedefTarih: "31.12.2026" )', "tr").find((t) => t.kod === "geçersiz-tür")!;
+  assert.equal(found.mesaj, '"Faz" (FAZ-X) — "hedefTarih" alanı ISO 8601 biçiminde bir tarih olmalı (gün belliyse YYYY-AA-GG, yalnız ay belliyse YYYY-AA, henüz bilinmiyorsa `belirsiz`); yazılan değer: "31.12.2026".');
+  assert.doesNotMatch(found.mesaj, /\b(?:field|has)\b/u);
+  const english = checked(`Phase( id: PHS-X, name: "n", ${wordFor("hedefTarih", "field", "en")}: "31.12.2026" )`, "en").find((t) => t.kod === "geçersiz-tür")!;
+  assert.match(english.mesaj, /must be an ISO 8601 date: .* or `unknown` while/u);
+});
+
+test("syntax: the two most frequent mistakes get advice, the end of the file does not", () => {
+  const broken = (source: string, reader: "tr" | "en") => {
+    try { ayristir(belirtecle(source)); } catch (error) { return taniDilineCevir(sozDizimTanisi(error as SozDizimHatasi), reader, source.startsWith("Step") ? "en" : "tr"); }
+    throw new Error("the source parses");
+  };
+  assert.equal(broken('Step( id: A name: "x" )', "en").oneri, 'If "name" starts a new field or item, put a comma before it; if it continues a text, put the whole text in quotation marks. Example: `Step( id: STP-EXAMPLE, what: "two words" )`.');
+  assert.match(broken("Step( id: A, what: my long text )", "tr").oneri!, /^"long" yeni bir alan .*`Step\( id: STP-ORNEK, what: "iki sözcük" \)`\.$/u);
+  assert.match(broken("Adım( kod: A, bağımlı: [ B C ] )", "tr").oneri!, /^"C" yeni bir alan ya da ögeyse önüne virgül koy/u);
+  // Sözcük dosyadaki yazımıyla anılır. / The word is quoted as the file spells it.
+  assert.match(broken('Step( id: A, name: x ne: "x" )', "en").mesaj, /"ne" was found/u);
+  assert.equal(broken("Adım( kod: A", "tr").oneri, undefined);
+});
+
+test("advice: no retired link, no status by hand, no root file by hand", () => {
+  const texts = [TANI_METINLERI, TANI_METINLERI_EN, ONCEKI_TANI_METINLERI, ONCEKI_TANI_METINLERI_EN].flatMap((catalogue) => ["fazsız-blok", "mevsim-vadesi-geçti", "mevsim-mührü-çelişkili", "planlanmamış-çelişki"].map((code) => catalogue[code]?.oneri?.({ kod: "BLK-A", kimlik: "FAZ-A" }) ?? ""));
+  for (const text of texts) assert.doesNotMatch(text, /mevsim: FAZ-|çağır BLK-/u);
+  for (const code of ["fazsız-blok", "mevsim-vadesi-geçti"]) assert.ok(texts.some((text) => /`Faz\( kod: FAZ-[^)]* \) \{ Blok\(/u.test(text)), code);
+  for (const catalogue of [ONCEKI_TANI_METINLERI, ONCEKI_TANI_METINLERI_EN]) {
+    assert.match(catalogue["geliştirmede-çapa"]!.oneri!({})!, /durum-guncelle/u);
+    assert.match(catalogue["açık-adım"]!.oneri!({ durum: "geliştirmede" })!, /durum-guncelle/u);
+    assert.match(catalogue["kural-ihlali"]!.oneri!({ kusur: "girişsiz-dizin" })!, /`dogus`/u);
+    assert.match(catalogue["doğuş-eksik"]!.oneri!({})!, /`takım:`.*`kullanır:`/u);
+    assert.doesNotMatch(catalogue["doğuş-eksik"]!.oneri!({})!, /bağımlı/u);
+  }
 });

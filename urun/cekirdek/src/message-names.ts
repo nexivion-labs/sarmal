@@ -44,7 +44,7 @@ const TURKISH_WORDS = new Set(["örnek", "not", "neden", "sonuç", "ne", "değer
 /** Rolü bilinmeyen tek sözcüğün karşılığı; önce gelen çizelge kazanır. / A word without a known role: the first table wins. */
 const ANY = new Map<string, string>();
 const VALUE_ORDER = ["durum", "düzey", "görünürlük", "terfi", ...Object.keys(DATA.values)];
-for (const table of [DATA.types, DATA.fields, DATA.keywords, ...VALUE_ORDER.map((field) => DATA.values[field]), ...Object.values(DATA.mapKeys), DATA.contractWords]) {
+for (const table of [DATA.types, DATA.fields, DATA.keywords, ...VALUE_ORDER.map((field) => DATA.values[field]), ...Object.values(DATA.mapKeys), DATA.contractWords, DATA.dateWords]) {
   for (const [tr, en] of Object.entries(table ?? {})) if (!ANY.has(tr)) ANY.set(tr, en);
 }
 // `mcpİzinleri` kipleri; kapı iki yazımı da tanır (gateway.ts). / Modes of `mcpPermissions`; the gateway knows both spellings.
@@ -57,8 +57,6 @@ const SEALS = new RegExp(`@(${Object.keys(DATA.fileSeals).join("|")})@`, "gu");
 const HEADINGS = new RegExp(`(?<=## )(${Object.keys(DATA.headings).join("|")})(?!\\p{L})`, "gu");
 /** `"<kod>" (beklemede)`: kodun yanındaki durum. / The status next to a code. */
 const STATE_IN_BRACKETS = new RegExp(`(?<=\\()(?:${Object.keys(DATA.values["durum"]!).join("|")})(?=\\))`, "gu");
-/** Türkçe cümlede sayılan durumlar: `beklemede · geliştirmede`. / Statuses listed in a Turkish sentence. */
-const STATUS_LIST = new RegExp(`(?<![\\p{L}-])(?:${Object.keys(DATA.values["durum"]!).join("|")})(?: · (?:${Object.keys(DATA.values["durum"]!).join("|")}))+(?![\\p{L}-])`, "gu");
 const STOP = Object.entries(DATA.stopConditions).filter(([tr]) => tr.includes("."));
 
 /** Kataloğun örnek kodlarında tipin kısaltması; kullanıcının koduna dokunulmaz. / Type prefixes of the EXAMPLE codes of the catalogue; codes of the user stay. */
@@ -102,7 +100,7 @@ const LIST = " · ";
  * The values of a known field and the missing fields of a node, canonical and English.
  */
 export function listedNames(context: Readonly<Record<string, unknown>>): (readonly [string, string])[] {
-  const pairs: (readonly [string, string])[] = [], { alan, izinli, eksikler } = context;
+  const pairs: (readonly [string, string])[] = [], { alan, izinli, eksikler, aileler, secenekler, written } = context;
   const add = (list: unknown, english: (name: string) => string | undefined): void => {
     if (!Array.isArray(list) || !list.length) return;
     const names = list.map(String);
@@ -114,7 +112,15 @@ export function listedNames(context: Readonly<Record<string, unknown>>): (readon
     const parts = names.split(" | ").map((name) => wordTable("field")!.toEn.get(name));
     return parts.every((name) => name !== undefined) ? parts.join(" | ") : undefined;
   };
-  if (Array.isArray(eksikler) && eksikler.every((name) => field(String(name)) !== undefined)) add(eksikler, field);
+  add(aileler, (name) => valueTable("aile")!.toEn.get(name));
+  // `durunca · turLimiti`: her öge bir ya da birkaç alandır. / Every item is one or more fields.
+  if (typeof secenekler === "string") pairs.push([secenekler, secenekler.replace(/\p{L}+/gu, (name) => wordTable("field")!.toEn.get(name) ?? name)]);
+  if (typeof written === "string") pairs.push([`"${written}"`, `"${written}"`]);
+  // Eksik alanlardan sonra belge borcu gelebilir; o cümledir, ad değildir. / A missing document may follow the fields; it is prose, not a name.
+  if (Array.isArray(eksikler)) {
+    const end = eksikler.findIndex((name) => field(String(name)) === undefined);
+    add(end < 0 ? eksikler : eksikler.slice(0, end), field);
+  }
   return pairs;
 }
 
@@ -129,8 +135,8 @@ export function nameAsInFile(text: string, sentence: Lang, file: Lang, own: read
   let body = text;
   for (const words of [...own].sort((a, b) => b.length - a.length)) body = body.split(words).join(keep(words));
   // Liste iki noktadan sonra gelir ve noktayla biter. / A list follows a colon and ends with a full stop.
-  for (const [names, english] of listed) body = body.replaceAll(`: ${names}.`, `: ${keep(english)}.`);
-  if (sentence === "tr") body = body.replace(STATUS_LIST, (list: string) => list.split(LIST).map((state) => DATA.values["durum"]![state]!).join(LIST));
+  // Tırnaktaki söz dosyada yazdığı gibi kalır. / A quoted word stays as it is written in the file.
+  for (const [names, english] of listed) body = names.startsWith('"') ? body.replaceAll(names, keep(english)) : body.split(new RegExp(`(?<=: )${names.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?=\\.| · )`, "u")).join(keep(english));
   for (const [from, to] of PATHS) body = body.replace(from, to);
   // Dosyanın adında Türkçe mühür yazıyorsa ileti de onu söyler. / When the file name carries the Turkish seal, the message says so.
   if (!own.some((words) => words.search(SEALS) >= 0)) body = body.replace(SEALS, (_all, seal: string) => `@${DATA.fileSeals[seal as keyof typeof DATA.fileSeals]}@`);
@@ -140,9 +146,50 @@ export function nameAsInFile(text: string, sentence: Lang, file: Lang, own: read
     .replace(sentence === "en" ? /(?<![\p{L}\p{N}-])(?:KOD|CODE)(?![\p{L}\p{N}-])/gu : /(?<=[<[])KOD(?=[>\]])/gu, `${MARK}ID`)
     .replace(STATE_IN_BRACKETS, (state: string) => DATA.values["durum"]![state]!).replace(/(?<![\p{L}\p{N}-])CODEs(?!\p{L})/gu, "IDs");
   // Kod aralığı ve « » kaynaktır, kalanı düzyazı. / Code spans and « » are source, the rest is prose.
-  body = body.split(/(```[\s\S]*?```|`[^`]*`|«[^»]*»)/u).map((part, i) => (i % 2 ? inSource(part, sentence) : inProse(part, sentence))).join("");
+  body = body.split(/(```[\s\S]*?```|`[^`]*`|«[^»]*»)/u).map((part, i) => (i % 2 ? inSource(part, sentence) : inProse(sentence === "tr" ? inTurkish(part, keep) : part, sentence))).join("");
   if (sentence === "en") body = body.replace(new RegExp(`(?<![\\p{L}'])([Aa])n?(\\s+[\`"'“«]?)${MARK}(?=(.))`, "gu"), (_all, a: string, gap: string, next: string) => `${a}${/[aeiou]/iu.test(next) ? "n" : ""}${gap}`);
   return body.replaceAll(MARK, "").replace(/\uE000(\d+)\uE001/gu, (_all, i: string) => kept[Number(i)]!);
+}
+
+// ── Türkçe cümle, İngilizce dosya / a Turkish sentence about an English file ─
+//   Türkçe düzyazıda alan ve değer adı sıradan sözcüktür; ad olduğunu ancak yanı söyler: kesme, tırnak, eğik çizgi, `·`.
+//   In Turkish prose a field or value is an ordinary word; only its surroundings tell that it is a name.
+
+type Table = Readonly<Record<string, string>>;
+const NAME = "\\p{L}+", STATES = DATA.values["durum"]!;
+const FIELD_OR_STATE: Table = { ...DATA.fields, beklemede: STATES["beklemede"]!, geliştirmede: STATES["geliştirmede"]!, tamamlandı: STATES["tamamlandı"]!, doğrulanmamış: STATES["doğrulanmamış"]!, bloklu: STATES["bloklu"]! };
+/** Bir listenin bütün adları tek çizelgeden gelir. / All names of a list come from one table. */
+const LISTS: readonly Table[] = [STATES, DATA.fields, ...Object.values(DATA.values), ...Object.values(DATA.mapKeys), DATA.keywords];
+const TYPE_OR_FIELD: Table = { ...DATA.fields, ...DATA.types };
+const together = (words: readonly string[], tables: readonly Table[]): readonly string[] | undefined => {
+  const table = tables.find((one) => words.every((word) => word in one));
+  return table && words.map((word) => table[word]!);
+};
+const IN_TURKISH: ReadonlyArray<readonly [RegExp, (match: string, ...parts: string[]) => string]> = [
+  [/durum\(KOD\) == tamamlandı/gu, () => `${DATA.fields["durum"]}(ID) == ${STATES["tamamlandı"]}`],
+  [/(?<!\p{L})Tip(?= (?:[^\s()]+\(|"))/gu, () => DATA.keywords["Tip"]],
+  [new RegExp(`(?<=^|[.] )(${NAME})(?= için bu alanlar)`, "gu"), (type) => (DATA.types as Table)[type] ?? type],
+  [new RegExp(`(?<=örn\\. )(${NAME})(?=\\))`, "gu"), (type) => (DATA.types as Table)[type] ?? type],
+  [/(?<=katman \()(yapısal|eşik|niyet)(?=\))|(?<=katmanı )niyet(?= yap)/gu, (layer) => DATA.values["katman"]![layer]!],
+  [new RegExp(`(?<=" \\()(${Object.keys(DATA.values["aile"]!).join("|")})(?=\\))`, "gu"), (family) => DATA.values["aile"]![family]!],
+  [/ADIM-KOD(?!\p{L})/gu, () => "STEP-ID"],
+  [/\(genel\)/gu, () => `(${DATA.values["kapsam"]!["genel"]})`],
+  // `beklemede · geliştirmede`, `sınır/görev`
+  [new RegExp(`(?<![\\p{L}\\d"'+-]|· ?#?)${NAME}(?:( ?· ?)${NAME})+(?![\\p{L}"'+-]| ?·)`, "gu"), (list) => together(list.split(/ ?· ?/u), LISTS)?.join(/ ?· ?/u.exec(list)![0]) ?? list],
+  [new RegExp(`(?<![\\p{L}\\d/.'"-])${NAME}(?:/${NAME})+(?=(?:'| alan| yok))`, "gu"), (list) => together(list.split("/"), [TYPE_OR_FIELD])?.join("/") ?? list],
+  // `'bağımlı'dır`, `geliştirmede'ye`, `tamamlandı yap`
+  [new RegExp(`(?<![\\p{L}\\d'])'(${NAME})'(\\p{Ll}{1,5})(?!\\p{L})`, "gu"), (all, name, ending) => (name! in FIELD_OR_STATE ? `'${withTurkishSuffix(FIELD_OR_STATE[name!]!, ending!, name!)}` : all)],
+  [new RegExp(`(?<![\\p{L}\\d'-])(${NAME})'(\\p{Ll}{1,5})(?!\\p{L})`, "gu"), (all, name, ending) => (name! in FIELD_OR_STATE && isTurkishSuffix(ending!) ? withTurkishSuffix(FIELD_OR_STATE[name!]!, ending!, name!) : all)],
+  [new RegExp(`(?<![\\p{L}\\d'-])(${NAME})(?= (?:kenarı|alanı))`, "gu"), (name) => DATA.fields[name as keyof typeof DATA.fields] ?? name],
+  [/(?<![\p{L}'-])(beklemede|geliştirmede|tamamlandı|doğrulanmamış|bloklu|kararlaştı)(?= (?:yap|yaz|etiketi))/gu, (state) => STATES[state]!],
+];
+
+/** Türkçe cümlede yanından belli olan adlar; çevrilen parça bir daha okunmaz. / Names that the surroundings give away; a translated part is not read again. */
+function inTurkish(prose: string, keep: (part: string) => string): string {
+  return IN_TURKISH.reduce((text, [pattern, english]) => text.replace(pattern, (match: string, ...parts: unknown[]) => {
+    const name = english(match, ...parts.filter((part): part is string => typeof part === "string"));
+    return name === match ? match : keep(name);
+  }), prose);
 }
 
 /** Kod aralığındaki söz dizimi: rolü yazımından bellidir. / Source text: the spelling tells the role of a word. */
@@ -206,10 +253,10 @@ function words(prose: string, sentence: Lang): string {
     field = "";
     if (wasField && value) return value === word ? word : MARK + value;
     if (sentence === "tr" && /^\p{Ll}+\p{Lu}/u.test(word)) return named(word, sentence, DATA.fields);
-    if (colon && wordTable("field")!.toEn.has(word) && !(sentence === "tr" && TURKISH_WORDS.has(word))) { field = word; if (sentence === "en" || gap !== "\n") return named(word, sentence, DATA.fields); }
+    if (colon && wordTable("field")!.toEn.has(word) && !(sentence === "tr" && TURKISH_WORDS.has(word) && !(word === "ne" && next === "" && gap === " "))) { field = word; if (sentence === "en" || gap !== "\n") return named(word, sentence, DATA.fields); }
     if (sentence === "en") return ENGLISH_WORDS.has(word) ? word : named(word, sentence);
     // Türkçe düzyazıda yalnız tip adı addır; öteki sözcükler cümlenin kendisidir. / In Turkish prose only a type name is a name.
-    const type = typeAtStart(word), hardened = type ? word : word.replace(/ğ(?=[ıiuü])/u, "k");
+    const type = word === "Bloklu" ? undefined : typeAtStart(word), hardened = type ? word : word.replace(/ğ(?=[ıiuü])/u, "k");
     if (!type && hardened !== word && typeAtStart(hardened)) return words(hardened, sentence);   // `Kitaplığın` → `Kitaplıkın`
     if (!type) return word;
     const first = /(?:^|[.!?:;—•\n]\s*|\n\s*)$/u.test(prose.slice(0, at));

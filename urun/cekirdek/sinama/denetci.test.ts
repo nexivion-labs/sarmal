@@ -1359,12 +1359,14 @@ test("ZMN-A05: planlanmamış-çelişki — planlanmamış gövde altında geli�
   assert.ok(celiski[0].tani.mesaj.includes("ADM-K"), "mesaj başlayan Adım'ı adıyla göstermeli");
 });
 
-test("ZMN-A05 · KPS-SIR-A01: fazsız-blok önerisi iki meşru yolu sayar (mevsim: · kendi Fazı) ve planlanmamış beyanını yol saymaz", async () => {
+test("ZMN-A05 · KPS-SIR-A01: fazsız-blok önerisi Bloku Faz gövdesine yazdırır, emekli bağları ve planlanmamış beyanını yol saymaz", async () => {
   const { hiyerarsiTanilari } = await import("../src/denetci.ts");
   const t = hiyerarsiTanilari(progMap('Blok( kod: BLK-Y, ne: "iş" ) { Katman( kod: KTM-Y, ad: "k" ) { Adım( kod: ADM-Y, ne: "a", durum: beklemede ) } }'));
   const hata = t.filter((x) => x.tani.kod === "fazsız-blok");
   assert.equal(hata.length, 1);
-  assert.ok(/mevsim:/.test(hata[0].tani.oneri ?? ""), "öneri mevsim: yolunu göstermeli");
+  assert.match(hata[0].tani.oneri ?? "", /`Faz\( kod: FAZ-… \) \{ Blok\( kod: BLK-Y \)/u, "öneri Bloku Faz gövdesinin içinde göstermeli");
+  // Bu iki bağı `faz-dışı-blok` hata sayar; öneri onlara gönderirse sonraki denetim geri çevirir. / Both links are an error of their own.
+  assert.doesNotMatch(hata[0].tani.oneri ?? "", /mevsim:|çağır/u, "öneri emekli Blok bağlarına göndermemeli");
   assert.ok(!/planlanmamış/.test(hata[0].tani.oneri ?? ""), "öneri planlanmamış beyanını meşru yol olarak göstermemeli");
 });
 

@@ -205,7 +205,7 @@ test("giriş tanısı: gerçekten giriş dosyası eksik DİZİN klasik tanıyı 
     assert.equal(t.kod, "kural-ihlali");
     assert.match(t.mesaj, /giriş dosyası yok/u, `girişsiz dizinde hüküm korunmalı: ${t.mesaj}`);
     assert.match(t.mesaj, /_anadizin\.sar/u, `tanı beklenen adı öğretmeye devam etmeli: ${t.mesaj}`);
-    assert.match(t.oneri, /Önce giriş dosyanı yaz/u, `öneri hâlâ yol gösterici: ${t.oneri}`);
+    assert.match(t.oneri, /projeyi doğur: .*`sarmal doğuş <dizin>`/u, `öneri hâlâ yol gösterici: ${t.oneri}`);
   } finally { rmSync(kok, { recursive: true, force: true }); }
 });
 

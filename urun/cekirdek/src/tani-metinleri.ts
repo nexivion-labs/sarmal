@@ -71,6 +71,9 @@ const a = (p: TaniBaglami, ad: string, yedek = "?"): string => {
   return v === undefined || v === "" ? yedek : String(v);
 };
 
+/** Değer dosyada yazıldığı gibi; üretici vermediyse asıl adı. / The value as the file spells it, else the canonical one. */
+const writtenValue = (p: TaniBaglami): string => a(p, "written", a(p, "deger"));
+
 /** Bağlam alanını sayı olarak okur — sayısal dallanma metnin içinde kalsın diye. */
 const s = (p: TaniBaglami, ad: string, yedek = 0): number => {
   const v = p[ad];
@@ -109,6 +112,12 @@ const b = (p: TaniBaglami, ad: string): boolean => {
  * eski üretici davranışıyla aynı biçimde `a` yedeğine düşer.
  */
 const varsayilanli = (p: TaniBaglami, ad: string, yerTutucu: string): string => (p[ad] == null ? yerTutucu : a(p, ad));
+
+/** Durum alanı elle yazılmaz; iki kapısı vardır. / The status is not edited by hand; it has two gates. */
+const STATUS_GATE = {
+  tr: "Durum elle yazılmaz; yol haritası panelindeki kutucuktan ya da `durum-guncelle` aracıyla değişir.",
+  en: "The status is not edited by hand; it changes with the checkbox of the roadmap panel or with the `durum-guncelle` tool.",
+} as const;
 
 /** `erken-faz-işi` listesi: üretici ilk sekiz işi ve toplam sayıyı geçer, kuyruk burada kurulur. */
 const isListesi = (p: TaniBaglami, dil: "tr" | "en"): string => {
@@ -549,7 +558,7 @@ export const KUSUR_YAN_CUMLELERI: Readonly<Record<string, KusurYanCumlesi>> = {
   "tam-sayi": { tr: () => "tam sayı olmalı", en: () => "must be a whole number" },
   "sayi-olmali": { tr: () => "sayı olmalı", en: () => "must be a number" },
   "tarih-bicimi": {
-    tr: () => "Tarih ISO 8601 biçiminde yazılır: gün belliyse YYYY-AA-GG, yalnız ay belliyse YYYY-AA; henüz bilinmiyorsa 'belirsiz' yazılabilir.",
+    tr: () => "ISO 8601 biçiminde bir tarih olmalı (gün belliyse YYYY-AA-GG, yalnız ay belliyse YYYY-AA, henüz bilinmiyorsa `belirsiz`)",
     en: () => "must be an ISO 8601 date: YYYY-MM-DD when the day is known, YYYY-MM when only the month is known, or `belirsiz` while it is still unknown",
   },
   "olmayan-ay": {
@@ -635,11 +644,11 @@ export const TANI_METINLERI: Readonly<Record<string, TaniMetni>> = {
   // ── Mevsim ritüeli (ORK-8) ────────────────────────────────────────────────
   "mevsim-vadesi-geçti": {
     mesaj: (p) => `"${a(p, "kimlik")}" mevsiminin hedef tarihi ${a(p, "vade")} günü geçmiştir, buna karşılık sardığı ${a(p, "gövde")} gövdenin altında ${a(p, "açık")} Adım hâlâ açıktır. Mevsim beyanı ile grafın söylediği ayrışmıştır: kapanmış görünen bir dönem açık iş taşıyamaz.`,
-    oneri: (p) => `Açık işi yürürlükteki mevsime devret ya da mevsimin hedef tarihini gerçeğe çek; kapanmayacak iş varsa gerekçesiyle düşür, sessiz bırakma (ORK-8 kapanış basamakları). Örnek: \`Blok( kod: BLK-…, mevsim: FAZ-<yürürlükteki> )\` yaz ve "${a(p, "kimlik")}" mevsiminin gövdesindeki \`çağır BLK-…\` satırını kaldır; bir bağ tek yerde yazılır.`,
+    oneri: () => `Açık işi yürürlükteki mevsime devret ya da mevsimin hedef tarihini gerçeğe çek; kapanmayacak iş varsa gerekçesiyle düşür, sessiz bırakma (ORK-8 kapanış basamakları). Devretmek için açık Bloku gövdesiyle birlikte yürürlükteki Fazın gövdesine taşı. Örnek: \`Faz( kod: FAZ-<yürürlükteki> ) { Blok( kod: BLK-… ) { … } }\`.`,
   },
   "mevsim-mührü-çelişkili": {
     mesaj: (p) => `"${a(p, "kimlik")}" mevsimi metninde ${a(p, "iddia") === "mühür" ? "mühürlendiğini" : "açık işini devrettiğini"} yazmaktadır, buna karşılık sardığı ${a(p, "gövde")} gövdenin altında ${a(p, "açık")} Adım hâlâ açıktır. Mührün ölçütü metnin iddiası değil grafın sayısıdır: kapandığını söyleyen bir mevsim açık iş taşıyamaz (ORK-8 kapanış basamakları).`,
-    oneri: (p) => `Açık işi yürürlükteki mevsime devret ve bağı tek yerde yaz, ya da mevsim gerçekten kapanmadıysa mühür cümlesini kaldır; kapanmayacak iş varsa gerekçesiyle düşür, sessiz bırakma. Örnek: \`Blok( kod: BLK-…, mevsim: FAZ-<yürürlükteki> )\` yaz ve "${a(p, "kimlik")}" mevsiminin gövdesindeki \`çağır BLK-…\` satırını kaldır.`,
+    oneri: () => `Açık işi yürürlükteki mevsime devret ya da mevsim gerçekten kapanmadıysa mühür cümlesini kaldır; kapanmayacak iş varsa gerekçesiyle düşür, sessiz bırakma. Devretmek için açık Bloku gövdesiyle birlikte yürürlükteki Fazın gövdesine taşı. Örnek: \`Faz( kod: FAZ-<yürürlükteki> ) { Blok( kod: BLK-… ) { … } }\`.`,
   },
   // ── Dosya mühürleri (MIM-3.4 · KPS-MHR-A01) ──────────────────────────────
   "dosya-mührü": {
@@ -1137,11 +1146,11 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   // ── Season ritual (ORK-8) ─────────────────────────────────────────────────
   "mevsim-vadesi-geçti": {
     mesaj: (p) => `Faz "${a(p, "kimlik")}" passed its target date on ${a(p, "vade")}, yet ${a(p, "açık")} Adım nodes remain open under the ${a(p, "gövde")} bodies it wraps. The season's own claim and the graph disagree: a period that looks closed cannot carry open work.`,
-    oneri: (p) => `Hand the open work to the current season, or move the season's target date to match reality; work that will not close must be dropped with a stated reason, never left silent (ORK-8 closing steps). Example: write \`Blok( kod: BLK-…, mevsim: FAZ-<current> )\` and remove the \`çağır BLK-…\` line from the body of "${a(p, "kimlik")}"; a link is written in one place only.`,
+    oneri: () => `Hand the open work to the current season, or move the season's target date to match reality; work that will not close must be dropped with a stated reason, never left silent (ORK-8 closing steps). To hand work over, move the open Blok with its body into the body of the current Faz. Example: \`Faz( kod: FAZ-<current> ) { Blok( kod: BLK-… ) { … } }\`.`,
   },
   "mevsim-mührü-çelişkili": {
     mesaj: (p) => `Faz "${a(p, "kimlik")}" states in its own text that it ${a(p, "iddia") === "mühür" ? "has been sealed" : "has handed its open work over"}, yet ${a(p, "açık")} Adım nodes remain open under the ${a(p, "gövde")} bodies it wraps. The measure of a seal is the graph's count, not the text's claim: a season that says it is closed cannot carry open work (ORK-8 closing steps).`,
-    oneri: (p) => `Hand the open work to the current season and write the link in one place, or remove the seal sentence if the season has not really closed; work that will not close must be dropped with a stated reason, never left silent. Example: write \`Blok( kod: BLK-…, mevsim: FAZ-<current> )\` and remove the \`çağır BLK-…\` line from the body of "${a(p, "kimlik")}".`,
+    oneri: () => `Hand the open work to the current season, or remove the seal sentence if the season has not really closed; work that will not close must be dropped with a stated reason, never left silent. To hand work over, move the open Blok with its body into the body of the current Faz. Example: \`Faz( kod: FAZ-<current> ) { Blok( kod: BLK-… ) { … } }\`.`,
   },
   // ── File seals (MIM-3.4 · KPS-MHR-A01) ───────────────────────────────────
   "dosya-mührü": {
@@ -1826,7 +1835,7 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
             case "yok":
               return "Yolu düzelt ya da var olan bir proje dizini ver; denetim ancak diskte bulunan bir dizin üzerinde koşabilir.";
             default:
-              return "Önce giriş dosyanı yaz (ör. projem_anadizin.sar): hiyerarşi + raflar + teknolojiler orada ilan edilir (Yapı-Önce).";
+              return "Giriş dosyasını elle yazma, projeyi doğur: boş bir dizinde `sarmal doğuş <dizin>` komutu ya da MCP sunucusunun `dogus` aracı giriş dosyasını, ilk planı ve durum kaydını birlikte kurar. Dizin bir projenin alt klasörüyse denetimi projenin kök dizininde koştur.";
           }
         default:
           return `Kural koşulu: ${a(p, "koşul")} — bu düğümde sağlanmıyor.`;
@@ -1916,11 +1925,11 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
     oneri: (p) => `Belge bloğunu "${a(p, "ad")}"in açılış satırından HEMEN ÖNCEsine taşı (-->| ## ${d(p, "bölümler").join(" · ## ")} |<-- sonra ${a(p, "ad")}( … )) — gövdenin { } içine değil.`,
   },
   "geçersiz-enum": {
-    mesaj: (p) => `"${a(p, "ad")}" (${a(p, "kimlik")}) — "${a(p, "alan")}" için bilinmeyen değer: "${a(p, "deger")}".`,
+    mesaj: (p) => `"${a(p, "ad")}" (${a(p, "kimlik")}) — "${a(p, "alan")}" için bilinmeyen değer: "${writtenValue(p)}".`,
     oneri: (p) => `Geçerli değerler: ${d(p, "izinli").join(" · ")}.`,
   },
   "geçersiz-tür": {
-    mesaj: (p) => `"${a(p, "ad")}" (${a(p, "kimlik")}) — field "${a(p, "alan")}" has ${yc(p, "tr")}: "${a(p, "deger")}".`,
+    mesaj: (p) => `"${a(p, "ad")}" (${a(p, "kimlik")}) — "${a(p, "alan")}" alanı ${yc(p, "tr")}; yazılan değer: "${writtenValue(p)}".`,
     oneri: (p) => `Bu alan ${a(p, "tür")} türünde olmalı.`,
   },
   "eksik-alan": {
@@ -1957,7 +1966,7 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
   },
   "geliştirmede-çapa": {
     mesaj: (p) => `🚧 Geliştirmede (${a(p, "kimlik")}): ${a(p, "ne", "")}`,
-    oneri: () => "Bu satır bir hata değil, aktif işin işaretidir — şu an bu Adım üzerinde çalışılıyor. İş bitince durum: tamamlandı yap (yol haritası panelindeki kutucuktan ya da bu dosyadan).",
+    oneri: () => `Bu satır bir hata değil, aktif işin işaretidir — şu an bu Adım üzerinde çalışılıyor. İş bitince durum: tamamlandı yap. ${STATUS_GATE.tr}`,
   },
   "bloklu-çapa": {
     mesaj: (p) => `⛔ Bloklu (${a(p, "kimlik")}): ${a(p, "ne", "")} — orkestratör koşusu bu Adımı bloklu mühürledi (kabul ölçütü karşılanmadı).`,
@@ -1968,14 +1977,14 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
     oneri: () => "Koşuyu kanıt üretecek şekilde yeniden koştur — sicil kanıtlı VERIFIED mühür 'tamamlandı'yı kendisi yazar; elle 'tamamlandı' yazımı yaz-anında reddedilir.",
   },
   "geçersiz-durum": {
-    mesaj: (p) => `"Adım" (${a(p, "kimlik")}) bilinmeyen durum: "${a(p, "deger")}".`,
+    mesaj: (p) => `"Adım" (${a(p, "kimlik")}) bilinmeyen durum: "${writtenValue(p)}".`,
     oneri: () => "Geçerli değerler: beklemede · geliştirmede · tamamlandı · doğrulanmamış · bloklu.",
   },
   "bilinmeyen-tip": {
     mesaj: (p) => `"${a(p, "ad")}" diye bir tip yok.`,
     oneri: (p) => p["yakin"]
-      ? `Bunu mu demek istedin: "${a(p, "yakin")}"? (Geçerli tipleri gör: sarmal siniflama. Kendi tipini tanımla: Tip ${a(p, "ad")}( ... ).)`
-      : `Geçerli tipleri gör: sarmal siniflama. Kendi tipini tanımla: Tip ${a(p, "ad")}( ... ).`,
+      ? `Bunu mu demek istedin: "${a(p, "yakin")}"? (Geçerli tipleri \`siniflama\` aracı listeler. Kendi tipini tanımla: Tip ${a(p, "ad")}( ... ).)`
+      : `Geçerli tipleri \`siniflama\` aracı listeler. Kendi tipini tanımla: Tip ${a(p, "ad")}( ... ).`,
   },
   "derin-dal": {
     mesaj: () => "AltKatman zinciri üç kademeyi aştı — dal 4+ seviye derinleşti. Bu derinlik gerekli mi?",
@@ -2051,11 +2060,11 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
   },
   "doğuş-eksik": {
     mesaj: (p) => `"${a(p, "plan")}" plan düğümü var ama dosyada projenin kuruluş iskeleti (doğuş omurgası) görünmüyor — ne giriş dosyasına çağır köprüsü ne bir Teknoloji/Takım bağı var; plan, temeli atılmamış bir projeye yazılıyor olabilir.`,
-    oneri: () => "Önce <varlık>_anadizin.sar + Teknoloji/Takım ilan et (şablon: sarmal başla) ve plan Adımlarını Takım'a `bağımlı:` ile bağla; anadizinli projedeysen bütünü `sarmal denetle <dizin>` ile denetle.",
+    oneri: () => "Önce <varlık>_anadizin.sar + Teknoloji/Takım ilan et (şablon: sarmal başla) ve planın Katmanını `takım:` ile onu yürüten Takıma, Takım yoksa `kullanır:` ile tek bir Teknolojiye bağla; anadizinli projedeysen bütünü `sarmal denetle <dizin>` ile denetle.",
   },
   "doğuş-sırası": {
     mesaj: (p) => `Projede plan düğümü ('${a(p, "plan")}') var ama hiçbir dosyada TEKNOLOJİ omurgası yok: ne bir Teknoloji ya da Takım ilanı ne de onlara giden bir çağır köprüsü bulunuyor. Anadizindeki Proje kökü tek başına omurga sayılmaz, çünkü teknolojisi ilan edilmemiş bir projede plan hangi yığın üzerinde yürüyeceğini söyleyemez. Kuruluş sırası şudur: önce teknoloji ilanı, sonra plan.`,
-    oneri: () => "Önce <varlık>_anadizin.sar + Teknoloji/Takım ilan et (şablon: sarmal başla); plan Adımlarını Takım'a bağla. Anadizinli projedeysen bütünü `sarmal denetle <kök>` ile denetle (fragman tek başına değil).",
+    oneri: () => "Önce <varlık>_anadizin.sar + Teknoloji/Takım ilan et (şablon: sarmal başla); planın Katmanını `takım:` ile onu yürüten Takıma, Takım yoksa `kullanır:` ile tek bir Teknolojiye bağla. Anadizinli projedeysen bütünü `sarmal denetle <kök>` ile denetle (fragman tek başına değil).",
   },
   "olgunluk-onayı": {
     mesaj: (p) => `🔒 Plan olgun görünüyor (${a(p, "adımSayısı")} Adım koni-dolu, kod HENÜZ başlamamış) — planlamadan kodlamaya geçiş anı. Kodlamaya başlamadan İNSAN OLGUNLUK ONAYI al ("plan hazır, koda geçebiliriz"). Motor hatırlatır, KESMEZ.`,
@@ -2181,15 +2190,17 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
   },
   "fazsız-blok": {
     mesaj: (p) => `Blok "${a(p, "kod")}" bir Faz altında DEĞİL — Blok, Faz ile aynı hiyerarşide olamaz (Faz zaman dilimidir; Blok o dilimin içinde büyür).${p.neden ? ` \`planlanmamış\` beyanı ("${a(p, "neden")}") bir zaman bağı değildir ve hatayı kaldırmaz (MIM-1.2).` : ""}`,
-    oneri: (p) => `İki meşru yol var: ① Blok'u yürürlükteki Faz'a bağla — Blok'a 'mevsim: FAZ-…' yaz YA DA Faz'ın dosyasına 'çağır ${a(p, "kod", "BLK-…")}' satırı ekle (bir bağ tek yerde yazılır); ② kendi Faz'ını aç ve Blok'u içine yaz — tarih verirsen (hedefTarih: "YYYY-AA-GG" ya da "YYYY-AA") vade takibi çalışır, veremiyorsan motor yalnız hatırlatır. Önceliklendirme bekleyen iş de bir Faza bağlanır; sıra Fazın tarihiyle ve Blok bağımlılığıyla ifade edilir.`,
+    oneri: (p) => `Bloku gövdesiyle birlikte bir Fazın gövdesine yaz: \`Faz( kod: FAZ-… ) { Blok( kod: ${a(p, "kod", "BLK-…")} ) { … } }\`. Yürürlükteki Faz uyuyorsa onu kullan, uymuyorsa yeni bir Faz aç; \`hedefTarih:\` yazarsan vade takibi çalışır, yazmazsan motor yalnız hatırlatır. Önceliklendirme bekleyen iş de bir Faza bağlanır; sıra Fazın tarihiyle ve Blok bağımlılığıyla ifade edilir.`,
   },
   "çift-mevsim-kaydı": {
     mesaj: (p) => `Blok "${a(p, "kod")}" mevsim bağını İKİ yerde yazıyor: hem ${b(p, "fazAltında") ? "bir Faz gövdesinin içinde" : "Faz'ın çağır listesinde"} hem kendi mevsim: alanında — bir bağ tek yerde yazılır.`,
-    oneri: () => "Birini kaldır: Blok'un mevsim: alanı tercih edilir, faz.sar çağır listesi tarihli geçmiş dönemlere kalır.",
+    oneri: (p) => b(p, "fazAltında")
+      ? "Blokun `mevsim:` alanını kaldır; Bloku Faza bağlayan şey Faz gövdesindeki yeridir."
+      : "Bloku gövdesiyle birlikte Faz gövdesinin içine taşı, sonra Blokun `mevsim:` alanını ve Fazdaki `çağır` satırını kaldır.",
   },
   "planlanmamış-çelişki": {
     mesaj: (p) => `Blok "${a(p, "kod")}" planlanmamış beyanı taşıyor AMA altında geliştirmede Adım var ("${a(p, "başlayan")}") — iş başlamış, gövde hâlâ 'önceliklendirme bekliyor' diyor.`,
-    oneri: () => "İkisinden biri doğru: iş gerçekten başladıysa planlanmamış: alanını kaldırıp Blok'u mevsime bağla (mevsim: FAZ-…); başlamadıysa Adım'ın durumunu beklemede'ye çek.",
+    oneri: () => `İkisinden biri doğru: iş gerçekten başladıysa planlanmamış: alanını kaldır; başlamadıysa Adım'ın durumunu beklemede'ye çek. ${STATUS_GATE.tr}`,
   },
   "katmansız-adım": {
     mesaj: (p) => `Adım "${a(p, "adım")}" doğrudan Blok "${a(p, "blok")}" altında — arada Katman YOK. Blok, Katman olmadan Adım saramaz (Blok işi, Katman teknolojiyi söyler; Adım bir kademe altta yaşar).`,
@@ -2240,10 +2251,10 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
       ? `🔵 ${a(p, "sayı")} adım BEKLEMEDE — planlamada normal (motor susmaz: tamamlandıkça sayı düşer). Örnek: ${a(p, "örnek")}${a(p, "artan", "")}`
       : `${a(p, "emoji")} AÇIK ADIM ('${a(p, "durum")}') "${a(p, "kod")}"${a(p, "neden", "") ? ` — neden rayda: ${a(p, "neden")}` : ""}. Motor bunu unutmuyor: tamamlandı olana dek gündemde kalır (motor susmaz).`,
     oneri: (p) => {
-      if (b(p, "özet")) return "Sıradakini başlat (durum: geliştirmede) ya da gereksizi kaldır — beklemede yazıp unutmak plan yalanıdır. Aktif cephe (geliştirmede) ayrıntılı listede; tümü denetle-proje/panelde görünür.";
+      if (b(p, "özet")) return `Sıradakini başlat (durum: geliştirmede) ya da gereksizi kaldır — beklemede yazıp unutmak plan yalanıdır. Aktif cephe (geliştirmede) ayrıntılı listede; tümü denetle-proje/panelde görünür. ${STATUS_GATE.tr}`;
       return a(p, "durum") === "geliştirmede"
-        ? "İşi BİTİR ve durum: tamamlandı yap (koni-dolu üretir/kabul ile) — ya da bilinçli beklemede'ye al; yarım bırakılan geliştirmede en sık unutulan drift'tir."
-        : "Sıraya girince başlat (durum: geliştirmede) ya da gereksizse kaldır — beklemede etiketi yazıp unutmak plan yalanıdır; ertelenen iş sahipsiz borca dönüşemez.";
+        ? `İşi BİTİR ve durum: tamamlandı yap (koni-dolu üretir/kabul ile) — ya da bilinçli beklemede'ye al; yarım bırakılan geliştirmede en sık unutulan drift'tir. ${STATUS_GATE.tr}`
+        : `Sıraya girince başlat (durum: geliştirmede) ya da gereksizse kaldır — beklemede etiketi yazıp unutmak plan yalanıdır; ertelenen iş sahipsiz borca dönüşemez. ${STATUS_GATE.tr}`;
     },
   },
   "günsüz-tarih": {
@@ -2437,7 +2448,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
             case "yok":
               return "Correct the path or supply an existing project directory; the audit can only run over a directory that is present on disk.";
             default:
-              return "Write the entry file first (e.g. `myproject_anadizin.sar`); hierarchy, shelves and technologies are declared there under Structure First.";
+              return "Do not write the entry file by hand; let the project be created. In an empty directory, `sarmal new <directory>` or the `dogus` tool of the MCP server sets up the entry file, the first plan and the status record together. If this directory lies inside a project, run the audit on the root directory of that project.";
           }
         default:
           return `The koşul of the Kural does not hold on this node: ${a(p, "koşul")}.`;
@@ -2526,11 +2537,11 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: (p) => `Move the document block IMMEDIATELY BEFORE the opening line of "${a(p, "ad")}" (-->| ## ${d(p, "bölümler").join(" · ## ")} |<-- then ${a(p, "ad")}( … )), not inside its { } body.`,
   },
   "geçersiz-enum": {
-    mesaj: (p) => `"${a(p, "ad")}" (${a(p, "kimlik")}) — unknown value for "${a(p, "alan")}": "${a(p, "deger")}".`,
+    mesaj: (p) => `"${a(p, "ad")}" (${a(p, "kimlik")}) — unknown value for "${a(p, "alan")}": "${writtenValue(p)}".`,
     oneri: (p) => `Valid values are: ${d(p, "izinli").join(" · ")}.`,
   },
   "geçersiz-tür": {
-    mesaj: (p) => `"${a(p, "ad")}" (${a(p, "kimlik")}) — field "${a(p, "alan")}" ${yc(p, "en")}: "${a(p, "deger")}".`,
+    mesaj: (p) => `"${a(p, "ad")}" (${a(p, "kimlik")}) — field "${a(p, "alan")}" ${yc(p, "en")}: "${writtenValue(p)}".`,
     oneri: (p) => `This field must have the \`${a(p, "tür")}\` type.`,
   },
   "eksik-alan": {
@@ -2567,7 +2578,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "geliştirmede-çapa": {
     mesaj: (p) => `🚧 In development (${a(p, "kimlik")}): ${a(p, "ne", "")}`,
-    oneri: () => "This row is not an error; it marks active work on this Adım. When the work is finished, set `durum: tamamlandı` from the roadmap checkbox or this file.",
+    oneri: () => `This row is not an error; it marks active work on this Adım. When the work is finished, set \`durum: tamamlandı\`. ${STATUS_GATE.en}`,
   },
   "bloklu-çapa": {
     mesaj: (p) => `⛔ Blocked (${a(p, "kimlik")}): ${a(p, "ne", "")} — the orchestrator run sealed this Adım as \`bloklu\` because its acceptance criterion was not met.`,
@@ -2578,7 +2589,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: () => "Rerun it so the run produces evidence; a registry-backed VERIFIED seal writes 'tamamlandı' itself, while a handwritten 'tamamlandı' is rejected immediately.",
   },
   "geçersiz-durum": {
-    mesaj: (p) => `"Adım" (${a(p, "kimlik")}) has unknown durum "${a(p, "deger")}".`,
+    mesaj: (p) => `"Adım" (${a(p, "kimlik")}) has unknown durum "${writtenValue(p)}".`,
     oneri: () => "Valid values are: `beklemede` · `geliştirmede` · `tamamlandı` · `doğrulanmamış` · `bloklu`.",
   },
   "bilinmeyen-tip": {
@@ -2659,11 +2670,11 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "doğuş-eksik": {
     mesaj: (p) => `Plan node "${a(p, "plan")}" exists, but the project's founding skeleton is not visible in this file — there is neither a çağır bridge to an entry file nor a Teknoloji/Takım binding, so the plan may be written against a project whose foundation has not been laid.`,
-    oneri: () => "First declare `<project>_anadizin.sar` together with a Teknoloji or Takım (template: `sarmal start`) and connect the plan's Adım nodes to the Takım with `bağımlı:`; in a project with a root file, audit the whole with `sarmal check <directory>`.",
+    oneri: () => "First declare `<project>_anadizin.sar` together with a Teknoloji or Takım (template: `sarmal start`) and bind each Katman of the plan to the Takım that runs it with `takım:`, or without a Takım to one Teknoloji with `kullanır:`; in a project with a root file, audit the whole with `sarmal check <directory>`.",
   },
   "doğuş-sırası": {
     mesaj: (p) => `The project contains plan node '${a(p, "plan")}', but no file declares a TECHNOLOGY backbone: there is neither a Teknoloji or Takım declaration nor a çağır bridge reaching one. A bare Proje in the root file does not count as a backbone, because a project whose technology is undeclared cannot say which stack its plan will run on. The founding order is technology first, plan second.`,
-    oneri: () => "First declare `<project>_anadizin.sar` together with a Teknoloji or Takım (template: `sarmal start`), then bind the plan's Adım nodes to the Takım. In a project with a root file, audit the whole with `sarmal check <root>`, not the fragment alone.",
+    oneri: () => "First declare `<project>_anadizin.sar` together with a Teknoloji or Takım (template: `sarmal start`), then bind each Katman of the plan to the Takım that runs it with `takım:`, or without a Takım to one Teknoloji with `kullanır:`. In a project with a root file, audit the whole with `sarmal check <root>`, not the fragment alone.",
   },
   "olgunluk-onayı": {
     mesaj: (p) => `🔒 The plan appears mature (${a(p, "adımSayısı")} cone-complete Adım nodes and coding has NOT started) — this is the transition from planning to coding. Obtain HUMAN MATURITY APPROVAL (“the plan is ready, we can start coding”) before coding. The engine reminds you; it does not block you.`,
@@ -2787,15 +2798,17 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "fazsız-blok": {
     mesaj: (p) => `Blok "${a(p, "kod")}" is NOT under a Faz — a Blok cannot share the same hierarchy level as a Faz, because the Faz is a time slice within which the Blok grows.${p.neden ? ` The \`planlanmamış\` declaration ("${a(p, "neden")}") is not a time binding and does not lift the error (MIM-1.2).` : ""}`,
-    oneri: (p) => `There are two valid paths: ① bind the Blok to the current Faz by writing 'mevsim: FAZ-…' on the Blok OR adding 'çağır ${a(p, "kod", "BLK-…")}' to the Faz file, with one binding written in one place; ② open its own Faz and place the Blok inside — if you provide hedefTarih: "YYYY-MM-DD" or "YYYY-MM", deadline tracking runs, and otherwise the engine only reminds you. Work awaiting prioritization is bound to a Faz as well; its order is expressed through the Faz date and Blok dependencies.`,
+    oneri: (p) => `Write the Blok with its body inside the body of a Faz: \`Faz( kod: FAZ-… ) { Blok( kod: ${a(p, "kod", "BLK-…")} ) { … } }\`. Use the current Faz if the work belongs there, otherwise open a new one; with \`hedefTarih:\` the engine tracks the deadline, without it the engine only reminds you. Work awaiting prioritization is bound to a Faz as well; its order is expressed through the Faz date and Blok dependencies.`,
   },
   "çift-mevsim-kaydı": {
     mesaj: (p) => `Blok "${a(p, "kod")}" writes its mevsim binding in TWO places: both ${b(p, "fazAltında") ? "inside a Faz body" : "in the Faz's çağır list"} and in its own mevsim: field. One binding is written in one place.`,
-    oneri: () => "Remove one. Prefer the Blok's mevsim: field, while the `çağır` list of the Faz file remains for dated historical periods.",
+    oneri: (p) => b(p, "fazAltında")
+      ? "Remove the `mevsim:` field of the Blok; its place inside the Faz body is what binds it."
+      : "Move the Blok with its body into the body of the Faz, then remove both the `mevsim:` field of the Blok and the `çağır` line of the Faz.",
   },
   "planlanmamış-çelişki": {
     mesaj: (p) => `Blok "${a(p, "kod")}" carries a planlanmamış declaration BUT contains Adım "${a(p, "başlayan")}" with \`durum: geliştirmede\` — work has started while the trunk still says it awaits prioritization.`,
-    oneri: () => "Choose the true state: if work has started, remove planlanmamış: and bind the Blok to a season with mevsim: FAZ-…; otherwise move the Adım back to `beklemede`.",
+    oneri: () => `Choose the true state: if work has started, remove planlanmamış:; otherwise move the Adım back to \`beklemede\`. ${STATUS_GATE.en}`,
   },
   "katmansız-adım": {
     mesaj: (p) => `Adım "${a(p, "adım")}" sits directly under Blok "${a(p, "blok")}" with NO Katman between them. A Blok cannot wrap an Adım without a Katman: the Blok states the work, the Katman states the technology, and the Adım lives one level below.`,
@@ -2846,10 +2859,10 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       ? `🔵 ${a(p, "sayı")} Adım nodes are in \`beklemede\` — normal during planning; the engine does not fall silent, and the count drops as they complete. Example: ${a(p, "örnek")}${a(p, "artan", "")}`
       : `${a(p, "emoji")} Open Adım ('${a(p, "durum")}') "${a(p, "kod")}"${a(p, "neden", "") ? ` — why it remains on track: ${a(p, "neden")}` : ""}. The engine does not forget it: it remains on the agenda until \`tamamlandı\`.`,
     oneri: (p) => {
-      if (b(p, "özet")) return "Start the next item with `durum: geliştirmede` or remove work that is no longer needed; writing `beklemede` and forgetting it makes the plan untrue. The active front is shown in the detailed list, and all items appear in the project check and in the panel.";
+      if (b(p, "özet")) return `Start the next item with \`durum: geliştirmede\` or remove work that is no longer needed; writing \`beklemede\` and forgetting it makes the plan untrue. The active front is shown in the detailed list, and all items appear in the project check and in the panel. ${STATUS_GATE.en}`;
       return a(p, "durum") === "geliştirmede"
-        ? "FINISH the work and set `durum: tamamlandı` with cone-complete üretir/kabul, or deliberately return it to `beklemede`. Half-finished work left with `durum: geliştirmede` is the most frequently forgotten drift."
-        : "When it reaches the front of the queue, start it with `durum: geliştirmede`; if it is unnecessary, remove it. A forgotten `beklemede` label makes the plan untrue, and deferred work cannot become ownerless debt.";
+        ? `FINISH the work and set \`durum: tamamlandı\` with \`üretir\` and \`kabul\` filled in, or deliberately return it to \`beklemede\`. Half-finished work left with \`durum: geliştirmede\` is the most frequently forgotten drift. ${STATUS_GATE.en}`
+        : `When it reaches the front of the queue, start it with \`durum: geliştirmede\`; if it is unnecessary, remove it. A forgotten \`beklemede\` label makes the plan untrue, and deferred work cannot become ownerless debt. ${STATUS_GATE.en}`;
     },
   },
   "günsüz-tarih": {
@@ -3160,24 +3173,46 @@ export function taniDilineCevir(tani: Tani, dil: CiktiDili, file: Lang = "tr"): 
 const SOZ_DIZIM_KIMLIGI = { kod: "söz-dizim" } as const;
 export const SOZ_DIZIM_KODU: string = SOZ_DIZIM_KIMLIGI.kod;
 
+/** Listenin sonu beklenirken bulunan sözcük; başka hatada tanımsız. / The word found where a list should end; undefined for other errors. */
+const wordInsteadOfEnd = (message: string): string | undefined =>
+  /^"[)\]}]" \((?:parametre listesi|liste|harita) sonu\) bekleniyordu, "([\p{L}\p{N}_][^"\n]*)" bulundu\.$/u.exec(message)?.[1];
+
+/**
+ * En sık iki yazım hatasının önerisi: unutulan virgül ve tırnaksız metin. Dosyanın bittiği yerde öneri yoktur.
+ * Advice for the two most frequent writing mistakes: a forgotten comma and a text without quotation marks.
+ */
+function syntaxAdvice(message: string): Readonly<Record<CiktiDili, string>> | undefined {
+  const found = wordInsteadOfEnd(message);
+  if (found === undefined || found === "dosyaSonu") return undefined;
+  const word = found.length > 30 ? `${found.slice(0, 30)}…` : found;
+  return {
+    tr: `"${word}" yeni bir alan ya da ögeyse önüne virgül koy; bir metnin devamıysa metnin tamamını tırnak içine al. Örnek: \`Adım( kod: ADM-ORNEK, ne: "iki sözcük" )\`.`,
+    en: `If "${word}" starts a new field or item, put a comma before it; if it continues a text, put the whole text in quotation marks. Example: \`Adım( kod: ADM-EXAMPLE, ne: "two words" )\`.`,
+  };
+}
+
 /**
  * Ayrıştırıcının dinamik söz-dizim cümlesini iki paralel tanı hanesine bağlar. Kırık dosyanın dili, hatanın yerine
  * kadar okunan sözcüklerden bellidir; belli değilse bağlayan yüzey projenin dilini verir.
  * Ties the sentence of the parser to both languages. The words read before the error tell the language of a broken file.
  */
 export function sozDizimTanisi(hata: SozDizimHatasi): Tani {
+  const advice = syntaxAdvice(hata.message), found = wordInsteadOfEnd(hata.message);
   const tani: Tani = {
     duzey: "hata",
     kod: SOZ_DIZIM_KODU,
     mesaj: hata.message,
+    ...(advice ? { oneri: advice.tr, fileNames: [[`"${found}"`, `"${found}"`]] } : {}),
     satir: hata.satir,
     sutun: hata.sutun,
     dilMetinleri: {
-      tr: { mesaj: hata.message },
-      en: { mesaj: hata.ingilizceMesaj },
+      tr: { mesaj: hata.message, ...(advice ? { oneri: advice.tr } : {}) },
+      en: { mesaj: hata.ingilizceMesaj, ...(advice ? { oneri: advice.en } : {}) },
     },
   };
-  return (hata.votes?.en ?? 0) > (hata.votes?.tr ?? 0) ? attachToFile(tani, "en") : tani;
+  return (hata.votes?.en ?? 0) > (hata.votes?.tr ?? 0)
+    ? { ...attachToFile(tani, "en"), ...(tani.fileNames ? { fileNames: tani.fileNames } : {}) }   // yüzey ikinci kez bağlar / the surface attaches it again
+    : tani;
 }
 
 /**
