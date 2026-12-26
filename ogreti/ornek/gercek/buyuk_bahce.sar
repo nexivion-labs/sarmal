@@ -37,6 +37,8 @@ Kural yalnızca_flutter( kod: KRL-YALNIZ-FLUTTER, otorite: politika, katman: niy
 -->|
   ## Amaç
   🎯 Büyük bahçe örneğiyle çok-uygulamalı çalışma alanını uçtan uca sergilemek.
+  Büyük iş tek Proje'ye sığmaz; çalışma alanı uygulamaları ortak tabanda tutar ve
+  önyüz, arkayüz ve güvenlik işlerini birbirinden kopmadan birleştirir.
   ## Kapsam
   📦 Bu alan örnek korpusu kapsar. Web ve mobil uygulamalar, ortak taban paylaşımı
   ve blok/faz/katman/adım hiyerarşisi bu sınırdadır. Kod örnekleri temsili tutulur.
@@ -50,8 +52,6 @@ Kural yalnızca_flutter( kod: KRL-YALNIZ-FLUTTER, otorite: politika, katman: niy
   dil:   tr,
   sürüm: 1,
   ne:    "Ortak yasa + ortak Blok'larla iki uygulamayı paralel yetiştiren bahçe",
-  neden: "Büyük iş tek Proje'ye sığmaz; ÇalışmaAlanı çok Uygulama'yı ortak tabanda tutar",
-  amaç:  "Önyüz + arkayüz + güvenlik facet'lerini drift'siz kavuşturmak",
 ) {
 
   // ── Uygulama 1: web (ağaç 🌳) ──────────────────────────────────────────────
@@ -93,7 +93,7 @@ Kural yalnızca_flutter( kod: KRL-YALNIZ-FLUTTER, otorite: politika, katman: niy
           Adım(
             kod:      ADM-GIRIS-UI,
             ad:       "giris-ekrani",
-            oncelik:  1,
+            öncelik:  p1,
             bağımlı:  FLUTTER,
             üretir:   EKR-GIRIS,
             referans: KRR-OTURUM,
@@ -102,7 +102,7 @@ Kural yalnızca_flutter( kod: KRL-YALNIZ-FLUTTER, otorite: politika, katman: niy
           Adım(
             kod:      ADM-KAYIT-UI,
             ad:       "kayit-ekrani",
-            oncelik:  2,
+            öncelik:  p2,
             bağımlı:  FLUTTER,
             referans: KRR-OTURUM,
           )
@@ -187,7 +187,6 @@ Kural yalnızca_flutter( kod: KRL-YALNIZ-FLUTTER, otorite: politika, katman: niy
         uzmanlık: önyüz,
         yetki:    L3,
         bellek:   izole,
-        profil:   "Flutter/Dart uzmanı; erişilebilirlik duyarlı",
         model:    CLAUDE-OPUS,
         uygular:  ANY-ONYUZ,
         yönetir:  ADM-GIRIS-UI,
@@ -223,7 +222,6 @@ Kural yalnızca_flutter( kod: KRL-YALNIZ-FLUTTER, otorite: politika, katman: niy
         uzmanlık: arkayüz,
         yetki:    L3,
         bellek:   izole,
-        profil:   "FastAPI + Postgres uzmanı",
         model:    CLAUDE-SONNET,
         uygular:  ANY-ARKA,
         yönetir:  ADM-KIMLIK-SVC,

@@ -37,19 +37,15 @@ Servis( kod: ORN-SRV-KIMLIK, ne: "🔐 kimlik servisi — kayıt, giriş, oturum
 
 // ── SÖZLEŞME — veri şemasının TEK evi (KimlikPolitikası/Gizli bayrakları da burada) ────
 Sözleşme( kod: ORN-SZL-GIRIS, sürüm: "1.0",
-          ne: "giriş sözleşmesi — girdi/çıktı yüzleri + yetki bayrağı" ) {
-  uc: "/kimlik/giris",
+          ne: "giriş sözleşmesi — girdi ve çıktı yüzleri; yanıt jetonu şifrelenir, dakikada en çok 5 deneme kabul edilir" ) {
   istek: { eposta: metin, sifre: metin },
   yanıt: { jeton: metin, gecerlilik: sayı },
-  kural: "yanıt jetonu şifrelenir; oran-sınırı dakikada 5 deneme",
 }
 
 Sözleşme( kod: ORN-SZL-YENILE, sürüm: "1.0",
-          ne: "yenileme sözleşmesi — jeton girer, taze jeton çıkar" ) {
-  uc: "/kimlik/yenile",
+          ne: "yenileme sözleşmesi — jeton girer, taze jeton çıkar; yalnız geçerli oturumun sahibi yeniler" ) {
   istek: { jeton: metin },
   yanıt: { jeton: metin },
-  kural: "yalnız geçerli oturum yeniler (yetki: oturum-sahibi)",
 }
 
 // ── KALICI KATMAN ────────────────────────────────────────────────────────────

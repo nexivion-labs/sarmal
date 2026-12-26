@@ -42,7 +42,7 @@ Proje( kod: PRJ-ESNEK-ORNEK, ad: "esnek-deneme", rejim: esnek,
     ## Sonuç
     Adım kapanınca gövde biter.
     |<--
-    Blok( kod: ORN-ESNEK-B1, ne: "keşif gövdesi" ) {
+    Blok( kod: ORN-BLK-ESNEK, ad: "Keşif Gövdesi", ne: "keşif gövdesi" ) {
       Katman( kod: ORN-ESNEK-K1, ad: "betik", kullanır: ORN-TEK-BETIK ) {
         // Esnek rejim: AltKatman yok — Adım doğrudan Katman altında yaşayabilir.
         Adım( kod: ORN-ESNEK-A01, durum: beklemede,

@@ -26,7 +26,12 @@ Yetenek( kod: YTN-CIHAZ-SENKRON ) {
 
 // ── SABİTLER ARTIK KURAL: eski dosyada kod-içi const'tu, kimse denetlemiyordu ──
 
-Politika( kod: POL-CIHAZ-GUVENLIK, alan: güvenlik ) {
+Karar( kod: KRR-CIHAZ-GUVENLIK, durum: kilitli, uygulama: kendinden-tam,
+  ne: "Cihaz sınırları tek politikada yaşar ve sunucuda uygulanır",
+  karar: "Cihaz sayısı, oturum devri ve biyometrik deneme sınırları iki yığının ortak politikasında yazılır; denetimi sunucu yapar.",
+  gerekçe: "Sınırlar kod içinde sabit olarak durduğunda kimse denetlemiyordu ve istemcideki denetim atlatılabiliyordu." )
+
+Politika( kod: POL-CIHAZ-GUVENLIK, alan: güvenlik, dayanak: KRR-CIHAZ-GUVENLIK ) {
   ne: "Çok-cihaz davranış eşikleri — iki yığının da uyduğu tek kaynak"
   Kural cihazLimiti( kod: KRL-CIHAZ-LIMIT, otorite: politika, katman: eşik, kapsam: etmen ) {
     ne: "Hesap başına en çok 5 aktif cihaz; 6.'da biri kaldırılmalı"
@@ -112,7 +117,7 @@ Beceri( kod: BCR-CIHAZ-SENKRON-ARKAYUZ, sağlar: YTN-CIHAZ-SENKRON, yığın: fa
     "kaldırılan cihazın oturumunu açık bırakmak (güvenlik açığı)",
     "şüpheli girişi sessizce loglamak (kullanıcıya bildir + yeniden doğrulat)",
   ]
-  neden: "cihaz güvenliği hesap-ele-geçirme yüzeyi — her kural bir saldırı yolunu kapatır (istemci-atlatma · hayalet-oturum · sessiz-sızma)"
+  // Neden: "cihaz güvenliği hesap-ele-geçirme yüzeyi — her kural bir saldırı yolunu kapatır (istemci-atlatma · hayalet-oturum · sessiz-sızma)"
 }
 
 -->|

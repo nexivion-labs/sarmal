@@ -52,7 +52,7 @@ Dosya tek başına denetimden temiz geçer; her zorunlu alan ve sarma bağı
       ## Sonuç
       Adım kapanınca meyveler teslim sayılır.
       |<--
-      Blok( kod: ORN-YT-B1, ne: "öğretim gövdesi" ) {
+      Blok( kod: ORN-BLK-MEYVE, ad: "Öğretim Gövdesi", ne: "öğretim gövdesi" ) {
         Katman( kod: ORN-YT-K1, ad: "uretim", kullanır: ORN-YT-TEK ) {
           AltKatman( kod: ORN-YT-AK1, departman: kodlama, ad: "meyve modülü" ) {
             Adım( kod: ORN-YT-A01, durum: beklemede,

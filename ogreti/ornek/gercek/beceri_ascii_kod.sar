@@ -65,5 +65,5 @@ Beceri( kod: BCR-ASCII-KIMLIK, sağlar: YTN-TEMIZ-KIMLIK, yığın: evrensel, uy
     "kullanıcı mesajını İngilizceye çevirmek (ürün Türkçe kalır)",
     "çıplak str.toLowerCase() Türkçe metinde (İ→i̇ locale tuzağı)",
   ]
-  neden: "Türkçe kimlik = NFC/NFD sessiz uyuşmazlığı + İ/ı casing + 'kimse böyle yapmadığı için çözülemeyen' bug sınıfı; motor dilinde ASCII evrensel standarttır"
+  // Neden: "Türkçe kimlik = NFC/NFD sessiz uyuşmazlığı + İ/ı casing + 'kimse böyle yapmadığı için çözülemeyen' bug sınıfı; motor dilinde ASCII evrensel standarttır"
 }

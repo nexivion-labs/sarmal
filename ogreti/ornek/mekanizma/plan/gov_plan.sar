@@ -23,6 +23,10 @@ Blok( kod: BLK-GOV, ne: "governance kapısını uygulayan blok" ) {
     Adım( kod: ADM-GOV, ad: "governance-kapisini-kur",
           görev: "birleşik governance kapısını kodla — MEK-GOV mekanizmasının Politika/Kural'larını uygular; kuralları BURAYA kopyalamaz, MEK-GOV'a referans verir",
           kabul: [ "her aksiyon MEK-GOV kapısından geçer", "başarısız kontrol aksiyonu engeller + denetim izine yazar" ],
-          bağımlı: [ MEK-GOV ], durum: geliştirmede )
+          bağımlı: [ MEK-GOV ], durum: geliştirmede,
+          referans: [ TIP-1.4 ], üretir: [ KOD-GOV-KAPI ] )
   }
 }
+
+// Meyve: Adımın teslim edeceği dosya tek yerde ilan edilir.
+Kod( kod: KOD-GOV-KAPI, dosya: "uygulama/governance/kapi.py", ne: "🍎 Yönetişim kapısı — her ajan aksiyonu bu dosyadaki tek noktadan geçer" )

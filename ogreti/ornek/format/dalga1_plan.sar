@@ -41,6 +41,7 @@ Blok( kod: ORN-BLK-ODEME, ad: "odeme-sistemi", ne: "🧾 Örnek: bir ödeme sist
           kabul: "sınama: 100₺ test ödemesi 201 döner; hatalı kart 402 döner",
           dokunulmaz: "mevcut /musteri uçları — bu adım onlara DOKUNMAZ",
           bağımlı: [ ORN-F1-A01 ],
+          üretir: [ ORN-KOD-ODEME-UCU ],
           sınır: "canlı anahtar YASAK; yalnız test ortamı" )
   }
 
@@ -54,3 +55,7 @@ Blok( kod: ORN-BLK-ODEME, ad: "odeme-sistemi", ne: "🧾 Örnek: bir ödeme sist
               ne: "📱 Müşterim QR okutup 10 saniyede ödesin istiyorum",
               besler: ORN-F1-A02 )
 }
+
+// ── MEYVE — Adımın ürettiği dosya: Adım `üretir` ile gösterir, ilan bir kez burada yaşar ──
+Kod( kod: ORN-KOD-ODEME-UCU, dosya: "sunucu/app/uclar/odeme.py",
+     ne: "🍎 Ödeme oluşturma ucu — ORN-F1-A02 bittiğinde bu dosya teslim edilir" )
