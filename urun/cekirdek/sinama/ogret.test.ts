@@ -87,17 +87,11 @@ function auditOf(files: ReadonlyArray<{ readonly path: string; readonly content:
   return denetimKos(root, { snfYol: SNF_YOL }).akis.flatMap((r) => r.tanilar).filter((t) => t.duzey !== "bilgi").map((t) => `${t.duzey} ${t.kod}: ${t.mesaj}`);
 }
 
-// Belge başlıklarının İngilizcesini (`## Purpose`) motorun okuması ayrı bir Adımın işidir; o iş gelene dek yalnız uyarı kolu bekler,
-// geldiği anda nöbet kendiliğinden sertleşir. / Reading `## Purpose` is the work of another step; until it lands only the warning
-// part waits, and the guard becomes strict by itself the moment it does.
-const HEADINGS_ARE_READ = dogrula(ayristir(belirtecle('-->|\n## Purpose\nx\n## Scope\nx\n## Outcome\nx\n|<--\nBlock( id: BLK-X, name: "X", what: "x" )')), SNF)
-  .every((t) => t.kod !== "eksik-alan");
-
 test("IKD-DIL-A07: İngilizce örnekler tam denetimden hatasız geçer / the English examples pass the whole check without errors", () => {
   assert.deepEqual(auditOf(minimalExample("en")).filter((t) => t.startsWith("hata")), []);
 });
 
-test("IKD-DIL-A07: İngilizce örnekler uyarı da üretmez / the English examples raise no warning either", { todo: HEADINGS_ARE_READ ? false : "motor İngilizce belge başlıklarını okuyunca (IKD-DIL-A02)" }, () => {
+test("IKD-DIL-A07: İngilizce örnekler uyarı da üretmez / the English examples raise no warning either", () => {
   assert.deepEqual(auditOf(minimalExample("en")), []);
 });
 
