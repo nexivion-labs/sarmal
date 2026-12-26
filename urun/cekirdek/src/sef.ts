@@ -25,6 +25,9 @@ import { GERIBILDIRIM_KANALLARI, girisSinifi } from "./kimlik.ts";   // EKL-F10-
 import type { Koni } from "./koni.ts";
 import { paramMetni, degerMetni } from "./yolcoz.ts";
 import { ifadeDegerlendir } from "./kuralci.ts";
+import { etkinCiktiDili } from "./cevir.ts";
+import type { Lang } from "./vocabulary.ts";
+import { programsLanguage, voice, type Voice } from "./voice.ts";
 
 /** Bir Adım'ın bir kenar-referansının çözüm durumu VE hedefin kendi metni.
  *
@@ -128,6 +131,9 @@ export interface HatırlatıcıÖzet {
 /** ŞEF'in bir Adım için montajladığı bağlam paketi (statik graf). */
 export interface BaglamPaket {
   adimKod: string;
+  /** Adımın yazıldığı dosyanın dili; istem adları bu dilde anar. Türkçe dosyada alan boştur.
+   *  The language of the file with the Step: the prompt names fields in it. Absent for a Turkish file. */
+  names?: Lang;
   koni: Koni;
   referanslar: RefCozum[];
   meyveler: MeyveÖzet[];     // üretir: kenarının çözülmüş meyveleri (ikinci kusur · kod+tür+yol)
@@ -245,6 +251,13 @@ export function adimBul(programlar: ReadonlyMap<string, Program>, adimKod: strin
   return dugumBul(programlar, "Adım", adimKod);
 }
 
+/** Adımın yazıldığı dosyanın dili; dosya söylemiyorsa bütün dosyaların ortak dili. / The language of the file with the Step, or the shared one. */
+function stepFileLanguage(programs: ReadonlyMap<string, Program>, step: Dugum): Lang {
+  const holds = (node: Dugum): boolean => node === step || node.cocuklar.some(holds);
+  for (const program of programs.values()) if (program.bildirimler.some(holds)) return program.language ?? programsLanguage(programs.values());
+  return programsLanguage(programs.values());
+}
+
 /** Bir düğümün bir alanını HEM parametrelerde HEM gövde-özelliklerinde arar (saf). */
 function alanBulGenel(node: Dugum, ad: string) {
   return node.parametreler.find((p) => p.ad === ad) ?? node.ozellikler.find((p) => p.ad === ad);
@@ -286,8 +299,8 @@ export function kodluDugumBul(programlar: ReadonlyMap<string, Program>, kod: str
 //   düğümlerinde DURMAZ — bu yüzden belge bloğu birinci kaynaktır, alanlar ikinci.
 //   ŞEF kanon METNİNİ yeniden yazmaz, olduğu gibi taşır.
 
-const HUKUM_DESENI = /^\s*\*\*Hüküm:\*\*\s*(.+)$/mu;
-const GEREKCE_DESENI = /^\s*\*\*Gerekçe:\*\*\s*(.+)$/mu;
+const HUKUM_DESENI = /^\s*\*\*(?:Hüküm|Ruling):\*\*\s*(.+)$/mu;
+const GEREKCE_DESENI = /^\s*\*\*(?:Gerekçe|Rationale):\*\*\s*(.+)$/mu;
 
 /** Bir referans/bağımlılık hedefinin tipini ve bağlayıcı metnini çıkarır (saf).
  *
@@ -331,6 +344,15 @@ const DOSYASIZ_MEYVE_ANLAMI: ReadonlyMap<string, string> = new Map([
   ["Uç", "dosya değil — API ucu sözleşmesi (yol + yöntem + istek/yanıt + yetki)"],
 ]);
 
+const DOSYASIZ_MEYVE_INGILIZCE: Readonly<Record<string, string>> = {
+  "Karar": "not a file — ⟦a:Karar⟧ node written into the canon or the plan; its ruling, its reason and its status live in its own identity",
+  "Onay": "not a file — a gate approval record; the authority that ruled and the date are written into the node itself",
+  "dış-çıktı": "not a file — an output born outside the repository (a tag · a release · a record in another system); its evidence is written into the `⟦koşu⟧` field of the ⟦Adım⟧",
+  "Mekanizma": "not a file — a declaration of cross-cutting infrastructure; it stands in one place and is not spread over the ⟦Adım|s⟧",
+  "Uç": "not a file — an API endpoint contract (path + method + request/response + access)",
+};
+const MEYVE_COZULMEDI = "meyve düğümü hiçbir `.sar` kaynağında bulunamadı — üretim yeri bilinmiyor";
+
 /** Meyve `ne:` metninin prompt tavanı — Hatırlatıcı özetiyle (HTR_NE_MAX) aynı
  *  desen: kimlik ve yol tam basılır, anlatı kısaltılır. */
 const MEYVE_NE_MAX = 160;
@@ -366,7 +388,7 @@ export function meyveleriCoz(programlar: ReadonlyMap<string, Program>, node: Dug
     const hedef = kodluDugumBul(programlar, o.metin);
     out.push(hedef ? meyveÖzetle(o.metin, hedef) : {
       kod: o.metin, tür: "—", çözüldü: false,
-      anlam: "meyve düğümü hiçbir `.sar` kaynağında bulunamadı — üretim yeri bilinmiyor",
+      anlam: MEYVE_COZULMEDI,
     });
   }
   return out;
@@ -900,7 +922,8 @@ export function baglamMontajla(
   }
   // OSS-A12: dosya taşıyan referanslar ve Katman zemininden yürütücü yığın.
   const referansDosyalari = referansDosyalariniCoz(programlar, node, indeks);
-  return { adimKod, koni: koniCikar(node), referanslar, meyveler: meyveleriCoz(programlar, node),
+  const names = stepFileLanguage(programlar, node);
+  return { adimKod, ...(names === "en" ? { names } : {}), koni: koniCikar(node), referanslar, meyveler: meyveleriCoz(programlar, node),
            beceriler, kancalar,
            hatırlatıcılar: bagliHatirlaticilar(programlar, adimKod), öncekiDurak, etmen,
            ...(kavramÖnerileri && kavramÖnerileri.length ? { kavramÖnerileri } : {}),
@@ -950,6 +973,24 @@ export function kavramOnerileriCoz(veri: KavramVeri, dugumTipi: string, alanAdla
 const KAVRAM_HARITA_YOL = (): string => fileURLToPath(new URL("../../../ogreti/bilgi/tasarim_sozlugu/baglam-haritasi.json", import.meta.url));
 const KAVRAM_KANON_YOL = (): string => fileURLToPath(new URL("../../../ogreti/bilgi/tasarim_sozlugu/kayit.json", import.meta.url));
 
+/** Haritanın ailelerinin İngilizcesi; haritanın kendi alanları öneri yapısını korumak için değişmez. / English of the families; the map itself keeps its two fields. */
+const CONCEPT_FAMILIES: Readonly<Record<string, { ad: string; soru: string }>> = {
+  "menü-ailesi": { ad: "menu family", soru: "What kind of menu do you have in mind — a drop-down that opens a list when you click it, or a drawer that slides in from the side?" },
+  "gezinme-ailesi": { ad: "navigation family", soru: "How should the user move between pages — a top bar that is always visible, navigation at the bottom, or tabs?" },
+  "eylem-fiilleri": { ad: "action verbs", soru: "How will the data be handled in this task — filtered, transformed, or tied to a condition?" },
+};
+
+/** Kavram ailesinin adı ve sorusu okuyanın dilinde. / Name and question of a concept family for the reader. */
+export function conceptFamily(name: string, family: { soru?: string }, v: Voice): { ad: string; soru: string } {
+  return (v.lang === "en" ? CONCEPT_FAMILIES[name] : undefined) ?? { ad: name, soru: family.soru ?? "" };
+}
+
+/** Harita anahtarının (`Adım.görev`) dosyadaki yazımı. / The spelling of a map key such as `Adım.görev` in the file. */
+export function baglamAdi(key: string, v: Voice): string {
+  const [type, ...fields] = key.split(".");
+  return [v.type(type!), ...fields.map(v.field)].join(".");
+}
+
 /** Kavram verisini diskten yükler (etkili — YUZ-1.2 ②: her çağrıda güncel veri, kopya taşınmaz).
  *  Dosya yok/bozuksa undefined döner — ŞEF prompt üretimi kavramsız devam eder (öneri verisi kritik değildir). */
 export function kavramVerisiYukle(): KavramVeri | undefined {
@@ -970,7 +1011,10 @@ export function tokenSay(metin: string): number {
 
 /** Brifing şablonunun dili (MGZ-A11): Türkçe hane kanonik yüzdür; İngilizce hane
  *  şablonun düzyazısını çevirir, Adımdan ve kartlardan gelen dosya metnini çevirmez. */
-type BrifingDili = "tr" | "en";
+type BrifingDili = Lang;
+
+/** Bölme üreticilerinin varsayılan sesi. / The default voice of the section builders. */
+const TURKISH = voice("tr");
 
 const GUARD_HANELERI: Readonly<Record<BrifingDili, string>> = {
   tr: [
@@ -1012,8 +1056,8 @@ const GUARD_HANELERI: Readonly<Record<BrifingDili, string>> = {
 
 /** Kırpılan kartın başlığına düşen uzun damga: kesildiğini ve tam metnin adresini
  *  söyler. `gezin` kartın tanımını dosya:satır ile açar — CLI ve MCP'de aynı yol. */
-const uzunKirpmaDamgasi = (kod: string, dil: BrifingDili = "tr"): string =>
-  dil === "en" ? ` ✂️(trimmed — full text: \`gezin ${kod}\`)` : ` ✂️(kırpıldı — tamamı: \`gezin ${kod}\`)`;
+const uzunKirpmaDamgasi = (kod: string, v: Voice = TURKISH): string =>
+  v(` ✂️(kırpıldı — tamamı: \`gezin ${kod}\`)`, ` ✂️(trimmed — full text: \`gezin ${kod}\`)`);
 
 /** Pay darken kullanılan kısa damga: uzun damga içeriğin yerini yiyecekse yerini
  *  ona bırakır; anlamını ve adresi bölme notu taşır. */
@@ -1024,22 +1068,17 @@ const KART_KIRPMA_NOTU: Readonly<Record<BrifingDili, string>> = {
   tr: "> ✂️ damgalı kartlar beceri bütçesinin adil payına sığmadığı için kırpıldı; " +
     "kartın tam metnini `gezin <KART-KODU>` ile ogrenme rafından açabilirsin.",
   en: "> ✂️ cards marked with the stamp were trimmed because they did not fit their fair share of the skill budget; " +
-    "open a card's full text from the ogrenme shelf with `gezin <KART-KODU>`.",
+    "open a card's full text from the ogrenme shelf with `gezin <⟦KART-KODU~CARD-ID⟧>`.",
 };
 
 /** Kalem etiketleri. Bol payda tam yazılır; pay daraldığında anlamı koruyan sıkışık
  *  biçime düşülür (etiket uzunluğu, içerikten önce feda edilir). */
-const TAM_ETIKET_HANELERI = {
-  tr: { antiDesen: "\n- Anti-desen (KAÇIN): ", ne: ": ", kurallar: "\n- Kurallar: " },
-  en: { antiDesen: "\n- antiDesen (AVOID): ", ne: ": ", kurallar: "\n- kurallar: " },
-} as const;
-const SIKISIK_ETIKET_HANELERI = {
-  tr: { antiDesen: "\n- KAÇIN: ", ne: ": ", kurallar: "\n- Kural: " },
-  en: { antiDesen: "\n- AVOID: ", ne: ": ", kurallar: "\n- kurallar: " },
-} as const;
-/** Kartın tam gövdesindeki örnek etiketi ve çözülemeyen kartın işareti. */
-const ORNEK_ETIKETI: Readonly<Record<BrifingDili, string>> = { tr: "- Örnek: ", en: "- örnek: " };
-const COZULMEDI_IMI: Readonly<Record<BrifingDili, string>> = { tr: " (⚠️ çözülmedi)", en: " (⚠️ unresolved)" };
+const tamEtiketler = (v: Voice) => ({
+  antiDesen: v("\n- Anti-desen (KAÇIN): ", "\n- ⟦antiDesen⟧ (AVOID): "), ne: ": ", kurallar: v("\n- Kurallar: ", "\n- ⟦kurallar⟧: "),
+});
+const sikisikEtiketler = (v: Voice) => ({
+  antiDesen: v("\n- KAÇIN: ", "\n- AVOID: "), ne: ": ", kurallar: v("\n- Kural: ", "\n- ⟦kurallar⟧: "),
+});
 
 /** Kalemlerin metin bütçesindeki ağırlıkları — bol payda kim ne kadar yer kaplar. */
 const KART_AGIRLIK = { antiDesen: 0.45, kurallar: 0.3, ne: 0.25 } as const;
@@ -1065,28 +1104,28 @@ function kirp(metin: string, sınır: number): string {
 
 /** Kart başlığını kurar (saf). `sade` verilince kaynak ekleri (⚙️ Etmen · ⚡ Tetikleyici)
  *  düşer — bunlar köken bilgisidir ve dar payda içeriğe yer açmak için ilk bırakılır. */
-function beceriBasligi(b: BeceriÖzet, damga: string, ne: string, sade = false, dil: BrifingDili = "tr"): string {
+function beceriBasligi(b: BeceriÖzet, damga: string, ne: string, sade = false, v: Voice = TURKISH): string {
   const ek = sade ? "" : `${b.etmen ? ` ⚙️${b.etmen}` : ""}${b.tetikleyici ? ` ⚡${b.tetikleyici}` : ""}`;
-  return `### ${b.kod}${ek}${b.çözüldü ? "" : COZULMEDI_IMI[dil]}${damga}${ne ? `: ${ne}` : ""}`;
+  return `### ${b.kod}${ek}${b.çözüldü ? "" : v(" (⚠️ çözülmedi)", " (⚠️ unresolved)")}${damga}${ne ? `: ${ne}` : ""}`;
 }
 
 /** Kartın kırpılmamış tam gövdesini satır satır üretir (saf). */
-function beceriKartiTam(b: BeceriÖzet, dil: BrifingDili = "tr"): string[] {
-  const kart: string[] = [beceriBasligi(b, "", b.ne, false, dil)];
-  if (b.kurallar) kart.push(TAM_ETIKET_HANELERI[dil].kurallar.slice(1) + b.kurallar);
-  if (b.antiDesen) kart.push(TAM_ETIKET_HANELERI[dil].antiDesen.slice(1) + b.antiDesen);
-  if (b.örnek) kart.push(ORNEK_ETIKETI[dil] + b.örnek);
+function beceriKartiTam(b: BeceriÖzet, v: Voice = TURKISH): string[] {
+  const kart: string[] = [beceriBasligi(b, "", b.ne, false, v)];
+  if (b.kurallar) kart.push(tamEtiketler(v).kurallar.slice(1) + b.kurallar);
+  if (b.antiDesen) kart.push(tamEtiketler(v).antiDesen.slice(1) + b.antiDesen);
+  if (b.örnek) kart.push(v("- Örnek: ", "- ⟦örnek⟧: ") + b.örnek);
   return kart;
 }
 
 /** Kartın kırpılmamış tam gövdesinin karakter boyu — adil pay hesabının girdisi (saf). */
 export function beceriKartiTamBoyu(b: BeceriÖzet): number {
-  return beceriKartiTamBoyuDilde(b, "tr");
+  return beceriKartiTamBoyuDilde(b, TURKISH);
 }
 
 /** Seçilen brifing dilinde tam boy (MGZ-A11) — dışa açık tek argümanlı yüz `map` ile güvenle çağrılır. */
-function beceriKartiTamBoyuDilde(b: BeceriÖzet, dil: BrifingDili): number {
-  return beceriKartiTam(b, dil).join("\n").length;
+function beceriKartiTamBoyuDilde(b: BeceriÖzet, v: Voice): number {
+  return beceriKartiTam(b, v).join("\n").length;
 }
 
 /**
@@ -1134,26 +1173,26 @@ export function adilPaylarHesapla(
  * Pay bir başlığı bile taşımıyorsa başlığın kendisi kırpılır; kart gövdesi hiçbir
  * koşulda payı aşmaz (tavan iddiası kart sayısından bağımsız doğrudur).
  */
-export function beceriKartiUret(b: BeceriÖzet, pay: number, dil: BrifingDili = "tr"): { satırlar: string[]; kırpıldı: boolean } {
-  const tam = beceriKartiTam(b, dil);
-  const TAM_ETIKET = TAM_ETIKET_HANELERI[dil];
-  const SIKISIK_ETIKET = SIKISIK_ETIKET_HANELERI[dil];
+export function beceriKartiUret(b: BeceriÖzet, pay: number, v: Voice = TURKISH): { satırlar: string[]; kırpıldı: boolean } {
+  const tam = beceriKartiTam(b, v);
+  const TAM_ETIKET = tamEtiketler(v);
+  const SIKISIK_ETIKET = sikisikEtiketler(v);
   if (tam.join("\n").length <= pay) return { satırlar: tam, kırpıldı: false };
 
   const dolular = KART_ONCELIK.filter((ad) => b[ad].length > 0);
   // Yazım kipleri zenginden yalına: ilk SIĞAN kip seçilir (deterministik).
   const kipler = [
-    { sade: false, damga: uzunKirpmaDamgasi(b.kod, dil), etiket: TAM_ETIKET },
+    { sade: false, damga: uzunKirpmaDamgasi(b.kod, v), etiket: TAM_ETIKET },
     { sade: false, damga: KISA_KIRPMA_DAMGASI, etiket: TAM_ETIKET },
     { sade: true, damga: KISA_KIRPMA_DAMGASI, etiket: TAM_ETIKET },
     { sade: true, damga: KISA_KIRPMA_DAMGASI, etiket: SIKISIK_ETIKET },
   ];
   const sığar = (kip: (typeof kipler)[number]): boolean =>
-    beceriBasligi(b, kip.damga, "", kip.sade, dil).length +
+    beceriBasligi(b, kip.damga, "", kip.sade, v).length +
     dolular.reduce((t, ad) => t + kip.etiket[ad].length, 0) + KART_ASGARI_METIN <= pay;
   const kip = kipler.find(sığar) ?? kipler[kipler.length - 1];
 
-  const başlık = beceriBasligi(b, kip.damga, "", kip.sade, dil);
+  const başlık = beceriBasligi(b, kip.damga, "", kip.sade, v);
   if (başlık.length >= pay) return { satırlar: [kirp(başlık, pay)], kırpıldı: true };
   let kalan = pay - başlık.length;
 
@@ -1184,7 +1223,7 @@ export function beceriKartiUret(b: BeceriÖzet, pay: number, dil: BrifingDili = 
   const metinPayı = (ad: KartKalem): number => (verilen.get(ad) ?? 0) - kip.etiket[ad].length;
 
   const satırlar: string[] = [
-    beceriBasligi(b, kip.damga, verilen.has("ne") ? kirp(b.ne, metinPayı("ne")) : "", kip.sade, dil),
+    beceriBasligi(b, kip.damga, verilen.has("ne") ? kirp(b.ne, metinPayı("ne")) : "", kip.sade, v),
   ];
   if (verilen.has("kurallar")) {
     satırlar.push(kip.etiket.kurallar.slice(1) + kirp(b.kurallar, metinPayı("kurallar")));
@@ -1216,42 +1255,41 @@ const REFERANS_KIRPMA_NOTU: Readonly<Record<BrifingDili, string>> = {
   tr: "> ✂️ damgalı hedefler referans bütçesinin adil payına sığmadığı için kırpıldı; " +
     "hedefin tam metnini `gezin <KOD>` ile açabilirsin.",
   en: "> ✂️ targets marked with the stamp were trimmed because they did not fit their fair share of the reference budget; " +
-    "open a target's full text with `gezin <KOD>`.",
+    "open a target's full text with `gezin <⟦KOD~ID⟧>`.",
 };
 
 /** Bağlayıcı metnin etiketi kenarın türüne göre değişir: referans HÜKÜM taşır
  *  (bağlayıcıdır), bağımlılık ise zemin cümlesini taşır (`ne:`). İngilizce hanede
  *  zemin cümlesi dosyadaki alan adıyla (`ne`) anılır. */
-const refKalemEtiketi = (r: RefCozum, dil: BrifingDili = "tr"): string =>
-  dil === "en" ? (r.tür === "bağımlılık" ? "\n- ne: " : "\n- Ruling: ") : (r.tür === "bağımlılık" ? "\n- Ne: " : "\n- Hüküm: ");
-const REF_GEREKCE_ETIKETI_HANELERI: Readonly<Record<BrifingDili, string>> = { tr: "\n- Gerekçe: ", en: "\n- Rationale: " };
+const refKalemEtiketi = (r: RefCozum, v: Voice = TURKISH): string =>
+  r.tür === "bağımlılık" ? v("\n- Ne: ", "\n- ⟦ne⟧: ") : v("\n- Hüküm: ", "\n- Ruling: ");
+const refGerekceEtiketi = (v: Voice): string => v("\n- Gerekçe: ", "\n- Rationale: ");
 
 /** Referans kartının başlığı: kimlik · tip · kaynak dosya (+ kırpma damgası). */
-function referansBasligi(r: RefCozum, damga: string, dil: BrifingDili = "tr"): string {
-  const tip = r.tip ? ` · ${r.tip}` : "";
+function referansBasligi(r: RefCozum, damga: string, v: Voice = TURKISH): string {
+  const tip = r.tip ? ` · ${v.type(r.tip)}` : "";
   const yer = r.dosya ? ` · ${r.dosya}` : "";
-  const durum = r.çözüldü ? "" : dil === "en"
-    ? " (⚠️ unresolved — the target is in no `.sar` source)"
-    : " (⚠️ çözülmedi — hedef hiçbir `.sar` kaynağında yok)";
+  const durum = r.çözüldü ? "" : v(" (⚠️ çözülmedi — hedef hiçbir `.sar` kaynağında yok)",
+    " (⚠️ unresolved — the target is in no `.sar` source)");
   return `### ${r.kod}${tip}${yer}${durum}${damga}`;
 }
 
 /** Kırpılmamış tam referans kartı (saf). */
-function referansKartiTam(r: RefCozum, dil: BrifingDili = "tr"): string[] {
-  const kart: string[] = [referansBasligi(r, "", dil)];
-  if (r.hüküm) kart.push(refKalemEtiketi(r, dil).slice(1) + r.hüküm);
-  if (r.gerekçe) kart.push(REF_GEREKCE_ETIKETI_HANELERI[dil].slice(1) + r.gerekçe);
+function referansKartiTam(r: RefCozum, v: Voice = TURKISH): string[] {
+  const kart: string[] = [referansBasligi(r, "", v)];
+  if (r.hüküm) kart.push(refKalemEtiketi(r, v).slice(1) + r.hüküm);
+  if (r.gerekçe) kart.push(refGerekceEtiketi(v).slice(1) + r.gerekçe);
   return kart;
 }
 
 /** Kartın tam gövdesinin karakter boyu — adil pay hesabının girdisi (saf). */
 export function referansKartiTamBoyu(r: RefCozum): number {
-  return referansKartiTamBoyuDilde(r, "tr");
+  return referansKartiTamBoyuDilde(r, TURKISH);
 }
 
 /** Seçilen brifing dilinde tam boy (MGZ-A11) — dışa açık tek argümanlı yüz `map` ile güvenle çağrılır. */
-function referansKartiTamBoyuDilde(r: RefCozum, dil: BrifingDili): number {
-  return referansKartiTam(r, dil).join("\n").length;
+function referansKartiTamBoyuDilde(r: RefCozum, v: Voice): number {
+  return referansKartiTam(r, v).join("\n").length;
 }
 
 /**
@@ -1263,17 +1301,17 @@ function referansKartiTamBoyuDilde(r: RefCozum, dil: BrifingDili): number {
  * en az bir okunur parçası basılır. Pay başlığı bile taşımıyorsa başlık kırpılır ve
  * kart gövdesi hiçbir koşulda payı aşmaz (tavan iddiası kenar sayısından bağımsızdır).
  */
-export function referansKartiUret(r: RefCozum, pay: number, dil: BrifingDili = "tr"): { satırlar: string[]; kırpıldı: boolean } {
-  const tam = referansKartiTam(r, dil);
+export function referansKartiUret(r: RefCozum, pay: number, v: Voice = TURKISH): { satırlar: string[]; kırpıldı: boolean } {
+  const tam = referansKartiTam(r, v);
   if (tam.join("\n").length <= pay) return { satırlar: tam, kırpıldı: false };
 
-  const etiketH = refKalemEtiketi(r, dil);
-  const REF_GEREKCE_ETIKETI = REF_GEREKCE_ETIKETI_HANELERI[dil];
-  const uzun = uzunKirpmaDamgasi(r.kod, dil);
+  const etiketH = refKalemEtiketi(r, v);
+  const REF_GEREKCE_ETIKETI = refGerekceEtiketi(v);
+  const uzun = uzunKirpmaDamgasi(r.kod, v);
   // ① Uzun damga ancak hükmün okunur bir parçasını da bırakabiliyorsa yaşar.
-  const damga = referansBasligi(r, uzun, dil).length + etiketH.length + KALEM_ASGARI_METIN <= pay
+  const damga = referansBasligi(r, uzun, v).length + etiketH.length + KALEM_ASGARI_METIN <= pay
     ? uzun : KISA_KIRPMA_DAMGASI;
-  const başlık = referansBasligi(r, damga, dil);
+  const başlık = referansBasligi(r, damga, v);
   if (başlık.length >= pay) return { satırlar: [kirp(başlık, pay)], kırpıldı: true };
 
   let kalan = pay - başlık.length;
@@ -1291,39 +1329,48 @@ export function referansKartiUret(r: RefCozum, pay: number, dil: BrifingDili = "
   return { satırlar, kırpıldı: true };
 }
 
+/** Yolu olmayan meyvenin anlamı okuyanın dilinde; paket Türkçe cümleyi taşır. / Why a fruit has no path, in the reader's language. */
+function meyveAnlami(m: MeyveÖzet, v: Voice): string {
+  if (m.anlam === undefined) return "—";
+  if (v.lang === "tr" && v.names === "tr") return m.anlam;
+  if (!m.çözüldü) return v(MEYVE_COZULMEDI, "the produced node is in no `.sar` source — its place is unknown");
+  return DOSYASIZ_MEYVE_ANLAMI.has(m.tür) ? v(m.anlam, DOSYASIZ_MEYVE_INGILIZCE[m.tür]!)
+    : v("hedef yol beyan edilmemiş — üretmeden önce meyvenin `⟦dosya⟧:` alanına yaz (MIM-2.1)",
+      "no target path is declared — before you produce it, write the path into the `⟦dosya⟧:` field of the node (MIM-2.1)");
+}
+
 /** Meyve satırı: kod · tür → hedef yol (ya da türün anlamı) + kısaltılmış `ne` (saf).
  *  Yol ASLA kırpılmaz — bölmenin bütün varlık sebebi odur. */
-function meyveSatiri(m: MeyveÖzet, dil: BrifingDili = "tr"): string {
+function meyveSatiri(m: MeyveÖzet, v: Voice = TURKISH): string {
   const hedef = m.yol
-    ? `\`${m.yol}\`${m.yolKaynağı === "ne" ? (dil === "en"
-      ? " (the path was read from the `ne:` sentence — the `dosya:` declaration is missing)"
-      : " (yol `ne:` cümlesinden okundu — `dosya:` beyanı eksik)") : ""}`
-    : (m.anlam ?? "—");
-  return `- **${m.kod}** · ${m.tür} → ${hedef}${m.ne ? `\n  - ${m.ne}` : ""}`;
+    ? `\`${m.yol}\`${m.yolKaynağı === "ne" ? v(" (yol `⟦ne⟧:` cümlesinden okundu — `⟦dosya⟧:` beyanı eksik)",
+      " (the path was read from the `⟦ne⟧:` sentence — the `⟦dosya⟧:` declaration is missing)") : ""}`
+    : meyveAnlami(m, v);
+  return `- **${m.kod}** · ${v.type(m.tür)} → ${hedef}${m.ne ? `\n  - ${m.ne}` : ""}`;
 }
 
 /** OSS-A12: 📁 Referans dosyaları bölmesi (saf). Bölme referans bütçesinin DIŞINDADIR
  *  ve yolları ASLA kırpılmaz — bölmenin varlık sebebi ajanın dosyayı bulmasıdır.
  *  Disk adımı koşmadıysa (`diskte` boş) işaret basılmaz, bu da bir notla söylenir. */
-export function referansDosyalariBolmesi(dosyalar: readonly RefDosyaÖzet[], dil: BrifingDili = "tr"): string[] {
+export function referansDosyalariBolmesi(dosyalar: readonly RefDosyaÖzet[], v: Voice = TURKISH): string[] {
   if (!dosyalar.length) return [];
-  const y = (tr: string, en: string): string => (dil === "en" ? en : tr);
+  const y = v;
   const s: string[] = [
     y("## 📁 Referans dosyaları (işe başlamadan AÇ — yollar kırpılmaz)",
       "## 📁 Reference files (OPEN them before you start — paths are never trimmed)"),
-    y("> Bu dosyalar Adımın referans verdiği düğümlerin `dosya:` beyanlarıdır ve yollar proje köküne göredir. İçerikleri isteme özetlenmez: işe başlamadan dosyanın kendisini aç, görsel üretimi ya da karşılaştırma işinde bu dosyaları referans girdisi olarak kullan.",
-      "> These files are the `dosya:` declarations of the nodes this Adım references, and the paths are relative to the project root. Their content is not summarised into the prompt: open the file itself before you start, and use these files as reference input for image generation or comparison."),
+    y("> Bu dosyalar Adımın referans verdiği düğümlerin `⟦dosya⟧:` beyanlarıdır ve yollar proje köküne göredir. İçerikleri isteme özetlenmez: işe başlamadan dosyanın kendisini aç, görsel üretimi ya da karşılaştırma işinde bu dosyaları referans girdisi olarak kullan.",
+      "> These files are the `⟦dosya⟧:` declarations of the nodes this ⟦Adım⟧ references, and the paths are relative to the project root. Their content is not summarised into the prompt: open the file itself before you start, and use these files as reference input for image generation or comparison."),
   ];
   if (dosyalar.some((d) => d.yol && d.diskte === undefined)) {
     s.push(y("> Disk denetimi bu yüzde koşmadı; dosyanın varlığını açmadan önce doğrula.",
       "> The disk check did not run on this surface; verify that each file exists before you open it."));
   }
   for (const d of dosyalar) {
-    const yoldan = d.üzerinden ? y(` (${d.üzerinden} ekranının referansı)`, ` (referenced by the Ekran ${d.üzerinden})`) : "";
+    const yoldan = d.üzerinden ? y(` (${d.üzerinden} ekranının referansı)`, ` (referenced by the ⟦Ekran⟧ ${d.üzerinden})`) : "";
     if (!d.yol) {
-      s.push(`- ${d.kod} · ${d.tür} · ` + y(
-        "⚠️ yol beyan edilmemiş — düğümün `dosya:` alanına proje köküne göreli yolu yaz (MIM-2.1); dosyayı tahminle arama",
-        "⚠️ path not declared — write the project-root-relative path into the node's `dosya:` field (MIM-2.1); do not search for the file by guessing") + yoldan);
+      s.push(`- ${d.kod} · ${v.type(d.tür)} · ` + y(
+        "⚠️ yol beyan edilmemiş — düğümün `⟦dosya⟧:` alanına proje köküne göreli yolu yaz (MIM-2.1); dosyayı tahminle arama",
+        "⚠️ path not declared — write the project-root-relative path into the node's `⟦dosya⟧:` field (MIM-2.1); do not search for the file by guessing") + yoldan);
       continue;
     }
     const disk = d.diskte === true ? " ✓"
@@ -1331,7 +1378,7 @@ export function referansDosyalariBolmesi(dosyalar: readonly RefDosyaÖzet[], dil
       : d.diskte === false ? y(" ⚠️ yok", " ⚠️ missing") : "";
     const dış = d.kökDışı ? y(" ⚠️ proje kökünün dışına taşıyor (MIM-2.1)", " ⚠️ escapes the project root (MIM-2.1)") : "";
     const görsel = gorselYoluMu(d.yol) ? y(" — görsel — işe başlamadan aç ve incele", " — image — open and inspect it before you start") : "";
-    s.push(`- ${d.kod} · ${d.tür} · \`${d.yol}\`${disk}${dış}${yoldan}${görsel}`);
+    s.push(`- ${d.kod} · ${v.type(d.tür)} · \`${d.yol}\`${disk}${dış}${yoldan}${görsel}`);
     if (d.mutlak && d.mutlak !== d.yol) s.push(y("  - mutlak: ", "  - absolute: ") + `\`${d.mutlak}\``);
   }
   s.push("");
@@ -1339,41 +1386,41 @@ export function referansDosyalariBolmesi(dosyalar: readonly RefDosyaÖzet[], dil
 }
 
 /** OSS-A12: 🧑‍🔧 Yürütücü Takım ve Yığın bölmesi (saf). Zemin yoksa bunu açıkça yazar. */
-export function yurutucuBolmesi(yr: YürütücüÖzet | undefined, dil: BrifingDili = "tr"): string[] {
+export function yurutucuBolmesi(yr: YürütücüÖzet | undefined, v: Voice = TURKISH): string[] {
   if (!yr) return [];
-  const y = (tr: string, en: string): string => (dil === "en" ? en : tr);
+  const y = v;
   const kalem = (k: YığınKalemi): string =>
     k.çözüldü ? `${k.kod}${k.ad ? ` (${k.ad})` : ""}` : `${k.kod} ${y("(⚠️ çözülmedi)", "(⚠️ unresolved)")}`;
-  const s: string[] = [y("## 🧑‍🔧 Yürütücü Takım ve Yığın", "## 🧑‍🔧 Executing Takım and stack")];
+  const s: string[] = [y("## 🧑‍🔧 Yürütücü Takım ve Yığın", "## 🧑‍🔧 Executing ⟦Takım⟧ and stack")];
   if (!yr.katman) {
     s.push(y("- ⚠️ Adım hiçbir Katmanın içinde değil — yürütücü Takım ve yığın plandan türetilemiyor; yığını tahmin etme, sor.",
-      "- ⚠️ The Adım is not inside any Katman — the executing Takım and stack cannot be derived from the plan; do not guess the stack, ask."), "");
+      "- ⚠️ The ⟦Adım⟧ is not inside any ⟦Katman⟧ — the executing ⟦Takım⟧ and stack cannot be derived from the plan; do not guess the stack, ask."), "");
     return s;
   }
-  s.push(`- Katman: ${yr.katman.kod}${yr.katman.ad ? ` (${yr.katman.ad})` : ""}`);
+  s.push(`- ${v.type("Katman")}: ${yr.katman.kod}${yr.katman.ad ? ` (${yr.katman.ad})` : ""}`);
   if (yr.altKatman) {
-    s.push(`- AltKatman: ${yr.altKatman.kod}${yr.altKatman.ad ? ` (${yr.altKatman.ad})` : ""}` +
-      (yr.altKatman.departman ? ` · departman: ${yr.altKatman.departman}` : ""));
+    s.push(`- ${v.type("AltKatman")}: ${yr.altKatman.kod}${yr.altKatman.ad ? ` (${yr.altKatman.ad})` : ""}` +
+      (yr.altKatman.departman ? ` · ${v.field("departman")}: ${v.value("departman", yr.altKatman.departman, "AltKatman")}` : ""));
   }
   for (const t of yr.takımlar) {
-    s.push(`- ${y("Takım", "Takım")}: ${t.çözüldü ? `${t.kod}${t.ad ? ` — ${t.ad}` : ""}` : `${t.kod} ${y("(⚠️ çözülmedi)", "(⚠️ unresolved)")}`}`);
-    if (t.teknolojiler.length) s.push(y("  - Teknolojiler: ", "  - Teknoloji nodes: ") + t.teknolojiler.map(kalem).join(" · "));
-    else if (t.çözüldü) s.push(y("  - ⚠️ Takımın Teknoloji bağı yok — yığın bu Takımdan okunamıyor.", "  - ⚠️ The Takım has no Teknoloji link — the stack cannot be read from this Takım."));
+    s.push(`- ${v.type("Takım")}: ${t.çözüldü ? `${t.kod}${t.ad ? ` — ${t.ad}` : ""}` : `${t.kod} ${y("(⚠️ çözülmedi)", "(⚠️ unresolved)")}`}`);
+    if (t.teknolojiler.length) s.push(y("  - Teknolojiler: ", "  - ⟦Teknoloji|s⟧: ") + t.teknolojiler.map(kalem).join(" · "));
+    else if (t.çözüldü) s.push(y("  - ⚠️ Takımın Teknoloji bağı yok — yığın bu Takımdan okunamıyor.", "  - ⚠️ The ⟦Takım⟧ has no ⟦Teknoloji⟧ link — the stack cannot be read from this ⟦Takım⟧."));
   }
   if (yr.teknolojiler.length) {
-    s.push(y("- Teknoloji (Katmanın kullanır bağı): ", "- Teknoloji (the Katman's `kullanır` link): ") + yr.teknolojiler.map(kalem).join(" · "));
+    s.push(y("- ⟦Teknoloji⟧ (Katmanın ⟦kullanır⟧ bağı): ", "- ⟦Teknoloji⟧ (the ⟦Katman⟧'s `⟦kullanır⟧` link): ") + yr.teknolojiler.map(kalem).join(" · "));
   }
   if (yr.teknolojiBağımsız) {
-    s.push(`- teknolojiBağımsız: ${yr.teknolojiBağımsız} ` + y("(Katman teknolojiden bağımsız beyan edilmiş — doğuş anına özgü geçici kaçış)",
-      "(the Katman is declared technology-independent — a temporary escape that belongs to the moment of birth)"));
+    s.push(`- ${v.field("teknolojiBağımsız")}: ${yr.teknolojiBağımsız} ` + y("(Katman teknolojiden bağımsız beyan edilmiş — doğuş anına özgü geçici kaçış)",
+      "(the ⟦Katman⟧ is declared technology-independent — a temporary escape that belongs to the moment of birth)"));
   }
   if (!yr.takımlar.length && yr.teknolojiler.length) {
-    s.push(y("- ℹ️ Katmanın takım: bağı yok — yığın Katmanın doğrudan Teknoloji bağından okunur.",
-      "- ℹ️ The Katman has no `takım:` link — the stack is read from the Katman's direct Teknoloji link."));
+    s.push(y("- ℹ️ Katmanın ⟦takım⟧: bağı yok — yığın Katmanın doğrudan Teknoloji bağından okunur.",
+      "- ℹ️ The ⟦Katman⟧ has no `⟦takım⟧:` link — the stack is read from the ⟦Katman⟧'s direct ⟦Teknoloji⟧ link."));
   }
   if (!yr.takımlar.length && !yr.teknolojiler.length && !yr.teknolojiBağımsız) {
-    s.push(y("- ⚠️ Katmanın ne takım: ne kullanır: bağı var — yürütücü yığın bilinmiyor; varsayım yapma, sor (MIM-1.4).",
-      "- ⚠️ The Katman has neither a `takım:` nor a `kullanır:` link — the executing stack is unknown; do not assume, ask (MIM-1.4)."));
+    s.push(y("- ⚠️ Katmanın ne ⟦takım⟧: ne ⟦kullanır⟧: bağı var — yürütücü yığın bilinmiyor; varsayım yapma, sor (MIM-1.4).",
+      "- ⚠️ The ⟦Katman⟧ has neither a `⟦takım⟧:` nor a `⟦kullanır⟧:` link — the executing stack is unknown; do not assume, ask (MIM-1.4)."));
   }
   s.push("");
   return s;
@@ -1387,39 +1434,39 @@ export function yurutucuBolmesi(yr: YürütücüÖzet | undefined, dil: BrifingD
 export function promptUret(paket: BaglamPaket, dil: BrifingDili = "tr"): string {
   // MGZ-A11: şablonun düzyazısı seçilen dilde, koni alanları dosyadaki adlarıyla
   // (`görev`, `kabul`, `sınır`, `dokunulmaz`) anılır; Adımın kendi metni çevrilmez.
-  const y = (tr: string, en: string): string => (dil === "en" ? en : tr);
+  const y = voice(dil, paket.names ?? "tr"), v = y;
   const k = paket.koni;
   const s: string[] = [];
   // BAŞ — parantezin açılışı: kritik kısıtlar + guard
-  s.push(`# 🍂 Adım: ${paket.adimKod}`, "");
+  s.push(y("# 🍂 Adım: ", "# 🍂 ⟦Adım⟧: ") + paket.adimKod, "");
   s.push(y("## 🚧 Kritik Kısıtlar (ÖNCE OKU)", "## 🚧 Critical Constraints (READ FIRST)"));
-  s.push(y("- Dokunulmaz: ", "- dokunulmaz: ") + (bos(k.dokunulmaz) ? "—" : k.dokunulmaz));
-  s.push(y("- Sınır: ", "- sınır: ") + (bos(k.sınır) ? "—" : k.sınır), "");
+  s.push(y("- Dokunulmaz: ", "- ⟦dokunulmaz⟧: ") + (bos(k.dokunulmaz) ? "—" : k.dokunulmaz));
+  s.push(y("- Sınır: ", "- ⟦sınır⟧: ") + (bos(k.sınır) ? "—" : k.sınır), "");
   s.push(GUARD_HANELERI[dil], "");
   // ORTA — görev + koni gövdesi
-  s.push(y("## 🎯 Görev", "## 🎯 The task (`görev`)"), bos(k.görev) ? y("(tanımsız)", "(undefined)") : k.görev, "");
+  s.push(y("## 🎯 Görev", "## 🎯 The task (`⟦görev⟧`)"), bos(k.görev) ? y("(tanımsız)", "(undefined)") : k.görev, "");
   // OSS-A12: referans dosyaları Görevden HEMEN sonra — ajan yolları atlamasın; ardından
   // işi kimin ve neyle yürüteceği (Katman zemini).
-  s.push(...referansDosyalariBolmesi(paket.referansDosyalari ?? [], dil));
-  s.push(...yurutucuBolmesi(paket.yürütücü, dil));
+  s.push(...referansDosyalariBolmesi(paket.referansDosyalari ?? [], v));
+  s.push(...yurutucuBolmesi(paket.yürütücü, v));
   // İkinci kusur: meyvenin kodu, türü ve HEDEF YOLU ayrı ayrı basılır. Eskiden bu
   // başlığın altına koninin ham `üretir` metni düşüyordu ve satır-içi meyve orada
   // `Veri(…)` diye görünüyordu: ajan "bunu üret" emrini alıp nereye üreteceğini
   // göremiyordu. Meyve çözülemezse ham metne düşülür (geriye uyum).
   if (paket.meyveler?.length) {
-    s.push(y("## 🍎 Üretir (BUNU üret · üretim-yeri)", "## 🍎 Produces (`üretir` · produce THIS · production place)"));
-    for (const m of paket.meyveler) s.push(meyveSatiri(m, dil));
+    s.push(y("## 🍎 Üretir (BUNU üret · üretim-yeri)", "## 🍎 Produces (`⟦üretir⟧` · produce THIS · production place)"));
+    for (const m of paket.meyveler) s.push(meyveSatiri(m, v));
     s.push("");
   } else if (!bos(k.üretir)) {
-    s.push(y("## 🍎 Üretir (BUNU üret · üretim-yeri)", "## 🍎 Produces (`üretir` · produce THIS · production place)"), k.üretir, "");
+    s.push(y("## 🍎 Üretir (BUNU üret · üretim-yeri)", "## 🍎 Produces (`⟦üretir⟧` · produce THIS · production place)"), k.üretir, "");
   }
-  if (!bos(k.kabul)) s.push(y("## ✅ Kabul Ölçütü", "## ✅ Acceptance Criteria (`kabul`)"), k.kabul, "");
+  if (!bos(k.kabul)) s.push(y("## ✅ Kabul Ölçütü", "## ✅ Acceptance Criteria (`⟦kabul⟧`)"), k.kabul, "");
   // Birinci kusur: referans ve bağımlılık bölmeleri artık KOD LİSTESİ değil, hedefin
   // kendi metnidir. İki bölme TEK bütçe havuzunu paylaşır ve pay hesabı beceri
   // bölmesiyle aynı işlevden gelir; kırpılan hedef ✂️ damgasıyla adresini söyler.
   // Pay vektörü BİR KEZ, iki bölmenin kenarları üzerinden hesaplanır: referans ile
   // bağımlılık aynı Adım'ın aynı bütçesinden yer alır, ayrı tavan ikisini de yanlış ölçerdi.
-  const kenarPaylari = adilPaylarHesapla(paket.referanslar.map((r) => referansKartiTamBoyuDilde(r, dil)), REFERANS_BOLME_TAVANI);
+  const kenarPaylari = adilPaylarHesapla(paket.referanslar.map((r) => referansKartiTamBoyuDilde(r, v)), REFERANS_BOLME_TAVANI);
   const kenarBölmesi = (tür: RefCozum["tür"], başlık: string, ham: string): void => {
     const seçili = paket.referanslar.filter((r) => r.tür === tür);
     if (!seçili.length) { if (!bos(ham)) s.push(başlık, ham, ""); return; }
@@ -1428,32 +1475,32 @@ export function promptUret(paket: BaglamPaket, dil: BrifingDili = "tr"): string 
     let kırpılanVar = false;
     paket.referanslar.forEach((r, i) => {
       if (r.tür !== tür) return;
-      const { satırlar, kırpıldı } = referansKartiUret(r, paylar[i], dil);
+      const { satırlar, kırpıldı } = referansKartiUret(r, paylar[i], v);
       kırpılanVar = kırpılanVar || kırpıldı;
       gövde.push(...satırlar);
     });
     s.push(başlık);
-    if (kırpılanVar) s.push(REFERANS_KIRPMA_NOTU[dil]);
+    if (kırpılanVar) s.push(y(REFERANS_KIRPMA_NOTU.tr, REFERANS_KIRPMA_NOTU.en));
     s.push(...gövde, "");
   };
   kenarBölmesi("referans", y("## 📎 Referans (hedefin HÜKMÜ — bağlayıcıdır, kod değil metin okunur)",
-    "## 📎 References (`referans` · the target's RULING — binding; read the text, not the code)"), k.referans);
+    "## 📎 References (`⟦referans⟧` · the target's RULING — binding; read the text, not the code)"), k.referans);
   kenarBölmesi("bağımlılık", y("## 🔗 Bağımlılık (üstüne inşa ettiğin zemin)",
-    "## 🔗 Dependencies (`bağımlı` · the ground you build on)"), k.bağımlı);
+    "## 🔗 Dependencies (`⟦bağımlı⟧` · the ground you build on)"), k.bağımlı);
   // EKL-F10-A12 (STR-4): Founder'ın hedefe ve zeminine yazdığı kanallar. Bölüm yalnız
   // kanal varken doğar; ajan hangi davranışın takdir edildiğini ya da neyin daha
   // iyi yapılması istendiğini kaynaktan okur, iddiadan değil.
   if (paket.geribildirim?.length) {
     s.push(y("## ❤️ Founder Geribildirimi (STR-4 — takdir edilen davranışı sürdür, öneriyi uygula)",
       "## ❤️ Founder Feedback (STR-4 — keep the appreciated behaviour, apply the suggestion)"));
-    for (const g of paket.geribildirim) s.push(`- ${g.adım} · ${g.kanal}: ${g.not}`);
+    for (const g of paket.geribildirim) s.push(`- ${g.adım} · ${v.field(g.kanal)}: ${g.not}`);
     s.push("");
   }
   // Önceki Durak (D.3): çok-adımlı akışta bir önceki Adım'ın durum-devri (handoff)
   if (paket.öncekiDurak) {
     const d = paket.öncekiDurak;
     s.push(y("## ⏮️ Önceki Durak (bağlam — devralınan durum)", "## ⏮️ Previous Stop (context — the inherited state)"));
-    s.push(`- ${d.adım}: ${d.karar} · ${y("mühür", "seal")}: ${d.mühür}`);
+    s.push(`- ${d.adım}: ${v.value("karar", d.karar, "Koşum")} · ${y("mühür", "seal")}: ${d.mühür}`);
     if (!bos(d.özet)) s.push(y("- Durum: ", "- State: ") + d.özet);
     if (d.kanıt && !bos(d.kanıt)) s.push(y("- Kanıt: ", "- Evidence: ") + d.kanıt);
     if (d.ertelenenler.length) s.push(y("- ⏭️ Devralınan açık kalemler: ", "- ⏭️ Inherited open items: ") + d.ertelenenler.join(" · "));
@@ -1466,16 +1513,16 @@ export function promptUret(paket: BaglamPaket, dil: BrifingDili = "tr"): string 
   // damgası kırpıldığını ve tam metnin adresini söyler. Sıralama paket sırasıdır
   // ve pay hesabı tamsayıdır: aynı paket aynı prompt'u üretir (determinizm).
   if (paket.beceriler.length) {
-    s.push(y("## 🛠️ Beceriler (kurallara UY · anti-deseni KAÇIN)", "## 🛠️ Skills (Beceri cards · FOLLOW the rules · AVOID the anti-pattern)"));
-    const paylar = adilPaylarHesapla(paket.beceriler.map((b) => beceriKartiTamBoyuDilde(b, dil)), BECERI_BOLME_TAVANI);
+    s.push(y("## 🛠️ Beceriler (kurallara UY · anti-deseni KAÇIN)", "## 🛠️ Skills (⟦Beceri⟧ cards · FOLLOW the rules · AVOID the anti-pattern)"));
+    const paylar = adilPaylarHesapla(paket.beceriler.map((b) => beceriKartiTamBoyuDilde(b, v)), BECERI_BOLME_TAVANI);
     const gövde: string[] = [];
     let kırpılanVar = false;
     paket.beceriler.forEach((b, i) => {
-      const { satırlar, kırpıldı } = beceriKartiUret(b, paylar[i], dil);
+      const { satırlar, kırpıldı } = beceriKartiUret(b, paylar[i], v);
       kırpılanVar = kırpılanVar || kırpıldı;
       gövde.push(...satırlar);
     });
-    if (kırpılanVar) s.push(KART_KIRPMA_NOTU[dil]);
+    if (kırpılanVar) s.push(y(KART_KIRPMA_NOTU.tr, KART_KIRPMA_NOTU.en));
     s.push(...gövde, "");
   }
   // KVR-A08: kavram rehberi — ÖNERİ bölümü (dayatma değil); boş bileşende hiç basılmaz.
@@ -1485,7 +1532,8 @@ export function promptUret(paket: BaglamPaket, dil: BrifingDili = "tr"): string 
     s.push(y("Kullanıcının niyeti belirsizse aşağıdaki aile sorularını kullan ve seçilen kavramı koniye KANON YOLUYLA yaz. Tam eşlemeler için MCP `kavram` sorgusunu kullan.",
       "If the user's intent is unclear, use the family questions below and write the chosen concept into the cone BY ITS CANON PATH. Use the MCP `kavram` query for full mappings."));
     for (const ö of paket.kavramÖnerileri) {
-      s.push(`### ${ö.aile} [${ö.bağlam}]${ö.soru ? ` — ${ö.soru}` : ""}`);
+      const { ad, soru } = conceptFamily(ö.aile, ö, v);
+      s.push(`### ${ad} [${baglamAdi(ö.bağlam, v)}]${soru ? ` — ${soru}` : ""}`);
       if (ö.üyeler.length) s.push(`- ${ö.üyeler.map((u) => `${u.yol}${u.flutter ? ` (${u.flutter})` : ""}`).join(" · ")}`);
     }
     s.push("");
@@ -1493,7 +1541,7 @@ export function promptUret(paket: BaglamPaket, dil: BrifingDili = "tr"): string 
   if (paket.referanslar.length) {
     s.push(y("## 🧭 Çözülen bağlar", "## 🧭 Resolved links"));
     // İngilizce hanede kenar türü dosyadaki alan adıyla anılır (`referans` · `bağımlı`).
-    const tur = (t: RefCozum["tür"]): string => (dil === "en" && t === "bağımlılık" ? "bağımlı" : t);
+    const tur = (t: RefCozum["tür"]): string => (v.lang === "tr" ? t : v.field(t === "bağımlılık" ? "bağımlı" : t));
     for (const r of paket.referanslar) s.push(`- ${tur(r.tür)}: ${r.kod} → ${r.çözüldü ? `✓ ${r.dosya}` : y("✗ çözülmedi", "✗ unresolved")}`);
     s.push("");
   }
@@ -1501,14 +1549,14 @@ export function promptUret(paket: BaglamPaket, dil: BrifingDili = "tr"): string 
   // önce (yüksek-dikkat bölge): "hedef aktif oldu, bağlam koniye düştü". İleri-bağlamanın
   // asıl teslim noktası; global Problems listesinde kalmıyor artık.
   if (paket.hatırlatıcılar.length) {
-    s.push(y("## 🔔 Bağlı Hatırlatıcılar (hedef aktif — bağlam düştü)", "## 🔔 Linked Hatırlatıcı Records (the target is active — their context has dropped in)"));
-    for (const h of paket.hatırlatıcılar) s.push(`- ${h.kod} [${h.öncelik}·${h.çapa}]: ${bos(h.ne) ? "—" : h.ne}`);
+    s.push(y("## 🔔 Bağlı Hatırlatıcılar (hedef aktif — bağlam düştü)", "## 🔔 Linked ⟦Hatırlatıcı⟧ Records (the target is active — their context has dropped in)"));
+    for (const h of paket.hatırlatıcılar) s.push(`- ${h.kod} [${h.öncelik}·${v.value("çapa", h.çapa, "Hatırlatıcı")}]: ${bos(h.ne) ? "—" : h.ne}`);
     s.push("");
   }
   // SON — parantezin kapanışı: kritik-kısıt özeti (görevden hemen önce, yüksek dikkat)
   s.push("---", y("## 🔁 Kritik-kısıt özeti (son)", "## 🔁 Critical-constraint summary (end)"));
-  s.push(y("- Kabul: ", "- kabul: ") + (bos(k.kabul) ? "—" : k.kabul));
-  s.push(y("- Dokunulmaza dokunma: ", "- Do not touch (`dokunulmaz`): ") + (bos(k.dokunulmaz) ? "—" : k.dokunulmaz));
+  s.push(y("- Kabul: ", "- ⟦kabul⟧: ") + (bos(k.kabul) ? "—" : k.kabul));
+  s.push(y("- Dokunulmaza dokunma: ", "- Do not touch (`⟦dokunulmaz⟧`): ") + (bos(k.dokunulmaz) ? "—" : k.dokunulmaz));
   // OSS-A12: referans dosyaları kapanışta bir kez daha anılır (parantezin kapanışı).
   const rd = paket.referansDosyalari ?? [];
   if (rd.length) {
@@ -1548,21 +1596,24 @@ export function programVeMuaflar(
 }
 
 /** `sarmal sef <ADIM-KOD> [dizin]` — dizindeki .sar'ları parse edip Adım'ın prompt+token raporunu basar. */
-export function sefKomutu(dizin: string, adimKod: string): number {
+export function sefKomutu(dizin: string, adimKod: string, dil: Lang = etkinCiktiDili()): number {
   const programlar = programHaritasi(dizin);
+  const y = voice(dil, programsLanguage(programlar.values()));
   const montaj = baglamMontajla(programlar, adimKod, undefined, undefined, kavramVerisiYukle());
   if (!montaj) {
-    console.error(`✖ '${adimKod}' kodlu Adım bulunamadı (${programlar.size} .sar tarandı).`);
+    console.error(y(`✖ '${adimKod}' kodlu Adım bulunamadı (${programlar.size} .sar tarandı).`,
+      `✖ No ⟦Adım⟧ with ⟦KOD~ID⟧ '${adimKod}' was found (${programlar.size} .sar files scanned).`));
     return 4;
   }
   const paket = referansDosyalariniDogrula(montaj, dizin);   // OSS-A12: mutlak yol + disk durumu
-  const prompt = promptUret(paket);
+  const prompt = promptUret(paket, dil);
   const toplam = tokenSay(prompt);
   console.log(prompt);
   console.log("\n" + "─".repeat(60));
-  console.log(`📊 Token (yaklaşık ~4kr/token): görev ${tokenSay(paket.koni.görev)} · prompt-toplam ${toplam} · bütçe ~${TOKEN_BUTCE}`);
+  console.log(y(`📊 Token (yaklaşık ~4kr/token): görev ${tokenSay(paket.koni.görev)} · prompt-toplam ${toplam} · bütçe ~${TOKEN_BUTCE}`,
+    `📊 Tokens (about 4 characters each): ⟦görev⟧ ${tokenSay(paket.koni.görev)} · whole prompt ${toplam} · budget ~${TOKEN_BUTCE}`));
   // Öncelik-kırpma (görev>koni>referans) büyük bileşenler (anayasa/bellek/profil)
   // eklenince aktifleşir — sonraki aşama. Şimdilik yalnız uyarı.
-  if (toplam > TOKEN_BUTCE) console.log("⚠️ Bütçe aşıldı — öncelik-kırpma gerekir (sonraki aşama).");
+  if (toplam > TOKEN_BUTCE) console.log(y("⚠️ Bütçe aşıldı — öncelik-kırpma gerekir (sonraki aşama).", "⚠️ The budget is exceeded — trimming by priority is needed (a later stage)."));
   return 0;
 }

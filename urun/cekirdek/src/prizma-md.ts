@@ -34,6 +34,9 @@ import { belirtecle } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import { belgeGovdesiMd } from "./belgele.ts";
 import { yalınla, type YalınDeğer, type YalınDüğüm } from "./prizma.ts";
+import type { Deger, Dugum, Param, Program } from "./sozdizim.ts";
+import { toUpper, writtenForm, type Lang } from "./vocabulary.ts";
+import { programsLanguage, voice, type Voice } from "./voice.ts";
 
 /** Tabloya sığan değerin üst sınırı (kod noktası); üstü paragraf olarak akar. */
 const KISA_SINIR = 120;
@@ -44,7 +47,38 @@ const KOD_DESENI = /^[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜ0-9]*(-[A-ZÇĞİÖŞÜ0-9
 interface Baglam {
   /** Bu kaynakta tanımlı kimlikler — bağlantı yalnız bunlara verilir. */
   readonly kodlar: ReadonlySet<string>;
+  /** Etiketler okuyanın, tip ve alan adları dosyanın dilinde. / Labels for the reader, type and field names from the file. */
+  readonly v: Voice;
 }
+
+// ── DEĞERLER DOSYADA YAZDIĞI GİBİ / VALUES AS WRITTEN IN THE FILE ────────────
+//   Yapı kararları asıl adlarla verilir (`n.alanlar["durum"]`), bu yüzden düğüm ve alan adı asıl kalır; yalnız değerin
+//   sözcüğü dosyadaki yazımına döner. Emoji bir dil değildir ve bugünkü gibi asıl adıyla basılır.
+//   Structure is decided with canonical names, so node and field names stay canonical here; only the word of a value
+//   becomes the one in the file. Emoji is not a language and is printed with its canonical name, as before.
+const IS_WORD = /^[\p{L}]/u;
+const spell = <T extends { ad?: string; metin?: string; written?: string }>(x: T): string | undefined =>
+  (x.written !== undefined && IS_WORD.test(x.written) ? writtenForm(x) : x.metin ?? x.ad);
+
+function writtenValue(d: Deger, v: Voice): Deger {
+  return {
+    ...d,
+    ...(d.metin === undefined ? {} : { metin: spell(d) }),
+    ...(d.islem === undefined ? {} : { islem: v.keyword(d.islem) }),
+    ...(d.ogeler ? { ogeler: d.ogeler.map((x) => writtenValue(x, v)) } : {}),
+    ...(d.ciftler ? { ciftler: d.ciftler.map((c) => ({ ...c, ad: spell(c)!, deger: writtenValue(c.deger, v) })) } : {}),
+    ...(d.sol ? { sol: writtenValue(d.sol, v) } : {}),
+    ...(d.sag ? { sag: writtenValue(d.sag, v) } : {}),
+    ...(d.dugum ? { dugum: writtenNode(d.dugum, v) } : {}),
+  };
+}
+
+function writtenNode(n: Dugum, v: Voice): Dugum {
+  const field = (p: Param): Param => ({ ...p, deger: writtenValue(p.deger, v) });
+  return { ...n, parametreler: n.parametreler.map(field), ozellikler: n.ozellikler.map(field), cocuklar: n.cocuklar.map((c) => writtenNode(c, v)) };
+}
+
+const writtenProgram = (program: Program, v: Voice): Program => ({ ...program, bildirimler: program.bildirimler.map((n) => writtenNode(n, v)) });
 
 function uzunluk(s: string): number {
   return Array.from(s).length;
@@ -55,10 +89,11 @@ function kisalt(s: string, sinir: number): string {
   return harfler.length <= sinir ? s : harfler.slice(0, sinir - 1).join("").trimEnd() + "…";
 }
 
-/** Alan adının ilk harfini Türkçe kurala göre büyütür (görüntü etiketi). */
-function etiket(ad: string): string {
+/** Alan adının ilk harfini dosyanın diline göre büyütür (görüntü etiketi). */
+function etiket(alan: string, b: Baglam): string {
+  const ad = b.v.field(alan);
   const [ilk, ...kalan] = Array.from(ad);
-  return ilk ? ilk.toLocaleUpperCase("tr") + kalan.join("") : ad;
+  return ilk ? toUpper(ilk, b.v.names) + kalan.join("") : ad;
 }
 
 function hucreKacis(s: string): string {
@@ -82,6 +117,10 @@ function widgetMi(v: YalınDeğer): v is YalınDeğer & { tip: string; alanlar: 
     && typeof (v as Record<string, YalınDeğer>).alanlar === "object";
 }
 
+/** `Kural` ve `Tip` tanımının etiketi; Türkçe yüz bugünkü adını korur. / The label of a rule or type definition; the Turkish face keeps its name. */
+const definitionLabel = (tip: string, b: Baglam): string | undefined =>
+  (b.v.names === "tr" ? undefined : tip === "kuralTanım" ? b.v.keyword("Kural") : tip === "tipTanım" ? b.v.keyword("Tip") : undefined);
+
 /** Değerin tek satırlık (tablo hücresi) gösterimi. */
 function satirIci(v: YalınDeğer, b: Baglam): string {
   if (v === null) return "—";
@@ -90,7 +129,7 @@ function satirIci(v: YalınDeğer, b: Baglam): string {
   if (Array.isArray(v)) return v.length === 0 ? "—" : v.map((e) => satirIci(e, b)).join(", ");
   if (widgetMi(v)) {
     const kod = typeof (v as Record<string, YalınDeğer>).kod === "string" ? (v as Record<string, YalınDeğer>).kod as string : "";
-    return kod ? `${v.tip} ${kodYaz(kod, b)}` : v.tip;
+    return kod ? `${b.v.type(v.tip)} ${kodYaz(kod, b)}` : b.v.type(v.tip);
   }
   const ciftler = Object.keys(v).map((k) => `${k}: ${satirIci(v[k], b)}`);
   return ciftler.length ? ciftler.join(" · ") : "—";
@@ -139,9 +178,10 @@ function cocukDizini(cocuklar: readonly YalınDüğüm[], b: Baglam): string | u
   const kodlu = cocuklar.filter((c) => c.kod !== undefined);
   if (kodlu.length < 2) return undefined;
   const durumlu = kodlu.some((c) => typeof c.alanlar["durum"] === "string");
-  const bas = durumlu ? "| Kod | Tip | Ad | Durum |\n|---|---|---|---|" : "| Kod | Tip | Ad |\n|---|---|---|";
+  const bas = durumlu ? b.v("| Kod | Tip | Ad | Durum |\n|---|---|---|---|", "| Id | Type | Name | Status |\n|---|---|---|---|")
+    : b.v("| Kod | Tip | Ad |\n|---|---|---|", "| Id | Type | Name |\n|---|---|---|");
   const satirlar = kodlu.map((c) => {
-    const hucreler = [kodYaz(c.kod as string, b), c.tip, ozet(c)];
+    const hucreler = [kodYaz(c.kod as string, b), b.v.type(c.tip), ozet(c)];
     if (durumlu) hucreler.push(typeof c.alanlar["durum"] === "string" ? c.alanlar["durum"] as string : "—");
     return `| ${hucreler.map(hucreKacis).join(" | ")} |`;
   });
@@ -156,9 +196,9 @@ function uzunAlan(ad: string, v: YalınDeğer, b: Baglam): string {
       // Çok satırlı madde: sonraki satırlar madde girintisiyle hizalanır.
       return `- ${metin.split("\n").map((s, i) => (i === 0 || s === "" ? s : `  ${s}`)).join("\n")}`;
     });
-    return `**${etiket(ad)}**\n\n${maddeler.join("\n")}`;
+    return `**${etiket(ad, b)}**\n\n${maddeler.join("\n")}`;
   }
-  return `**${etiket(ad)}**\n\n${typeof v === "string" ? v : satirIci(v, b)}`;
+  return `**${etiket(ad, b)}**\n\n${typeof v === "string" ? v : satirIci(v, b)}`;
 }
 
 /** Çit dışındaki `#` başlıklarını en sığı `hedef` kademesine düşecek biçimde kaydırır. */
@@ -191,7 +231,7 @@ function basliklariKaydir(md: string, hedef: number): string {
 function dugumMd(n: YalınDüğüm, duzey: number, b: Baglam): string {
   if (n.tip === "çağır") {
     const hedef = typeof n.alanlar["ad"] === "string" ? n.alanlar["ad"] as string : "";
-    return `- **çağır** → ${hedef ? kodYaz(hedef, b) : "—"}`;
+    return `- **${b.v.keyword("çağır")}** → ${hedef ? kodYaz(hedef, b) : "—"}`;
   }
 
   const bloklar: string[] = [];
@@ -201,7 +241,7 @@ function dugumMd(n: YalınDüğüm, duzey: number, b: Baglam): string {
   // Çapa yalnız başlık satırının hemen üstünde durur; ayrı satır olarak kalır.
   const capa = n.kod !== undefined ? `<a id="${n.kod}"></a>` : "";
   if (!belgeBasligi) {
-    const parcalar = [n.tip];
+    const parcalar = [definitionLabel(n.tip, b) ?? b.v.type(n.tip)];
     if (n.kod !== undefined) parcalar.push(n.kod);
     if (baslikAd) parcalar.push(satirTek(n.alanlar[baslikAd] as string));
     bloklar.push(`${capa ? capa + "\n\n" : ""}${baslikSatiri(duzey, parcalar.join(" · "))}`);
@@ -224,13 +264,13 @@ function dugumMd(n: YalınDüğüm, duzey: number, b: Baglam): string {
     // Yalnız düzyazı (boşluk taşıyan ve kimlikten uzun) metin tekilleştirilir;
     // `YUZ-1` ya da `anayasa` gibi kısa değerler belgede geçse de tabloda kalır.
     if (typeof v === "string" && n.belge && /\s/.test(v) && uzunluk(v) >= 24 && n.belge.includes(v)) {
-      tablo.push(`| ${hucreKacis(ad)} | *(belge bloğunda)* |`);
+      tablo.push(`| ${hucreKacis(b.v.field(ad))} | *(${b.v("belge bloğunda", "in the document block")})* |`);
       continue;
     }
-    if (kisaMi(v)) tablo.push(`| ${hucreKacis(ad)} | ${hucreKacis(satirIci(v, b))} |`);
+    if (kisaMi(v)) tablo.push(`| ${hucreKacis(b.v.field(ad))} | ${hucreKacis(satirIci(v, b))} |`);
     else uzunlar.push(uzunAlan(ad, v, b));
   }
-  if (tablo.length) bloklar.push(`| Alan | Değer |\n|---|---|\n${tablo.join("\n")}`);
+  if (tablo.length) bloklar.push(`| ${b.v("Alan | Değer", "Field | Value")} |\n|---|---|\n${tablo.join("\n")}`);
   bloklar.push(...uzunlar);
 
   const cocuklar = n.çocuklar ?? [];
@@ -258,14 +298,17 @@ function kodlariTopla(n: YalınDüğüm, hedef: Set<string>): void {
 /**
  * `.sar` kaynağını okunur Markdown yüzüne yansıtır (saf — söz dizimi hatası
  * fırlatabilir). Aynı kaynak her koşuda bayt bayt aynı çıktıyı verir (YUZ-1.3).
+ * Etiketler `dil` ile seçilir, adlar dosyanın dilindedir. / Labels follow `dil`, names follow the file.
  */
-export function prizmaMd(kaynak: string): string {
-  const kok = yalınla(ayristir(belirtecle(kaynak)));
+export function prizmaMd(kaynak: string, dil: Lang = "tr"): string {
+  const program = ayristir(belirtecle(kaynak));
+  const v = voice(dil, programsLanguage([program]));
+  const kok = yalınla(writtenProgram(program, v));
   const kokler = Array.isArray(kok) ? kok : [kok];
-  if (kokler.length === 0) return "*Boş .sar — henüz düğüm yok.*\n";
+  if (kokler.length === 0) return v("*Boş .sar — henüz düğüm yok.*\n", "*Empty .sar — no nodes yet.*\n");
   const kodlar = new Set<string>();
   for (const k of kokler) kodlariTopla(k, kodlar);
-  const b: Baglam = { kodlar };
+  const b: Baglam = { kodlar, v };
   // Tek kök (ör. bir Faz dosyası) belgenin başlığıdır; çok kök (ör. kanon) eşit kardeştir.
   const ilkDuzey = kokler.length === 1 ? 1 : 2;
   const bloklar: string[] = [];

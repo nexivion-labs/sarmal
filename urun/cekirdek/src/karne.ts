@@ -14,7 +14,8 @@
 
 import type { Program, Dugum } from "./sozdizim.ts";
 import type { Siniflama } from "./siniflama.ts";
-import { sozlukDuzYazisi, type CiktiDili } from "./cevir.ts";
+import type { Lang } from "./vocabulary.ts";
+import { programsLanguage, voice } from "./voice.ts";
 
 export interface EtmenKaydi {
   kod: string;
@@ -49,17 +50,24 @@ export function etmenleriTopla(programlar: ReadonlyMap<string, Program>): EtmenK
 }
 
 /** Etmen ipucu/panel satırı: sicil yokken dürüst tek cümle (eklenti hover buradan okur). */
-export function karneSatiri(snf: Siniflama): string | undefined {
+export function karneSatiri(snf: Siniflama, dil: Lang = "tr"): string | undefined {
   const k = snf.karneSkalasi;
   if (!k) return undefined;
-  return `🏅 Karne: henüz sicil yok — derece basılmaz (skala kanonu: ${k.birim} 1–${Object.keys(k.dereceler).length}, kayit.json karneSkalasi)`;
+  const scale = `${k.birim} 1–${Object.keys(k.dereceler).length}, kayit.json karneSkalasi`;
+  return dil === "en" ? `🏅 Scorecard: no registry yet — no grade is shown (canon of the scale: ${scale})`
+    : `🏅 Karne: henüz sicil yok — derece basılmaz (skala kanonu: ${scale})`;
 }
 
+/** Sicil bileşenlerinin adı kayit.json içindedir ve dosyaya yazılmaz; İngilizce okuyan karşılığını görür. / Component names live in the canon only. */
+const COMPONENT_NAMES: Readonly<Record<string, string>> = {
+  kabulIsabeti: "acceptance accuracy", denetimTemizligi: "check cleanliness", sinamaYesilligi: "suite greenness", founderSinyalleri: "Founder signals",
+};
+
 /** Kadro karne raporu — insan/ajan yüzü (CLI `sarmal karne` ve MCP `karne` aynı sesi verir). */
-export function karneRaporu(snf: Siniflama, programlar: ReadonlyMap<string, Program>, dil: CiktiDili = "tr"): string {
+export function karneRaporu(snf: Siniflama, programlar: ReadonlyMap<string, Program>, dil: Lang = "tr"): string {
   // MGZ-A11: `dil` yalnız düzyazıyı seçer; skala ve bileşen anlamı kanondan, İngilizce
   // hanesi dil sözlüğünden okunur; Etmen kodları ve `ne` metinleri dosyadaki gibidir.
-  const y = (tr: string, en: string): string => (dil === "en" ? en : tr);
+  const y = voice(dil, programsLanguage(programlar.values()));
   const k = snf.karneSkalasi;
   if (!k) {
     return y("✖ Karne skalası kanonu bulunamadı — kayit.json 'karneSkalasi' bölümü bekleniyor; skala kanondan okunur, rapordan uydurulmaz.",
@@ -67,25 +75,25 @@ export function karneRaporu(snf: Siniflama, programlar: ReadonlyMap<string, Prog
   }
   const s: string[] = [];
   s.push(y("🏅 ETMEN KARNESİ — dilden bağımsız derece dili (Founder onayı 2026-07-18)",
-    "🏅 Etmen SCORECARD — a language-independent grade notation (Founder approval 2026-07-18)"));
+    "🏅 ⟦Etmen⟧ SCORECARD — a language-independent grade notation (Founder approval 2026-07-18)"));
   s.push("");
   s.push(y(`Skala (${k.birim} — bu işaret dilin yüzeylerinde YALNIZ derece birimidir):`,
     `Scale (${k.birim} — on the language's surfaces this mark is ONLY the grade unit):`));
   for (const [derece, anlam] of Object.entries(k.dereceler)) {
-    s.push(`  ${k.birim.repeat(Number(derece))} — ${sozlukDuzYazisi("karneDerece", derece, anlam, dil, "kaynak")}`);
+    s.push(`  ${k.birim.repeat(Number(derece))} — ${y.prose("karneDerece", derece, anlam)}`);
   }
   s.push("");
   s.push(y("Derecenin türediği sicil bileşenleri (ağırlık ve formül örtü tarafının gizli politikasındadır):",
     "Registry components the grade derives from (weighting and formula are the overlay side's private policy):"));
-  for (const [ad, anlam] of Object.entries(k.bilesenler)) s.push(`  • ${ad}: ${sozlukDuzYazisi("karneBilesen", ad, anlam, dil, "kaynak")}`);
+  for (const [ad, anlam] of Object.entries(k.bilesenler)) s.push(`  • ${y.lang === "en" ? COMPONENT_NAMES[ad] ?? ad : ad}: ${y.prose("karneBilesen", ad, anlam)}`);
   s.push("");
 
   const etmenler = etmenleriTopla(programlar);
   if (!etmenler.length) {
-    s.push(y("📪 Bu çalışma alanında ilan edilmiş Etmen yok — karne listesi boş.", "📪 No Etmen is declared in this workspace — the scorecard list is empty."));
+    s.push(y("📪 Bu çalışma alanında ilan edilmiş Etmen yok — karne listesi boş.", "📪 No ⟦Etmen⟧ is declared in this workspace — the scorecard list is empty."));
     return s.join("\n");
   }
-  s.push(y(`Kadro (${etmenler.length} etmen):`, `Roster (${etmenler.length} Etmen nodes):`));
+  s.push(y(`Kadro (${etmenler.length} etmen):`, `Roster (${etmenler.length} ⟦Etmen|s⟧):`));
   for (const e of etmenler) {
     s.push(`  🤖 ${e.kod}${e.ad ? ` (${e.ad})` : ""} — ` + y("henüz sicil yok, derece basılmaz", "no registry yet, no grade is printed"));
     if (e.ne) s.push(`     ${e.ne}`);

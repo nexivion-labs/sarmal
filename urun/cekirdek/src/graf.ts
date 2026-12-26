@@ -13,6 +13,8 @@
 import type { Dag, KarneOzeti } from "./dag.ts";
 import { karneOzeti } from "./dag.ts";
 import { etkiCoz } from "./etki.ts";
+import type { Lang } from "./vocabulary.ts";
+import { voice, type Voice } from "./voice.ts";
 import { DERS_DUNYASI } from "./kimlik.ts";   // OGR-5: ders dünyasının örnek çatısı özet yüzüne inmez (KPS-CAT-A02)
 
 /** Tek düğümün dışa açık hâli — alan sırası SABİT (determinist çıktı). */
@@ -129,6 +131,14 @@ export function grafCikar(dag: Dag, kök?: string): GrafYuzu | undefined {
   };
 }
 
+const UNBOUND_REASON = "it lives under a shelf declared by the umbrella, but several ⟦ÇalışmaAlanı⟧ ids at the same depth contain it; the link is not unique and was not made";
+
+/** Karne satırının İngilizce okuma yüzü; JSON grafın kendisi değişmez. / The scorecard line for an English reader; the graph JSON itself does not change. */
+function scorecardText(o: KarneOzeti, y: Voice): string {
+  const statuses = Object.entries(o.durumlar).map(([s, n]) => `${y.value("durum", s)} ${n}`).join(" · ");
+  return `${o.dugum} nodes · ${o.adim} ${o.adim === 1 ? y.type("Adım") : y("⟦Adım⟧", "⟦Adım|s⟧")}${statuses ? ` (${statuses})` : ""}`;
+}
+
 /**
  * ÖZET YÜZÜ (BKM-MCP-A03). Tam graf bu depoda 436.698 karakter ve 19.194 satır
  * ölçülmüştür (2026-09-10); ilk dış kullanıcı 2026-09-05 tarihinde 55.916
@@ -142,31 +152,32 @@ export function grafCikar(dag: Dag, kök?: string): GrafYuzu | undefined {
  * istenir ve çıktının son satırı bunu açıkça söyler, çünkü kırpılmış bir cevabın
  * nasıl açılacağını söylememek kullanıcıyı tahmine bırakır.
  */
-export function grafOzetYuzu(g: GrafYuzu, ayrintiIpucu = 'graf { dizin, kok: "<KOD>" }', dil: "tr" | "en" = "tr"): string {
-  // MGZ-A11: `dil` yalnız düzyazıyı seçer; kodlar, tipler ve yollar dosyadaki gibidir.
-  const y = (tr: string, en: string): string => (dil === "en" ? en : tr);
+export function grafOzetYuzu(g: GrafYuzu, ayrintiIpucu = 'graf { dizin, kok: "<KOD>" }', dil: Lang = "tr", names: Lang = "tr"): string {
+  // `dil` cümleyi, `names` tip ve durum adlarını seçer; kodlar ve yollar dosyadaki gibidir.
+  // `dil` picks the sentence, `names` the spelling of types and statuses; ids and paths stay as in the file.
+  const y = voice(dil, names);
   const KOK_SINIRI = 40;
   const kokler = g.düğümler.filter((d) => d.kapsayan === undefined);
   const tipSayisi = new Map<string, number>();
   for (const d of g.düğümler) tipSayisi.set(d.tip, (tipSayisi.get(d.tip) ?? 0) + 1);
   const tipDokumu = [...tipSayisi.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"))
-    .map(([tip, n]) => `${tip} ${n}`)
+    .map(([tip, n]) => `${y.type(tip)} ${n}`)
     .join(" · ");
   const gosterilen = kokler.slice(0, KOK_SINIRI);
   const satirlar = [
     y("🕸️ GRAF — ÖZET KİPİ (varsayılan). Tam düğüm listesi ayrıntı kipindedir.",
       "🕸️ GRAPH — SUMMARY MODE (default). The full node list is in detail mode."),
     "",
-    y(`📋 Karne: ${JSON.stringify(g.özet)}`, `📋 Scorecard: ${JSON.stringify(g.özet)}`),
+    y(`📋 Karne: ${JSON.stringify(g.özet)}`, `📋 Scorecard: ${scorecardText(g.özet, y)}`),
     y(`🔢 Düğüm ${g.düğümler.length} · kök kademesi ${kokler.length} · kopuk uç ${g.kopuk.length}`,
       `🔢 Nodes ${g.düğümler.length} · root tier ${kokler.length} · dangling ends ${g.kopuk.length}`),
     y(`🗂️ Tip dökümü: ${tipDokumu || "(düğüm yok)"}`, `🗂️ Type breakdown: ${tipDokumu || "(no nodes)"}`),
     "",
     y(`🌱 KÖK KADEMESİ${kokler.length > KOK_SINIRI ? ` (ilk ${KOK_SINIRI})` : ""}:`, `🌱 ROOT TIER${kokler.length > KOK_SINIRI ? ` (first ${KOK_SINIRI})` : ""}:`),
-    ...gosterilen.map((d) => `   ${d.kod} [${d.tip}]${d.durum ? ` · ${d.durum}` : ""} — ${d.dosya}:${d.satır}`),
+    ...gosterilen.map((d) => `   ${d.kod} [${y.type(d.tip)}]${d.durum ? ` · ${y.value("durum", d.durum)}` : ""} — ${d.dosya}:${d.satır}`),
     ...(kokler.length > KOK_SINIRI ? [y(`   … ${kokler.length - KOK_SINIRI} kök daha var (ayrıntı için kök kodu ver).`,
-      `   … ${kokler.length - KOK_SINIRI} more roots (pass a root KOD for detail).`)] : []),
+      `   … ${kokler.length - KOK_SINIRI} more roots (pass a root ⟦KOD~ID⟧ for detail).`)] : []),
   ];
   if (g.kopuk.length) {
     const ilk = g.kopuk.slice(0, 10);
@@ -187,26 +198,26 @@ export function grafOzetYuzu(g: GrafYuzu, ayrintiIpucu = 'graf { dizin, kok: "<K
     catiProjeleri.set(ust.kod, [...(catiProjeleri.get(ust.kod) ?? []), d.kod]);
   }
   for (const [cati, projeler] of catiProjeleri) {
-    satirlar.push("", y(`🏛️ ÇALIŞMA ALANI ${cati} — PROJELERİ (${projeler.length}):`, `🏛️ ÇalışmaAlanı ${cati} — its Proje roots (${projeler.length}):`));
+    satirlar.push("", y(`🏛️ ÇALIŞMA ALANI ${cati} — PROJELERİ (${projeler.length}):`, `🏛️ ⟦ÇalışmaAlanı⟧ ${cati} — its ⟦Proje⟧ roots (${projeler.length}):`));
     for (const p of projeler) satirlar.push(`   ${p}`);
   }
   // MIM-1.1 (KPS-CAT-A01): bağın kurulamadığı hâl susmaz — çatının altında
   // yaşayıp çatıya bağlanamayan Proje kökü burada adıyla görünür.
   if (g.çatısız?.length) {
-    satirlar.push("", y(`🏛️ ÇATIYA BAĞLANAMAYAN PROJE KÖKÜ (${g.çatısız.length}):`, `🏛️ Proje ROOTS THAT COULD NOT BIND TO THE UMBRELLA (${g.çatısız.length}):`));
-    for (const c of g.çatısız) satirlar.push(`   ${c.proje} — ${c.dosya}:${c.satir} · ${c.sebep}`);
+    satirlar.push("", y(`🏛️ ÇATIYA BAĞLANAMAYAN PROJE KÖKÜ (${g.çatısız.length}):`, `🏛️ ⟦Proje⟧ ROOTS THAT COULD NOT BIND TO THE UMBRELLA (${g.çatısız.length}):`));
+    for (const c of g.çatısız) satirlar.push(`   ${c.proje} — ${c.dosya}:${c.satir} · ${y(c.sebep, UNBOUND_REASON)}`);
   }
   // ORK-4 (KPS-KOD-A01): ortak kod BEKLENEN durumdur ve tanı değildir; yüz onu
   // ölçüm olarak basar ki "yüz müşterinin Kitaplığı nereye gitti" sorusunun
   // cevabı okunsun. Ayrışamayan kök ise çevrimin sustuğu yerdir ve susmaz.
   if (g.ortakKod?.length) {
     satirlar.push("", y(`🔀 KARDEŞ PROJELERDE ORTAK KOD (${g.ortakKod.length} · beklenen durum, tanı değil — her biri kendi Projesi altında \`PRJ::KOD\` anahtarıyla ayrı düğümdür):`,
-      `🔀 KOD SHARED BY SIBLING Proje ROOTS (${g.ortakKod.length} · an expected state, not a diagnostic — each is a separate node under its own Proje with the \`PRJ::KOD\` key):`));
+      `🔀 ⟦KOD~ID⟧ SHARED BY SIBLING ⟦Proje⟧ ROOTS (${g.ortakKod.length} · an expected state, not a diagnostic — each is a separate node under its own ⟦Proje⟧ with the \`PRJ::KOD\` key):`));
     for (const o of g.ortakKod) satirlar.push(`   ${o.kod} → ${o.projeler.join(" · ")}`);
   }
   if (g.ayrışamayan?.length) {
     satirlar.push("", y(`⚠️ AD ALANI OLMADAN AYRIŞAMAYAN PROJE KÖKÜ (${g.ayrışamayan.length} · aynı Proje kodu birden çok kökte ilanlı; \`PRJ::KOD\` iki kökü birden gösterdiği için çevrim bu kökleri AYIRAMADI ve ilk tanım kazandı):`,
-      `⚠️ Proje ROOTS THAT CANNOT BE SEPARATED WITHOUT A NAMESPACE (${g.ayrışamayan.length} · the same Proje KOD is declared in several roots; because \`PRJ::KOD\` points to both, the conversion COULD NOT SEPARATE them and the first definition won):`));
+      `⚠️ ⟦Proje⟧ ROOTS THAT CANNOT BE SEPARATED WITHOUT A NAMESPACE (${g.ayrışamayan.length} · the same ⟦Proje⟧ ⟦KOD~ID⟧ is declared in several roots; because \`PRJ::KOD\` points to both, the conversion COULD NOT SEPARATE them and the first definition won):`));
     for (const a of g.ayrışamayan) satirlar.push(`   ${a.kod} — ${a.dosyalar.join(" · ")}`);
   }
   satirlar.push("", y(`🔍 AYRINTI: bir düğümün tam alt-grafını (kapsadıkları · ataları · ileri kapanışı) almak için ${ayrintiIpucu} çağır.`,

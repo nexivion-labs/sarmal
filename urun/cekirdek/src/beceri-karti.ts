@@ -28,6 +28,8 @@ import { fileURLToPath } from "node:url";
 import { ayristir } from "./ayristirici.ts";
 import { belirtecle } from "./belirtec.ts";
 import type { Dugum } from "./sozdizim.ts";
+import { translateText } from "./translate-text.ts";
+import type { Lang } from "./vocabulary.ts";
 
 /** Ürünün kendi öğrenme rafı — kurulum köküne göre çözülür (çalışma dizininden bağımsız). */
 export const OGRENME_RAFI = fileURLToPath(new URL("../../../ogreti/ogrenme/", import.meta.url));
@@ -70,16 +72,18 @@ export interface KartSonucu {
  * kurulur: kartın kendi `Beceri( kod: … )` kimliği ya da dosya adı. Bulunamayan
  * konu ham hataya düşmez; mevcut kartları sayan bir koridor iletisi döner (YAS-3.4).
  */
-export function beceriKartiBul(konu: string, rafi: string = OGRENME_RAFI): KartSonucu {
+export function beceriKartiBul(konu: string, rafi: string = OGRENME_RAFI, dil: Lang = "tr"): KartSonucu {
+  const y = (tr: string, en: string): string => (dil === "en" ? en : tr);
   const anahtar = kartAnahtari(konu);
   if (!anahtar) {
-    return { metin: "✖ ogret bir konu ister — kullanım: ogret { konu: \"calisma-alani\" }. Karşılama kartı için konusuz çağır.", isError: true };
+    return { metin: y("✖ ogret bir konu ister — kullanım: ogret { konu: \"calisma-alani\" }. Karşılama kartı için konusuz çağır.",
+      "✖ ogret needs a topic — usage: ogret { konu: \"calisma-alani\" }. Call it without a topic for the welcome card."), isError: true };
   }
   let adaylar: string[];
   try {
     adaylar = readdirSync(rafi).filter((a) => a.endsWith(".sar")).sort();
   } catch (e) {
-    return { metin: `✖ ogrenme rafı okunamadı: ${(e as Error).message}`, isError: true };
+    return { metin: y(`✖ ogrenme rafı okunamadı: ${(e as Error).message}`, `✖ The learning shelf could not be read: ${(e as Error).message}`), isError: true };
   }
   for (const dosya of adaylar) {
     let icerik: string;
@@ -89,11 +93,14 @@ export function beceriKartiBul(konu: string, rafi: string = OGRENME_RAFI): KartS
     const kod = skillId(icerik);
     const kodEs = kod !== undefined && kartAnahtari(kod) === anahtar;
     if (kodEs || kartAnahtari(dosya.replace(/\.sar$/u, "")).includes(anahtar)) {
-      return { metin: `📚 ${dosya} (ogreti/ogrenme/ rafı — kartın tam metni):\n\n${icerik}`, isError: false };
+      // Kartın cümleleri yazıldığı dilde kalır; dilin sözcükleri okuyanın diline çevrilir. / The sentences stay, the words of the language follow the reader.
+      return { metin: y(`📚 ${dosya} (ogreti/ogrenme/ rafı — kartın tam metni):`, `📚 ${dosya} (from the learning shelf — the full card):`) +
+        `\n\n${dil === "en" ? translateText(icerik, "en").text : icerik}`, isError: false };
     }
   }
   return {
-    metin: `✖ '${konu}' ile eşleşen beceri kartı bulunamadı. Mevcut kartlar: ${adaylar.join(" · ")}\n\nKarşılama kartı için konusuz çağır.`,
+    metin: y(`✖ '${konu}' ile eşleşen beceri kartı bulunamadı. Mevcut kartlar: ${adaylar.join(" · ")}\n\nKarşılama kartı için konusuz çağır.`,
+      `✖ No skill card matches '${konu}'. Cards: ${adaylar.join(" · ")}\n\nCall it without a topic for the welcome card.`),
     isError: true,
   };
 }
