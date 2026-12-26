@@ -6042,6 +6042,31 @@ sessizce körleşmez.
           sınır: "Ağaçların içeriği, sırası ve sayıları değişmez; satır tıklamasının dosyayı açma davranışı değişmez."
           koşu: Koşum( kod: KSM-PNL-A27, tarih: 2026-10-28, mühür: COMPLETED, model: "claude-opus-5-5", kanıt: "eklenti süiti 1153/1153, tip ve dil temiz (kontrolcü koşturdu) · gerçek VS Code süiti 77/77, eklenti üç saniye kilitliyken dal 0,8 ms içinde açıldı · görsel kontrol çatıda 757/757; yanıt vermeyen eklenti altında on iki çocuklu dal 2,4 ms içinde açıldı · sekiz bozmanın hepsi yakalandı (üretici koşturdu)", ne: "Ağaçlarda bir dal webview'in içinde anında açılıp kapanır; kapalı dalların çocukları önden bir kademe çizilmeden şablon olarak hazır durur ve eklentiye yalnız sayaçlı bir haber gider. Eklentinin haberi görmeden ürettiği gecikmiş çizim kullanıcının açtığı ya da kapattığı dalı geri çevirmez. Bütün ağacı önden göndermek ölçülmüş ve Sarmal deposunda 6,2 MB belge ile her turda 761 ms üretim çıktığı için reddedilmiştir; bu yüzden yeni açılan dalın içindeki kapalı dallar arka plandaki ek çizimle hazır olur ve eklenti uzun bir turdayken o ikinci kademe hemen tıklanırsa eski yoldan bekler. Panelin ilk belgesi çatıda 783 KB'den 896 KB'ye büyümüştür." )
         }
+
+        Adım( kod: PRF-PK-A02, ad: "Panel Kipi", durum: tamamlandı, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PNL-A14 ],
+          referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, YUZ-3.1, STR-3, PRF-PK-A03, PRF-IS-A05 ],
+          üretir: [ KOD-PRF-SNM-PANELKIPI, KOD-DENETIM, KOD-DENETCI, KOD-EKL-EKLENTI, KOD-PERFORMANS, KOD-SNM-PERFORMANS ],
+          ne: "⚡ Eklentinin denetim turunda yalnız panelin gösterdiği denetimlerin koşması ve motorun, turun zaten okuduğu plan metinlerini bir kez daha okumaması. Bu işten önce tur, motoru komut satırının bütün denetimleriyle koşturuyor, panelin göstermediği bulguları sonradan atıyor ve plan dosyalarını yeniden okuyup ayrıştırıyordu. Editörde yazılmış fakat kaydedilmemiş metin de dosyalar arası denetime girmiyordu." ) {
+          görev: [
+            "Motorun denetimine bir panel kipi ekle: hangi denetimin atlanacağı yalnız denetimlerin yüzey ilanından okunsun, kip istenmediğinde bütün denetimler bugünkü gibi koşsun.",
+            "Eklenti turda okuduğu metinleri ve ayrıştırdığı ağaçları motora versin; verilmeyen dosyayı motor diskten okusun.",
+            "Panel kipinin bulgularını bütün denetimlerin panele süzülmüş bulgularıyla karşılaştıran bir nöbet yaz: kimlik, düzey, dosya, konum, ileti, öneri ve köken.",
+            "Atlanan denetimleri güvenlik bakımından incele ve her birinin neden atlanabildiğini nöbetin yanına yaz.",
+            "Eklentinin turunu bu kipe bağla; performans kanalı kipi ve kaç dosyanın turdan geldiğini yazsın."
+          ]
+          kabul: [
+            "Panel kipinin bulguları, bütün denetimlerin panele süzülmüş bulgularıyla birebirdir; nöbet bir panel denetimi düştüğünde ve bir komut satırı denetimi panele alındığında kırmızıya döner.",
+            "Metinler turdan geldiğinde bulgular diskten okunan yolla birebirdir; hiçbiri verilmediğinde eski davranış korunur.",
+            "Kaydedilmemiş metinle koşan tur, o metin kaydedilmiş olsaydı koşacak turla aynı bulguları verir.",
+            "Atlanan denetimlerin hiçbiri güvenlik denetimi değildir ve açık ile kapalı ürün sınırını koruyan denetim panel kipinde koşar; nöbet bunu ilandan değil koşumdan ölçer.",
+            "Eklentinin tek motor çağrısı kipi ve turun metinlerini geçirir; biri kaldırıldığında nöbet kırmızıya döner.",
+            "Turun önceki ve sonraki süresi aynı makinede dönüşümlü koşularla ölçülmüş ve kayda yazılmıştır."
+          ]
+          sınır: "Komut satırının davranışı ve denetimlerin yüzey ilanı değişmez. Kimlik indeksinin aynı dosyaları yeniden okuması PRF-PK-A03'ün, çatıdaki 1000 milisaniye sınırının ölçümü PRF-IS-A05'in işidir."
+          koşu: Koşum( kod: KSM-PRF-PK-A02, tarih: 2026-12-26, mühür: COMPLETED, karar: kabul,
+            kanıt: "birleştirme isteği #34, işlemeler ecf956d … faf3764 (2026-12-12) · bağımsız denetçinin hükmü şerhli geçti; kod şerhleri 88693b4 ve faf3764 işlemelerinde karşılandı · birleştirmeden sonra çekirdek süiti 2004 sınamada 0 düşüş, eklenti süiti 1262 sınamada 0 düşüş ve 6 atlanan, tip denetimi iki pakette temiz, panel-kipi.test.ts 20/20 · eski ve yeni sürümün panelde gösterdikleri birebir aynı: bu depoda 91, çatıda 1329 sinyal ile onaylar, hatırlatıcılar, yol haritası ve durum çubuğu; kaydedilmemiş metinle koşan yeni tur, o metin kaydedilmişken koşan eski turla birebir aynı · dönüşümlü koşuların ortancası, işlemci süresiyle: bu depoda on bir çift, kaydetme turu 2564 → 2228 ms (yüzde 13), başlangıç turu 4025 → 3470 ms (yüzde 14); çatıda dokuz çift, kaydetme turu 6028 → 5425 ms (yüzde 10), başlangıç turu 17473 → 13091 ms · motorun tek başına koşusu bu depoda 1997 → 1350 ms (yüzde 32), çatıda 9909 → 7960 ms (yüzde 20) · başlangıç turunda plan dosyası okuması bu depoda 318 → 228, çatıda 4408 → 3066",
+            ne: "Eklentinin turu motoru panel kipinde koşturuyor ve okuduğu plan metinlerini ona veriyor; kaydedilmemiş metindeki kırık bir bağ artık kaydetmeden görünüyor. Kazanç ölçülü kalmıştır: turun işlemci süresi yaklaşık yüzde 13 düşmüştür. Birleştirme isteği yalnız motorun kendi koşusunu ölçmüş ve 700 ile 950 milisaniye arasından 495'e indiğini yazmıştı; burada aynı koşu bu depoda yüzde 32, çatıda yüzde 20 kısalmış, turun geri kalanı değişmemiştir. Ölçüm sırasında makinede başka işler de koştuğu için duvar saati değil işlemci süresi esas alınmıştır. Dosyaların yeniden okunması sürüyor: kimlik indeksi ile belge denetimleri aynı dosyaları kendileri okur ve bu iş PRF-PK-A03'tedir. Kipin tasarımı ayrı bir belgede değil, kodun ve nöbetin açıklamasındadır. Gerçek VS Code süiti bu kapanışta koşulmamıştır." )
+        }
       }
     }
 
@@ -6556,6 +6581,10 @@ Kod( kod: KOD-SNM-VSC-ODAK-TURU, dosya: "urun/eklenti/sinama_vscode/suite/odak-t
   ne: "🧪 Odak turunun gerçek VS Code nöbeti — iki proje arasında editörle geçişte başlatılan tur sayısını, tetikleri ve süreleri ölçer (PNL-A26)" )
 Kod( kod: KOD-SNM-VSC-DAL-ACMA, dosya: "urun/eklenti/sinama_vscode/suite/dal-acma.test.ts",
   ne: "🧪 Dal açmanın gerçek VS Code nöbeti — eklentinin süreci kilitliyken ağaç dalının webview'de anında açıldığını ve durumun kalıcı yazıldığını ölçer (PNL-A27)" )
+
+// 🍎 PRF-PK-A02 teslimi (2026-12-12): panel kipi
+Kod( kod: KOD-PRF-SNM-PANELKIPI, dosya: "urun/cekirdek/sinama/panel-kipi.test.ts",
+  ne: "🧪 Panel kipi eşitlik nöbeti — panel akışını tam kipin süzülmüş akışıyla yedi alanda karşılaştırır; atlanan panel üreticisi ve panele alınan komut satırı üreticisi mutasyonlarında kırmızıya döner; turun metinlerini, kaydedilmemiş metni ve atlanan üreticilerin güvenlik incelemesini de ölçer (PRF-PK-A02)" )
 
 // 🍎 PNL-A22 teslimi (2026-10-28): Sorunlar paneline gönderimin ayara bağlanması
 Kod( kod: KOD-SORUN-TANILARI, dosya: "urun/eklenti/src/sorun-tanilari.ts",
