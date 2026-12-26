@@ -1155,7 +1155,7 @@ function denetleKomutu(dizin: string, anaYolu?: string): number {
   const acikSayi = s.acikAdimlar.length;
   const acikBlok = (): string => {
     if (acikSayi === 0) return "";
-    const gelistirmede = s.acikAdimlar.filter((a) => /geliştirmede/.test(a.tani.mesaj)).length;
+    const gelistirmede = s.acikAdimlar.filter((a) => (a.step ? !a.step.waiting : /geliştirmede/.test(a.tani.mesaj))).length;
     const bekleyen = acikSayi - gelistirmede;
     // İngilizce kipte satır tanının İngilizce hanesinden kurulur; sayım yukarıda kanonik metinden yapıldı.
     const liste = s.acikAdimlar.slice(0, 8).map((a) => dil === "en"

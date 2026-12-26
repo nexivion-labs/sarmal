@@ -3529,12 +3529,16 @@ export function durumsizAdimTanilari(
   return out;
 }
 
+/** Açık Adım bulgusu: kod ve durum olgu olarak taşınır, cümleden geri okunmaz (cümlenin dili değişebilir).
+ *  An open step: id and state travel as facts and are not read back from the sentence, whose language may change. */
+export interface OpenStep { dosya: string; tani: Tani; step?: { id: string; waiting: boolean } }
+
 export function acikAdimTanilari(
   programlar: ReadonlyMap<string, Program>,
   muaflar?: ReadonlySet<string>,
-): Array<{ dosya: string; tani: Tani }> {
+): OpenStep[] {
   const ACIK = new Set(["beklemede", "geliştirmede"]);
-  const out: Array<{ dosya: string; tani: Tani }> = [];
+  const out: OpenStep[] = [];
   for (const [dosya, program] of programlar) {
     if (muaflar?.has(dosya)) continue;
     // OGR-5 · ÖRNEK-DÜNYASI MUAFİYETİ: ders kapsamındaki (DERS_DUNYASI — ogreti/ornek/
@@ -3555,6 +3559,7 @@ export function acikAdimTanilari(
             dosya,
             tani: eskiTani("açık-adım", "bilgi",
               { emoji, durum, kod, neden: nedenKisa }, { satir: d.satir, sutun: d.sutun }),
+            step: { id: kod, waiting: durum === "beklemede" },
           });
         }
       }
@@ -3599,15 +3604,17 @@ export function dersAcikAdimSayisi(programlar: ReadonlyMap<string, Program>): nu
  * hükmü için çağıran TAM listeyi (acikAdimTanilari) ayrıca sayar (özet sayıyı bozmaz).
  */
 export function acikAdimGosterimi(
-  acik: ReadonlyArray<{ dosya: string; tani: Tani }>,
+  acik: ReadonlyArray<OpenStep>,
   esik = 4,
 ): Array<{ dosya: string; tani: Tani }> {
-  const beklemedeMi = (t: Tani) => t.mesaj.includes("('beklemede')");
-  const beklemede = acik.filter((a) => beklemedeMi(a.tani));
-  const gelistirmede = acik.filter((a) => !beklemedeMi(a.tani));
-  if (beklemede.length < esik) return [...acik];   // az beklemede → ayrıntı korunur (mevcut davranış)
-  const kodCek = (t: Tani) => t.mesaj.match(/"([^"]+)"/)?.[1] ?? "?";   // mesajdaki ilk tırnak = Adım kodu
-  const ornek = beklemede.slice(0, 3).map((a) => kodCek(a.tani)).join(" · ");
+  // Olgu taşımayan bulguda (elle kurulan liste) eski cümle okuması geçerlidir. / A hand-made list without facts is read from its sentence.
+  const beklemedeMi = (a: OpenStep) => a.step?.waiting ?? a.tani.mesaj.includes("('beklemede')");
+  const strip = (a: OpenStep): { dosya: string; tani: Tani } => ({ dosya: a.dosya, tani: a.tani });
+  const beklemede = acik.filter(beklemedeMi);
+  const gelistirmede = acik.filter((a) => !beklemedeMi(a)).map(strip);
+  if (beklemede.length < esik) return acik.map(strip);   // az beklemede → ayrıntı korunur (mevcut davranış)
+  const kodCek = (a: OpenStep) => a.step?.id ?? a.tani.mesaj.match(/"([^"]+)"/)?.[1] ?? "?";   // mesajdaki ilk tırnak = Adım kodu
+  const ornek = beklemede.slice(0, 3).map(kodCek).join(" · ");
   const artan = beklemede.length > 3 ? " …" : "";
   const ilk = beklemede[0];
   const ozet = {

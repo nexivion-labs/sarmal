@@ -26,7 +26,7 @@ import { iskeletPlani } from "./iskeletci.ts";
 import { denetle, diskTara, kodIndeksle, adAlaniKapisi, referansTanilari, kuralTanilari, anaYokTanisi, programlariYukle, yinelenenKodTanilari, dosyalararasiCatismaTanilari, gizliBagimlilikTanilari, donguTanilari, yetimMeyveTanilari, docDriftTanilari, beyansizYapiTanilari, ilansizGovdeDenetle, teknolojisizYuzeyTanilari, tekCocukTanilari, anadizinBul, adAyraciTanilari, halefTanilari, kapsamTanilari, rafsizAnadizinTanilari, kitapliksizKokTanilari, kavusumsuzParalellikTanilari, fazVadeTanilari, mevsimVadeTanilari, mevsimMuhurTanilari, projesizFazTanilari, fazSirasiTanilari, blokYapisiTanilari, fazDosyasiTanilari, kodStandardiTanilari, profilTanilari, binaTanilari, katmansizTeknolojiTanilari, yersizTeknolojiKacisiTanilari, altKatmanTekilligiTanilari, dilTanilari, uygulanmamisKararTanilari, beceriDriftTanilari, kullanimsizTipTanilari, hiyerarsiTanilari, dayanakTanilari, dayanaksizKararlar, anadizinSekliTanilari, yerelEvre1Yumusat, siloBlokTanilari, kavusumsuzDilimTanilari, acikAdimTanilari, durumsizAdimTanilari, acikAdimGosterimi, dersAcikAdimSayisi, acikHatirlaticiGosterimi, dogusEksikProjeTanilari, olgunlukOnayiTanilari, planlamaEvresiMi, evre1Yumusat, metinAtifTanilari,
   onceliksizAdimTanilari,
   atesleyenHatirlaticiTanilari,
-  dosyaMuhruTanilari, arsivEbediEnvanteri,
+  dosyaMuhruTanilari, arsivEbediEnvanteri, type OpenStep,
 } from "./denetci.ts";
 import { belirtecMemosuyla } from "./belirtec.ts";   // ⚡ PRF-MK-A03: tur ömürlü belirteç memosu
 import { dagKur, dagTanilari, durumTutarlilikTanilari, kopukZincirTanilari, kayipKenarTanilari, ozBagimlilikTanilari, karneOzeti, projeSahibi, projeKarneleri, projeKokleri } from "./dag.ts";
@@ -158,7 +158,7 @@ export interface DenetimSonucu {
   /** OGR-5: örnek dünyasının açık Adım sayısı (ders satırı). */
   dersAcik: number;
   /** Motor-susmaz listesi — tam liste (gösterim özeti kabukta kurulur). */
-  acikAdimlar: Array<{ dosya: string; tani: Tani }>;
+  acikAdimlar: OpenStep[];
   /** Çalıştırılamayan zorunlu denetim kapıları — doluysa sonuç tam yeşil sayılmaz. */
   atlananKapilar?: string[];
   /** Dayanak karne verileri (RF-T6-A02 · YAS-2.1). */
@@ -921,7 +921,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
       kayit.ekDosya = (kayit.ekDosya ?? 0) + r.dosyaSayisi;
       for (const d of r.duzeyler) kayit.duzeyler.add(d);
     }
-    for (const a of alt.acikAdimlar) acikAdimlar.push({ dosya: etiketle(a.dosya), tani: a.tani });
+    for (const a of alt.acikAdimlar) acikAdimlar.push({ ...a, dosya: etiketle(a.dosya) });
     if (!alt.tamKosum) atlananKapilar.push(`${k.kod} kökü`);
     for (const a of alt.atlananKapilar ?? []) atlananKapilar.push(`${k.kod} · ${a}`);
     dersAcik += alt.dersAcik;

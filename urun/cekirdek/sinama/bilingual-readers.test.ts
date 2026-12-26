@@ -256,6 +256,18 @@ test("gezin names types, fields and values as the file of the definition spells 
   assert.equal(K.dosyayiTara("Type Card( id: X )").tanimlar[0]!.sutun, 6);
 });
 
+test("the list of open steps is folded by facts, not by words of the sentence", () => {
+  const steps = (language: "tr" | "en") => {
+    const source = Array.from({ length: 5 }, (_, i) => `Adım( kod: ADM-${i}, ad: "x", durum: ${i ? "beklemede" : "geliştirmede"}, ne: "geliştirmede kalan" )`).join("\n");
+    const list = D.acikAdimTanilari(new Map([["a.sar", parse(language === "en" ? english(source) : source)]]));
+    // Cümlenin dili değişse de sonuç aynıdır. / The result does not depend on the language of the sentence.
+    return D.acikAdimGosterimi(list.map((x) => ({ ...x, tani: { ...x.tani, mesaj: language === "en" ? "Open Step" : x.tani.mesaj } })));
+  };
+  assert.deepEqual([steps("tr").length, steps("en").length], [2, 2]);
+  assert.equal(steps("en")[1]!.tani.ozetlenen, 4);
+  assert.match(steps("en")[1]!.tani.mesaj, /ADM-1 · ADM-2 · ADM-3/);
+});
+
 // ── bütün / the whole ───────────────────────────────────────────────────────
 
 /** Doğan projenin İngilizce ikizi: sözcükler, klasörler ve başlıklar. / English twin of a born project: words, folders and headings. */
