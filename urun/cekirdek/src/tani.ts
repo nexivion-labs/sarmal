@@ -75,4 +75,11 @@ export interface Tani {
    * işaretten okur. Komut satırı konumsuz bulguda konum yerine bu hedefi basar.
    */
   hedefDosya?: string;
+  /**
+   * İletide geçen ve ad olmayan kullanıcı sözleri: bir `ne` cümlesi, bir yol. Adlar dosyanın diline çevrilirken bu
+   * parçalara dokunulmaz (message-names.ts). Yalnız içinde dilin bir adı geçiyorsa yazılır; bağlanan tanıda yoktur.
+   * Words of the user inside the message, not names: a sentence, a path. They stay untouched when the names get the
+   * file's language. Present only when they contain a name of the language, and gone once the finding is attached.
+   */
+  fileWords?: readonly string[];
 }

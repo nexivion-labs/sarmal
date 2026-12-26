@@ -265,7 +265,7 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
       if (!AD_BAS.test(kaynak[i] ?? "")) {
         throw new SozDizimHatasi(
           '"#" sonrası sözlük anahtarı bekleniyordu (örn. #giris.başlık).', bsSatir, bsSutun,
-          'A dictionary key was expected after "#" (for example #giris.başlık).',
+          'A dictionary key was expected after "#" (for example #login.title).',
         );
       }
       let ham = "";
@@ -302,7 +302,7 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
       if (!hash) {
         throw new SozDizimHatasi(
           '"@mühür:" sonrası hash boş — denetle koş, mühür-kırık önerisi güncel hash\'i söyler.', bsSatir, bsSutun,
-          'The hash after "@mühür:" is empty — run the check; the mühür-kırık suggestion reports the current hash.',
+          'The hash after "@mühür:" is empty — run the check; the broken-seal suggestion reports the current hash.',
         );
       }
       belirtecler.push({ tur: "mühür", deger: hash, ...(ad === "seal" ? { written: ad } : {}), satir: bsSatir, sutun: bsSutun });

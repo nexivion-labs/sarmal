@@ -1,6 +1,13 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // ingilizce-yuz.ts — 🌐 İNGİLİZCE YÜZÜN TEK İLKESİ ÖLÇERİ (KOD-INGILIZCE-YUZ)
 //
+//   KAPSAMI DARALDI (IKD-DIL-A05 · 2026-12-26). "Dosya her dilde Türkçe görünür"
+//   ilkesi kalktı: ad dosyanın, cümle okuyanın dilindedir. Bu ölçer yalnız TÜRKÇE
+//   bir dosyayı anlatan İngilizce metin için doğrudur; İngilizce dosyanınki
+//   mixed-language.ts içindedir. Son kullananla birlikte silinir.
+//   NARROWED: this meter is right only for an English text about a TURKISH file.
+//   The one for English files is mixed-language.ts. Delete it with its last user.
+//
 //   Founder 2026-10-10 tarihinde İngilizce yüzün tek ilkesine hükmetmiştir:
 //   dosya her dilde olduğu gibi Türkçe görünür; arayüz, tanılar ve ipucu
 //   balonları İngilizce konuşur ve dosyadaki gerçek Türkçe adları anar. Bu

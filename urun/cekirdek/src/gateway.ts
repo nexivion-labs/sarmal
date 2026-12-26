@@ -29,6 +29,9 @@ import { programHaritasi } from "./sef.ts";
 
 export type Mod = "oku" | "yaz" | "çağır";
 export const MODLAR: readonly Mod[] = ["oku", "yaz", "çağır"];
+/** İzin kipinin İngilizce yazımı da geçerlidir. / A mode may be spelled in English as well. */
+const ENGLISH_MODES: Readonly<Record<string, Mod>> = { read: "oku", write: "yaz", call: "çağır" };
+const canonicalMode = (written: string): string => ENGLISH_MODES[written] ?? written;
 
 /** Etmen'in `mcpİzinleri`nde beyan ettiği bir araç-izni (least-privilege birimi). */
 export interface İzinBeyan { araç: string; mod: Mod; }
@@ -52,7 +55,7 @@ export function beyanÇöz(ham: readonly string[]): İzinBeyan[] {
     const i = g.lastIndexOf(":");
     if (i <= 0) continue;                                   // "ARAÇ:mod" değil
     const araç = g.slice(0, i).trim();
-    const mod = g.slice(i + 1).trim();
+    const mod = canonicalMode(g.slice(i + 1).trim());
     if (araç && (MODLAR as readonly string[]).includes(mod)) out.push({ araç, mod: mod as Mod });
   }
   return out;
@@ -125,7 +128,7 @@ export function gatewayGrafDenetle(programlar: ReadonlyMap<string, Program>): Ar
           for (const ham of kodlariCikar(izinP.deger)) {
             const i = ham.lastIndexOf(":");
             const araç = i > 0 ? ham.slice(0, i).trim() : "";
-            const mod = i > 0 ? ham.slice(i + 1).trim() : "";
+            const mod = i > 0 ? canonicalMode(ham.slice(i + 1).trim()) : "";
             const ekle = (kusur: string) =>
               out.push({ dosya, tani: eskiTani("gateway-izin-biçim", "hata",
                 { etmen: etmenKod, kusur, ham, mod, araç }, { satir: n.satir, sutun: n.sutun }) });

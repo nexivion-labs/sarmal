@@ -232,7 +232,7 @@ test("proje: omurga kökü, teknoloji tekilliği, atomiklik ve meyve hükümleri
       },
       en: {
         mesaj: '"Blok" (BLK-KOPUK) is a productive node, but it does not live under any Proje root. Identity, ownership and diagnostic grouping derive from the Proje node; rootless production cannot derive any of the three.',
-        oneri: "Place the productive tree under a Proje root. Example: create the `ÇalışmaAlanı( kod: CAL-ANA ) { Proje( kod: PRJ-ANA, rejim: katı ) { Faz( kod: FAZ-ILK ) { … } } }` structure.",
+        oneri: "Place the productive tree under a Proje root. Example: create the `ÇalışmaAlanı( kod: CAL-MAIN ) { Proje( kod: PRJ-MAIN, rejim: katı ) { Faz( kod: FAZ-FIRST ) { … } } }` structure.",
       },
     },
   };

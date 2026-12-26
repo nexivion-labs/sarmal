@@ -38,7 +38,10 @@ import { linkedDecisions, type LinkedDecisions } from "./decision-links.ts";
 import { dizindenIndeks, DERS_DUNYASI, projeKapsamlari, onekKapsar } from "./kimlik.ts";
 import { YENI_TANI_INDEKS, taniSicili, terfiKapisiBulgulari, terfiKapisiKusurlari } from "./tani-sicili.ts";
 import type { YeniTaniKaydi } from "./tani-sicili.ts";
-import { ORTAK_TANI_METINLERI, ORTAK_TANI_METINLERI_EN, eskiTani, yeniTani, yapistirilabilirOrnekVar } from "./tani-metinleri.ts";
+import { ORTAK_TANI_METINLERI, ORTAK_TANI_METINLERI_EN, attachToFile, eskiTani, yeniTani, yapistirilabilirOrnekVar } from "./tani-metinleri.ts";
+import { fileLanguage, sourceLanguage } from "./file-language.ts";
+import { findProjectLanguage } from "./project-language.ts";
+import type { Lang } from "./vocabulary.ts";
 import type { Tani, Duzey } from "./tani.ts";
 // göç motor turu A09 kapanışı (2026-07-27): halka 2 orkestrasyon tanılarını bu dosyaya taşırken
 // `Dugum` tipini içe aktarmayı atlamıştı; Node tipleri sıyırarak koştuğu için
@@ -194,6 +197,12 @@ export function denetimKos(dizin: string, secenek: DenetimSecenek): DenetimSonuc
   return belirtecMemosuyla(() => denetimKosGovde(dizin, secenek));
 }
 
+/** Ayrıştırılamayan dosyanın dili; okunamıyorsa projenin dili. / Language of a file that does not parse, else of the project. */
+function brokenFileLanguage(folder: string, label: string): Lang {
+  const path = join(folder, label), project = findProjectLanguage(folder) ?? "tr";
+  return existsSync(path) ? sourceLanguage(readFileSync(path, "utf8"), project) : project;
+}
+
 function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu {
   // Köken haritası: her tanı, akışa girdiği yerde üreticisinin adıyla damgalanır.
   // Damga akış sırasını, sayaçları ve tanı içeriğini DEĞİŞTİRMEZ — davranış
@@ -213,6 +222,14 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
     dayanak: { urun: 0, ornek: 0, beyanli: 0, kuralsizKarar: 0 }, koken,
   });
   const akis: DenetimRapor[] = [];
+  // İletideki adlar bulgunun dosyasının dilinde yazılır ve bu iş yalnız burada yapılır; Türkçe dosyada aynı nesne döner.
+  // The names in a message get the language of the finding's file, here and nowhere else; a Turkish file keeps the object.
+  const inFileLanguage = (tani: Tani, language: Lang | undefined): Tani => {
+    const bound = attachToFile(tani, language);
+    const source = koken.get(tani);
+    if (bound !== tani && source !== undefined) koken.set(bound, source);
+    return bound;
+  };
   // KÖK DEVRİ (KPS-AYR-A01): devredilen bir Proje kökünün dosyası çatı payında
   // basılmaz ve sayılmaz — o dosyanın tek sözcüsü kendi kökünün koşumudur. Tek
   // projeli bir depoda hiçbir kök devredilmez ve bu yüklem hep yanlış döner.
@@ -233,7 +250,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // CİNSİ artık okumadan önce ölçülür ve dizin dürüst bir tanıya çevrilir.
   if (!anaAdi || !existsSync(anaAdi) || (anaYolu !== undefined && yolTuru(anaAdi) === "dizin")) {
     const s = bos(4);
-    s.akis.push({ dosya: dizin, tanilar: koklendir("anaYokTanisi", [anaYokTanisi(anaYolu ?? dizin, anaYolu !== undefined)]) });
+    s.akis.push({ dosya: dizin, tanilar: koklendir("anaYokTanisi", [anaYokTanisi(anaYolu ?? dizin, anaYolu !== undefined)]).map((t) => inFileLanguage(t, findProjectLanguage(dizin))) });
     return s;
   }
   const anaEtiket = anaYolu ? "ana.sar" : basename(anaAdi);
@@ -261,7 +278,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
     const h = hatalar[0];
     const s = bos(2);
     s.muaflar = muaflar;
-    s.sozdizimHata = { etiket: h.etiket, satir: h.satir, sutun: h.sutun, mesaj: h.mesaj, tani: h.tani };
+    s.sozdizimHata = { etiket: h.etiket, satir: h.satir, sutun: h.sutun, mesaj: h.mesaj, tani: attachToFile(h.tani, brokenFileLanguage(dizin, h.etiket)) };
     return s;
   }
 
@@ -274,7 +291,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
     if (kirikDosyalar) s.kirikDosyalar = kirikDosyalar;   // MGZ-A12: giriş dosyası kırıksa tur koşamaz, fakat sebep adıyla söylenir
     s.akis.push({ dosya: anaEtiket, tanilar: koklendir("denetimKos", [
       eskiTani("kural-ihlali", "hata", { dosya: anaEtiket, kusur: "giriş-ayrıştırılamıyor" }, { satir: 0, sutun: 0 }),
-    ]) });
+    ]).map((t) => inFileLanguage(t, findProjectLanguage(dizin))) });
     return s;
   }
   // ══ KÖK DEVRİ (KPS-AYR-A01 ikinci yarı · MIM-1.1 · YAS-3.3) ═══════════════════
@@ -651,7 +668,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   }
 
   // MOTOR SUSMAZ (Founder 2026-07-14): açık Adımlar neden'iyle gündemde kalır.
-  const acikAdimlar = acikAdimTanilari(programlar, muaflar);
+  let acikAdimlar = acikAdimTanilari(programlar, muaflar);
   // GBR-A02 (IDA #14): çok beklemede-Adım tek satıra özetlenir (tam liste sayım için AYNEN).
   // Sayım KATLANMAMIŞ listeden alınır (hatırlatıcı/çıplak deseni · A02): özet satırı
   // bütün bulguları TEK dosyaya yazar, oysa tür dökümü bunların kaç ayrı dosyaya
@@ -909,6 +926,15 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   let beyanli = 0;
   for (const [dosya, p] of programlar) if (!DERS_DUNYASI.test(dosya)) beyanli += beyanliDayanaksizKurallar(p).length;
 
+  // ── Bulgular dosyalarına bağlanır; devredilen kökler kendi koşumlarında bağlanmıştır. ─────
+  //    Findings get the names of their files; the delegated roots did it in their own runs.
+  {
+    const project = fileLanguage(ana, "tr");
+    const languageOf = (dosya: string): Lang => fileLanguage(evren.get(dosya) ?? {}, project);
+    for (const r of akis) if (languageOf(r.dosya) !== "tr") r.tanilar = r.tanilar.map((t) => inFileLanguage(t, languageOf(r.dosya)));
+    acikAdimlar = acikAdimlar.map((k) => ({ ...k, tani: inFileLanguage(k.tani, languageOf(k.dosya)) }));
+  }
+
   // ── KÖK DEVRİ: devredilen her Proje kökü kendi kökünden koşar ve döner ─────
   //   Sonuç, kökün öneki eklenerek çatının akışına, sayaçlarına ve tür dökümüne
   //   katılır. Tanı nesneleri OLDUĞU GİBİ taşınır ve köken damgaları da onlarla
@@ -1098,6 +1124,7 @@ function gozlemOzetle(kayitlar: Array<{ dosya: string; tani: Tani }>, ozetle = t
         satir: kayit.tani.satir, sutun: kayit.tani.sutun,
         oneri: kayit.tani.oneri,
         ozetlenen: toplam - GOZLEM_TEKIL_SINIRI,
+        ...(kayit.tani.fileWords ? { fileWords: kayit.tani.fileWords } : {}),
         // KOD-INGILIZCE-YUZ: özet satırı da iki dilin hanesini taşır; yoksa İngilizce yüzde
         // Türkçe özet kalırdı. Hane yalnız katlanan tanı haneliyse kurulur, çünkü
         // hanesiz bir tanının önerisini dil hanesine taşımak onu düşürürdü.

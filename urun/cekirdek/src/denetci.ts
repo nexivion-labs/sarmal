@@ -4991,7 +4991,7 @@ export function dilKanonTanilari(
     let metin: string;
     try { metin = readFileSync(join(dizin, g.yol), "utf8"); } catch { continue; }
     if (!/\*\*Hüküm:\*\*|\*\*Zorlama:\*\*/.test(metin)) continue;
-    if (/üretilmiştir/i.test(metin.slice(0, 400))) continue;
+    if (URETIM_KUNYESI.test(metin.slice(0, 400))) continue;
     out.push({ dosya: g.yol, tani: yeniTani("kanonik-kaynak-biçimi", { dosya: g.yol }, { satir: 1, sutun: 1 }) });
   }
 
@@ -5100,7 +5100,9 @@ export function dilKanonTanilari(
 const BOLGE_BAS = /<!--\s*SARMAL:([A-ZÇĞİÖŞÜ_]+)\s*-->/g;
 const BOLGE_SON = /<!--\s*\/SARMAL:([A-ZÇĞİÖŞÜ_]+)\s*-->/g;
 /** Üretim künyesi: hangi kaynaktan, hangi mühürle üretildi. */
-const KUNYE = /üretilmiştir:\s*([^\s·|>]+)(?:[^\n]*mühür:\s*([A-Za-z0-9]+))?/;
+/** Üretim künyesinin iki yazımı. / Both spellings of the header of a generated file. */
+const URETIM_KUNYESI = /üretilmiştir|<!-- generated from:/i;
+const KUNYE = /(?:üretilmiştir|<!-- generated from):\s*([^\s·|>]+)(?:[^\n]*(?:mühür|seal):\s*([A-Za-z0-9]+))?/;
 /** Normatif cümle izleri — öğretim yüzünün kendi başına hüküm kurup kurmadığı. */
 const NORMATIF = /(\bzorunludur\b|\byasaktır\b|\bkullanılamaz\b|\bedilemez\b|\*\*Hüküm:\*\*)/;
 
@@ -5337,7 +5339,7 @@ const KAPI_PARCALARI: ReadonlyArray<{ kimlik: string; re: RegExp; en: RegExp }> 
   { kimlik: "kapsam", re: /kapsam|envanter/i, en: /\b(?:scope|inventory)\b/i },
   { kimlik: "dogrulama", re: /doğrula|kapı|hata|uyarı|sınama/i, en: /\b(?:verif\w*|gates?|errors?|warnings?|tests?|tested)\b/i },
   { kimlik: "borc", re: /borç|açık iş|kalan/i, en: /\b(?:debt|open work|remain\w*)\b/i },
-  { kimlik: "etki", re: /etki|devir|devredil/i, en: /\b(?:impact|effects?|hand(?:ed)? ?over)\b/i },
+  { kimlik: "etki", re: /etki|devir|devredil/i, en: /\b(?:impact|effects?|hand(?:ed)? ?over|transferred)\b/i },
 ];
 
 /**
@@ -5818,7 +5820,7 @@ export function yuzTanilari(
     // ağacından üretildiğini göstermelidir.
     if (YAPISAL_YUZ_UZANTI.includes(uzanti) && sarKokleri.has(kok)) {
       const metin = dosyaOku(dizin, g.yol);
-      if (metin !== undefined && !/üretilmiştir/i.test(metin.slice(0, 400))) {
+      if (metin !== undefined && !URETIM_KUNYESI.test(metin.slice(0, 400))) {
         out.push({ dosya: g.yol, tani: yeniTani("prizma-kaynak-ayrışması",
           { dosya: g.yol, kusur: "kunyesiz-yapisal-yuz" }, konum) });
       }
@@ -5829,7 +5831,7 @@ export function yuzTanilari(
     if (metin === undefined) continue;
 
     // Eş-yetkili ikiz: kaynağın yanında duran elle yazılmış normatif metin.
-    if (sarKokleri.has(kok) && !/üretilmiştir/i.test(metin.slice(0, 400)) && NORMATIF.test(metin)) {
+    if (sarKokleri.has(kok) && !URETIM_KUNYESI.test(metin.slice(0, 400)) && NORMATIF.test(metin)) {
       out.push({ dosya: g.yol, tani: yeniTani("eş-yetkili-yüz-ikizi",
         { dosya: g.yol, kusur: "es-yetkili-ikiz" }, konum) });
     }

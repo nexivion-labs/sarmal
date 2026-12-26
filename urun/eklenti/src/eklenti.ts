@@ -101,7 +101,8 @@ import { giydirKaydi } from "./giydir.ts";               // BKM-SNV2-A03: görü
 import { AsamaKronometresi, PerformansMercegi } from "./performans.ts";     // 🔬 PRF-A01: izleyici olay + denetim süre merceği · ⏱️ PNL-A14: aşama kronometresi
 import { gurultuMu, sarGurultuMu, sarKapsamDisi, muhurluSarMi, muhurluKlasorMu, TARAMA_DISLAMA_GLOB, OlayHatti, TekUcusKilidi, turKapsami, caprazYenidenHesaplanir, CaprazTazelik, odakTuruKarari, ODAK_DAR_TETIGI, type OdakTuruKarari } from "./izleyici-cekirdek.ts";   // 🧯 PRF-A02 (+RED-1): olay hattı + tek-kaynak kapsam + kilit · ⚡ PRF-A06: olay-tetikli turun odak kapsamı · 🩹 BKM-DNT-A18: dar kök olaylardan türer
 import { dilAyariDegistiMi, etkinDil } from "./dil.ts";
-import { sozDizimTanisi, taniDilineCevir } from "../../cekirdek/src/tani-metinleri.ts";
+import { attachToFile, sozDizimTanisi, taniDilineCevir } from "../../cekirdek/src/tani-metinleri.ts";
+import { fileLanguage, sourceLanguage } from "../../cekirdek/src/file-language.ts";
 import {
   EKLENTI_KABUK_METINLERI,
   IZ_METINLERI,
@@ -1271,7 +1272,7 @@ function tanilaCekirdek(doc: BelgeYuzu, hazirAgac?: Program): Tani[] {
       program = ayristir(belirtecle(metin));
     } catch (e) {
       if (e instanceof SozDizimHatasi) {
-        return [sozDizimTanisi(e)];
+        return [attachToFile(sozDizimTanisi(e), sourceLanguage(metin, "tr"))];
       }
       throw e;
     }
@@ -1288,7 +1289,7 @@ function tanilaCekirdek(doc: BelgeYuzu, hazirAgac?: Program): Tani[] {
 
   return [
     ...dogrula(program, snf, doc.uri.fsPath, doc.getText(), { dil }),
-    ...fazVadeTanilari(program, bugun).map((t) => taniDilineCevir(t, dil)),
+    ...fazVadeTanilari(program, bugun).map((t) => taniDilineCevir(t, dil, fileLanguage(program, "tr"))),
   ];
 }
 

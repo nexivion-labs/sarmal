@@ -8,6 +8,9 @@
 //   da yakaladığını ve dosyadaki adları, cümle başındaki büyük harfi, panel
 //   adlarını ve çatı adlarını kusur saymadığını ölçer.
 //
+//   Ölçer artık yalnız Türkçe dosyayı anlatan İngilizce metin içindir; İngilizce
+//   dosyanın kuralı message-names.test.ts içinde ölçülür (IKD-DIL-A05).
+//
 //   Ad jetonlarının çözümü de burada ölçülür (cevir.ts `adJetonlariniCoz`):
 //   aynı sözlük hanesi eklentide dosyadaki adla, MCP öğretim yüzünde sözlüğün
 //   karşılığıyla okunur ve tanımlık okunan ada göre seçilir.

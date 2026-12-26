@@ -513,7 +513,7 @@ function ayristirAtom(ok: Okuyucu): Deger {
       const parts = [t];
       while (ok.simdi().tur === "nokta") {
         ok.ilerle(); // .
-        parts.push(ok.bekle("ad", "erişim alanı (örn. kullanıcı.ad)", "an access field (for example kullanıcı.ad)"));
+        parts.push(ok.bekle("ad", "erişim alanı (örn. kullanıcı.ad)", "an access field (for example user.name)"));
       }
       const path: Deger = { tur: "erişim", metin: parts.map((x) => x.deger).join("."), satir: t.satir, sutun: t.sutun };
       ok.segments.set(path, parts);
@@ -553,7 +553,7 @@ function ayristirAtom(ok: Okuyucu): Deger {
     throw new SozDizimHatasi(
       'Negatif sayı literali henüz desteklenmiyor — değeri pozitif tasarla (örneğin ceza: 5 ile ayrı bir yön alanı) ya da metin olarak tırnakla ("-5").',
       t.satir, t.sutun,
-      'Negative number literals are not supported yet — model the value as positive (for example, use ceza: 5 with a separate direction field) or quote it as text ("-5").',
+      'Negative number literals are not supported yet — model the value as positive (for example, use penalty: 5 with a separate direction field) or quote it as text ("-5").',
     );
   }
   const bulunan = t.deger || t.tur;

@@ -60,13 +60,19 @@ interface Baglam {
 export interface DogrulaSecenek {
   /** Gösterim katmanının tanı selini tek satıra indirmesi açık mı (varsayılan: açık). */
   ozetle?: boolean;
-  /** Yalnız okuma yüzünün dili; kaynak ve tanı kimlikleri değişmez. */
+  /**
+   * Okuyanın dili. Verilirse çağıran tek dosyayı gösteren bir yüzdür ve iletideki adlar da dosyanın diline bağlanır;
+   * proje denetimi (denetim.ts) onu vermez, çünkü bağlamayı en sonda kendisi yapar. Tanı kimlikleri değişmez.
+   * The reader's language. With it the caller is a surface that shows one file, so the names get the file's language;
+   * the project audit leaves it out because it attaches the findings itself at the end.
+   */
   dil?: CiktiDili;
 }
 
 export function dogrula(program: Program, snf: Siniflama, dosyaYolu?: string, ham?: string, secenek?: DogrulaSecenek): Tani[] {
   const ozetle = secenek?.ozetle !== false;
   const dil = secenek?.dil ?? "tr";
+  const file: Lang = secenek?.dil === undefined ? "tr" : program.language ?? "tr";
   const yerlesik = new Set<string>(snf.widgetTipleri.map((t) => t.ad));
   const gecerli = new Set<string>(yerlesik);
   const kullanici = new Map<string, KullaniciTip>();
@@ -227,10 +233,10 @@ export function dogrula(program: Program, snf: Siniflama, dosyaYolu?: string, ha
       // Katlanan bulgular yok olmadı; satır hepsinin yerine geçiyor ve kaç
       // bulgunun yerine geçtiğini kendi üstünde taşıyor.
       kalan.push({ ...ozet, ozetlenen: tekil.length });
-      return gozlemOzetle(kalan, ozetle).map((t) => taniDilineCevir(t, dil));
+      return gozlemOzetle(kalan, ozetle).map((t) => taniDilineCevir(t, dil, file));
     }
   }
-  return gozlemOzetle(baglam.out, ozetle).map((t) => taniDilineCevir(t, dil));
+  return gozlemOzetle(baglam.out, ozetle).map((t) => taniDilineCevir(t, dil, file));
 }
 
 // ══ YENİ KANON · TEK-DOSYA ÜRETİCİLERİ ═══════════════════════════════════════
@@ -273,6 +279,7 @@ function gozlemOzetle(tanilar: Tani[], ozetle = true): Tani[] {
         satir: t.satir, sutun: t.sutun,
         oneri: t.oneri,
         ozetlenen: toplam - GOZLEM_TEKIL_SINIRI,
+        ...(t.fileWords ? { fileWords: t.fileWords } : {}),
         dilMetinleri: {
           tr: {
             mesaj: ORTAK_TANI_METINLERI.dosyaBulguOzeti({ toplam, sınır: GOZLEM_TEKIL_SINIRI }),

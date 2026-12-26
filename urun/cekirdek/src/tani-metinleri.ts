@@ -18,6 +18,17 @@
 //   DİL HİJYENİ: kullanıcı metni iç karar, plan ya da madde numarası taşımaz.
 //   Numara sicilde yaşar; kullanıcı jargonsuz, öğreten bir cümle görür.
 //
+//   ADLAR ASIL TÜRKÇE YAZIMLA YAZILIR (IKD-DIL-A05). İki dilin cümlesi de `Adım`,
+//   `durum: beklemede` ve `KAT-EXAMPLE` yazar; tanı İngilizce bir dosyaya bağlanırken
+//   `attachToFile` bunları `Step`, `status: pending` ve `LYR-EXAMPLE` yapar. Durum ve
+//   değer adı düzyazıda çıplak durmaz, alanıyla birlikte kod aralığına yazılır:
+//   `durum: açık`; böylece karşılığı tektir. Bir düğümü anlatan cümle o düğümün
+//   koduyla başlar, çünkü panel satırın konusunu cümlenin ilk kodundan okur.
+//   NAMES ARE WRITTEN IN CANONICAL TURKISH in both sentences; `attachToFile` gives them
+//   the language of the file. A value stands in a code span together with its field, so
+//   it has one translation. A sentence about a node starts with the code of that node,
+//   because the panel takes the first code as the subject.
+//
 //   İKİ KATALOG, TEK KAYNAK: `TANI_METINLERI` yeni omurga kanonunun tanılarını
 //   besler ve düzeyini sicilin terfi kademesinden alır; `ONCEKI_TANI_METINLERI`
 //   yeni omurgadan önce yazılmış tanıların cümlelerini taşır ve düzeyini çağıran
@@ -30,6 +41,8 @@ import type { Duzey, Tani, TaniDilMetni } from "./tani.ts";
 import type { SozDizimHatasi } from "./belirtec.ts";
 import { YENI_TANI_INDEKS } from "./tani-sicili.ts";
 import { dilHanesi, type CiktiDili } from "./cevir.ts";
+import { diagnosticName, nameAsInFile, ownWords } from "./message-names.ts";
+import type { Lang } from "./vocabulary.ts";
 
 /** Metin üreticilerine verilen bağlam — üretici yalnız olguyu geçirir. */
 export interface TaniBaglami {
@@ -170,6 +183,9 @@ const ESIK_IZLERI: Readonly<Record<string, readonly [string, string]>> = {
 };
 const UCLU_KANIT_EN: Readonly<Record<string, string>> = { uygulama: "implementation", doğrulama: "verification", kanon: "canon" };
 
+/** Diskteki girdinin cinsi, İngilizce. / The kind of an entry on disk. */
+const diskEn = (p: TaniBaglami, ad: string): string => ({ dosya: "file", dizin: "folder", "klasör": "folder" } as Record<string, string>)[a(p, ad)] ?? a(p, ad);
+
 /** Kural sözleşmesinin eksik parçaları — sıra, cümlenin önceki sırasıdır. */
 function kuralSozlesmeEksikleri(p: TaniBaglami, dil: "tr" | "en"): string[] {
   const tr = dil === "tr";
@@ -203,7 +219,7 @@ export const KUSUR_YAN_CUMLELERI: Readonly<Record<string, KusurYanCumlesi>> = {
   },
   "meyvesiz-kapanis": {
     tr: () => "tamamlandı ilan edilmiş ama hiçbir Meyve teslim etmemiş",
-    en: () => "it is declared tamamlandı but delivers no Meyve",
+    en: () => "it is declared `tamamlandı` but delivers no Meyve",
   },
   "dosya-beyani-yok": { tr: () => "dosya beyanı yazılmamış", en: () => "no `dosya` declaration is written" },
   "yol-kok-disinda": {
@@ -460,7 +476,7 @@ export const KUSUR_YAN_CUMLELERI: Readonly<Record<string, KusurYanCumlesi>> = {
   },
   "sicilsiz-tani-kimligi": {
     tr: (p) => `sunum katmanı sicilde bulunmayan "${a(p, "taniKodu")}" tanı kimliğini kendisi üretiyor`,
-    en: (p) => `the presentation layer itself produces the diagnostic identity "${a(p, "taniKodu")}", which is not in the registry`,
+    en: (p) => `the presentation layer itself produces the diagnostic identity "${diagnosticName(a(p, "taniKodu"), "en")}", which is not in the registry`,
   },
   "kararli-kimlik-yok": {
     tr: () => "yüzeyin kararlı kimliği yazılmamış; taşındığında geçmişi kopar",
@@ -506,7 +522,7 @@ export const KUSUR_YAN_CUMLELERI: Readonly<Record<string, KusurYanCumlesi>> = {
   },
   "terfi-kapisi": {
     tr: (p) => `kural "${a(p, "taniKodu")}" tanısını "${a(p, "duzey")}" düzeyinde ilan ediyor, oysa bu hüküm motorda henüz "${a(p, "kademe")}" kademesinde gözleniyor`,
-    en: (p) => `the rule declares the "${a(p, "taniKodu")}" diagnostic at level "${a(p, "duzey")}", whereas the engine still observes this ruling at level "${a(p, "kademe")}"`,
+    en: (p) => `the rule declares the "${diagnosticName(a(p, "taniKodu"), "en")}" diagnostic at level "${a(p, "duzey")}", whereas the engine still observes this ruling at level "${a(p, "kademe")}"`,
   },
   // ── Tek-dosya bekçileri ──
   "ciplak-bolum-oneki": {
@@ -566,7 +582,7 @@ export const KUSUR_YAN_CUMLELERI: Readonly<Record<string, KusurYanCumlesi>> = {
   "yuz-kademe-sapmasi": {
     tr: (p) => `sicil bugünkü kademeyi "${a(p, "kademe")}" ilan ediyor, yüzey "${d(p, "duzeyler").join(" ve ")}" gösteriyor` +
       (a(p, "terfiGerekce", "") ? `; bu yükseltme bir terfidir ve terfi kapısından geçmemiştir (${a(p, "terfiGerekce", "")})` : ""),
-    en: (p) => `the registry declares today's level as "${a(p, "kademe")}", but the surface shows "${d(p, "duzeyler").join(" and ")}"` +
+    en: (p) => `the registry declares today's level as "${a(p, "kademe")}", but the surface shows ${d(p, "duzeyler").map((x) => `"${x}"`).join(" and ")}` +
       (d(p, "terfiBulgulari").length
         ? `; this raise is a promotion and has not passed the promotion gate (${d(p, "terfiBulgulari").map(terfiBulgusuEn).join(" · ")})` : ""),
   },
@@ -1162,14 +1178,14 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
           case "mühür-sonrası-büyük-harf":
             return `The folder name "${a(p, "yol")}" carries a valid seal, but the name after the seal contains upper-case letters; after the seal the name continues in lower case.`;
           default:
-            return `The folder name "${a(p, "yol")}" looks like a seal but does not follow the seal form; a seal is written at the start of the name as \`@ETİKET@_\` with an upper-case tag (${a(p, "küme")}). The folder counts as unsealed and its content is read as a live source.`;
+            return `The folder name "${a(p, "yol")}" looks like a seal but does not follow the seal form; a seal is written at the start of the name as \`@TAG@_\` with an upper-case tag (${a(p, "küme")}). The folder counts as unsealed and its content is read as a live source.`;
         }
       }
       switch (a(p, "kusur")) {
         case "bilinmeyen-etiket":
           return `The name "${a(p, "yol")}" starts in the "@${a(p, "etiket")}@_" form, but this tag is not in the closed seal set (${a(p, "küme")}); the file counts as unsealed and is read as a live source.`;
         case "bozuk-biçim":
-          return `The name "${a(p, "yol")}" starts with @ but does not follow the seal form; a seal is written as \`@ETİKET@_\` with an upper-case tag (${a(p, "küme")}). The file counts as unsealed and is read as a live source.`;
+          return `The name "${a(p, "yol")}" starts with @ but does not follow the seal form; a seal is written as \`@TAG@_\` with an upper-case tag (${a(p, "küme")}). The file counts as unsealed and is read as a live source.`;
         case "mühür-sonrası-büyük-harf":
           return `"${a(p, "yol")}" carries a valid seal, but the name after the seal contains upper-case letters; after the seal the name continues in lower case.`;
         default:
@@ -1199,8 +1215,8 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
       ? `Kitaplık "${a(p, "kimlik")}" declares floor ${a(p, "kat")}, but it lives inside Kitaplık "${a(p, "üst")}", which declares floor ${a(p, "üstKat")}; a floor is a single horizontal slice of the building and no second floor can be opened inside a Kitaplık that already has one (MIM-3.2). The panel shows this Kitaplık on its parent's floor.`
       : `The floor value ${a(p, "kat")} of Kitaplık "${a(p, "kimlik")}" is not positive; floors start at one and the first floor is the management floor (MIM-3.2). The panel treats this Kitaplık as having no floor.`,
     oneri: (p) => a(p, "neden") === "iç-içe"
-      ? `Remove the \`kat:\` line of the inner Kitaplık; it carries its parent's floor by itself. If it belongs to another floor, move it out of the floored Kitaplık to the workspace root. Example: \`Kitaplık( kod: KTP-OFIS, yol: "ofis/", kat: 2 ) { Kitaplık( kod: ${a(p, "kimlik")}, yol: "ekip/" ) }\``
-      : `Write the floor as a whole number starting at one, or remove the line and leave the Kitaplık outside the building. Example: \`Kitaplık( kod: ${a(p, "kimlik")}, yol: "yonetim/", kat: 1 )\``,
+      ? `Remove the \`kat:\` line of the inner Kitaplık; it carries its parent's floor by itself. If it belongs to another floor, move it out of the floored Kitaplık to the workspace root. Example: \`Kitaplık( kod: KTP-OFFICE, yol: "office/", kat: 2 ) { Kitaplık( kod: ${a(p, "kimlik")}, yol: "team/" ) }\``
+      : `Write the floor as a whole number starting at one, or remove the line and leave the Kitaplık outside the building. Example: \`Kitaplık( kod: ${a(p, "kimlik")}, yol: "management/", kat: 1 )\``,
   },
   "geçersiz-logo": {
     mesaj: (p) => `The logo of workspace "${a(p, "kimlik")}" is not shown: ${({
@@ -1212,12 +1228,12 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
       "betik": `the file "${a(p, "yol")}" carries a script (script element, event attribute, javascript address or foreignObject)`,
       "dış-kaynak": `the file "${a(p, "yol")}" links to an external resource (href outside the document, url, @import or DOCTYPE)`,
     } as Record<string, string>)[a(p, "neden")] ?? a(p, "neden")}. The panel shows the logo as an image and accepts only a self-contained SVG inside the root that carries no script (MIM-3.2).`,
-    oneri: () => 'Save the logo inside the workspace root as a plain SVG without scripts or external links and write its path relative to the root. Example: `ÇalışmaAlanı( kod: CAL-ORNEK, ad: "Sample Studio", logo: "oz/marka/logo.svg" )`',
+    oneri: () => 'Save the logo inside the workspace root as a plain SVG without scripts or external links and write its path relative to the root. Example: `ÇalışmaAlanı( kod: CAL-EXAMPLE, ad: "Sample Studio", logo: "brand/logo.svg" )`',
   },
   // ── Node code standard (DIL-1.8 · RFM-MOTOR-A02) ─────────────────────────
   "ilansız-önek": {
     mesaj: (p) => `Code "${a(p, "kimlik")}" (${a(p, "tip")}) was born with the prefix "${a(p, "önek")}", which is not declared in the project's prefix registry. Every prefix is declared in a single place, the \`önekler\` list of the Proje node in the root declaration, and no new code is born with an undeclared prefix (DIL-1.8).`,
-    oneri: (p) => `If the prefix names a new subject of work, add it to the registry in the root declaration; if the subject already has a declared prefix, write the code with that prefix. Example: \`Proje( kod: PRJ-ORNEK, önekler: [ PRJ, ${a(p, "önek")} ] )\`.`,
+    oneri: (p) => `If the prefix names a new subject of work, add it to the registry in the root declaration; if the subject already has a declared prefix, write the code with that prefix. Example: \`Proje( kod: PRJ-EXAMPLE, önekler: [ PRJ, ${a(p, "önek")} ] )\`.`,
   },
   "kod-biçimi-uyumsuz": {
     mesaj: (p) => {
@@ -1233,16 +1249,16 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
           return `Code "${kod}" (${a(p, "tip")}) is not built only from upper-case ASCII letters, digits and single hyphens, or does not start with a letter; lower case, underscores, dots, spaces and Turkish diacritics cannot live in a code, because the code's meaning is carried by the \`ne\` and \`ad\` fields (DIL-1.8).`;
       }
     },
-    oneri: (p) => `Write a new code according to the standard; if the code was born before the standard, do not rename it, add it by name to the \`biçimMuafları\` list in the root declaration. Example: \`Adım( kod: RFM-KANON-A01 )\` or \`biçimMuafları: [ ${a(p, "kimlik")} ]\`.`,
+    oneri: (p) => `Write a new code according to the standard; if the code was born before the standard, do not rename it, add it by name to the \`biçimMuafları\` list in the root declaration. Example: \`Adım( kod: APP-LOGIN-A01 )\` or \`biçimMuafları: [ ${a(p, "kimlik")} ]\`.`,
   },
   // ── Project-less Phase (MIM-1.2 · KPS-FAZ-A02) ───────────────────────────
   "kitaplıksız-kök": {
     mesaj: (p) => `Root '${a(p, "kök")}' declares no Kitaplık and places a Raf directly beneath itself — every branching folder is a Kitaplık and Raf nodes live INSIDE one (MIM-3.2).`,
-    oneri: () => 'Move the shelves inside a library; the tier keeps the root from decaying into an unreadable list of shelves as the tree grows. Example: `Kitaplık( kod: KTP-IS, yol: "is/" ) { Raf( kod: RAF-PLAN, yol: "plan/" ) }`',
+    oneri: () => 'Move the shelves inside a library; the tier keeps the root from decaying into an unreadable list of shelves as the tree grows. Example: `Kitaplık( kod: KTP-WORK, yol: "is/" ) { Raf( kod: RAF-PLAN, yol: "plan/" ) }`',
   },
   "projesiz-faz": {
     mesaj: (p) => `Faz "${a(p, "kimlik")}" cannot be resolved to any Proje root: ${a(p, "sebep") === "ayrışık" ? "more than one Proje code covers its file at the same depth, so the link was not made because it is not unique" : "its file does not live under any Proje root and the Faz is not written inside a Proje body either"}. Whose time slice it is cannot be read from the graph (MIM-1.2).`,
-    oneri: (p) => `Move the plan file under the Proje root it belongs to, or write the Faz inside the Proje body; in an ambiguous root remove one of the two entry declarations. Example: \`<project-root>/is/plan/faz/faz.sar\` containing \`Faz( kod: ${a(p, "kimlik")}, … )\` with a single \`<project>_anadizin.sar\` entry at the root.`,
+    oneri: (p) => `Move the plan file under the Proje root it belongs to, or write the Faz inside the Proje body; in an ambiguous root remove one of the two entry declarations. Example: \`<project-root>/is/plan/faz/1_first.sar\` containing \`Faz( kod: ${a(p, "kimlik")}, … )\` with a single \`<project>_anadizin.sar\` entry at the root.`,
   },
   // ── Phase order and Blok structure (MIM-1.2 · MIM-1.3 · MIM-1.6 · KPS-SIR-A01) ──
   "ters-faz-bağımlılığı": {
@@ -1255,19 +1271,19 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "yabancı-faz-bağı": {
     mesaj: (p) => `Blok "${a(p, "kimlik")}" binds its time to another Proje's Faz (\`mevsim: ${a(p, "mevsim")}\` · "${a(p, "proje")}")${a(p, "kendi") ? `, while its own Proje is "${a(p, "kendi")}"` : ""}. A Blok lives in its own Proje's time slice; ${a(p, "acik") === "0" ? "its work is complete, so the binding remains visible as a historical record" : `it carries ${a(p, "acik")} open Adım(s) and the sibling project's Faz order cannot govern that work`} (MIM-1.2).`,
-    oneri: (p) => `Bind the Blok to a Faz in its own Proje; if the work truly belongs to the sibling project, move the Blok into that project's plan. Example: \`Blok( kod: ${a(p, "kimlik")}, mevsim: FAZ-KENDI )\` or a \`çağır ${a(p, "kimlik")}\` line in its own Faz.`,
+    oneri: (p) => `Bind the Blok to a Faz in its own Proje; if the work truly belongs to the sibling project, move the Blok into that project's plan. Example: \`Blok( kod: ${a(p, "kimlik")}, mevsim: FAZ-OWN )\` or a \`çağır ${a(p, "kimlik")}\` line in its own Faz.`,
   },
   "katmansız-blok": {
     mesaj: (p) => `Blok "${a(p, "kimlik")}" carries no Katman. A Blok produces a work outcome by joining Katman nodes bound to different technologies in one vertical body; a Blok without Katman nodes is an empty container, not a body (MIM-1.3).`,
-    oneri: (p) => `Add the work's technology slices to the Blok as Katman nodes, or open the plan once its Katman nodes are written. Example: \`Blok( kod: ${a(p, "kimlik")} ) { Katman( kod: KAT-ORNEK, kullanır: TEK-ORNEK ) { AltKatman( kod: ALT-ORNEK, departman: kodlama ) { Adım( kod: ADM-ORNEK, durum: beklemede ) } } }\``,
+    oneri: (p) => `Add the work's technology slices to the Blok as Katman nodes, or open the plan once its Katman nodes are written. Example: \`Blok( kod: ${a(p, "kimlik")} ) { Katman( kod: KAT-EXAMPLE, kullanır: TEK-EXAMPLE ) { AltKatman( kod: ALT-EXAMPLE, departman: kodlama ) { Adım( kod: ADM-EXAMPLE, durum: beklemede ) } } }\``,
   },
   "adımsız-kapsayıcı": {
     mesaj: (p) => `${a(p, "tip")} "${a(p, "kimlik")}" carries no Adım. The Adım is the smallest execution unit; a container without Adım nodes cannot show progress on the roadmap and cannot be measured as work (MIM-1.6).`,
-    oneri: (p) => `Write at least one Adım that describes the container's work, or remove the container from the plan while it carries no work. Example: \`${a(p, "tip")}( kod: ${a(p, "kimlik")} ) { … Adım( kod: ADM-ORNEK, durum: beklemede, ne: "the work itself" ) }\``,
+    oneri: (p) => `Write at least one Adım that describes the container's work, or remove the container from the plan while it carries no work. Example: \`${a(p, "tip")}( kod: ${a(p, "kimlik")} ) { … Adım( kod: ADM-EXAMPLE, durum: beklemede, ne: "the work itself" ) }\``,
   },
   "tek-adımlı-blok": {
-    mesaj: (p) => `Blok "${a(p, "kimlik")}" carries only one Adım ("${a(p, "adim")}"). A Blok is a work body that joins several Katman nodes; single-Adım work usually lives as an Adım inside an existing Blok (MIM-1.3).`,
-    oneri: (p) => `Move the Adım into a fitting Katman of a related Blok, or write the Adım nodes of the other Katman nodes the Blok joins. Example: \`Blok( kod: BLK-ILGILI ) { Katman( kod: KAT-ILGILI ) { AltKatman( kod: ALT-ILGILI ) { Adım( kod: ${a(p, "adim")}, durum: beklemede ) } } }\``,
+    mesaj: (p) => `Blok "${a(p, "kimlik")}" carries only one Adım ("${a(p, "adim")}"). A Blok is a work body that joins several Katman nodes; work of a single Adım usually lives as an Adım inside an existing Blok (MIM-1.3).`,
+    oneri: (p) => `Move the Adım into a fitting Katman of a related Blok, or write the Adım nodes of the other Katman nodes the Blok joins. Example: \`Blok( kod: BLK-RELATED ) { Katman( kod: KAT-RELATED ) { AltKatman( kod: ALT-RELATED ) { Adım( kod: ${a(p, "adim")}, durum: beklemede ) } } }\``,
   },
   // ── Indentation and structure (DIL-2.2 · KPS-SIR-A02) ──
   "girinti-yapı-uyumsuz": {
@@ -1277,7 +1293,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   // ── Phase file layout (MIM-1.2 · KPS-SIR-A03 · Founder ruling 2026-09-29) ──
   "çok-fazlı-dosya": {
     mesaj: (p) => `This file carries ${a(p, "sayi")} Faz nodes; Faz "${a(p, "kimlik")}" is declared in the same file as Faz "${a(p, "ilk")}". Every Faz lives in its own prefix-numbered file in the plan shelf's phase folder, and the next Faz is born in a new file (MIM-1.2).`,
-    oneri: (p) => `Move Faz "${a(p, "kimlik")}" together with the Blok nodes in its body into its own file; the file name carries the Faz order as a prefix. Example: \`is/plan/faz/2_surum.sar\` starting with \`Faz( kod: ${a(p, "kimlik")} ) { Blok( … ) { … } }\`.`,
+    oneri: (p) => `Move Faz "${a(p, "kimlik")}" together with the Blok nodes in its body into its own file; the file name carries the Faz order as a prefix. Example: \`is/plan/faz/2_release.sar\` starting with \`Faz( kod: ${a(p, "kimlik")} ) { Blok( … ) { … } }\`.`,
   },
   "faz-dışı-blok": {
     mesaj: (p) => `Blok "${a(p, "kimlik")}" stands outside a Faz body and is bound to Faz "${a(p, "faz")}" ${a(p, "bag") === "çağır" ? "through the Faz's `çağır` list" : "through its own `mevsim:` field"}. A Blok is bound to a Faz only by being wrapped in the Faz body; only then can a reader opening the file see which time slice the Blok lives in (MIM-1.2).`,
@@ -1294,7 +1310,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   // ── Language, architecture, teaching and orchestration (1–35) ───────────
   "kanonik-kaynak-biçimi": {
     mesaj: (p) => `"${a(p, "dosya")}" carries canonical ruling text as though it were the source of truth, but the source of truth lives only in .sar form. A derived text surface cannot have authority equal to its source.`,
-    oneri: () => `Move the ruling to the canonical source and mark the text file as a generated surface. Example: write the ruling in \`yasa/kanon/<section>.sar\` as \`Karar( kod: <CODE>, durum: kilitli, karar: "…" )\`, then put \`<!-- üretilmiştir: <source>.sar -->\` at the start of the text file.`,
+    oneri: () => `Move the ruling to the canonical source and mark the text file as a generated surface. Example: write the ruling in \`yasa/kanon/<section>.sar\` as \`Karar( kod: <CODE>, durum: kilitli, karar: "…" )\`, then put \`<!-- generated from: <source>.sar -->\` at the start of the text file.`,
   },
   "orthografi-kaybı": {
     mesaj: (p) => `The name "${a(p, "ad")}" omits part of its Turkish orthography; its canonical spelling should be "${a(p, "kanonik")}". A name without its circumflex silently diverges from the canonical identity.`,
@@ -1310,11 +1326,11 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "kenar-tip-uyuşmazlığı": {
     mesaj: (p) => `The \`${a(p, "kenar")}\` edge on node "${a(p, "kaynak")}" points to "${a(p, "hedef")}", but this edge should target a node of type "${a(p, "beklenen")}". The edge's source and target types do not match the canonical contract.`,
-    oneri: (p) => `Build the edge according to its declared source-target pair. Example: write \`${a(p, "kenar")}: <${a(p, "beklenen")} kodu>\`; if the target has another role, use the edge name assigned to that role.`,
+    oneri: (p) => `Build the edge according to its declared source-target pair. Example: write \`${a(p, "kenar")}: <${a(p, "beklenen")} code>\`; if the target has another role, use the edge name assigned to that role.`,
   },
   "numara-grafı-uyumsuz": {
     mesaj: (p) => `Item code "${a(p, "kod")}" does not join the single numbering graph: ${yc(p, "en")}. The canon uses one numbering graph made solely from the hierarchical item codes of its eight sections.`,
-    oneri: () => `Write the code with its own section prefix and a resolvable parent basis. Example: \`Kural <ad>( kod: STR-1.1, dayanak: STR-1 )\` — the basis chain must reach its section's zeroth item without forming a cycle.`,
+    oneri: () => `Write the code with its own section prefix and a resolvable parent basis. Example: \`Kural <name>( kod: STR-1.1, dayanak: STR-1 )\` — the basis chain must reach its section's zeroth item without forming a cycle.`,
   },
   "madde-kodu-uyumsuz": {
     mesaj: (p) => `Item code "${a(p, "kod")}" violates the hierarchical code contract: ${yc(p, "en")}. Each section starts with a zeroth item written with its own prefix, main items advance consecutively without gaps, and specializations append a dotted subnumber to an existing main-item code.`,
@@ -1326,11 +1342,11 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "proje-köksüz-üretim": {
     mesaj: (p) => `"${a(p, "ad")}" (${a(p, "kimlik")}) is a productive node, but it does not live under any Proje root. Identity, ownership and diagnostic grouping derive from the Proje node; rootless production cannot derive any of the three.`,
-    oneri: () => `Place the productive tree under a Proje root. Example: create the \`ÇalışmaAlanı( kod: CAL-ANA ) { Proje( kod: PRJ-ANA, rejim: katı ) { Faz( kod: FAZ-ILK ) { … } } }\` structure.`,
+    oneri: () => `Place the productive tree under a Proje root. Example: create the \`ÇalışmaAlanı( kod: CAL-MAIN ) { Proje( kod: PRJ-MAIN, rejim: katı ) { Faz( kod: FAZ-FIRST ) { … } } }\` structure.`,
   },
   "çok-teknolojili-katman": {
     mesaj: (p) => `Katman "${a(p, "kimlik")}" binds to multiple Teknoloji nodes (${a(p, "hedefler")}). A Katman is the architectural boundary of exactly one technology branch.`,
-    oneri: (p) => `Create a separate Katman for each technology. Example: split it into \`Katman( kod: ${a(p, "kimlik")}-ONYUZ, ad: "Front End", kullanır: <first technology> )\` and \`Katman( kod: ${a(p, "kimlik")}-ARKAYUZ, ad: "Back End", kullanır: <second technology> )\`.`,
+    oneri: (p) => `Create a separate Katman for each technology. Example: split it into \`Katman( kod: ${a(p, "kimlik")}-FRONTEND, ad: "Front End", kullanır: <first technology> )\` and \`Katman( kod: ${a(p, "kimlik")}-BACKEND, ad: "Back End", kullanır: <second technology> )\`.`,
   },
   "adım-atomikliği": {
     mesaj: (p) => `Adım "${a(p, "kimlik")}" does not satisfy the atomicity contract: ${yc(p, "en")}. Each Adım is the smallest execution unit that runs in one session, concludes at one acceptance gate and delivers at least one Meyve.`,
@@ -1338,7 +1354,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "üretimsiz-meyve": {
     mesaj: (p) => `Meyve "${a(p, "kimlik")}" is not connected to any Adım through an \`üretir\` edge, so its production site cannot be traced. Every Meyve connects to exactly one producing Adım.`,
-    oneri: (p) => `Attach the Meyve to the body of the Adım that produces it. Example: write \`Adım( kod: <ADIM> ) { üretir: [ Meyve( kod: ${a(p, "kimlik")}, tür: Kod, dosya: "src/<dosya>" ) ] }\`.`,
+    oneri: (p) => `Attach the Meyve to the body of the Adım that produces it. Example: write \`Adım( kod: <CODE> ) { üretir: [ Meyve( kod: ${a(p, "kimlik")}, tür: Kod, dosya: "src/<file>" ) ] }\`.`,
   },
   "meyve-dosyası-eksik": {
     // The `tip` slot carries the node's widget name (default Meyve): the same
@@ -1353,10 +1369,10 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "öğretim-kaynak-drifti": {
     mesaj: (p) => `The teaching text in "${a(p, "dosya")}" is not derived from the canonical source: ${yc(p, "en")}. Normative teaching content cannot be written by hand; it is generated from a canonical node or registry.`,
-    oneri: () => `Connect the text to the generation chain. Example: put \`<!-- üretilmiştir: <kaynak>.sar · üretici: <komut> -->\` at the start of the file and move the normative sentence to the source node.`,
+    oneri: () => `Connect the text to the generation chain. Example: put \`<!-- generated from: <source>.sar · producer: <command> -->\` at the start of the file and move the normative sentence to the source node.`,
   },
   "öğretim-yüzü-uyumsuz": {
-    mesaj: (p) => `The teaching surfaces for diagnostic "${a(p, "kod")}" contradict one another: ${yc(p, "en")}. The explanation before a violation and the message and recommendation at the time of violation must teach the same concept, rationale and correction direction.`,
+    mesaj: (p) => `The teaching surfaces for diagnostic "${diagnosticName(a(p, "kod"), "en")}" contradict one another: ${yc(p, "en")}. The explanation before a violation and the message and recommendation at the time of violation must teach the same concept, rationale and correction direction.`,
     oneri: (p) => `Feed the diagnostic message and recommendation from one text source, and show the correction with a paste-ready skeleton. Example: write the catalogue entry as \`"${a(p, "kod")}": { mesaj: (p) => "<what was found and why it is a problem>", oneri: () => "<how to fix it> Example: <paste-ready skeleton>" }\`.`,
   },
   "beceri-kartı-eksik": {
@@ -1376,12 +1392,12 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
     oneri: () => `Declare a tier on every open Adım. Example: \`Adım( kod: ADM-X, durum: beklemede, öncelik: p2 )\` — choosing the tier is a human judgement and the engine never suggests one; it only observes the missing declaration.`,
   },
   "ateşlemiş-hatırlatıcı": {
-    mesaj: (p) => `The Adım "${a(p, "hedef")}" awaited by reminder "${a(p, "kimlik")}" is complete, yet the reminder is still ${a(p, "durum")}: it has fired and is waiting to be closed.`,
+    mesaj: (p) => `Hatırlatıcı "${a(p, "kimlik")}" has fired and is waiting to be closed: the Adım "${a(p, "hedef")}" it waits for is complete, yet it still says \`durum: ${a(p, "durum")}\`.`,
     oneri: (p) => `Close the reminder or rebind it. Example: if the work is genuinely finished write \`Hatırlatıcı( kod: ${a(p, "kimlik")}, durum: tamamlandı )\`; if it continues, move the \`hatırlat:\` edge to the Adım that carries it on.`,
   },
   "öğretim-bayat": {
     mesaj: (p) => `The teaching output "${a(p, "dosya")}" cannot be considered current: ${yc(p, "en")}. The output must track the identity and input seal of the source from which it was generated.`,
-    oneri: () => `Regenerate the output and refresh its seal. Example: write \`<!-- üretilmiştir: <kaynak>.sar · mühür: <özet> -->\` at the start of the file and rerun the generator whenever the source changes.`,
+    oneri: () => `Regenerate the output and refresh its seal. Example: write \`<!-- generated from: <source>.sar · seal: <hash> -->\` at the start of the file and rerun the generator whenever the source changes.`,
   },
   "üretilmiş-öğretim-değiştirilmiş": {
     mesaj: (p) => `Generated teaching text "${a(p, "dosya")}" was changed by hand outside its permitted generation region: ${yc(p, "en")}. Persistent content changes are made in the canonical source.`,
@@ -1389,11 +1405,11 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "kanıtsız-beceri-terfisi": {
     mesaj: (p) => `Learning record "${a(p, "kimlik")}" was promoted without evidence: ${yc(p, "en")}. A lesson is promoted to Beceri only after it provides repeatable evidence on the target behavior.`,
-    oneri: (p) => `Bind the promotion to evidence. Example: write \`Bellek( kod: ${a(p, "kimlik")}, terfi: tamamlandı, doğrulama: <sınama kodu> )\` and connect the promoted Beceri with \`uygular: <hedef kodu>\`.`,
+    oneri: (p) => `Bind the promotion to evidence. Example: write \`Bellek( kod: ${a(p, "kimlik")}, terfi: tamamlandı, doğrulama: <test code> )\` and connect the promoted Beceri with \`uygular: <target code>\`.`,
   },
   "ilişki-sınıfı-ihlali": {
     mesaj: (p) => `The \`${a(p, "kenar")}\` edge on node "${a(p, "kimlik")}" is used in the wrong relationship class: ${yc(p, "en")}. Architectural visibility, Adım order and production provenance cannot take over one another's meaning.`,
-    oneri: () => `Move the edge to its declared class. Example: put a node in its parent's body for containment, write \`bağımlı: [ <Adım kodu> ]\` for execution order, and write \`üretir: [ Meyve( … ) ]\` for production provenance.`,
+    oneri: () => `Move the edge to its declared class. Example: put a node in its parent's body for containment, write \`bağımlı: [ <Adım code> ]\` for execution order, and write \`üretir: [ Meyve( … ) ]\` for production provenance.`,
   },
   "mimari-bağı-ihlali": {
     mesaj: (p) => `The architectural containment binding of node "${a(p, "kimlik")}" violates the level contract: ${yc(p, "en")}. Architectural visibility is formed only between consecutive trunk, branch, module and work levels.`,
@@ -1401,19 +1417,19 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "yürütme-kenarı-sözleşmesi": {
     mesaj: (p) => `The \`${a(p, "kenar")}\` edge on node "${a(p, "kimlik")}" violates the execution contract: ${yc(p, "en")}. Execution edges form a directed, acyclic graph only between Adım sources and Adım targets.`,
-    oneri: () => `Connect the edge from one Adım to another and do not repeat the reverse spelling. Example: \`Adım( kod: ADM-ARDIL, bağımlı: [ ADM-ONCUL ] )\` is sufficient; do not also write the same pair with \`besler\`.`,
+    oneri: () => `Connect the edge from one Adım to another and do not repeat the reverse spelling. Example: \`Adım( kod: ADM-NEXT, bağımlı: [ ADM-FIRST ] )\` is sufficient; do not also write the same pair with \`besler\`.`,
   },
   "üretim-kökeni-ihlali": {
     mesaj: (p) => `The \`üretir\` edge on node "${a(p, "kimlik")}" violates the production-provenance contract: ${yc(p, "en")}. This edge points only from an Adım to a Meyve and does not establish execution order.`,
-    oneri: (p) => `Connect the edge from Adım to Meyve. Example: write \`Adım( kod: ${a(p, "kimlik")} ) { üretir: [ Meyve( kod: MYV-KAYNAK, tür: Kod, dosya: "src/<dosya>" ) ] }\`; if order is needed, add a separate \`bağımlı:\` edge.`,
+    oneri: (p) => `Connect the edge from Adım to Meyve. Example: write \`Adım( kod: ${a(p, "kimlik")} ) { üretir: [ Meyve( kod: MYV-SOURCE, tür: Kod, dosya: "src/<file>" ) ] }\`; if order is needed, add a separate \`bağımlı:\` edge.`,
   },
   "kullanır-kenarı-ihlali": {
     mesaj: (p) => `The \`${p.kenar ? a(p, "kenar") : "kullanır"}\` edge on node "${a(p, "kimlik")}" falls outside the permitted pair: ${yc(p, "en")}. The ground is written with two type-pure edges: \`kullanır\` connects a Proje to the shared identity root or a Katman to one concrete Teknoloji, while \`takım\` connects a Katman to the one or more Takım nodes that run it; neither edge may stand in for the other.`,
-    oneri: () => `Reduce the edge to a permitted pair. Example: write \`Katman( kod: KAT-ONYUZ, takım: TAKIM-ONYUZ, kullanır: TEK-FLUTTER )\` or \`Proje( kod: PRJ-ANA, kullanır: KMK-ORTAK )\`; use the appropriate edge name for any other binding.`,
+    oneri: () => `Reduce the edge to a permitted pair. Example: write \`Katman( kod: KAT-FRONTEND, takım: TAKIM-FRONTEND, kullanır: TEK-FLUTTER )\` or \`Proje( kod: PRJ-MAIN, kullanır: KMK-SHARED )\`; use the appropriate edge name for any other binding.`,
   },
   "deterministik-sıra-ihlali": {
     mesaj: (p) => `Node "${a(p, "kimlik")}" derives execution order from outside the Adım graph: ${yc(p, "en")}. Order is derived only from execution edges between Adım nodes, using a stable topological sort.`,
-    oneri: () => `Express the order with Adım edges. Example: remove the container's \`bağımlı:\` field and move the order onto the Adım itself as \`Adım( kod: ADM-ARDIL, bağımlı: [ ADM-ONCUL ] )\`.`,
+    oneri: () => `Express the order with Adım edges. Example: remove the container's \`bağımlı:\` field and move the order onto the Adım itself as \`Adım( kod: ADM-NEXT, bağımlı: [ ADM-FIRST ] )\`.`,
   },
   "seçilemez-adım-yürütümü": {
     mesaj: (p) => `Adım "${a(p, "kimlik")}" appears to have run while it was not selectable: ${yc(p, "en")}. Only open work whose every predecessor is complete can be selected.`,
@@ -1425,23 +1441,23 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "kapı-kabul-kanıtı-eksik": {
     mesaj: (p) => `Kapı "${a(p, "kimlik")}" appears to have passed without acceptance evidence: ${yc(p, "en")}. A gate passes only with resolvable, verified evidence that satisfies every declared acceptance criterion.`,
-    oneri: (p) => `Write the acceptance criterion and its evidence together. Example: write \`Kapı( kod: ${a(p, "kimlik")}, kabul: [ "<the audit reports 0 hata and 0 uyarı>" ], kanıt: <test code> )\`.`,
+    oneri: (p) => `Write the acceptance criterion and its evidence together. Example: write \`Kapı( kod: ${a(p, "kimlik")}, kabul: [ "<the audit reports 0 errors and 0 warnings>" ], kanıt: <test code> )\`.`,
   },
   "çapraz-proje-ad-alanı": {
     mesaj: (p) => `The \`${a(p, "kenar")}\` edge on node "${a(p, "kimlik")}" points without qualification to target "${a(p, "hedef")}" in another Proje. An unqualified identity resolves only within its own Proje; an accidental global match is not a valid binding.`,
-    oneri: (p) => `Write the target with an explicit Proje namespace. Example: qualify it as \`${a(p, "kenar")}: ${a(p, "onerilen", "PRJ-DIGER::" + a(p, "hedef"))}\`.`,
+    oneri: (p) => `Write the target with an explicit Proje namespace. Example: qualify it as \`${a(p, "kenar")}: ${a(p, "onerilen", "PRJ-OTHER::" + a(p, "hedef"))}\`.`,
   },
   "auth-omurgası-ihlali": {
     mesaj: (p) => `Identity node "${a(p, "kimlik")}" violates the identity-backbone contract: ${yc(p, "en")}. Identity providers live only under one identity root, and shared identity use does not merge Proje identities.`,
-    oneri: () => `Place the provider under the root. Example: create \`KimlikKökü( kod: KMK-ORTAK ) { KimlikSağlayıcısı( kod: KMS-GOOGLE, tür: google ) }\` and connect the Proje with \`kullanır: KMK-ORTAK\`.`,
+    oneri: () => `Place the provider under the root. Example: create \`KimlikKökü( kod: KMK-SHARED ) { KimlikSağlayıcısı( kod: KMS-GOOGLE, tür: google ) }\` and connect the Proje with \`kullanır: KMK-SHARED\`.`,
   },
   "founder-ortak-auth-eksik": {
     mesaj: (p) => `Founder Proje "${a(p, "kimlik")}" does not point to the workspace's shared identity root: ${yc(p, "en")}. This binding cannot be optional or replaced with a local root.`,
-    oneri: (p) => `Bind the shared root as required. Example: write \`Proje( kod: ${a(p, "kimlik")}, rejim: katı, kullanır: KMK-ORTAK )\`; the workspace must contain exactly one shared root.`,
+    oneri: (p) => `Bind the shared root as required. Example: write \`Proje( kod: ${a(p, "kimlik")}, rejim: katı, kullanır: KMK-SHARED )\`; the workspace must contain exactly one shared root.`,
   },
   "şef-akışı-ihlali": {
     mesaj: (p) => `The orchestration flow for "${a(p, "kimlik")}" is broken: ${yc(p, "en")}. Execution builds context only from selectable work and changes status only in response to verified acceptance evidence.`,
-    oneri: () => `Bind the status change to evidence. Example: write the run record as \`koşu: Koşum( karar: VERIFIED, kanıt: <sınama kodu> )\` and only then set \`durum: tamamlandı\`.`,
+    oneri: () => `Bind the status change to evidence. Example: write the run record as \`koşu: Koşum( karar: VERIFIED, kanıt: <test code> )\` and only then set \`durum: tamamlandı\`.`,
   },
   "üretici-denetçi-çakışması": {
     mesaj: (p) => `The producer and auditor roles for delivery "${a(p, "kimlik")}" are not separated: ${yc(p, "en")}. The session that produces a delivery cannot issue the acceptance ruling on its own work.`,
@@ -1450,11 +1466,11 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   // ── Strategy, type system, governance and surfaces (36–70) ───────────────
   "oturum-adım-sınırı": {
     mesaj: (p) => `Session "${a(p, "kimlik")}" is executing multiple jobs together: ${yc(p, "en")}. A session executes exactly one job and does not move to another until that job's acceptance, delivery, evidence and status closure are complete.`,
-    oneri: () => `Split the work into separate, ordered sessions. Example: write \`Koşum( kod: <KOD>, adım: <tek Adım kodu> )\`; open a separate run record for the second job.`,
+    oneri: () => `Split the work into separate, ordered sessions. Example: write one \`koşu: Koşum( kod: <CODE>, … )\` in the body of each Adım; open a separate run record for the second job.`,
   },
   "unutma-kapısı-ihlali": {
     mesaj: (p) => `Canonical source "${a(p, "dosya")}" refers to a historical identity: "${a(p, "atif")}". Historical identities cannot be reintroduced into a canonical file, even as explanation or traceability.`,
-    oneri: () => `Remove the reference and establish its basis in the new item graph. Example: replace \`dayanak: <eski kimlik>\` with a current item code such as \`dayanak: STR-1\`; do not preserve the identity in a comment either.`,
+    oneri: () => `Remove the reference and establish its basis in the new item graph. Example: replace \`dayanak: <old identity>\` with a current item code such as \`dayanak: STR-1\`; do not preserve the identity in a comment either.`,
   },
   "kanon-kodu-uyumsuz": {
     mesaj: (p) => `The basis edge of item "${a(p, "kod")}" does not join the single code graph: ${yc(p, "en")}. Every basis other than the zeroth item must resolve and join an acyclic chain that reaches its own section root.`,
@@ -1466,15 +1482,15 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "göç-kapısı-eksik": {
     mesaj: (p) => `Migration stage "${a(p, "kimlik")}" is being closed with an incomplete closure record: ${yc(p, "en")}. A stage cannot close until its scope inventory, verification result, owned debt record and transferred impact set are written together.`,
-    oneri: (p) => `Write all four parts of the closure record; the engine recognizes them by the words kapsam, hata, borç and etki in the koşu text. Example: complete it as \`Adım( kod: ${a(p, "kimlik")} ) { koşu: "kapsam: the scope inventory is complete; the gate reported 0 hata and 0 uyarı; borç: the remaining work is recorded with its owner; etki: the transferred impact set is listed." }\`.`,
+    oneri: (p) => `Write all four parts of the closure record; the engine recognizes them by the words scope, error, debt and impact in the \`koşu\` text. Example: complete it as \`Adım( kod: ${a(p, "kimlik")} ) { koşu: "scope: the inventory is complete; the gate reported 0 errors and 0 warnings; debt: the remaining work is recorded with its owner; impact: the transferred impact set is listed." }\`.`,
   },
   "açık-gizli-sınır-ihlali": {
     mesaj: (p) => `Open-core file "${a(p, "dosya")}" establishes a required dependency on the closed product side: ${yc(p, "en")}. The open language and engine must remain independently usable and testable without the closed orchestration product.`,
-    oneri: () => `Move the dependency to a declared contract boundary. Example: instead of a direct path, declare \`Sözleşme( kod: SZL-SINIR, ne: "<which capability>", alanlar: { … } )\` on the open side; let the closed product implement that contract on its side while the open core never reads the closed tree.`,
+    oneri: () => `Move the dependency to a declared contract boundary. Example: instead of a direct path, declare \`Sözleşme( kod: SZL-BOUNDARY, ne: "<which capability>", alanlar: { … } )\` on the open side; let the closed product implement that contract on its side while the open core never reads the closed tree.`,
   },
   "çekirdek-bağımlılık-drifti": {
     mesaj: (p) => `File "${a(p, "dosya")}" diverges from dependency simplicity: ${yc(p, "en")}. The open core carries only declared, replaceable dependencies required for its essential function.`,
-    oneri: () => `Declare or remove the dependency. Example: if it is truly required, retain \`"dependencies": { "<paket>": "^<sürüm>" }\` in the package manifest with its rationale; otherwise remove the entry and move its use outside the core.`,
+    oneri: () => `Declare or remove the dependency. Example: if it is truly required, retain \`"dependencies": { "<package>": "^<version>" }\` in the package manifest with its rationale; otherwise remove the entry and move its use outside the core.`,
   },
   "yürütücü-bağımlılığı": {
     mesaj: (p) => `Ruling "${a(p, "kimlik")}" binds to a particular external executor: "${a(p, "iz")}". The canonical ruling, teaching and orchestration contract must be understandable independently of an executor identity.`,
@@ -1482,7 +1498,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "etki-yayın-kapısı-eksik": {
     mesaj: (p) => `Change "${a(p, "kimlik")}" is taking effect before its publication gate closes: ${yc(p, "en")}. No canonical change may take effect until its transitive impact set is verified and the gate is fully green.`,
-    oneri: (p) => `Record the impact set and gate result; the engine recognizes them by the words etki and hata or uyarı in the koşu text. Example: write \`Adım( kod: ${a(p, "kimlik")} ) { koşu: "etki: the transitive impact set was derived and verified; the gate reported 0 hata and 0 uyarı." }\`.`,
+    oneri: (p) => `Record the impact set and gate result; the engine recognizes them by the words impact and error or warning in the \`koşu\` text. Example: write \`Adım( kod: ${a(p, "kimlik")} ) { koşu: "impact: the transitive impact set was derived and verified; the gate reported 0 errors and 0 warnings." }\`.`,
   },
   "ölü-iz": {
     mesaj: (p) => `Trace "${a(p, "iz")}" no longer carries canonical meaning but remains in active scope (${p.dugum == null ? a(p, "yer") : `the "${a(p, "kenar")}" edge of node ${a(p, "dugum")}`}). Keeping a dead trace makes a retired option appear active.`,
@@ -1514,27 +1530,27 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "katı-rejim-altkatman-eksik": {
     mesaj: (p) => `Katman "${a(p, "kimlik")}" directly contains an Adım under the strict regime. In that regime, every path from Katman to Adım passes through at least one department level.`,
-    oneri: (p) => `Insert a department level. Example: create \`Katman( kod: ${a(p, "kimlik")} ) { AltKatman( kod: ALT-KODLAMA, ad: "Kodlama", departman: kodlama ) { Adım( kod: <ADIM> ) } }\`.`,
+    oneri: (p) => `Insert a department level. Example: create \`Katman( kod: ${a(p, "kimlik")} ) { AltKatman( kod: ALT-CODING, ad: "Coding", departman: kodlama ) { Adım( kod: <CODE> ) } }\`.`,
   },
   "rejim-geçiş-uyumsuzluğu": {
     mesaj: (p) => `Proje "${a(p, "kimlik")}" declares regime "${a(p, "rejim")}", but its structure does not satisfy that regime (${yc(p, "en")}). The engine does not automatically wrap, move or delete the existing structure.`,
-    oneri: () => `Correct the nonconforming nodes by hand or restore the previous regime. Example: add missing department levels with \`AltKatman( kod: ALT-KODLAMA, ad: "Kodlama", departman: kodlama )\`; if you are not ready, write \`rejim: esnek\` and defer the transition.`,
+    oneri: () => `Correct the nonconforming nodes by hand or restore the previous regime. Example: add missing department levels with \`AltKatman( kod: ALT-CODING, ad: "Coding", departman: kodlama )\`; if you are not ready, write \`rejim: esnek\` and defer the transition.`,
   },
   "hüküm-türü-uyumsuz": {
     mesaj: (p) => `The role of ruling "${a(p, "kimlik")}" does not match the selected law type: ${yc(p, "en")}. Intent, enforcement, upper-bound, operational and external-obligation roles cannot assume one another's authority.`,
-    oneri: () => `Move the ruling to the type appropriate to its role. Example: write a machine-enforced condition as \`Kural <ad>( kod: <KOD>, katman: yapısal, koşul: <ifade> )\`; retain a ruling that only locks direction as \`Karar( kod: <KOD>, durum: kilitli, karar: "…" )\`.`,
+    oneri: () => `Move the ruling to the type appropriate to its role. Example: write a machine-enforced condition as \`Kural <name>( kod: <CODE>, katman: yapısal, koşul: <expression> )\`; retain a ruling that only locks direction as \`Karar( kod: <CODE>, durum: kilitli, karar: "…" )\`.`,
   },
   "kural-sözleşmesi-eksik": {
     mesaj: (p) => `Kural "${a(p, "kimlik")}" does not carry the full trio of authority, layer and resolvable scope: ${yc(p, "en")}. Without all three, it is impossible to know whom the rule governs, who enforces it and where it applies.`,
-    oneri: (p) => `Complete the trio. Example: write \`Kural <ad>( kod: ${a(p, "kimlik")}, otorite: anayasa, katman: yapısal, kapsam: Adım, koşul: <ifade> )\`.`,
+    oneri: (p) => `Complete the trio. Example: write \`Kural <name>( kod: ${a(p, "kimlik")}, otorite: anayasa, katman: yapısal, kapsam: Adım, koşul: <expression> )\`.`,
   },
   "tanı-sözleşmesi-uyumsuz": {
-    mesaj: (p) => `${a(p, "kod", "") ? `Diagnostic "${a(p, "kod")}"` : "An unnamed diagnostic"} does not complete its contract: ${yc(p, "en")}. Every diagnostic carries a level, unique code, actionable message, source location and applicable correction recommendation, and its code exists in the canonical registry.`,
-    oneri: () => `Fill the missing field and register the code. Example: complete the diagnostic as \`{ duzey: "hata", kod: "<identifier>", mesaj: "<what was found and why it is a problem>", satir: <line>, sutun: <column>, oneri: "<how to fix it>" }\`.`,
+    mesaj: (p) => `${a(p, "kod", "") ? `Diagnostic "${diagnosticName(a(p, "kod"), "en")}"` : "An unnamed diagnostic"} does not complete its contract: ${yc(p, "en")}. Every diagnostic carries a level, unique code, actionable message, source location and applicable correction recommendation, and its code exists in the canonical registry.`,
+    oneri: () => `Fill the missing field and register the code. Example: complete the diagnostic as \`{ "duzey": "hata", "kod": "<identifier>", "mesaj": "<what was found and why it is a problem>", "satir": <line>, "sutun": <column>, "oneri": "<how to fix it>" }\`.`,
   },
   "tanı-kapsamı-karışması": {
-    mesaj: (p) => `Diagnostic "${a(p, "kod")}" ran at the wrong gate: ${yc(p, "en")}. The single-file and Proje gates cannot imitate each other's scope, and single-file cleanliness cannot be presented as Proje cleanliness.`,
-    oneri: (p) => `Move the diagnostic to its own gate. Example: read its registry record as \`{ kod: "${a(p, "kod")}", kapsam: "tek-dosya", uretici: "dogrulayici.ts" }\` and move production to that producer; keep findings that require the full Proje index or disk at the Proje gate.`,
+    mesaj: (p) => `Diagnostic "${diagnosticName(a(p, "kod"), "en")}" ran at the wrong gate: ${yc(p, "en")}. The single-file and Proje gates cannot imitate each other's scope, and single-file cleanliness cannot be presented as Proje cleanliness.`,
+    oneri: (p) => `Move the diagnostic to its own gate. Example: read its registry record as \`{ "kod": "${a(p, "kod")}", "kapsam": "tek-dosya", "uretici": "dogrulayici.ts" }\` and move production to that producer; keep findings that require the full Proje index or disk at the Proje gate.`,
   },
   "proje-tanı-kimliği-uyumsuz": {
     mesaj: (p) => `The diagnostic set's identity is not derived from the Proje code: ${yc(p, "en")}. Finding groups, graph identity and report-card identity originate from the unique Proje code, not from a physical directory path.`,
@@ -1542,23 +1558,23 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "tanı-terfi-kapısı-ihlali": {
     mesaj: (p) => `The diagnostic level of ruling "${a(p, "kimlik")}" was promoted without its gate: ${yc(p, "en")}. A new ruling is first observed at information level, rises as its findings are cleared, and cannot skip a level.`,
-    oneri: (p) => `Move the level back one stage and bind promotion to evidence. Example: start with \`Kural <ad>( kod: ${a(p, "kimlik")}, düzey: bilgi )\`; once findings reach zero write \`düzey: uyarı\`, and after an acceptance record write \`düzey: hata\`.`,
+    oneri: (p) => `Move the level back one stage and bind promotion to evidence. Example: start with \`Kural <name>( kod: ${a(p, "kimlik")}, düzey: bilgi )\`; once findings reach zero write \`düzey: uyarı\`, and after an acceptance record write \`düzey: hata\`.`,
   },
   "sahte-tam-yeşil": {
     mesaj: (p) => `The fully-green claim is invalid: ${yc(p, "en")}. A gate is fully green only when both error and warning counts in its scope are zero; a skipped audit or single-file cleanliness alone cannot count as fully green.`,
-    oneri: () => `Resolve the remaining findings or correct the claim. Example: write the closure record as \`koşu: "the gate reported 0 hata and 0 uyarı; no audit was skipped; <n> bilgi records remain visible."\`; information records do not change the outcome, but a skipped gate does.`,
+    oneri: () => `Resolve the remaining findings or correct the claim. Example: write the closure record as \`koşu: "the gate reported 0 errors and 0 warnings; no audit was skipped; <n> information records remain visible."\`; information records do not change the outcome, but a skipped gate does.`,
   },
   "terfi-kanıtı-eksik": {
     mesaj: (p) => `The level of ruling "${a(p, "kimlik")}" was promoted with incomplete evidence: ${yc(p, "en")}. Promotion requires a working implementation binding, repeatable verification and an explicit authorized acceptance record together.`,
-    oneri: (p) => `Bind all three pieces of evidence. Example: write \`Kural <ad>( kod: ${a(p, "kimlik")}, uygulama: <tanı kodu>, doğrulama: <sınama kodu>, kabul: <onay kodu> )\`.`,
+    oneri: (p) => `Bind all three pieces of evidence. Example: write \`Kural <name>( kod: ${a(p, "kimlik")}, uygulama: <diagnostic id>, doğrulama: <test code>, kabul: <approval code> )\`.`,
   },
   "prizma-kaynak-ayrışması": {
     mesaj: (p) => `Derived surface "${a(p, "dosya")}" diverges from the single neutral tree: ${yc(p, "en")}. No surface may reinterpret the source, add fields or change child order.`,
-    oneri: (p) => `Generate the surface from the shared tree and write its provenance. Example: put \`<!-- üretilmiştir: ${a(p, "dosya", "<source>.sar")} · yüz: json -->\` at the start of the output and remove the surface-specific transformation; if a field is needed, write it on the source node as \`<field>: <value>\`.`,
+    oneri: (p) => `Generate the surface from the shared tree and write its provenance. Example: put \`<!-- generated from: ${a(p, "dosya", "<source>.sar")} · surface: json -->\` at the start of the output and remove the surface-specific transformation; if a field is needed, write it on the source node as \`<field>: <value>\`.`,
   },
   "eş-yetkili-yüz-ikizi": {
     mesaj: (p) => `Handwritten surface file "${a(p, "dosya")}" is being used as a twin with authority equal to the canonical source (${yc(p, "en")}). A derived surface is only reproducible output.`,
-    oneri: () => `Either connect the file to generation or reduce it to a human-facing introduction. Example: put \`<!-- üretilmiştir: <kaynak>.sar -->\` at its start and hand it to the generator, or remove normative sentences and retain only welcome and navigation content.`,
+    oneri: () => `Either connect the file to generation or reduce it to a human-facing introduction. Example: put \`<!-- generated from: <source>.sar -->\` at its start and hand it to the generator, or remove normative sentences and retain only welcome and navigation content.`,
   },
   "yüz-idempotans-drifti": {
     mesaj: (p) => `Surface "${a(p, "dosya")}" produces a different result from the same source and options: ${yc(p, "en")}. A generator may update only the region assigned to it.`,
@@ -1566,19 +1582,19 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "geliştirme-yüzü-drifti": {
     mesaj: (p) => `A development surface diverges from canonical meaning: ${yc(p, "en")}. Development surfaces share the same identities, texts and diagnostic objects; the presentation layer cannot interpret or enforce them.`,
-    oneri: () => `Keep meaning in the core and only carry it through the surface. Example: remove the local surface text and print the object produced by the core unchanged with \`const tani = cekirdek.dogrula(program, snf); yuzeyeBas({ kod: tani.kod, duzey: tani.duzey, mesaj: tani.mesaj, oneri: tani.oneri })\`.`,
+    oneri: () => `Keep meaning in the core and only carry it through the surface. Example: remove the local surface text and print the object produced by the core unchanged with \`const tani = cekirdek.dogrula(program, snf); yuzeyeBas(tani)\`.`,
   },
   "tanı-yüzü-uyumsuz": {
-    mesaj: (p) => `Diagnostic "${a(p, "kod")}" is distorted across surfaces: ${yc(p, "en")}. The same violation appears on every surface with the same code, level, message essence, location and correction guidance.`,
-    oneri: () => `Carry the diagnostic as one object; the surface must not compose its own sentence. Example: print \`{ duzey: tani.duzey, kod: tani.kod, mesaj: tani.mesaj, satir: tani.satir, sutun: tani.sutun, oneri: tani.oneri }\` unchanged on every surface and do not regrade its level locally.`,
+    mesaj: (p) => `Diagnostic "${diagnosticName(a(p, "kod"), "en")}" is distorted across surfaces: ${yc(p, "en")}. The same violation appears on every surface with the same code, level, message essence, location and correction guidance.`,
+    oneri: () => `Carry the diagnostic as one object; the surface must not compose its own sentence. Example: print the object itself with \`yuzeyeBas(tani)\`, unchanged on every surface, and do not regrade its level locally.`,
   },
   "tanı-yüzeyi-karışması": {
-    mesaj: (p) => `Diagnostic "${a(p, "kod")}" is shown on a presentation surface that does not match its nature: it was routed to "${a(p, "atanan")}" but belongs on "${a(p, "beklenen")}". When correctable drift, intentional forward binding and information-only notices accumulate on one panel, the distinction between “fix,” “remember” and “know” disappears.`,
-    oneri: (p) => `Route the diagnostic to the surface that matches its nature without changing its identity or level. Example: write the routing record as \`{ kod: "${a(p, "kod")}", yüzey: "${a(p, "beklenen")}" }\` — error- and warning-level drift goes to Problems, open Hatırlatıcı nodes go to the Reminders panel, and information-level measurements and status markers go to the Observations panel.`,
+    mesaj: (p) => `Diagnostic "${diagnosticName(a(p, "kod"), "en")}" is shown on a presentation surface that does not match its nature: it was routed to "${a(p, "atanan")}" but belongs on "${a(p, "beklenen")}". When correctable drift, intentional forward binding and information-only notices accumulate on one panel, the distinction between “fix,” “remember” and “know” disappears.`,
+    oneri: (p) => `Route the diagnostic to the surface that matches its nature without changing its identity or level. Example: write the routing record as \`{ "kod": "${a(p, "kod")}", "yuzey": "${a(p, "beklenen")}" }\` — error- and warning-level drift goes to Problems, open Hatırlatıcı nodes go to the Reminders panel, and information-level measurements and status markers go to the Observations panel.`,
   },
   "yüzey-sözleşmesi-eksik": {
     mesaj: (p) => `Surface "${a(p, "kimlik")}" does not carry a complete product contract: ${yc(p, "en")}. Every surface carries its stable identity, production provenance, visibility status, theme role and accessibility condition together.`,
-    oneri: (p) => `Complete the missing contract. Example: write \`Ekran( kod: ${a(p, "kimlik")}, görünürlük: açık, tema: TEM-ANA, referans: <producing Adım code>, erişilebilirlik: "<screen reader label>" )\`.`,
+    oneri: (p) => `Complete the missing contract. Example: write \`Ekran( kod: ${a(p, "kimlik")}, görünürlük: açık, tema: TEM-MAIN, referans: <producing Adım code>, erişilebilirlik: "<screen reader label>" )\`.`,
   },
   "palet-yüz-drifti": {
     mesaj: (p) => `Theme role "${a(p, "rol")}" is not derived from the canonical palette: ${yc(p, "en")}. Every visual surface obtains concrete values from the same generated palette and cannot create a local palette copy.`,
@@ -2250,8 +2266,8 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: (p) => `If this is a real production-order dependency, add 'bağımlı: [ ${a(p, "sahibi")} ]'; if it is information-only, the explicit-independent declaration 'bağımlı: []' does not silence this warning — keep referans and evaluate the edge deliberately.`,
   },
   "durum-tutarsızlığı": {
-    mesaj: (p) => `'${a(p, "kod")}' is complete, but predecessor '${a(p, "öncül")}' is ${a(p, "öncülDurumu")} — the job cannot finish before its predecessor.`,
-    oneri: (p) => `If '${a(p, "öncül")}' is truly finished, set its status to tamamlandı; otherwise move '${a(p, "kod")}' back to geliştirmede so the plan reflects reality.`,
+    mesaj: (p) => `'${a(p, "kod")}' is complete, but its predecessor '${a(p, "öncül")}' still says \`durum: ${a(p, "öncülDurumu")}\` — the job cannot finish before its predecessor.`,
+    oneri: (p) => `If '${a(p, "öncül")}' is truly finished, set its status to \`tamamlandı\`; otherwise move '${a(p, "kod")}' back to \`geliştirmede\` so the plan reflects reality.`,
   },
   "kopuk-zincir": {
     mesaj: (p) => `The '${a(p, "kenar")}: ${a(p, "hedef")}' edge of node '${a(p, "kaynak")}' does NOT RESOLVE — the target is not defined in any .sar file, so the chain is broken and ordering cannot see this dependency.`,
@@ -2287,12 +2303,12 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "gateway-izin-biçim": {
     mesaj: (p) => {
-      if (a(p, "kusur") === "biçim") return `Etmen "${a(p, "etmen")}": mcpİzinleri entry '${a(p, "ham")}' is malformed — 'MCP-KOD:mod' is expected.`;
+      if (a(p, "kusur") === "biçim") return `Etmen "${a(p, "etmen")}": mcpİzinleri entry '${a(p, "ham")}' is malformed — 'MCP-<CODE>:<mode>' is expected.`;
       if (a(p, "kusur") === "mod") return `Etmen "${a(p, "etmen")}": mcpİzinleri entry '${a(p, "ham")}' has invalid mode '${a(p, "mod")}' — it must be \`oku\`, \`yaz\` or \`çağır\`.`;
       return `Etmen "${a(p, "etmen")}": mcpİzinleri names undefined tool '${a(p, "araç")}' — there is no matching MCP/Araç node.`;
     },
     oneri: (p) => {
-      if (a(p, "kusur") === "biçim") return "Write each permission in the 'ARAÇ-KOD:mod' form, where the mode is one of `oku`, `yaz` and `çağır`.";
+      if (a(p, "kusur") === "biçim") return "Write each permission in the 'MCP-<CODE>:<mode>' form, where the mode is one of `oku`, `yaz` and `çağır`.";
       if (a(p, "kusur") === "mod") return "Choose the mode from `oku`, `yaz` and `çağır`.";
       return "Declare the tool as an MCP/Araç widget or correct its CODE.";
     },
@@ -2311,7 +2327,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "zorlanamayan-kural": {
     mesaj: (p) => `Kural "${a(p, "kod")}" declares the ${a(p, "katman")} layer but has no koşul, so the machine CANNOT ENFORCE it.`,
-    oneri: () => "Add a condition (for example, `koşul: güven >= 0.7`) or make the layer niyet so the record honestly states who enforces it.",
+    oneri: () => "Add a condition (for example, `koşul: confidence >= 0.7`) or make the layer niyet so the record honestly states who enforces it.",
   },
   "düzyazı-koşul": {
     mesaj: (p) => `Kural "${a(p, "kod")}" declares a machine-enforced layer (${a(p, "katman")}), but its condition is a free-form sentence — the engine cannot evaluate free-form prose, so the condition is not automatically ENFORCED.`,
@@ -2327,8 +2343,8 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: (p) => {
       if (a(p, "kusur") === "otorite") return "Either set otorite: anayasa and move the rule into the Anayasa body, or remove the ebedi flag.";
       if (a(p, "kusur") === "arşiv") return `Remove the archive seal, or move the eternal rule into a live source file before sealing this file. Example: \`git mv "${a(p, "yol")}" "${a(p, "canlı")}"\`.`;
-      if (a(p, "kusur") === "silinmiş") return "Restore the rule; if removal is intentional, record the decision as a Karar and refresh the seal with 'sarmal kilitle'.";
-      return "Revert the change. If it truly must change, restore the rule, record the constitutional decision as a Karar, and then reseal with 'sarmal kilitle' using the logged override required by FEL-4.";
+      if (a(p, "kusur") === "silinmiş") return "Restore the rule; if removal is intentional, record the decision as a Karar and refresh the seal with `sarmal lock`.";
+      return "Revert the change. If it truly must change, restore the rule, record the constitutional decision as a Karar, and then reseal with `sarmal lock` using the logged override required by FEL-4.";
     },
   },
   "koni-taşması": {
@@ -2344,7 +2360,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       ? `Değerlendirme "${a(p, "kimlik")}" has a broken threshold band: "${a(p, "ad")}: ${a(p, "deger")}" is not less than the previous value (${a(p, "onceki")}) — the band must decrease monotonically.`
       : `Değerlendirme "${a(p, "kimlik")}" threshold "${a(p, "ad")}: ${a(p, "deger")}" is outside the interval (0,1].`,
     oneri: (p) => a(p, "kusur") === "sıra"
-      ? "Order the thresholds from largest to smallest (e.g. `kabul: 0.90` › `kabulNotlu: 0.75` › …); overlapping or gapped bands make the action ambiguous."
+      ? "Order the thresholds from largest to smallest (e.g. `accept: 0.90` › `review: 0.75` › …); overlapping or gapped bands make the action ambiguous."
       : "Score thresholds must be greater than 0 and at most 1.",
   },
   "kural-çatışması": {
@@ -2358,7 +2374,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       return `"${a(p, "kod")}" is defined TWICE with different bodies (lines ${a(p, "birinci")} and ${a(p, "ikinci")}) — one concept now has two bodies, so the machine cannot know which to follow.`;
     },
     oneri: (p) => {
-      if (a(p, "kusur") === "çelişki") return "Correct one rule or separate their authority levels (anayasa > politika > tercih); a conflict at equal authority cannot be resolved.";
+      if (a(p, "kusur") === "çelişki") return "Correct one rule or separate their authority levels (`otorite: anayasa > politika > tercih`); a conflict at equal authority cannot be resolved.";
       if (a(p, "kusur") === "daraltmıyor") return `TIGHTEN the condition of "${a(p, "alt")}" so it stays inside the upper rule, or change the upper rule; there is no silent winner.`;
       return "Keep one definition; remove the duplicate or assign it a different CODE if it represents a different concept. The old system once defined RBAC differently in two modules without revealing the conflict.";
     },
@@ -2380,11 +2396,11 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
         case "ad-kuralı":
           return `'${a(p, "yol")}' violates the naming rule — it must use lowercase ASCII with no spaces, diacritics or uppercase letters, and underscores as separators.`;
         case "girişsiz-dizin":
-          // BKM-DNT-A13: İngilizce yüz de yalnız ÖLÇÜLENİ iddia eder ve `--ana`
+          // BKM-DNT-A13: İngilizce yüz de yalnız ÖLÇÜLENİ iddia eder ve `--main`
           // bayrağını anar; çeviri nöbeti artık cümlenin NE İDDİA ETTİĞİNİ ölçer,
           // dolayısıyla bu daldan kap iddiasına dönmek kapıdan geçemez.
           if (b(p, "disBeyan") && a(p, "hedef", "dizin") === "dizin") {
-            return `'${a(p, "dizin")}' is a directory, whereas \`--ana\` expects the entry declaration itself, that is a single FILE path, so with a non-file path the read never began.`;
+            return `'${a(p, "dizin")}' is a directory, whereas \`--main\` expects the entry declaration itself, that is a single FILE path, so with a non-file path the read never began.`;
           }
           switch (a(p, "hedef", "dizin")) {
             case "dosya":
@@ -2408,16 +2424,16 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
           if (b(p, "disBeyan")) {
             switch (a(p, "hedef", "dizin")) {
               case "dizin":
-                return "`--ana` expects a FILE, not a directory: give the entry declaration's own path (`--ana <project>_anadizin.sar`). To run over a directory, omit the flag entirely; the audit then finds the entry file inside the directory itself.";
+                return "`--main` expects a FILE, not a directory: give the entry declaration's own path (`--main <project>_anadizin.sar`). To run over a directory, omit the flag entirely; the audit then finds the entry file inside the directory itself.";
               case "yok":
-                return "The path you gave to `--ana` is not on disk: correct the spelling or drop the flag. Without the flag the audit looks for the entry file inside the directory by pattern (`<project>_anadizin.sar`).";
+                return "The path you gave to `--main` is not on disk: correct the spelling or drop the flag. Without the flag the audit looks for the entry file inside the directory by pattern (`<project>_anadizin.sar`).";
               default:
-                return "The file you gave to `--ana` is not an entry declaration; make sure it carries the hierarchy, shelf and technology declarations, or drop the flag.";
+                return "The file you gave to `--main` is not an entry declaration; make sure it carries the hierarchy, shelf and technology declarations, or drop the flag.";
             }
           }
           switch (a(p, "hedef", "dizin")) {
             case "dosya":
-              return "Run the project audit on the directory that contains the file (`sarmal denetle <directory>`); to audit that single file instead, hand it straight to the engine (`sarmal <input.sar>`), because single-file auditing is a separate mode.";
+              return "Run the project audit on the directory that contains the file (`sarmal check <directory>`); to audit that single file instead, hand it straight to the engine (`sarmal <input.sar>`), because single-file auditing is a separate mode.";
             case "yok":
               return "Correct the path or supply an existing project directory; the audit can only run over a directory that is present on disk.";
             default:
@@ -2430,11 +2446,11 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "zorlanamayan-koşul": {
     mesaj: (p) => `The condition of Kural "${a(p, "kod")}" could not be evaluated on ANY of the ${a(p, "kapsamda")} nodes in scope (indeterminate)${b(p, "eşik") ? " — it is a threshold condition enforced during execution" : " — it cannot pass silently"}.`,
-    oneri: () => "Check the field path in the condition; `düğüm.alan`, the derived `.uzunluk` and Kural-argument substitution are supported.",
+    oneri: () => "Check the field path in the condition; `<node>.<field>`, the derived `.uzunluk` and the arguments of the Kural are supported.",
   },
   "mühürsüz-ebedi": {
     mesaj: (p) => `Eternal rule "${a(p, "kod")}" is unsealed, so a change to it would go unnoticed.`,
-    oneri: () => "Seal it with sarmal kilitle <dizin>; every later change becomes an ebedi-ihlal.",
+    oneri: () => `Seal it with \`sarmal lock <directory>\`; every later change becomes an \`${diagnosticName("ebedi-ihlal", "en")}\`.`,
   },
   "çıplak-adımlı-katman": {
     mesaj: (p) => b(p, "özet")
@@ -2453,12 +2469,12 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: () => 'Move the block immediately above the opening line of the node it belongs to; if it is a free note with no owner node, turn it into a "//" line comment.',
   },
   "halefsiz-revize": {
-    mesaj: (p) => `Karar "${a(p, "kod")}" is stamped revize but names no successor — who updated the ruling?`,
+    mesaj: (p) => `Karar "${a(p, "kod")}" is stamped \`revize\` but names no successor — who updated the ruling?`,
     oneri: () => "Add halef: K-nn for the decision that updates the ruling; under the HZL-B01 stamp-plus-successor model, a revision without a successor is a blind stamp.",
   },
   "öneksiz-blok": {
     mesaj: (p) => `Blok code "${a(p, "kod")}" does not contain BLK, so its type cannot be read from its panel or ledger identity.`,
-    oneri: () => "Give the code a BLK- prefix (e.g. BLK-SEF); migrate references with it so the identity is readable at a glance.",
+    oneri: () => "Give the code a BLK- prefix (e.g. BLK-CHEF); migrate references with it so the identity is readable at a glance.",
   },
   "yinelenen-parametre": {
     mesaj: (p) => `"${a(p, "alan")}" is written a second time on this node — the engine reads the FIRST value and silently ignores this row.`,
@@ -2469,8 +2485,8 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       ? `The latest run is sealed COMPLETED without evidence, but durum is "tamamlandı" — work without evidence cannot be declared finished, so this promotion appears to have been written behind the engine.`
       : `The latest run is sealed BLOCKED, but durum is "tamamlandı" — blocked work CANNOT BE DECLARED finished, so this transition appears to have been written behind the engine.`,
     oneri: (p) => a(p, "kusur") === "kanıtsız"
-      ? "Rerun the work so it produces evidence; an evidence-backed VERIFIED seal writes both the run record and 'tamamlandı' itself. Without evidence, return the status to doğrulanmamış."
-      : "If the blockage is truly resolved, first add a new run/decision record so koşu is current, then write tamamlandı; otherwise return the status to bloklu.",
+      ? "Rerun the work so it produces evidence; an evidence-backed VERIFIED seal writes both the run record and 'tamamlandı' itself. Without evidence, return the status to `doğrulanmamış`."
+      : "If the blockage is truly resolved, first add a new run/decision record so koşu is current, then write `tamamlandı`; otherwise return the status to `bloklu`.",
   },
   "doğrulanamayan-tanı-iddiası": {
     mesaj: (p) => `Kural claims "tanı: ${a(p, "kod")}", but no such gate exists in the engine's diagnostic registry, so its “in the engine” claim cannot be verified.`,
@@ -2485,7 +2501,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       : `Verify the originating Karar, which must say it created this rule; then write \`dayanak: K-XX\` for one decision or \`dayanak: [ K-XX, … ]\` for several. If no originating decision exists, declare it explicitly as \`dayanaksız: "<reason>"\`.`,
   },
   "aile-geçersiz": {
-    mesaj: (p) => `"Tip ${a(p, "ad")}" was placed in unknown family "${a(p, "aile")}".`,
+    mesaj: (p) => `Tip "${a(p, "ad")}" was placed in unknown family "${a(p, "aile")}".`,
     oneri: (p) => `Valid families are: ${d(p, "aileler").join(" · ")}.`,
   },
   // ── Fields, reminders, structure and references (35–67) ─────────────────
@@ -2534,12 +2550,12 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       ? `🔔 ${a(p, "sayı")} open/decided reminders (❗${a(p, "açık")} open · ➡️${a(p, "kararlaşmış")} decided) — all are visible in one summary. Example: ${a(p, "örnek")}${s(p, "sayı") > 3 ? " …" : ""}`
       : `❗ Open reminder (${a(p, "kimlik")}): ${a(p, "ne", "")}`,
     oneri: (p) => b(p, "özet")
-      ? "When a target activates, the reminder arrives automatically with its cone in the 🔔 Reminders panel; after a decision write `durum: kararlaştı` and `hatırlat: ADIM-KOD`, and when finished write `tamamlandı`. Inspect one with `sarmal gezin <HTR-…>`."
-      : "When the target activates, the reminder arrives automatically with its cone. After a decision write durum: kararlaştı + hatırlat: ADIM-KOD so it enters the chain; when finished write tamamlandı.",
+      ? "When a target activates, the reminder arrives automatically with its cone in the 🔔 Reminders panel; after a decision write `durum: kararlaştı` and `hatırlat: <CODE>`, and when finished write `tamamlandı`. Inspect one with `sarmal find <HTR-…>`."
+      : "When the target activates, the reminder arrives automatically with its cone. After a decision write `durum: kararlaştı` and `hatırlat: <CODE>` so it enters the chain; when finished write `tamamlandı`.",
   },
   "kararlaşmış-hatırlatıcı": {
     mesaj: (p) => `❗➡️ Decided reminder (${a(p, "kimlik")})${p["hedef"] ? ` — Adım in the chain: ${a(p, "hedef")}` : " — NO TARGET (not in the chain!)"}: ${a(p, "ne", "")}`,
-    oneri: () => "There are three valid paths. First, add the work to an existing Adım. Second, open a new Adım between existing work. Third, if the target is already complete, update the code IMMEDIATELY so that Sarmal realigns the chain. When the work finishes in the chain, write durum: tamamlandı.",
+    oneri: () => "There are three valid paths. First, add the work to an existing Adım. Second, open a new Adım between existing work. Third, if the target is already complete, update the code IMMEDIATELY so that Sarmal realigns the chain. When the work finishes in the chain, write `durum: tamamlandı`.",
   },
   "politika-dayanaksız": {
     mesaj: (p) => `⚓ Politika (${a(p, "kimlik")}) rests on no decision — which Karar created this policy?`,
@@ -2547,15 +2563,15 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "beceri-terfisi": {
     mesaj: (p) => `🟡 Bellek lesson awaiting promotion (${a(p, "kimlik")}): ${a(p, "ne", "")}`,
-    oneri: () => "Turn this lesson into a Beceri (skill), connect it to an edge (Etmen/Adım), then write terfi: tamamlandı.",
+    oneri: () => "Turn this lesson into a Beceri (skill), connect it to an edge (Etmen/Adım), then write `terfi: tamamlandı`.",
   },
   "geliştirmede-çapa": {
     mesaj: (p) => `🚧 In development (${a(p, "kimlik")}): ${a(p, "ne", "")}`,
-    oneri: () => "This row is not an error; it marks active work on this Adım. When the work is finished, set durum: tamamlandı from the roadmap checkbox or this file.",
+    oneri: () => "This row is not an error; it marks active work on this Adım. When the work is finished, set `durum: tamamlandı` from the roadmap checkbox or this file.",
   },
   "bloklu-çapa": {
-    mesaj: (p) => `⛔ Blocked (${a(p, "kimlik")}): ${a(p, "ne", "")} — the orchestrator run sealed this Adım as bloklu because its acceptance criterion was not met.`,
-    oneri: () => "Resolve the findings in the koşu: record and rerun the Adım; when the run is accepted, its status becomes tamamlandı.",
+    mesaj: (p) => `⛔ Blocked (${a(p, "kimlik")}): ${a(p, "ne", "")} — the orchestrator run sealed this Adım as \`bloklu\` because its acceptance criterion was not met.`,
+    oneri: () => "Resolve the findings in the koşu: record and rerun the Adım; when the run is accepted, its status becomes `tamamlandı`.",
   },
   "doğrulanmamış-çapa": {
     mesaj: (p) => `🟠 Unverified (${a(p, "kimlik")}): ${a(p, "ne", "")} — the work was delivered, but independent evidence in the run registry does not yet exist.`,
@@ -2563,13 +2579,13 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "geçersiz-durum": {
     mesaj: (p) => `"Adım" (${a(p, "kimlik")}) has unknown durum "${a(p, "deger")}".`,
-    oneri: () => "Valid values are: beklemede · geliştirmede · tamamlandı · doğrulanmamış · bloklu.",
+    oneri: () => "Valid values are: `beklemede` · `geliştirmede` · `tamamlandı` · `doğrulanmamış` · `bloklu`.",
   },
   "bilinmeyen-tip": {
     mesaj: (p) => `There is no type named "${a(p, "ad")}".`,
     oneri: (p) => p["yakin"]
-      ? `Did you mean "${a(p, "yakin")}"? (See valid types with sarmal siniflama. Define your own type with Tip ${a(p, "ad")}( ... ).)`
-      : `See valid types with sarmal siniflama. Define your own type with Tip ${a(p, "ad")}( ... ).`,
+      ? `Did you mean "${a(p, "yakin")}"? (The \`siniflama\` tool lists the valid types. Define your own type with Tip ${a(p, "ad")}( ... ).)`
+      : `The \`siniflama\` tool lists the valid types. Define your own type with Tip ${a(p, "ad")}( ... ).`,
   },
   "derin-dal": {
     mesaj: () => "The AltKatman chain exceeds three levels — this branch is at least four levels deep. Is that depth necessary?",
@@ -2619,39 +2635,39 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "teknolojisiz-yüzey": {
     mesaj: (p) => `${a(p, "yüzey")} is declared, but the project has selected no technology — a screen or endpoint cannot be born before technology is selected.`,
-    oneri: () => 'First create a Takım at the root (e.g. `Takım( kod: TAKIM-ONYUZ, ne: "front-end stack", bağımlı: [ FLUTTER ] )`); the template is `sarmal başla proje`.',
+    oneri: () => 'First create a Takım at the root (e.g. `Takım( kod: TAKIM-FRONTEND, ne: "front-end stack", bağımlı: [ FLUTTER ] )`); the template is `sarmal start project`.',
   },
   "yer-uyuşmazlığı": {
     mesaj: (p) => `'${a(p, "kod")}' is not in its canonical location: it should be '${a(p, "beklenen")}', but on disk it is '${a(p, "gerçek")}'.`,
     oneri: (p) => `Move the file from '${a(p, "gerçek")}' to its canonical location '${a(p, "beklenen")}'. The code is law and the directory mirrors it; under FEL-3, file structure derives from the declaration.`,
   },
   "harf-farkı": {
-    mesaj: (p) => `'${a(p, "yol")}' is declared, but the only matching ${a(p, "tür")} on disk differs in letter case — macOS treats them as equal while Linux reports “file not found,” causing a cross-platform break.`,
+    mesaj: (p) => `'${a(p, "yol")}' is declared, but the only matching ${diskEn(p, "tür")} on disk differs in letter case — macOS treats them as equal while Linux reports “file not found,” causing a cross-platform break.`,
     oneri: () => "Make the on-disk name exactly match the declaration with git mv; on macOS a case-only rename may require two steps.",
   },
   "kayıp-yapı": {
     mesaj: (p) => p["diskte"] === undefined
-      ? `'${a(p, "yol")}' is declared in ana.sar but does not exist on disk.`
-      : `'${a(p, "yol")}' is declared as ${a(p, "tür")}, but on disk it is ${a(p, "diskte")}.`,
+      ? `'${a(p, "yol")}' is declared in the root file but does not exist on disk.`
+      : `'${a(p, "yol")}' is declared as a ${diskEn(p, "tür")}, but on disk it is a ${diskEn(p, "diskte")}.`,
     oneri: (p) => p["diskte"] === undefined
-      ? "Generate it with the scaffolder: sarmal <ana.sar> --iskelet <hedef> — or remove the declaration."
+      ? "Generate it with the scaffolder, `sarmal <root file> --skeleton <target>`, or remove the declaration."
       : "Make the on-disk type match the declaration, or correct the declaration.",
   },
   "bildirilmemiş-dosya": {
-    mesaj: (p) => `'${a(p, "yol")}' exists on disk but is not declared in ana.sar; it is an orphan ${a(p, "tür")}.`,
+    mesaj: (p) => `'${a(p, "yol")}' exists on disk but is not declared in the root file; it is an orphan ${diskEn(p, "tür")}.`,
     oneri: () => "Declare it in the entry file; if it is a standard toolchain trace such as config, scaffold or generated output, declare it under its owning technology with `ayakizi:`; if it is not part of the backbone, move it outside or remove it.",
   },
   "doğuş-eksik": {
     mesaj: (p) => `Plan node "${a(p, "plan")}" exists, but the project's founding skeleton is not visible in this file — there is neither a çağır bridge to an entry file nor a Teknoloji/Takım binding, so the plan may be written against a project whose foundation has not been laid.`,
-    oneri: () => "First declare `<project>_anadizin.sar` together with a Teknoloji or Takım (template: `sarmal başla`) and connect the plan's Adım nodes to the Takım with `bağımlı:`; in a project with an anadizin, audit the whole with `sarmal denetle <directory>`.",
+    oneri: () => "First declare `<project>_anadizin.sar` together with a Teknoloji or Takım (template: `sarmal start`) and connect the plan's Adım nodes to the Takım with `bağımlı:`; in a project with a root file, audit the whole with `sarmal check <directory>`.",
   },
   "doğuş-sırası": {
-    mesaj: (p) => `The project contains plan node '${a(p, "plan")}', but no file declares a TECHNOLOGY backbone: there is neither a Teknoloji or Takım declaration nor a çağır bridge reaching one. A bare Proje root in the anadizin does not count as a backbone, because a project whose technology is undeclared cannot say which stack its plan will run on. The founding order is technology first, plan second.`,
-    oneri: () => "First declare `<project>_anadizin.sar` together with a Teknoloji or Takım (template: `sarmal başla`), then bind the plan's Adım nodes to the Takım. In a project with an anadizin, audit the whole with `sarmal denetle <root>`, not the fragment alone.",
+    mesaj: (p) => `The project contains plan node '${a(p, "plan")}', but no file declares a TECHNOLOGY backbone: there is neither a Teknoloji or Takım declaration nor a çağır bridge reaching one. A bare Proje in the root file does not count as a backbone, because a project whose technology is undeclared cannot say which stack its plan will run on. The founding order is technology first, plan second.`,
+    oneri: () => "First declare `<project>_anadizin.sar` together with a Teknoloji or Takım (template: `sarmal start`), then bind the plan's Adım nodes to the Takım. In a project with a root file, audit the whole with `sarmal check <root>`, not the fragment alone.",
   },
   "olgunluk-onayı": {
     mesaj: (p) => `🔒 The plan appears mature (${a(p, "adımSayısı")} cone-complete Adım nodes and coding has NOT started) — this is the transition from planning to coding. Obtain HUMAN MATURITY APPROVAL (“the plan is ready, we can start coding”) before coding. The engine reminds you; it does not block you.`,
-    oneri: () => "Review the plan one last time: is the cone complete, is the audit clean, and are Teknoloji versions locked? Then obtain human approval and begin coding by giving the first Adım to ŞEF. Coding on an immature plan ends in divergence from that plan.",
+    oneri: () => "Review the plan one last time: is the cone complete, is the audit clean, and are Teknoloji versions locked? Then obtain human approval and begin coding by giving the first Adım to the chef briefing (`sef`). Coding on an immature plan ends in divergence from that plan.",
   },
   "ad-ayracı": {
     mesaj: (p) => `The filename contains a hyphen ('${a(p, "ad")}'); Sarmal filenames use underscores as separators.`,
@@ -2662,8 +2678,8 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       ? `'${a(p, "kenar")}' is an EDGE and requires a CODE, but text was found: "${a(p, "metin", "")}". What is the CODE of the node you depend on?`
       : `'${a(p, "kenar")}' is an EDGE and requires a CODE, but text was found: "${a(p, "metin", "")}". A quoted target does not resolve, so no binding is formed.`,
     oneri: (p) => a(p, "kusur") === "kapsayıcı-alan"
-      ? `Write ${a(p, "kenar")}: [CODE] so the engine can follow it in the DAG; move narrative to sınır/görev. Paste-fix: if the target is not yet declared, first declare its node (e.g. \`Kod( kod: KOD-X, dosya: "path/to/file.ts", ne: "🍎 …" )\`), then write ${a(p, "kenar")}: [ KOD-X ]. Details: sarmal ogret uretir-kenari.`
-      : `Remove the quotation marks (${a(p, "kenar")}: ${a(p, "onerilenHedef")}) so the target is a real node CODE; move narrative to sınır/görev. Paste-fix for a file path: first declare Kod( kod: KOD-X, dosya: "path/to/file.ts", ne: "🍎 …" ), then write ${a(p, "kenar")}: [ KOD-X ]. Details: sarmal ogret uretir-kenari.`,
+      ? `Write ${a(p, "kenar")}: [CODE] so the engine can follow it in the DAG; move narrative to sınır/görev. Paste-fix: if the target is not yet declared, first declare its node (e.g. \`Kod( kod: KOD-X, dosya: "path/to/file.ts", ne: "🍎 …" )\`), then write ${a(p, "kenar")}: [ KOD-X ]. Details: \`sarmal teach uretir-kenari\`.`
+      : `Remove the quotation marks (${a(p, "kenar")}: ${a(p, "onerilenHedef")}) so the target is a real node CODE; move narrative to sınır/görev. Paste-fix for a file path: first declare Kod( kod: KOD-X, dosya: "path/to/file.ts", ne: "🍎 …" ), then write ${a(p, "kenar")}: [ KOD-X ]. Details: \`sarmal teach uretir-kenari\`.`,
   },
   "kırık-referans": {
     mesaj: (p) => {
@@ -2692,16 +2708,16 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   // ── Execution graph, planning and remaining guards (68–100) ─────────────
   "kırık-halef": {
-    mesaj: (p) => `Karar "${a(p, "kod")}" is marked revize and names "${a(p, "halef")}" as its halef, but no such Karar is defined; the reference is unresolved.`,
-    oneri: () => "Correct the halef: value to the real Karar CODE that updates the ruling, or remove the revize stamp.",
+    mesaj: (p) => `Karar "${a(p, "kod")}" is marked \`revize\` and names "${a(p, "halef")}" as its halef, but no such Karar is defined; the reference is unresolved.`,
+    oneri: () => "Correct the halef: value to the real Karar CODE that updates the ruling, or remove the `revize` stamp.",
   },
   "halef-döngü": {
     mesaj: (p) => `The successor chain of Karar "${a(p, "kod")}" forms a CYCLE, because it walks through ${d(p, "zincir").join(", ")} and returns to where it began, so the current ruling is ambiguous.`,
-    oneri: () => "The chain must END at a decision that remains in force and is not revize; remove the extra halef stamp or point it to the correct successor.",
+    oneri: () => "The chain must END at a decision that remains in force and is not `revize`; remove the extra halef stamp or point it to the correct successor.",
   },
   "yinelenen-kod": {
     mesaj: (p) => `CODE "${a(p, "kod")}" is defined ${a(p, "sayı")} times within the same entity (${d(p, "dosyalar").join(" · ")}) — identity must be UNIQUE inside an entity.`,
-    oneri: () => "Keep one owner and connect other use sites with `çağır KOD`. The same name in a separate entity is not a collision; the boundary is the entity, not the scan scope.",
+    oneri: () => "Keep one owner and connect other use sites with `çağır <CODE>`. The same name in a separate entity is not a collision; the boundary is the entity, not the scan scope.",
   },
   "kırık-koşar": {
     mesaj: (p) => `The koşar target '${a(p, "hedef")}' of "Döngü" (${a(p, "kimlik")}) is not declared anywhere, so this loop cannot run.`,
@@ -2709,11 +2725,11 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "durunca-sözlüğü": {
     mesaj: (p) => `The durunca condition of "Döngü" (${a(p, "kimlik")}) is not in the runner's recognized dictionary: "${a(p, "koşul")}" — the runner cannot evaluate it.`,
-    oneri: () => "Recognized patterns are: karne.hata == 0 · karne.uyari <= N · durum(CODE) == tamamlandı.",
+    oneri: () => "Recognized patterns are: `karne.hata == 0` · `karne.uyari <= N` · `durum(CODE) == tamamlandı`.",
   },
   "kapsayıcı-kenar": {
     mesaj: (p) => `'${a(p, "ad")}' is a CONTAINER — edge ${a(p, "kenar")} is declared only on an Adım; container order is calculated from its children.`,
-    oneri: () => "Move the edge down to the relevant Adım; its target may be a container, as bağımlı: [BLOK-KODU] expands to leaves. Only a Katman's Takım/Teknoloji binding is permitted here.",
+    oneri: () => "Move the edge down to the relevant Adım; its target may be a container, as bağımlı: [<CODE>] expands to leaves. Only a Katman's Takım/Teknoloji binding is permitted here.",
   },
   "yanlış-alan": {
     mesaj: () => "The edge that carries a CODE list is named 'bağımlı'; there is no field named 'bağımlılık', because order is calculated from the bağımlı edge.",
@@ -2733,15 +2749,15 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       : "This Faz, a time slice, carries a single Blok. This is not a defect and the Faz cannot be skipped, because no Blok lives without a Faz (MIM-1.2); the observation only invites you to review the Faz scope.",
     oneri: (p) => a(p, "kusur") === "tek-katman"
       ? "Wrap the Katman in a Blok body. Example: `Faz( kod: FAZ-… ) { Blok( kod: BLK-… ) { Katman( kod: KAT-… ) { … } } }`."
-      : "If the Faz really carries a single work body, leave it as it is; if the period has other work, write it as new Blok nodes inside the same Faz body. Do not remove the Faz and lift the Blok to the root: a Blok without a Faz raises the `fazsız-blok` error.",
+      : "If the Faz really carries a single work body, leave it as it is; if the period has other work, write it as new Blok nodes inside the same Faz body. Do not remove the Faz and lift the Blok to the root: a Blok without a Faz raises the `" + diagnosticName("fazsız-blok", "en") + "` error.",
   },
   "rafsız-anadizin": {
     mesaj: (p) => `Root '${a(p, "kök")}' DECLARES NO directory structure; it has no \`raflar:\` map and no Kitaplık or Raf node. Structure is declared first, otherwise the location of every generated file becomes a GUESS.`,
-    oneri: () => 'Add a shelf declaration to the root (`raflar: { docs: "<description>" }` or Kitaplık and Raf nodes); the template is `sarmal başla proje`. Declare the target structure now even during an early plan-only stage.',
+    oneri: () => 'Add a shelf declaration to the root (`raflar: { docs: "<description>" }` or Kitaplık and Raf nodes); the template is `sarmal start project`. Declare the target structure now even during an early plan-only stage.',
   },
   "anadizin-plan-karışması": {
-    mesaj: (p) => `Anadizin root '${a(p, "kök")}' directly contains plan node '${a(p, "bulunan")}'. An anadizin draws ARCHITECTURE and carries the Kitaplık, Raf and yol declarations, while the plan, which descends from Faz through Blok and Katman down to Adım, lives in a SEPARATE .sar file on the plan shelf inside the \`is/\` Kitaplık, that is under \`is/plan/\`. The founding rule draws architecture first and grows the plan separately.`,
-    oneri: () => 'Move plan nodes into a separate .sar under is/plan/; declare the shelf INSIDE a Kitaplık, because a bare Raf is never written directly under the root (Kitaplık( kod: KTP-IS, yol: "is/" ) { Raf( kod: RAF-PLAN, yol: "plan/" ) }). The template is `sarmal başla proje`.',
+    mesaj: (p) => `Root file '${a(p, "kök")}' directly contains plan node '${a(p, "bulunan")}'. A root file draws ARCHITECTURE and carries the Kitaplık, Raf and yol declarations, while the plan, which descends from Faz through Blok and Katman down to Adım, lives in a SEPARATE .sar file on the plan shelf inside the \`is/\` Kitaplık, that is under \`is/plan/\`. The founding rule draws architecture first and grows the plan separately.`,
+    oneri: () => 'Move plan nodes into a separate .sar under `is/plan/`; declare the shelf INSIDE a Kitaplık, because a bare Raf is never written directly under the root (`Kitaplık( kod: KTP-WORK, yol: "is/" ) { Raf( kod: RAF-PLAN, yol: "plan/" ) }`). The template is `sarmal start project`.',
   },
   "kavuşumsuz-paralellik": {
     mesaj: (p) => `'${a(p, "kod")}' (${d(p, "takımlar").join("+")}) DIRECTLY depends on Adım '${a(p, "hedef")}' from another team (${d(p, "hedefTakımları").join("+")}) — front and back are chained and cannot run in parallel; convergence must occur through Sözleşme.`,
@@ -2750,8 +2766,8 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   "silo-blok": {
     mesaj: (p) => `Blok '${a(p, "kod")}' contains only a ${b(p, "önyüz") ? "front-end (yuzey)" : "back-end (arkayuz)"} node, without its opposite face or security — this is a silo, not a vertical slice. Front end, back end and security converge in one Blok.`,
     oneri: (p) => b(p, "önyüz")
-      ? "Add a back-end node (Uç or Servis) and a security node (Güvenlik or Mekanizma) to the Blok, then establish the convergence between Ekran and Uç through Sözleşme so that the Blok becomes a vertical slice. If the Blok is intentionally single-faced, add a separate Katman note or a proje-soul note."
-      : "Add a front-end node (Ekran or Form) and a security node (Güvenlik or Mekanizma) to the Blok, then establish the convergence between Ekran and Uç through Sözleşme so that the Blok becomes a vertical slice. If the Blok is intentionally single-faced, add a proje-soul note.",
+      ? "Add a back-end node (Uç or Servis) and a security node (Güvenlik or Mekanizma) to the Blok, then establish the convergence between Ekran and Uç through Sözleşme so that the Blok becomes a vertical slice. If the Blok is intentionally single-faced, say so in a separate Katman or in a note."
+      : "Add a front-end node (Ekran or Form) and a security node (Güvenlik or Mekanizma) to the Blok, then establish the convergence between Ekran and Uç through Sözleşme so that the Blok becomes a vertical slice. If the Blok is intentionally single-faced, say so in a note.",
   },
   "kavuşumsuz-dilim": {
     mesaj: (p) => `Blok '${a(p, "kod")}' contains both surface '${a(p, "önyüz")}' and back-end '${a(p, "arkayüz")}', but there is NO CONVERGENCE between them — this vertical slice has both faces, but they are not connected.`,
@@ -2767,19 +2783,19 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "kullanımsız-tip": {
     mesaj: (p) => `Tip "${a(p, "ad")}" (${a(p, "aile")}) is defined in the canon but never used in the LIVE garden, and no exemption is declared — it may be a format that was written but never applied.`,
-    oneri: () => "Either use it with at least one real node in your garden or add it to kayit.json 'tipMuafiyetleri' with a rationale (dış-proje / OS-vadeli / A04-bekleyen). Silent birth is forbidden: a defined type is used live or carries a reasoned exemption.",
+    oneri: () => "Either use it with at least one real node in your garden or add it to kayit.json 'tipMuafiyetleri' with a rationale. Silent birth is forbidden: a defined type is used live or carries a reasoned exemption.",
   },
   "fazsız-blok": {
     mesaj: (p) => `Blok "${a(p, "kod")}" is NOT under a Faz — a Blok cannot share the same hierarchy level as a Faz, because the Faz is a time slice within which the Blok grows.${p.neden ? ` The \`planlanmamış\` declaration ("${a(p, "neden")}") is not a time binding and does not lift the error (MIM-1.2).` : ""}`,
-    oneri: (p) => `There are two valid paths: ① bind the Blok to the current Faz by writing 'mevsim: FAZ-…' on the Blok OR adding 'çağır ${a(p, "kod", "BLK-…")}' to the Faz file, with one binding written in one place; ② open its own Faz and place the Blok inside — if you provide hedefTarih: "YYYY-AA-GG" or "YYYY-AA", deadline tracking runs, and otherwise the engine only reminds you. Work awaiting prioritization is bound to a Faz as well; its order is expressed through the Faz date and Blok dependencies.`,
+    oneri: (p) => `There are two valid paths: ① bind the Blok to the current Faz by writing 'mevsim: FAZ-…' on the Blok OR adding 'çağır ${a(p, "kod", "BLK-…")}' to the Faz file, with one binding written in one place; ② open its own Faz and place the Blok inside — if you provide hedefTarih: "YYYY-MM-DD" or "YYYY-MM", deadline tracking runs, and otherwise the engine only reminds you. Work awaiting prioritization is bound to a Faz as well; its order is expressed through the Faz date and Blok dependencies.`,
   },
   "çift-mevsim-kaydı": {
     mesaj: (p) => `Blok "${a(p, "kod")}" writes its mevsim binding in TWO places: both ${b(p, "fazAltında") ? "inside a Faz body" : "in the Faz's çağır list"} and in its own mevsim: field. One binding is written in one place.`,
-    oneri: () => "Remove one. Prefer the Blok's mevsim: field, while the faz.sar çağır list remains for dated historical periods.",
+    oneri: () => "Remove one. Prefer the Blok's mevsim: field, while the `çağır` list of the Faz file remains for dated historical periods.",
   },
   "planlanmamış-çelişki": {
-    mesaj: (p) => `Blok "${a(p, "kod")}" carries a planlanmamış declaration BUT contains Adım "${a(p, "başlayan")}" in geliştirmede — work has started while the trunk still says it awaits prioritization.`,
-    oneri: () => "Choose the true state: if work has started, remove planlanmamış: and bind the Blok to a season with mevsim: FAZ-…; otherwise move the Adım back to beklemede.",
+    mesaj: (p) => `Blok "${a(p, "kod")}" carries a planlanmamış declaration BUT contains Adım "${a(p, "başlayan")}" with \`durum: geliştirmede\` — work has started while the trunk still says it awaits prioritization.`,
+    oneri: () => "Choose the true state: if work has started, remove planlanmamış: and bind the Blok to a season with mevsim: FAZ-…; otherwise move the Adım back to `beklemede`.",
   },
   "katmansız-adım": {
     mesaj: (p) => `Adım "${a(p, "adım")}" sits directly under Blok "${a(p, "blok")}" with NO Katman between them. A Blok cannot wrap an Adım without a Katman: the Blok states the work, the Katman states the technology, and the Adım lives one level below.`,
@@ -2787,10 +2803,10 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "yetim-meyve": {
     mesaj: (p) => `"${a(p, "yol")}" exists on disk but is connected to no dosya:/üretir declaration — code is ahead of the plan because its counterpart was never declared.`,
-    oneri: (p) => `Paste-fix: declare Kod( kod: KOD-X, dosya: "${a(p, "yol")}", ne: "🍎 …" ) and bind it to the producing Adım with üretir: [ KOD-X ]; if the file is truly tooling, add it to the declaration map (meyve-haritasi). Details: sarmal ogret uretir-kenari.`,
+    oneri: (p) => `Paste-fix: declare Kod( kod: KOD-X, dosya: "${a(p, "yol")}", ne: "🍎 …" ) and bind it to the producing Adım with üretir: [ KOD-X ]; if the file is truly tooling, add it to the declaration map. Details: \`sarmal teach uretir-kenari\`.`,
   },
   "doc-drift": {
-    mesaj: (p) => `'${a(p, "adım")}' says tamamlandı, but its fruit '${a(p, "meyve")}' (${a(p, "beyan")}) is NOT ON DISK — the plan is ahead of reality, claiming completion without a product.`,
+    mesaj: (p) => `'${a(p, "adım")}' says \`tamamlandı\`, but its fruit '${a(p, "meyve")}' (${a(p, "beyan")}) is NOT ON DISK — the plan is ahead of reality, claiming completion without a product.`,
     oneri: (p) => `Either produce the fruit (${a(p, "beyan")}), move the Adım status backward, or correct the fruit declaration's dosya: path so the plan reflects reality.`,
   },
   "katmansız-teknoloji": {
@@ -2807,11 +2823,11 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "uygulanmamış-karar": {
     mesaj: (p) => `⚖️ Karar "${a(p, "kod")}" is locked and declares 'uygulama: gerekli', BUT no binding implements it — the decision was made but never reached the plan; a locked decision must flow into the plan.`,
-    oneri: (p) => `Connect a plan Adım/Blok to this decision with referans: [ ${a(p, "kod")} ] or dayanak:/uygular:. If implementation is truly deferred, declare uygulama: ertelendi + ertelemeGerekçesi: "neden".`,
+    oneri: (p) => `Connect a plan Adım/Blok to this decision with referans: [ ${a(p, "kod")} ] or dayanak:/uygular:. If implementation is truly deferred, declare uygulama: ertelendi + ertelemeGerekçesi: "<reason>".`,
   },
   "diakritik-kayıp": {
     mesaj: (p) => `'${a(p, "ad")}' is written without its circumflex — the Sarmal field is '${a(p, "dogru")}'; without the mark, the schema sees an unknown field, does not read its value, and silently loses the intent.`,
-    oneri: (p) => `Correct the field name to '${a(p, "dogru")}:' — field names are written in Turkish.`,
+    oneri: (p) => `Correct the field name to '${a(p, "dogru")}:' — the schema knows only the exact spelling.`,
   },
   "normalizasyon-uyumsuz": {
     mesaj: () => "The file contains decomposed NFD Turkish characters on disk — the engine converts them to NFC on input, but raw text does not match in external tools such as grep, diff and editor search.",
@@ -2822,23 +2838,23 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: () => "If the target was renamed, update the declaration; if the rule or diagnostic was removed, review whether the Beceri's teaching remains valid. A broken declaration is corrected, not silently deleted.",
   },
   "durumsuz-adım": {
-    mesaj: (p) => `Adım "${a(p, "kod")}" carries no durum: field, so the engine CANNOT SEE it in the open-work agenda. The schema default is beklemede, but the scanner does not apply an implicit default, and the work silently disappears.`,
-    oneri: () => "Declare a durum on the Adım and let its value be one of beklemede, geliştirmede and tamamlandı. Do not rely on an implicit default, because an Adım with no written status is easily overlooked.",
+    mesaj: (p) => `Adım "${a(p, "kod")}" carries no durum: field, so the engine CANNOT SEE it in the open-work agenda. The schema default is \`beklemede\`, but the scanner does not apply an implicit default, and the work silently disappears.`,
+    oneri: () => "Declare a durum on the Adım and let its value be one of `beklemede`, `geliştirmede` and `tamamlandı`. Do not rely on an implicit default, because an Adım with no written status is easily overlooked.",
   },
   "açık-adım": {
     mesaj: (p) => b(p, "özet")
       ? `🔵 ${a(p, "sayı")} Adım nodes are in \`beklemede\` — normal during planning; the engine does not fall silent, and the count drops as they complete. Example: ${a(p, "örnek")}${a(p, "artan", "")}`
-      : `${a(p, "emoji")} Open Adım ('${a(p, "durum")}') "${a(p, "kod")}"${a(p, "neden", "") ? ` — why it remains on track: ${a(p, "neden")}` : ""}. The engine does not forget it: it remains on the agenda until tamamlandı.`,
+      : `${a(p, "emoji")} Open Adım ('${a(p, "durum")}') "${a(p, "kod")}"${a(p, "neden", "") ? ` — why it remains on track: ${a(p, "neden")}` : ""}. The engine does not forget it: it remains on the agenda until \`tamamlandı\`.`,
     oneri: (p) => {
-      if (b(p, "özet")) return "Start the next item with durum: geliştirmede or remove work that is no longer needed; writing beklemede and forgetting it makes the plan untrue. The active front is shown in the detailed list, and all items appear in denetle-proje/panel.";
+      if (b(p, "özet")) return "Start the next item with `durum: geliştirmede` or remove work that is no longer needed; writing `beklemede` and forgetting it makes the plan untrue. The active front is shown in the detailed list, and all items appear in the project check and in the panel.";
       return a(p, "durum") === "geliştirmede"
-        ? "FINISH the work and set durum: tamamlandı with cone-complete üretir/kabul, or deliberately return it to beklemede. Half-finished work left in geliştirmede is the most frequently forgotten drift."
-        : "When it reaches the front of the queue, start it with durum: geliştirmede; if it is unnecessary, remove it. A forgotten beklemede label makes the plan untrue, and deferred work cannot become ownerless debt.";
+        ? "FINISH the work and set `durum: tamamlandı` with cone-complete üretir/kabul, or deliberately return it to `beklemede`. Half-finished work left with `durum: geliştirmede` is the most frequently forgotten drift."
+        : "When it reaches the front of the queue, start it with `durum: geliştirmede`; if it is unnecessary, remove it. A forgotten `beklemede` label makes the plan untrue, and deferred work cannot become ownerless debt.";
     },
   },
   "günsüz-tarih": {
     mesaj: (p) => `🗓️ YOU SPECIFIED A MONTH: hedefTarih for "${a(p, "kod")}" is "${a(p, "ayTarihi")}" — would you like to specify a day as well? Deadline tracking currently uses the last day of the month (${a(p, "vade")}).`,
-    oneri: (p) => `If you wish, complete it as hedefTarih: "${a(p, "ayTarihi")}-GG"; month precision is also a valid commitment, so the day is optional.`,
+    oneri: (p) => `If you wish, complete it as hedefTarih: "${a(p, "ayTarihi")}-DD"; month precision is also a valid commitment, so the day is optional.`,
   },
 };
 
@@ -2945,6 +2961,7 @@ export function ikizTanisi(
     mesaj: metin.mesaj,
     satir: konum.satir ?? 0,
     sutun: konum.sutun ?? 0,
+    ...fileWordsOf(baglam),
     ...(metin.oneri === undefined ? {} : { oneri: metin.oneri }),
     dilMetinleri: {
       tr: { mesaj: haneler.tr.mesaj, ...(haneler.tr.oneri === undefined ? {} : { oneri: haneler.tr.oneri }) },
@@ -3032,6 +3049,7 @@ export function kokYuzeyiTanisi(
     mesaj: metin.mesaj,
     satir: konum.satir ?? 0,
     sutun: konum.sutun ?? 0,
+    ...fileWordsOf(baglam),
     ...(metin.oneri === undefined ? {} : { oneri: metin.oneri }),
     dilMetinleri: {
       tr: { mesaj: haneler.tr.mesaj, ...(haneler.tr.oneri === undefined ? {} : { oneri: haneler.tr.oneri }) },
@@ -3084,18 +3102,51 @@ export const ORTAK_TANI_METINLERI_EN: Readonly<Record<string, (p: TaniBaglami) =
   anlatiBelgesiEksikAdi: (p) => `a narrative document (-->| ## ${d(p, "bölümler").join(" · ## ")} |<--)`,
   belgeBolumuEksikAdi: (p) => `the document section "## ${a(p, "bölüm")}"`,
   dosyaBulguOzeti: (p) =>
-    `This file alone contains ${a(p, "toplam")} findings of the same kind. The first ${a(p, "sınır")} are listed individually above; the remaining ${s(p, "toplam") - s(p, "sınır")} are folded into this row. This is the count for one file, not the total for this diagnostic kind; see the per-kind breakdown at the end of the output for the workspace-wide total (run the check with \`--tam-liste\` to see the complete list).`,
+    `This file alone contains ${a(p, "toplam")} findings of the same kind. The first ${a(p, "sınır")} are listed individually above; the remaining ${s(p, "toplam") - s(p, "sınır")} are folded into this row. This is the count for one file, not the total for this diagnostic kind; see the per-kind breakdown at the end of the output for the workspace-wide total (run the check with \`--full-list\` to see the complete list).`,
   projeBulguOzeti: (p) =>
-    `This Proje gate alone contains ${a(p, "toplam")} findings of the same kind. The first ${a(p, "sınır")} are listed individually above; the remaining ${s(p, "toplam") - s(p, "sınır")} are folded into this row. This is the count for one gate, not the total for this diagnostic kind; see the per-kind breakdown at the end of the output for the workspace-wide total (run the check with \`--tam-liste\` to see the complete list).`,
+    `This Proje gate alone contains ${a(p, "toplam")} findings of the same kind. The first ${a(p, "sınır")} are listed individually above; the remaining ${s(p, "toplam") - s(p, "sınır")} are folded into this row. This is the count for one gate, not the total for this diagnostic kind; see the per-kind breakdown at the end of the output for the workspace-wide total (run the check with \`--full-list\` to see the complete list).`,
 };
 
-/** Bir tanının kimlik/konum/düzeyini koruyup yalnız okuma yüzünü seçer. */
-export function taniDilineCevir(tani: Tani, dil: CiktiDili): Tani {
-  const metin = tani.dilMetinleri?.[dil];
-  if (!metin) return tani;
+/** Bağlamdaki kullanıcı sözleri; yoksa alan hiç doğmaz. / The user's words in the context; without any the field is absent. */
+function fileWordsOf(baglam: TaniBaglami, tamBaglam?: TaniBaglami): { fileWords?: readonly string[] } {
+  const own = [...new Set([...ownWords(baglam), ...(tamBaglam ? ownWords(tamBaglam) : [])])];
+  return own.length ? { fileWords: own } : {};
+}
+
+/**
+ * Tanıyı dosyasına bağlar: iki dilin cümlesinde de adlar dosyanın dilinde yazılır. Türkçe dosyada tanı AYNI nesnedir.
+ * Attaches a finding to its file: the names in both sentences get the language of the file. For a Turkish file the
+ * finding is the SAME object. Dosya yoksa (`undefined`: henüz kök dosyası olmayan klasör) adlar cümlenin dilini izler. /
+ * Without a file, in a folder that has no root yet, the names follow the sentence. Denetim bunu tek yerde yapar (denetim.ts); ikinci çağrı bir şey değiştirmez.
+ */
+export function attachToFile(tani: Tani, file: Lang | undefined): Tani {
+  if (file === "tr") return tani;
+  const { fileWords, ...rest } = tani;
+  const face = (metin: TaniDilMetni, sentence: Lang): TaniDilMetni => {
+    const named = (text: string): string => nameAsInFile(text, sentence, file ?? sentence, fileWords);
+    return { ...metin, mesaj: named(metin.mesaj), ...(metin.oneri === undefined ? {} : { oneri: named(metin.oneri) }), ...(metin.tamMesaj === undefined ? {} : { tamMesaj: named(metin.tamMesaj) }) };
+  };
+  const spoken: Lang = tani.dilMetinleri && tani.mesaj === tani.dilMetinleri.en.mesaj ? "en" : "tr";
+  const { mesaj, oneri, tamMesaj } = tani;
+  return {
+    ...rest, ...face({ mesaj, ...(oneri === undefined ? {} : { oneri }), ...(tamMesaj === undefined ? {} : { tamMesaj }) }, spoken),
+    ...(tani.dilMetinleri ? { dilMetinleri: { tr: face(tani.dilMetinleri.tr, "tr"), en: face(tani.dilMetinleri.en, "en") } } : {}),
+  };
+}
+
+/**
+ * Bir tanının kimlik/konum/düzeyini koruyup yalnız okuma yüzünü seçer. `file` verilirse adlar o dosyanın diline
+ * çevrilir; tek dosyayı denetleyen yüzeyler (editör, MCP) dili buradan geçirir.
+ * Chooses the sentence of the reader. With `file` the names get that file's language; surfaces that check a single
+ * file (editor, MCP) pass it here.
+ */
+export function taniDilineCevir(tani: Tani, dil: CiktiDili, file: Lang = "tr"): Tani {
+  const bound = attachToFile(tani, file);
+  const metin = bound.dilMetinleri?.[dil];
+  if (!metin) return bound;
   // Kırpılmamış ikiz de haneyle birlikte döner; yoksa üst alan da düşer, çünkü
   // seçilen dilin ikizi yokken önceki dilin ikizini bırakmak iki dili karıştırır.
-  const { tamMesaj: _eski, ...kalan } = tani;
+  const { tamMesaj: _eski, ...kalan } = bound;
   return { ...kalan, mesaj: metin.mesaj, oneri: metin.oneri, ...tamMesajEki(metin.tamMesaj, metin.mesaj) };
 }
 
@@ -3158,6 +3209,7 @@ export function eskiTani(
     mesaj: metin.mesaj,
     satir: konum.satir ?? 0,
     sutun: konum.sutun ?? 0,
+    ...fileWordsOf(baglam, tamBaglam),
     ...(metin.oneri === undefined ? {} : { oneri: metin.oneri }),
     ...tamMesajEki(metin.tamMesaj, metin.mesaj),
     dilMetinleri: {
@@ -3209,6 +3261,7 @@ export function yeniTani(
     mesaj: metin.mesaj,
     satir: konum.satir ?? 0,
     sutun: konum.sutun ?? 0,
+    ...fileWordsOf(baglam, tamBaglam),
     oneri: metin.oneri,
     ...tamMesajEki(metin.tamMesaj, metin.mesaj),
     dilMetinleri: haneler,

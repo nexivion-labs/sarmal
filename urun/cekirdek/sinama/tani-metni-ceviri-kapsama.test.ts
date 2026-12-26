@@ -3,8 +3,8 @@
 // Türkçe kanonik hanedir; İngilizce onun paralel yüzüdür. İki katalogdan
 // birine tanı eklenip ötekine eklenmezse, bir alan boş bırakılırsa ya da
 // Türkçe kurucu İngilizce haneye kopyalanırsa bu süit kırmızıya döner.
-// Önerilerdeki `.sar` örneklerinin Türkçe kalması bilinçlidir: kaynak dili
-// Türkçedir ve yapıştırılabilir örnek çevrilirse geçersiz kaynak üretir.
+// Kataloğun adları ve `.sar` örnekleri asıl Türkçe yazımdadır; tanı İngilizce bir
+// dosyaya bağlanırken onları message-names.ts çevirir (IKD-DIL-A05).
 //
 // İKİNCİ HÜKÜM — ANLATIM BÜTÜNLÜĞÜ (VIT-GRAF-A18). Aynı bağlam matrisi ikinci
 // bir nöbeti daha besler: motorun ürettiği hiçbir cümle ok işaretiyle ya da
@@ -41,7 +41,8 @@ import {
 } from "../src/tani-metinleri.ts";
 import { belirtecle, SozDizimHatasi } from "../src/belirtec.ts";
 import { ayristir } from "../src/ayristirici.ts";
-import { ingilizceYuzKusurlari } from "../src/ingilizce-yuz.ts";
+import { nameAsInFile, ownWords } from "../src/message-names.ts";
+import { foreignWords } from "../src/mixed-language.ts";
 import { orkestrasyonTanilari } from "../src/denetim.ts";
 
 type Katalog = Readonly<Record<string, OncekiTaniMetni>>;
@@ -318,25 +319,70 @@ test("anlatım bütünlüğü nöbeti kör değildir: matris her katalog girdisi
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 🌐 İNGİLİZCE YÜZÜN TEK İLKESİ (KOD-INGILIZCE-YUZ · Founder hükmü 2026-10-10)
+// 🌐 İNGİLİZCE CÜMLE, DOSYANIN ADLARI (IKD-DIL-A05 · eski KOD-INGILIZCE-YUZ kuralının yerine)
 //
-//   Dosya her dilde Türkçe görünür; İngilizce tanı İngilizce konuşur ve
-//   dosyadaki gerçek Türkçe adları (tip, kenar, alan, değer) aynen anar. Nöbet
-//   aynı bağlam matrisinin ürettiği her İngilizce cümleyi çekirdeğin İngilizce
-//   yüz ölçerinden geçirir: cümlede kalan Türkçe düzyazı da, dosyada bulunmayan
-//   bir ad karşılığı (`dependsOn:`, "a Step") da kusurdur. Matrisin kendi
-//   değerleri kullanıcı içeriği yerine geçer ve ölçümden önce düşer.
+//   Eski kural dosyanın her dilde Türkçe göründüğünü varsayıyor ve İngilizce
+//   cümlede `Step` yazılmasını kusur sayıyordu. Artık dosya da İngilizce
+//   olabilir: cümle okuyanı, ad dosyayı izler. Nöbet matrisin ürettiği her
+//   İngilizce cümleyi İngilizce bir dosyaya bağlar ve geriye hiç Türkçe sözcük
+//   kalmadığını ölçer. Matrisin kendi değerleri kullanıcı içeriği yerine geçer.
+//   The old rule said the file always looks Turkish, so `Step` in an English
+//   sentence was a fault. Now the file may be English too: the sentence follows
+//   the reader and the names follow the file. Every English sentence of the
+//   matrix is attached to an English file, and no Turkish word may be left.
 //
-//   Kusur yan cümleleri ayrıca ölçülür. Üretici yan cümleyi artık kendisi kurmaz;
+//   Kusur yan cümleleri ayrıca ölçülür. Üretici yan cümleyi kendisi kurmaz;
 //   `kusur` alanına çizelgedeki bir kimliği yazar ve iki dilin cümlesi tanı
-//   kataloğunda kurulur. Nöbet üç şeyi birlikte tutar: her yan cümlenin İngilizcesi
-//   ölçerden temiz geçer, yan cümle okuyan her katalog girdisi çerçeve olarak
-//   temizdir ve kaynakta yan cümle okuyan tanıya düzyazı geçiren hiçbir üretici yoktur.
+//   kataloğunda kurulur. Kaynakta yan cümle okuyan tanıya düzyazı geçiren hiçbir
+//   üretici olmadığı da burada ölçülür.
 // ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Tip kanonu kaydının ve tanı nesnesinin Türkçe anahtarları ile depo yolları; `.sar` sözcüğü değil JSON ve klasör adlarıdır.
+ * Turkish keys of the type registry and of the diagnostic object, and paths of the repository: JSON, not words of the language.
+ */
+const REGISTRY_WORDS = ["ad", "aile", "ne", "semalar", "zorunlu", "opsiyonel", "izinliSarma", "enum", "duzey", "kod", "mesaj", "satir", "sutun", "oneri",
+  "kapsam", "tek-dosya", "uretici", "yuzey", "hata", "yasa/kanon", "kayit.json", "tipMuafiyetleri"];
+const inRegistryText = (text: string): boolean => /"(?:semalar|aile|zorunlu|duzey|kapsam|yuzey)"|yasa\/kanon|kayit\.json/u.test(text);
+
+/** İngilizce dosyaya bağlanmış cümlede kalan Türkçe sözcükler. / Turkish words left in a sentence attached to an English file. */
+function leftTurkish(text: string, context: TaniBaglami, content: readonly string[]): string[] {
+  const attached = nameAsInFile(text, "en", "en", ownWords(context));
+  // Ad olan değer (`Adım`) çevrilmiş olmalıdır; yalnız kullanıcı içeriği muaftır. / A value that is a name must be translated; only content is allowed.
+  // Dal kimliği `dosya` birkaç cümlede hedef kodun yerine geçer. / The branch id `dosya` stands for a target code in some sentences.
+  const own = content.filter((value) => nameAsInFile(value, "en", "en") === value || value === context["hedef"]);
+  return foreignWords(attached, "en", inRegistryText(attached) ? [...own, ...REGISTRY_WORDS] : own);
+}
+
+/**
+ * Kurucunun kaynağında karşılaştırdığı değerler: `a(p, "neden") === "iç-içe"` ve `switch (a(p, "kusur")) { case "ad": }`.
+ * Elle yazılan matris bir dalı unutabilir; bu bağlamlar her dalı kurucunun kendisinden okur.
+ * The values a builder compares in its own source. The matrix above can forget a branch; these contexts cannot.
+ */
+function branchContexts(builder: (p: TaniBaglami) => unknown): TaniBaglami[] {
+  const source = builder.toString(), values = new Map<string, Set<string | boolean>>();
+  const add = (key: string, value: string | boolean): void => { values.set(key, (values.get(key) ?? new Set()).add(value)); };
+  for (const [, key, value] of source.matchAll(/a\(p, "([^"]+)"(?:, "[^"]*")?\) === "([^"]+)"/gu)) add(key!, value!);
+  for (const [, key] of source.matchAll(/\bb\(p, "([^"]+)"\)/gu)) add(key!, true);
+  for (const [, key, body] of source.matchAll(/switch \(a\(p, "([^"]+)"[^)]*\)\) \{([\s\S]*?)\n\s*\}/gu)) for (const [, value] of body!.matchAll(/case "([^"]+)"/gu)) add(key!, value!);
+  // `({ "boş": …, "betik": … })[a(p, "neden")]` çizelgesi. / A table that is indexed with the value.
+  for (const [, table, key] of source.matchAll(/\(\{\s*("[\s\S]*?)\}[^)}]*\)\[a\(p, "([^"]+)"/gu)) for (const [, value] of table!.matchAll(/^\s*"([^"]+)": /gmu)) add(key!, value!);
+  let contexts: TaniBaglami[] = [{}];
+  for (const [key, set] of values) contexts = contexts.flatMap((context) => [context, ...[...set].map((value) => ({ ...context, [key]: value }))]).slice(0, 200);
+  return contexts;
+}
 
 /** Bağlam matrisindeki bütün metin değerleri — tanının yansıttığı kullanıcı içeriği. */
 const MATRIS_ICERIGI: readonly string[] = [...new Set(BAGLAMLAR.flatMap((b) => Object.values(b)
   .flatMap((v) => (Array.isArray(v) ? v : [v])).filter((v): v is string => typeof v === "string")))];
+
+test("dal okuyucusu kör değildir: karşılaştırma, bayrak, switch ve çizelge dallarını bulur", () => {
+  const values = (id: string, key: string): unknown[] => [...new Set(branchContexts(TANI_METINLERI_EN[id]!.mesaj).map((c) => c[key]).filter((v) => v !== undefined))];
+  assert.deepEqual(values("geçersiz-kat", "neden"), ["iç-içe"]);
+  assert.ok(values("kod-biçimi-uyumsuz", "kusur").includes("adım-sırası"));
+  assert.ok(values("geçersiz-logo", "neden").includes("dış-kaynak"));
+  assert.deepEqual(values("yersiz-faz-dosyası", "klasor"), [true]);
+});
 
 /** Kurucu yan cümle çizelgesinden okuyor mu (`yc`)? Okuyorsa `kusur` alanı bir yan cümle kimliğidir. */
 const ycKullanir = (kurucu: (p: TaniBaglami) => unknown): boolean => kurucu.toString().includes("yc(p");
@@ -348,8 +394,8 @@ const ycKullanir = (kurucu: (p: TaniBaglami) => unknown): boolean => kurucu.toSt
  * basardı; gerçek üreticiler o kurucuya yalnız çizelgedeki kimliği verir (aşağıdaki
  * kaynak nöbeti bunu ölçer).
  */
-function ingilizceCumleler(): Array<{ yer: string; metin: string }> {
-  const cumleler: Array<{ yer: string; metin: string }> = [];
+function ingilizceCumleler(): Array<{ yer: string; metin: string; baglam: TaniBaglami }> {
+  const cumleler: Array<{ yer: string; metin: string; baglam: TaniBaglami }> = [];
   for (const [ad, katalog] of ANLATIM_KATALOGLARI) {
     if (!ad.endsWith("(en)")) continue;
     for (const kod of Object.keys(katalog)) {
@@ -357,11 +403,11 @@ function ingilizceCumleler(): Array<{ yer: string; metin: string }> {
         const kurucu = katalog[kod][alan];
         if (typeof kurucu !== "function") continue;
         const satirlar = ycKullanir(kurucu)
-          ? BAGLAMLAR.filter((b) => b.kusur === undefined || String(b.kusur) in KUSUR_YAN_CUMLELERI)
-          : BAGLAMLAR;
+          ? [...BAGLAMLAR, ...branchContexts(kurucu)].filter((b) => b.kusur === undefined || String(b.kusur) in KUSUR_YAN_CUMLELERI)
+          : [...BAGLAMLAR, ...branchContexts(kurucu)];
         for (const baglam of satirlar) {
           const metin = kurucu(baglam);
-          if (metin) cumleler.push({ yer: `${ad} · ${kod}.${alan}`, metin });
+          if (metin) cumleler.push({ yer: `${ad} · ${kod}.${alan}`, metin, baglam });
         }
       }
     }
@@ -371,24 +417,23 @@ function ingilizceCumleler(): Array<{ yer: string; metin: string }> {
     for (const kod of Object.keys(katalog)) {
       for (const baglam of BAGLAMLAR) {
         const metin = katalog[kod](baglam);
-        if (metin) cumleler.push({ yer: `${ad} · ${kod}`, metin });
+        if (metin) cumleler.push({ yer: `${ad} · ${kod}`, metin, baglam });
       }
     }
   }
   return cumleler;
 }
 
-test("İngilizce yüz: İngilizce tanı cümlesi İngilizce konuşur ve dosyadaki Türkçe adları aynen anar", () => {
-  const kusurlu = new Map<string, string>();
-  for (const { yer, metin } of ingilizceCumleler()) {
-    const kusur = ingilizceYuzKusurlari(metin, MATRIS_ICERIGI);
-    const anahtar = yer.split(" · ").slice(0, 2).join(" · ");
-    if (kusur.length && !kusurlu.has(anahtar)) {
-      kusurlu.set(anahtar, `[${kusur.map((k) => `${k.tur}=${k.sozce}`).join(", ")}] ${metin.replace(/\s+/gu, " ").slice(0, 160)}`);
-    }
+test("IKD-DIL-A05: İngilizce dosyayı anlatan İngilizce tanıda hiç Türkçe sözcük kalmaz", () => {
+  const faults = new Map<string, string>();
+  const seen = new Set<string>();
+  for (const { yer, metin, baglam } of ingilizceCumleler()) {
+    if (seen.has(metin)) continue;
+    seen.add(metin);
+    const left = leftTurkish(metin, baglam, MATRIS_ICERIGI);
+    if (left.length && !faults.has(yer)) faults.set(yer, `[${left.join(", ")}] ${metin.replace(/\s+/gu, " ").slice(0, 200)}`);
   }
-  assert.deepEqual([...kusurlu].map(([yer, bulgu]) => `${yer} ${bulgu}`), [],
-    "İngilizce tanıda Türkçe düzyazı ya da dosyada bulunmayan bir ad karşılığı var");
+  assert.deepEqual([...faults].map(([yer, bulgu]) => `${yer} ${bulgu}`), []);
 });
 
 /** Yan cümlelerin örnek olgusu; dizgi değerleri dosyanın içeriği yerine geçer. */
@@ -412,7 +457,7 @@ const YAN_CUMLE_EKSIKLERI: Readonly<Record<string, readonly string[]>> = {
   "tani-alanlari-eksik": ["duzey", "kod", "mesaj", "konum", "oneri", "sicil"],
 };
 
-test("İngilizce yüz: her kusur yan cümlesi iki dilde kurulur ve İngilizcesi dosyadaki adları anar", () => {
+test("IKD-DIL-A05: her kusur yan cümlesi iki dilde kurulur ve İngilizce dosyada Türkçe sözcük taşımaz", () => {
   const ornekIcerigi = Object.values(YAN_CUMLE_ORNEGI).flatMap((v) => (Array.isArray(v) ? v : [v]))
     .filter((v): v is string => typeof v === "string");
   const kusurlu: string[] = [];
@@ -424,11 +469,11 @@ test("İngilizce yüz: her kusur yan cümlesi iki dilde kurulur ve İngilizcesi 
       const en = cumle.en(p);
       assert.ok(tr.trim() && en.trim(), `${kimlik}: yan cümle boş kaldı`);
       assert.notEqual(en, tr, `${kimlik}: İngilizce yan cümle Türkçenin kopyası`);
-      const k = ingilizceYuzKusurlari(en, ornekIcerigi);
-      if (k.length) kusurlu.push(`${kimlik} [${k.map((x) => `${x.tur}=${x.sozce}`).join(", ")}] ${en}`);
+      const k = leftTurkish(en, p, ornekIcerigi);
+      if (k.length) kusurlu.push(`${kimlik} [${k.join(", ")}] ${en}`);
     }
   }
-  assert.deepEqual([...new Set(kusurlu)], [], "İngilizce yan cümlede Türkçe düzyazı ya da dosyada bulunmayan bir ad karşılığı var");
+  assert.deepEqual([...new Set(kusurlu)], [], "İngilizce yan cümlede Türkçe sözcük kaldı");
 });
 
 // Kaynak nöbeti: yan cümle okuyan bir tanıya hiçbir üretici düzyazı geçiremez.
@@ -859,10 +904,10 @@ test("BKM-DNT-A13: varsayılan dal (gerçekten girişsiz DİZİN) kap iddiasın�
 });
 
 test("BKM-DNT-A13: `--ana` dalında iki dilin önerisi de BAYRAĞI anar", () => {
-  for (const [dil, katalog] of [["tr", ONCEKI_TANI_METINLERI], ["en", ONCEKI_TANI_METINLERI_EN]] as const) {
+  for (const [dil, katalog, bayrak] of [["tr", ONCEKI_TANI_METINLERI, /--ana/u], ["en", ONCEKI_TANI_METINLERI_EN, /--main/u]] as const) {
     for (const hedef of ["dizin", "yok"] as const) {
       const oneri = katalog["kural-ihlali"]?.oneri?.({ kusur: "girişsiz-dizin", dizin: "/x", hedef, disBeyan: true }) ?? "";
-      assert.match(oneri, /--ana/u,
+      assert.match(oneri, bayrak,
         `${dil} önerisi (hedef=${hedef}) kullanıcının fiilen kullandığı bayrağı anmalı; anmayan öneri kullanıcıyı kendi komutunun dışına yönlendirir`);
     }
   }
