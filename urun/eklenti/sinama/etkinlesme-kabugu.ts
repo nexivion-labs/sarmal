@@ -508,6 +508,7 @@ export interface KabukKaydi {
   readonly colorProviders: Array<{ provideDocumentSemanticTokens(d: unknown): { words: ColoredWord[] } | null; onDidChangeSemanticTokens?(run: () => void): unknown }>;
   readonly symbolProviders: Array<{ provideDocumentSymbols(d: unknown): DocumentSymbol[] | undefined }>;
   readonly lensProviders: Array<{ provideCodeLenses(d: unknown): unknown }>;
+  readonly linkProviders: Array<{ provideDocumentLinks(d: unknown): unknown }>;
   /** Etkin editörün yanında görünen dosyaların dekorları: dosya → tür → dekorlar. / Decorations of the other visible editors. */
   readonly otherDecorations: Map<string, Map<string, readonly unknown[]>>;
 }
@@ -649,7 +650,7 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     kanallar: new Map(), komutlar: new Map(), komutCagrilari: [], dosyaAramasi: 0,
     dekorTurleri: new Map(), dekorlar: new Map(), gorunumKayitlari: [], izleyiciler: [],
     hoverSaglayicilari: [], kodEylemSaglayicilari: [], dosyaSusleyicileri: [],
-    colorProviders: [], symbolProviders: [], lensProviders: [], otherDecorations: new Map(),
+    colorProviders: [], symbolProviders: [], lensProviders: [], linkProviders: [], otherDecorations: new Map(),
   };
   const ayarOlayi = new EventEmitter<{ affectsConfiguration(b: string): boolean }>();
   const durum = { guvenilir: secenek.guvenilir ?? true };
@@ -833,6 +834,7 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     registerDocumentSemanticTokensProvider: (_s: unknown, p: KabukKaydi["colorProviders"][number]) => { kayit.colorProviders.push(p); askColors(); return new Disposable(); },
     registerDocumentSymbolProvider: (_s: unknown, p: KabukKaydi["symbolProviders"][number]) => { kayit.symbolProviders.push(p); return new Disposable(); },
     registerCodeLensProvider: (_s: unknown, p: KabukKaydi["lensProviders"][number]) => { kayit.lensProviders.push(p); return new Disposable(); },
+    registerDocumentLinkProvider: (_s: unknown, p: KabukKaydi["linkProviders"][number]) => { kayit.linkProviders.push(p); return new Disposable(); },
   });
 
   const commands = adAlani({

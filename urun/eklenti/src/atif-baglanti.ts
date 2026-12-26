@@ -22,6 +22,7 @@ import * as vscode from "vscode";
 import { kimlikIndeksi, INDEKS_DISI, type Tanim } from "../../cekirdek/src/kimlik.ts";
 import { atifAraliklariTopla, caprazAtifSec } from "./atif-cekirdek.ts";
 import { caprazBakisIpucu } from "./yuzey-metinleri.ts";
+import { firstPaint } from "./first-paint.ts";
 
 /** Komut kimliği — link kapısı ile kayıt AYNI sabitten okur (yazım kayması imkânsız). */
 export const CAPRAZ_BAKIS_KOMUTU = "sarmal.caprazBakis";
@@ -33,8 +34,11 @@ export function caprazAtifSaglayici(
   varlikKoku: (yol: string) => string | undefined,
 ): vscode.DocumentLinkProvider {
   return {
-    provideDocumentLinks(doc) {
+    async provideDocumentLinks(doc, token) {
       if (doc.uri.scheme !== "file" || doc.languageId !== "sarmal") return undefined;
+      // Bağlantılar renkleri bekler; bkz. first-paint.ts. / Links wait for the colours.
+      await firstPaint();
+      if (token?.isCancellationRequested) return undefined;
 
       // Kirli tampon tazeliği (atif-dekor deseni): karar vermeden önce aktif belge indekse yazılır.
       kimlikIndeksi.dosyaGuncelle(doc.uri.fsPath, doc.getText());

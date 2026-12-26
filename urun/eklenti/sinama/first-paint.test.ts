@@ -151,3 +151,18 @@ test("rows that come on screen before a big file is painted are painted at once"
   scrollTo(5000);
   assert.equal(painted.length, 3, "a painted file is not painted again on every scroll");
 });
+
+test("links to files and decisions are searched after the colours", async () => {
+  const { e, file } = start({ colorRequest: 700 });
+  const provider = e.kayit.colorProviders[0]!, answer = provider.provideDocumentSemanticTokens.bind(provider);
+  let coloured = false;
+  provider.provideDocumentSemanticTokens = (doc) => { coloured = true; return answer(doc); };
+  const lines = PLAN.split("\n");
+  const doc = { uri: { fsPath: file, scheme: "file", toString: () => "file:///links.sar" }, languageId: "sarmal", version: 1,
+    getText: () => PLAN, lineCount: lines.length, lineAt: (n: number) => ({ text: lines[n] }) };
+  assert.ok(e.kayit.linkProviders.length >= 2);
+  await Promise.all(e.kayit.linkProviders.map(async (links) => {
+    await links.provideDocumentLinks(doc);
+    assert.equal(coloured, true, "the search for links ran before the colours of the file");
+  }));
+});

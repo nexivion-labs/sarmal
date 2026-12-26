@@ -17,6 +17,7 @@ import { dirname } from "node:path";
 import { programAl } from "./onbellek.ts";
 import { baglantiAcIpucu } from "./yuzey-metinleri.ts";
 import { yolCozumleyici, yolLinkleriTopla } from "./baglanti-cekirdek.ts";
+import { firstPaint } from "./first-paint.ts";
 
 // Saf çekirdeğe indi (VIT-GRAF-A14); eski tüketiciler (eklenti.ts meyve kapısı)
 // buradan almaya devam eder — kapı değişmedi, gövde taşındı.
@@ -26,8 +27,12 @@ export function baglantiSaglayici(
   varlikKoku: (yol: string) => string | undefined,
 ): vscode.DocumentLinkProvider {
   return {
-    provideDocumentLinks(doc) {
+    async provideDocumentLinks(doc, token) {
       if (doc.uri.scheme !== "file") return undefined;
+      // Bağlantılar renkleri bekler: binlerce satırlık planda bu tarama renk isteğinin önüne geçiyordu.
+      // Links wait for the colours: in a plan with thousands of lines this scan used to run before the colour request.
+      await firstPaint();
+      if (token?.isCancellationRequested) return undefined;
       const bildirimler = programAl(doc)?.bildirimler;
       if (!bildirimler) return undefined;
 
