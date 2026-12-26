@@ -3,9 +3,15 @@
 //
 //   NEDEN: Founder 2026-12-26 tarihinde plandaki eski ve yanlış Adımların
 //   kaldırılmasını istemiştir. Açık seksen üç Adım tek tek koda ve kayıtlara
-//   karşı ölçülmüş, 37 plandan çıkmıştır. Bu kayıt yalnız ne olduğunu söyler:
-//   düşen Adımın işi yapılmayacaktır, birleşen Adımın işi yazılı Adımda sürer.
+//   karşı ölçülmüş, 36 plandan çıkmıştır. Bu kayıt yalnız ne olduğunu söyler:
+//   düşen Adımın işi yapılmayacaktır, birleşen Adımın işi yazılı Adımdadır.
 //   Adımların eski tam metni git tarihçesinde, e39462c işlemesindedir.
+//
+//   DÜZELTME (2026-12-26): panel kipini anlatan yedi satır ilk yazımda kipin
+//   yazılmayacağını söylüyordu. Oysa iş 2026-12-12 tarihinde bitmişti ve 34
+//   numaralı birleştirme isteğinde bekliyordu; inceleme o isteği görmemişti.
+//   PRF-PK-A02 bitmiş iş olarak plana dönmüş ve bu listeden çıkmıştır; onun
+//   parçası olan altı satır da buna göre düzeltilmiştir.
 //
 //   MÜHÜR: dosya adındaki arşiv mührü (MIM-3.4) bu kaydı canlı plandan ayırır;
 //   motor dosyayı okumaz ve buradaki kodlar bir daha kullanılmaz.
@@ -29,14 +35,13 @@
 | KYN-HIZ-A01 | Beyan ile Gerçeğin Hizalanması | birleşti | Bayat liste Founder'ın 2026-11-28 hükmüyle iptal edilmiş, hizalamayı 2026-12-26 plan onarımı yapmıştır; kalan yalnız nöbettir | UYM-KOSU-A01 |
 | RFM-MOTOR-A03 | Kod Önerici Araç | düştü | Yanlış biçimi ve ilansız öneki motor zaten bildiriyor; sonraki numara graftan okunuyor | Yok |
 | RFM-BLOK-A01 | Blok Sırasının Zorlanması | düştü | Faz zinciri tanıları ve Adım bağımlılıkları sırayı zaten kuruyor; üçüncü bir sıra düzeni gereksizdi | ORK-3.5 metninin düzeltilmesi HST-MTR-A18'de |
-| PRF-PK-A01 | Panel Kipinin Tasarımı | düştü | Panelin göstermediği denetimler turun yalnız yüzde altısını tutuyor; ayrı bir kip bu kazanca değmez | Yok |
-| PRF-PK-A02 | Panel Kipinin Yazılması | düştü | Panel kipi yazılmayacak | Yok |
-| PRF-PK-A04 | Panel Kipi Eşitlik Nöbeti | birleşti | Kip yok; bulgu akışının eşitliği hız işinin kendi ölçütüdür | PRF-PK-A03 |
+| PRF-PK-A01 | Panel Kipinin Tasarımı | birleşti | Kip yazılmıştır; tasarımı ayrı bir belgede değil, kodun ve nöbetin kendi açıklamasında durur | PRF-PK-A02 |
+| PRF-PK-A04 | Panel Kipi Eşitlik Nöbeti | birleşti | Nöbet yazılmıştır ve kipin kendi kabul ölçütüdür | PRF-PK-A02 |
 | PRF-PK-A05 | Panel Kipi Denetimi ve Disk Ölçütü | birleşti | Hız ölçümleri tek kapanışta toplandı | PRF-IS-A05 |
-| PRF-PK-A06 | Panel Kipinde Güvenlik Üreticileri | düştü | Hiçbir denetim atlanmadığı için gözden geçirilecek liste kalmadı | Yok |
-| PRF-PK-B01 | Turun Panel Kipini Kullanması | düştü | Panel kipi yazılmayacak | Yok |
-| PRF-PK-B02 | Panel Kipi Bağının Nöbeti | düştü | Panel kipi yazılmayacak | Yok |
-| PRF-PK-B03 | Panel Kipi Bağının Denetimi | düştü | Panel kipi yazılmayacak | Yok |
+| PRF-PK-A06 | Panel Kipinde Güvenlik Üreticileri | birleşti | Atlanan denetimler incelenmiştir ve listeyi aynı nöbet korur | PRF-PK-A02 |
+| PRF-PK-B01 | Turun Panel Kipini Kullanması | birleşti | Eklenti turunu bu kiple koşturuyor | PRF-PK-A02 |
+| PRF-PK-B02 | Panel Kipi Bağının Nöbeti | birleşti | Nöbet yazılmıştır; bağ koptuğunda kırmızıya döner | PRF-PK-A02 |
+| PRF-PK-B03 | Panel Kipi Bağının Denetimi | birleşti | Bağımsız denetçi birleştirme isteğinin bütününü incelemiştir | PRF-PK-A02 |
 | PRF-IS-A03 | Kalan Bloğun Taşınması | birleşti | Aynı taşımanın ikinci yarısıydı | PRF-IS-A02 |
 | PRF-IS-A04 | İşçi Nöbetleri | birleşti | İşçi nöbetsiz bitmiş sayılmaz | PRF-IS-A02 |
 | PRF-IS-A06 | İşçinin Erişim Sınırı | birleşti | Sınır, işçinin kendi kabul ölçütüdür | PRF-IS-A02 |

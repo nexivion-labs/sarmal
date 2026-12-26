@@ -47,3 +47,6 @@ try {
 } catch { /* ısınma isteğe bağlıdır */ }
 
 export default { fetch };
+
+// Kesin hız sınırı sayacı (Durable Object): wrangler.jsonc'deki SINIR_SAYACI bağı bu sınıfa bağlanır.
+export { SayacNesnesi } from "./sayac-nesnesi.ts";
