@@ -12,7 +12,7 @@
 //     • kapanış `}`'ine hayalet etiket: ‹ Blok BLK-X (kaynak kirlenmez)
 //   Kutu-glifler mutlak-konumla girintinin ÜZERİNE biner → metin kaymaz.
 //
-//   KAPANIŞ ETİKETİ DİLDEN BAĞIMSIZDIR (MGZ-A09 · Founder hükmü 2026-10-10).
+//   KAPANIŞ ETİKETİ DİLDEN BAĞIMSIZDIR (KOD-INGILIZCE-YUZ · Founder hükmü 2026-10-10).
 //   Etiket dosyadaki bir tipi adlandırır ve o tipin dosyadaki adını, yani
 //   açılış satırında yazan Türkçe sözcüğü taşır. İngilizce pencerede `‹ Block`
 //   basmak dosyada bulunmayan bir adı öğretirdi; bu yüzden etiket her dilde
@@ -154,7 +154,7 @@ export function dallariCiz(editor: vscode.TextEditor | undefined): void {
 }
 
 /** Etkinleştirme: editör/belge/ayar değişimlerine bağlanır. Çizim dilden
- *  bağımsız olduğu için yalnız kılavuz ayarı yeniden çizdirir (MGZ-A09). */
+ *  bağımsız olduğu için yalnız kılavuz ayarı yeniden çizdirir (KOD-INGILIZCE-YUZ). */
 export function dallarKaydi(context: vscode.ExtensionContext): void {
   dallariCiz(vscode.window.activeTextEditor);
   context.subscriptions.push(

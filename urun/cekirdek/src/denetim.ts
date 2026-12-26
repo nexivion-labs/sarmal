@@ -1088,7 +1088,7 @@ function gozlemOzetle(kayitlar: Array<{ dosya: string; tani: Tani }>, ozetle = t
         satir: kayit.tani.satir, sutun: kayit.tani.sutun,
         oneri: kayit.tani.oneri,
         ozetlenen: toplam - GOZLEM_TEKIL_SINIRI,
-        // MGZ-A09: özet satırı da iki dilin hanesini taşır; yoksa İngilizce yüzde
+        // KOD-INGILIZCE-YUZ: özet satırı da iki dilin hanesini taşır; yoksa İngilizce yüzde
         // Türkçe özet kalırdı. Hane yalnız katlanan tanı haneliyse kurulur, çünkü
         // hanesiz bir tanının önerisini dil hanesine taşımak onu düşürürdü.
         ...(kayit.tani.dilMetinleri ? {
@@ -1214,7 +1214,7 @@ function kacakTerfiHukmu(
   }));
   const kusurlar = girdiler.flatMap((g) => terfiKapisiKusurlari(g));
   if (!kusurlar.length) return undefined;
-  // MGZ-A09: Türkçe gerekçe kapının kendi cümlesidir; İngilizce gerekçe aynı ölçümün
+  // KOD-INGILIZCE-YUZ: Türkçe gerekçe kapının kendi cümlesidir; İngilizce gerekçe aynı ölçümün
   // dilden bağımsız kodlarından tanı kataloğunda kurulur.
   return {
     terfiGerekce: kusurlar.map((k) => k.replace(`${kayit.kod}: `, "")).join(" · "),
@@ -1242,7 +1242,7 @@ export function orkestrasyonTanilari(g: OrkestrasyonGirdisi): Array<{ dosya: str
     if (!tani.oneri?.trim()) eksik.push("oneri");
     if (tani.kod && !g.sicil.has(tani.kod)) eksik.push("sicil");
     if (!eksik.length) continue;
-    // MGZ-A09: kimliksiz tanının yer tutucusu iki dilde katalogda yaşar ("adsız
+    // KOD-INGILIZCE-YUZ: kimliksiz tanının yer tutucusu iki dilde katalogda yaşar ("adsız
     // tanı" · "An unnamed diagnostic"); boş kimlik de kimliksiz sayılır.
     out.push({ dosya, tani: yeniTani("tanı-sözleşmesi-uyumsuz",
       { kod: tani.kod || undefined, kusur: "tani-alanlari-eksik", eksik },

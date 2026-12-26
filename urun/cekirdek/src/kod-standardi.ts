@@ -4,10 +4,9 @@
 //   Bu modül düğüm kodu standardının saf ölçümlerini taşır: projenin anadizininde
 //   yaşayan önek sicilini okur ve bir kodun biçim hükmüne uyup uymadığını söyler.
 //   Tanının kendisi burada basılmaz; üretici `denetci.ts` içindeki
-//   `kodStandardiTanilari` işlevidir ve cümle tanı kataloğundan gelir. Ölçümün ayrı
-//   bir modülde yaşamasının sebebi sonraki boş kodu önerecek aracın da (RFM-MOTOR-A03)
-//   aynı sicili ve aynı biçim kuralını okuyacak olmasıdır; iki yerde yazılan kural
-//   bir gün ayrışır.
+//   `kodStandardiTanilari` işlevidir ve cümle tanı kataloğundan gelir. Ölçüm
+//   ayrı bir modülde yaşar, çünkü aynı kuralı okuyacak her araç bu sicili ve bu biçim
+//   ölçüsünü buradan alır; iki yerde yazılan kural bir gün ayrışır.
 //
 //   SİCİLİN YERİ. Kanon önek sicilini projenin anadizinine koyar, çünkü önek bir tip
 //   adı değil bir KONU adıdır ve konu uzayı her projenin kendi düzenidir. Sicil Proje

@@ -359,7 +359,7 @@ function surumTazeligiNobetiniKur(context: vscode.ExtensionContext): void {
   })();
 }
 
-// ── 🔒 KISITLI MOD (MGZ-A02 · HTR-KISITLI-MODDA-EKLENTI-SESSIZ) ──────────────
+// ── 🔒 KISITLI MOD (MGZ-A08 · HTR-KISITLI-MODDA-EKLENTI-SESSIZ) ──────────────
 //   Ölçülmüş kusur: bildirim güvenilmeyen çalışma alanı beyanını taşımıyordu ve
 //   VS Code eklentiyi Kısıtlı Modda bütünüyle kapatıyordu; .sar dosyası düz metin
 //   görünüyor ve eklenti neden sustuğunu hiçbir yerde söylemiyordu. Bildirim
@@ -442,7 +442,7 @@ function kisitliModdaBekle(context: vscode.ExtensionContext, tamEtkinles: () => 
 
 export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
   yuzeyDiliniAyarla(etkinDil());
-  // 🔒 MGZ-A02: güvenilmeyen klasörde gövde koşmaz; güven verilince bu işlev yeniden çağrılır.
+  // 🔒 MGZ-A08: güvenilmeyen klasörde gövde koşmaz; güven verilince bu işlev yeniden çağrılır.
   if (!vscode.workspace.isTrusted) return kisitliModdaBekle(context, () => activate(context));
   // VIT-KIMLIK-A07: ipucu balonunun işaretleri ailenin tema varyantından çizilir.
   ipucuIsaretCiziciniKur(ipucuIsaretCizicisi(context.extensionUri));
@@ -535,7 +535,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     vscode.commands.registerCommand("sarmal.hatirlaticiKapat", async (oge: unknown) => {
       return await hatirlaticilar?.kapat(oge, (t) => denetimKilidi.iste(t)) ?? false;
     }),
-    // PNL-A29: kapatmanın kısa penceresi. Komut paletine düşmez; yalnız panelin geri alma düğmesi çağırır.
+    // KD-SNM-HATIRLATICI-KAPATMA: kapatmanın kısa penceresi. Komut paletine düşmez; yalnız panelin geri alma düğmesi çağırır.
     vscode.commands.registerCommand("sarmal.hatirlaticiGeriAl", async (oge: unknown) => {
       return await hatirlaticilar?.geriAl(oge, (t) => denetimKilidi.iste(t)) ?? false;
     }),
@@ -1104,7 +1104,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
   girintiKaydi(context);
   camKaydi(context);        // 🪟 tip/anahtar kelimelere buzlu-cam kapsül
   atifDekorKaydi(context);
-  // 🌐 MGZ-A09 (Founder hükmü 2026-10-10): dosyanın üzerine İngilizce tip adı
+  // 🌐 KOD-INGILIZCE-YUZ (Founder hükmü 2026-10-10): dosyanın üzerine İngilizce tip adı
   // boyayan katman (CDL-A08) söküldü. Kaynak her dilde olduğu gibi Türkçe görünür;
   // İngilizce yalnız arayüzde, tanıda ve ipucu balonunda konuşur ve dosyadaki
   // gerçek adları anar. Editöre basılan hiçbir dekor dile göre değişmez.

@@ -141,7 +141,7 @@ function tipOnerileri(
   const items: vscode.CompletionItem[] = [];
 
   for (const t of snf.widgetTipleri) {
-    // MGZ-A09: öneri etiketi dosyaya yazılacak adın kendisidir. İngilizce yüzde
+    // KOD-INGILIZCE-YUZ: öneri etiketi dosyaya yazılacak adın kendisidir. İngilizce yüzde
     // `Step` göstermek kullanıcının yazdığı `Ad…` ile eşleşmezdi ve seçildiğinde
     // başka bir ad yazardı; açıklama ise etkin dilde konuşur.
     const it = new vscode.CompletionItem(t.ad, vscode.CompletionItemKind.Class);

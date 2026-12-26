@@ -4,7 +4,7 @@
 //   Bir widget tipi / kenar / anahtar / parametre üstüne gelince Türkçe
 //   açıklama baloncuğu (SNF-0'dan). Öğrenmeyi hızlandırır, tahmini bitirir.
 //
-//   İNGİLİZCE BALON DOSYADAKİ ADI ANAR (MGZ-A09 · Founder hükmü 2026-10-10).
+//   İNGİLİZCE BALON DOSYADAKİ ADI ANAR (KOD-INGILIZCE-YUZ · Founder hükmü 2026-10-10).
 //   Balonun cümlesi etkin dilde konuşur; tip, kenar ve alan adları ise her dilde
 //   dosyada yazıldıkları gibi basılır. Eski İngilizce balon `Step` ve
 //   `dependsOn` gibi dosyada bulunmayan adlar öğretiyordu.
@@ -92,7 +92,7 @@ function kimlikYedekIpucu(
   const t = tanimlar[0];
   const metin = dosyaOkuGuvenli(t.dosya);
   const ozet = metin ? tanimOzetiCikar(metin, kod) : undefined;
-  // MGZ-A09: balon düğümün tipini dosyadaki adıyla anar; dil yalnız cümleyi seçer.
+  // KOD-INGILIZCE-YUZ: balon düğümün tipini dosyadaki adıyla anar; dil yalnız cümleyi seçer.
   const gorunenTip = ozet?.tip ?? t.tip;
   const uri = vscode.Uri.file(t.dosya);
   const goreli = vscode.workspace.asRelativePath(uri);

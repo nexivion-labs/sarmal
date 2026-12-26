@@ -92,7 +92,7 @@ export function calismaAlaninaGoreli(yol: string): string {
 }
 
 /**
- * Bir tipin yüzeyde görünen adı. İNGİLİZCE YÜZ DOSYADAKİ ADI ANAR (MGZ-A09 ·
+ * Bir tipin yüzeyde görünen adı. İNGİLİZCE YÜZ DOSYADAKİ ADI ANAR (KOD-INGILIZCE-YUZ ·
  * Founder hükmü 2026-10-10): tip her dilde dosyada yazıldığı gibi, yani kanonik
  * Türkçe adıyla basılır. Türkçe yüz çağıranın verdiği okunur biçimi kullanmayı
  * sürdürür ("Alt katman" gibi); İngilizce yüz kanonik adı kullanır, çünkü
@@ -262,7 +262,7 @@ export function projeSatiriAciklamasi(adet: number, turSayisi?: number): string 
  * çözülür: ikinci bir ad çizelgesi kurulmaz, çünkü iki ad çizelgesi zamanla
  * ayrışır ve aynı tür iki satırda iki adla görünür. Kimlik kanoniktir ve
  * yüzeyler arasında değişmez (YUZ-3.1), dolayısıyla dile göre de çevrilmez.
- * İngilizce yüz kimliği tireleriyle birlikte tam olarak anar (MGZ-A09), çünkü
+ * İngilizce yüz kimliği tireleriyle birlikte tam olarak anar (KOD-INGILIZCE-YUZ), çünkü
  * tireleri çözülmüş Türkçe kimlik İngilizce bir satırda düzyazı gibi okunurdu.
  */
 export function taniKisaAdi(taniKodu: string): string {
@@ -1112,7 +1112,7 @@ export const TABAN_KANON_METINLERI = {
 } as const;
 
 // ═══════════════════════════════════════════════════════════════════════════
-// KISITLI MOD (MGZ-A02) — HTR-KISITLI-MODDA-EKLENTI-SESSIZ
+// KISITLI MOD (MGZ-A08) — HTR-KISITLI-MODDA-EKLENTI-SESSIZ
 //
 //   Güvenilmeyen klasörde Sarmal yalnız dili tanır ve renklendirir; kapalı
 //   kalanı ve güvenmenin yolunu TEK cümle söyler. Aynı cümle hem durum
@@ -2212,7 +2212,7 @@ export const YOL_METINLERI = {
   get ozelKuralYok(): string { return yuzeyMetni("— bu düğüme ÖZEL kural yok —", "— no rule specific to this node —"); },
   get dosyadaAc(): string { return yuzeyMetni("📂 dosyada aç", "📂 open in file"); },
   alan: (alan: "görev" | "kabul" | "sınır" | "dokunulmaz" | "referans" | "rapor" | "yama"): string => ({
-    // MGZ-A09: kartın hanesi dosyadaki alanı adlandırır; iki dilde de alanın adıdır.
+    // KOD-INGILIZCE-YUZ: kartın hanesi dosyadaki alanı adlandırır; iki dilde de alanın adıdır.
     görev: yuzeyMetni("🎯 görev", "🎯 görev"), kabul: yuzeyMetni("✅ kabul", "✅ kabul"),
     sınır: yuzeyMetni("🚧 sınır", "🚧 sınır"), dokunulmaz: yuzeyMetni("🛑 dokunulmaz", "🛑 dokunulmaz"),
     referans: yuzeyMetni("📚 referans", "📚 referans"), rapor: yuzeyMetni("📄 rapor", "📄 rapor"),
@@ -2231,7 +2231,7 @@ export const YOL_METINLERI = {
 export const MINI_GRAF_METINLERI = {
   get dil(): string { return yuzeyDili === "en" ? "en" : "tr"; },
   durum: (durum: string): string => ({
-    // MGZ-A09: değer dosyadaki `durum:` değeridir ve iki dilde aynen anılır.
+    // KOD-INGILIZCE-YUZ: değer dosyadaki `durum:` değeridir ve iki dilde aynen anılır.
     beklemede: yuzeyMetni("beklemede", "beklemede"),
     geliştirmede: yuzeyMetni("geliştirmede", "geliştirmede"),
     tamamlandı: yuzeyMetni("tamamlandı", "tamamlandı"),
@@ -2266,7 +2266,7 @@ export const MINI_GRAF_METINLERI = {
 /**
  * Ailenin yüzeyde görünen adı: kanondaki anahtarın kendisi. Aile adı dosyada
  * `Tip` ilanının `aile:` alanında ve Kural `kapsam:` seçicisinde yazılır; bu
- * yüzden İngilizce yüz de onu çevirmeden anar (MGZ-A09).
+ * yüzden İngilizce yüz de onu çevirmeden anar (KOD-INGILIZCE-YUZ).
  */
 export function aileAdi(aile: string): string {
   return aile;
@@ -2326,7 +2326,7 @@ export function ifadePaletiBelgesi(kavram: string, kategori: string): string {
 }
 
 /**
- * Şema alan dizgesinin okuma yüzü (MGZ-A09 · kontrolcü incelemesi 2026-10-10): Türkçe
+ * Şema alan dizgesinin okuma yüzü (KOD-INGILIZCE-YUZ · kontrolcü incelemesi 2026-10-10): Türkçe
  * yüz kanondaki dizgenin kendisidir; İngilizce yüz sözlüğün `semaAlani` hanesidir ve
  * alanın adını ve enum değerlerini aynen taşır. Hanesi olmayan dizge (yalnız enum
  * değerlerinden oluşan `düzey (hata|uyarı|bilgi)` gibi) olduğu gibi gösterilir.
@@ -2772,7 +2772,7 @@ export const ONAY_GOVDE_METINLERI: GovdeMetinleri = {
 // 🧩 BÖLÜM SIRASI (VIT-K78-A10) — kabın en üstündeki yatay sıra
 //
 //   Founder 2026-10-21: şeritte üç simge sekme durur; adları ve kısa tarifleri
-//   yalnız tooltip ile ekran okuyucuda görünür (MGZ-A09: arayüz İngilizce pencerede
+//   yalnız tooltip ile ekran okuyucuda görünür (KOD-INGILIZCE-YUZ: arayüz İngilizce pencerede
 //   İngilizce konuşur). Ray = plan, Tren = yapay zekâ ajanları, Makinist = insan;
 //   İngilizce karşılıkları Rail, Train, Driver. "Driver" seçildi çünkü Train'in
 //   yanında iş gören kişiyi en kısa söyleyen sözcüktür; "Engineer" yazılım
@@ -2909,7 +2909,7 @@ export const TREN_METINLERI = {
     return yuzeyMetni("İnsanlar, koltukları ve onayları Makinist sekmesindedir.", "People, their seats and approvals live in the Driver tab.");
   },
   get yoneticisiYok(): string { return yuzeyMetni("yöneticisi yok", "no manager"); },
-  /** Sayacın kapsamı (PNL-A29): tepe koltuğu dışarıdadır, kalanlar yönetir kenarı olmayan kayıtlı ajanlardır. */
+  /** Sayacın kapsamı (KOD-SNM-TREN-SEMA): tepe koltuğu dışarıdadır, kalanlar yönetir kenarı olmayan kayıtlı ajanlardır. */
   get yoneticisizIpucu(): string {
     return yuzeyMetni(
       "Tepe koltuğu bu sayıda değildir; yöneticisi Makinist'teki insandır. Sayı, tepe koltuğu dışında yönetir kenarıyla bir kayıtlı ajana bağlanmayan ajanları sayar. Denetim gözleri bu sayıda durur, çünkü bağları bir ajana değil insana gider.",
@@ -2986,7 +2986,7 @@ export const TREN_METINLERI = {
 //
 //   Kapta Ray · Tren · Makinist · Sinyaller · Ayarlar sekme şeridi durur (OZK-13 ·
 //   OZK-14: dördüncü sekme Gözlemler yerine Sinyaller'dir). Sekme adları İngilizce
-//   pencerede Rail · Train · Driver · Signals · Settings olur (MGZ-A09); "Driver" seçimi BOLUM_SIRASI_METINLERI üstündeki
+//   pencerede Rail · Train · Driver · Signals · Settings olur (KOD-INGILIZCE-YUZ); "Driver" seçimi BOLUM_SIRASI_METINLERI üstündeki
 //   gerekçeyle aynıdır. Şeridin erişilebilir adı "bölüm" sözcüğünü ve
 //   "Bölümler" kutusunu taşımaz: çizimde böyle bir kutu yoktur ve hiçbir yerde
 //   üretilmez.

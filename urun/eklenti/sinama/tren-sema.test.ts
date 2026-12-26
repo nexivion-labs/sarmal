@@ -147,7 +147,7 @@ test("PNL-A11 kart: her satırın anahtarı .sar kaynağındaki doğru satıra �
   }
 });
 
-test("PNL-A29: lider ajan kartı yalnız Makinist rozetini taşır ve yöneticisi yok sayımına girmez; sayının kapsamı rozetin ipucundadır", () => {
+test("Tren şeması: lider ajan kartı yalnız Makinist rozetini taşır ve yöneticisi yok sayımına girmez; sayının kapsamı rozetin ipucundadır", () => {
   const o = trenOzetiCikar(programlar());
   const s = trenSemasi(o);
   const html = trenSemaHtml(o).sema;
@@ -166,7 +166,7 @@ test("PNL-A29: lider ajan kartı yalnız Makinist rozetini taşır ve yöneticis
   assert.equal(rozetli, s.sayac.yoneticisiz, "ajan kartlarındaki yöneticisi yok rozeti sayısı ile sayaç ayrışıyor");
 });
 
-test("PNL-A29: direktörün uzman listesi kapalı doğar, kart uzman sayısını gösterir ve çipler listenin içindedir", () => {
+test("Tren şeması: direktörün uzman listesi kapalı doğar, kart uzman sayısını gösterir ve çipler listenin içindedir", () => {
   const html = trenSemaHtml(trenOzetiCikar(programlar())).sema;
   const grup = html.match(/<div class="tr-grup" data-grup="ETM-DIR">([\s\S]*?)<\/div><div class="tr-grup"/)?.[1]
     ?? html.match(/<div class="tr-grup" data-grup="ETM-DIR">([\s\S]*)$/)?.[1] ?? "";

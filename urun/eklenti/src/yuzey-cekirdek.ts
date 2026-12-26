@@ -1069,7 +1069,7 @@ export function meyveKokleri(
 /** Kapatma eyleminin yazdığı tek değer — enum kanondan gelir, burada icat edilmez. */
 export const HATIRLATICI_KAPALI_DEGERI = "tamamlandı";
 
-/** Kapatmanın aynı yerden geri alınabildiği süre (PNL-A29). Pencere dolunca dosyaya ikinci bir yazım yapılmaz. */
+/** Kapatmanın aynı yerden geri alınabildiği süre (KD-SNM-HATIRLATICI-KAPATMA). Pencere dolunca dosyaya ikinci bir yazım yapılmaz. */
 export const HATIRLATICI_GERI_ALMA_MS = 8000;
 
 /** Ateşleme tanısının kanonik kimliği — iki yüzey de bu tek sabiti okur. */
@@ -1148,7 +1148,7 @@ export function hatirlaticiKapatmaAraligi(
 }
 
 /**
- * Kapatmanın tersi (PNL-A29). Yazım yalnız kapatmanın ürettiği satır hâlâ duruyorsa
+ * Kapatmanın tersi (KD-SNM-HATIRLATICI-KAPATMA). Yazım yalnız kapatmanın ürettiği satır hâlâ duruyorsa
  * yapılır; satır arada değişmişse dosyaya dokunulmaz. Dönen aralığın yeni satırı,
  * kapatmadan önceki satırın kendisidir.
  */

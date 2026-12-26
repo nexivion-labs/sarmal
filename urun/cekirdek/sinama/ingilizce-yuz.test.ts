@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// ingilizce-yuz.test.ts — 🌐 İNGİLİZCE YÜZ ÖLÇERİNİN AYARI (MGZ-A09)
+// ingilizce-yuz.test.ts — 🌐 İNGİLİZCE YÜZ ÖLÇERİNİN AYARI (KOD-INGILIZCE-YUZ)
 //
 //   İngilizce yüz nöbetleri (eklenti/sinama/ingilizce-yuz.test.ts, tanı metni
 //   kapsaması) ölçümlerini cekirdek/src/ingilizce-yuz.ts ölçerine yaptırır. Ölçer

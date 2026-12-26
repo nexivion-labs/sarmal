@@ -696,7 +696,7 @@ test("kutucuk: işaretleme Yol Haritası sağlayıcısının kutuIsaretle kapıs
   assert.equal(m.kutuCagrilari.length, 0, "Makinist satırı Yol Haritası kutucuğunu çalıştırmış");
 });
 
-test("PNL-A29: hatırlatıcı kapatma eylemi tek iletide dosyaya yazan komutu çalıştırmaz; yazım paneldeki onay iletisinden sonra olur", async () => {
+test("Hatırlatıcı kapatma: panelin eylemi tek iletide dosyaya yazan komutu çalıştırmaz; yazım paneldeki onay iletisinden sonra olur", async () => {
   const o = ortamKur("makinist");
   const grupId = "makinist/makinist.hatirlaticilar";
   o.gorunum.mesajGonder({ tip: "gec", id: grupId, ac: true });

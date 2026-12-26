@@ -20,7 +20,7 @@ Takım( kod: TAKIM-CEKIRDEK, ne: "çekirdek motor takımı — cekirdek/src (ayr
 Takım( kod: TAKIM-EKLENTI, ne: "eklenti takımı — eklenti/src (panel · boyacı · giydir · tamamlama)",
        bağımlı: [ TEK-TYPESCRIPT, TEK-VSCODE-API, TEK-ESBUILD ] )
 
-// ── İNSAN TAKIMI (BKM-OLG-A12 · Founder hükmü 2026-10-10) ────────────────────
+// ── İNSAN TAKIMI (Founder hükmü 2026-10-10) ──────────────────────────────────
 //   İnsan ve onay işleri yeni bir tür icat edilmeden var olan Takım tipiyle
 //   taşınır, çünkü insanlardan kurulu bir Takım da Takımdır. Bu Takım kod
 //   yürütmez; kararlarını ve onaylarını Sarmal kayıtlarına yazar, dolayısıyla

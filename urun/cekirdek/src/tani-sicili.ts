@@ -93,7 +93,7 @@ const SIRADAKI_TERFI_DUZEYI: Readonly<Record<Duzey, Duzey | undefined>> = {
 };
 
 /**
- * Terfi kapısının bulguları dilden bağımsız kodlarla (MGZ-A09): `atlama:<önceki>:<sonraki>`,
+ * Terfi kapısının bulguları dilden bağımsız kodlarla (KOD-INGILIZCE-YUZ): `atlama:<önceki>:<sonraki>`,
  * `sayac`, `kanit:<eksik ayaklar>` ve `kabul`. Ölçüm burada tek kez yapılır; Türkçe
  * cümleyi `terfiKapisiKusurlari`, İngilizce cümleyi tanı kataloğu kurar.
  */

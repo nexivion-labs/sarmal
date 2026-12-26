@@ -178,7 +178,7 @@ test("kabın tek görünümü sarmalPanel'dir: webview, ilk sırada, yalnız ça
   const g = PAKET.contributes.views["sarmal-yol"];
   assert.equal(g[0]!.id, PANEL_GORUNUSU);
   assert.equal(g[0]!.type, "webview");
-  assert.equal(g[0]!.when, "isWorkspaceTrusted", "güven koşulu tek koşuldur (MGZ-A02)");
+  assert.equal(g[0]!.when, "isWorkspaceTrusted", "güven koşulu tek koşuldur (MGZ-A08)");
   for (const eski of ["sarmalYolHaritasi", "sarmalMiniGraf", "sarmalTren", "sarmalMakinist"])
     assert.ok(!g.some((x) => x.id === eski), `${eski} kapta görünür bir görünüm olarak kalmış: tek görünüm kuralı bozulur`);
 });

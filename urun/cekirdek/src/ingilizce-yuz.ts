@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// ingilizce-yuz.ts — 🌐 İNGİLİZCE YÜZÜN TEK İLKESİ ÖLÇERİ (MGZ-A09)
+// ingilizce-yuz.ts — 🌐 İNGİLİZCE YÜZÜN TEK İLKESİ ÖLÇERİ (KOD-INGILIZCE-YUZ)
 //
 //   Founder 2026-10-10 tarihinde İngilizce yüzün tek ilkesine hükmetmiştir:
 //   dosya her dilde olduğu gibi Türkçe görünür; arayüz, tanılar ve ipucu

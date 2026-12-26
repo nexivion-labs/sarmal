@@ -1259,7 +1259,7 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
       }
       case "eylem": {
         const komut = typeof m.komut === "string" ? m.komut : "";
-        // PNL-A29: kapatma düğmesinin tek iletisi dosyaya yazmaz. Yazım onay iletisindedir.
+        // KD-SNM-HATIRLATICI-KAPATMA: kapatma düğmesinin tek iletisi dosyaya yazmaz. Yazım onay iletisindedir.
         if (komut === "sarmal.hatirlaticiKapat") return;
         if (!kayit || !EYLEM_KOMUTLARI.has(komut) || !kayit.u.satir.eylemler.some((e) => e.komut === komut)) return;
         await vscode.commands.executeCommand(komut, kayit.u.oge);

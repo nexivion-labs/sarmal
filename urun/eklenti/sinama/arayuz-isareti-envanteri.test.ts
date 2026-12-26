@@ -294,7 +294,7 @@ test("KAPANDI: bildirim, durum çubuğu iletisi, satır sonu notu ve planlanmam�
         assert.ok(!EMOJI.test(metin), `${ad} (${dil}) hâlâ emoji taşıyor: ${metin}`);
         assert.ok(metin.includes(kelime), `${ad} (${dil}) kelimesini yitirmiş: "${metin}"`);
       }
-      // MGZ-A09: sayaç dosyadaki `planlanmamış:` alanını adlandırır; iki dilde de alanın adıdır.
+      // KOD-INGILIZCE-YUZ: sayaç dosyadaki `planlanmamış:` alanını adlandırır; iki dilde de alanın adıdır.
       assert.equal(m.YOL_METINLERI.planlanmamisSayac(2, 5), "planlanmamış [2/5]",
         `planlanmamış sayacı (${dil}) kelime ve sayıdan oluşmuyor`);
     }

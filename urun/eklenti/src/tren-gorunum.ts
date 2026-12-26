@@ -131,7 +131,7 @@ export function trenSemasi(o: TrenOzeti): TrenSemasi {
       .filter((a) => !goruldu.has(a.kod) && !apexMi(a)).map(grupKur);
     return { etmen: e, astlar, yoneticisiz: !ust.has(e.kod) };
   };
-  // PNL-A29: tepe koltuğunun yöneticisi Makinist'teki insandır; şemada yöneticisi yok sayılmaz.
+  // KOD-SNM-TREN-SEMA: tepe koltuğunun yöneticisi Makinist'teki insandır; şemada yöneticisi yok sayılmaz.
   const apexler = ajanlar.filter(apexMi).map((e) => { goruldu.add(e.kod); return { etmen: e, astlar: [], yoneticisiz: false }; });
 
   // Departmanlar: ilanın kaynak sırası; ilansız ajanlar sona.
@@ -238,7 +238,7 @@ function sinirIsaretleri(e: TrenEtmeni): string {
 }
 
 /**
- * Yöneticisi yok sayılan ajanlar (PNL-A29). Tepe koltuğu dışarıdadır; yöneticisi
+ * Yöneticisi yok sayılan ajanlar (KOD-SNM-TREN-SEMA). Tepe koltuğu dışarıdadır; yöneticisi
  * Makinist'teki insandır. Kalanlar, `yönetir` kenarıyla bir kayıtlı ajana bağlanmayan
  * kayıtlı ajanlardır. Sayı bu listenin uzunluğudur ve rozetin ipucu aynı kapsamı söyler.
  */

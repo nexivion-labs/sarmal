@@ -169,7 +169,7 @@ export class Hover {
   }
 }
 
-// Tamamlama ve imza yardımı (MGZ-A09): İngilizce yüz nöbeti sağlayıcıları doğrudan
+// Tamamlama ve imza yardımı (KOD-INGILIZCE-YUZ): İngilizce yüz nöbeti sağlayıcıları doğrudan
 // çağırır; sınıflar yalnız sağlayıcının yazdığı alanları taşır.
 export const CompletionItemKind = {
   Text: 0, Method: 1, Function: 2, Field: 4, Variable: 5, Class: 6, Property: 9, Value: 11,

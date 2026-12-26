@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// ingilizce-yuz.test.ts — 🌐 İNGİLİZCE YÜZÜN TEK İLKESİ (MGZ-A09)
+// ingilizce-yuz.test.ts — 🌐 İNGİLİZCE YÜZÜN TEK İLKESİ (KOD-INGILIZCE-YUZ)
 //
 //   Founder 2026-09-17 tarihinde İngilizce bir pencerede yarı çevrilmiş bir yüz
 //   görmüş ve yayını durdurmuştur (HTR-INGILIZCE-YUZ-YARI-CEVRILMIS): eklenti
@@ -138,7 +138,7 @@ const satirIciBoyama = (boyama: readonly Boyama[]): string[] =>
 
 // ── ① BİNDİRME ──────────────────────────────────────────────────────────────
 
-test("MGZ-A09 ① İngilizce dilde dosyanın üzerine hiçbir sözcük boyanmaz ve kaynak metin saydamlaşmaz", async () => {
+test("İngilizce yüz ① İngilizce dilde dosyanın üzerine hiçbir sözcük boyanmaz ve kaynak metin saydamlaşmaz", async () => {
   const { kayit, boyama } = await dildeBoyananlar("en");
   assert.ok(boyama.length > 0, "editöre hiç dekor basılmadı — nöbet boş küme üstünde koşuyor");
   assert.deepEqual(saydamlastiranTurler(kayit), [],
@@ -147,7 +147,7 @@ test("MGZ-A09 ① İngilizce dilde dosyanın üzerine hiçbir sözcük boyanmaz 
     "İngilizce dilde satırın içine sözcük boyandı — dosya her dilde olduğu gibi görünmeli");
 });
 
-test("MGZ-A09 ① kapanış etiketi iki dilde aynıdır ve dosyadaki Türkçe tip adını anar", async () => {
+test("İngilizce yüz ① kapanış etiketi iki dilde aynıdır ve dosyadaki Türkçe tip adını anar", async () => {
   const en = kapanisEtiketleri((await dildeBoyananlar("en")).boyama);
   const { boyama, kaynak } = await dildeBoyananlar("tr");
   const tr = kapanisEtiketleri(boyama);
@@ -161,7 +161,7 @@ test("MGZ-A09 ① kapanış etiketi iki dilde aynıdır ve dosyadaki Türkçe ti
 
 // ── ② TÜRKÇE YÜZ ────────────────────────────────────────────────────────────
 
-test("MGZ-A09 ② Türkçe dilde görünüş değişmez: boyanan her şey İngilizce dildekiyle aynıdır, satır içi boya yoktur", async () => {
+test("İngilizce yüz ② Türkçe dilde görünüş değişmez: boyanan her şey İngilizce dildekiyle aynıdır, satır içi boya yoktur", async () => {
   const tr = await dildeBoyananlar("tr");
   const en = await dildeBoyananlar("en");
   assert.deepEqual(saydamlastiranTurler(tr.kayit), [], "Türkçe dilde kaynak metni saydamlaştıran bir dekor türü kuruldu");
@@ -232,7 +232,7 @@ async function balonlar(dil: "tr" | "en"): Promise<Map<string, { hedef: Hedef; m
   }
 }
 
-test("MGZ-A09 ③ İngilizce ipucu balonu İngilizce konuşur ve dosyadaki Türkçe adı aynen anar", async () => {
+test("İngilizce yüz ③ İngilizce ipucu balonu İngilizce konuşur ve dosyadaki Türkçe adı aynen anar", async () => {
   const en = await balonlar("en");
   const dolu = [...en.values()].filter((b) => b.md.trim());
   assert.ok(dolu.length >= 150, `İngilizce balonların çoğu boş döndü (${dolu.length}) — nöbet boş küme üstünde koşuyor`);
@@ -254,7 +254,7 @@ test("MGZ-A09 ③ İngilizce ipucu balonu İngilizce konuşur ve dosyadaki Türk
     "atıf balonu düğümün tipini dosyadaki adıyla ve içeriğini olduğu gibi göstermeli");
 });
 
-test("MGZ-A09 ③ Türkçe ipucu balonu değişmez", async () => {
+test("İngilizce yüz ③ Türkçe ipucu balonu değişmez", async () => {
   const tr = await balonlar("tr");
   assert.equal(tr.get("kenar:bağımlı")?.md,
     "**bağımlı** — kenar (A->B)\n\nA, B'ye bağımlıdır; çağrı bağının tabanını kurar\n\n🌍 Emoji eşdeğeri: `🔗` — iki yazım aynı grafı üretir");
@@ -324,13 +324,13 @@ const kusurDokumu = (liste: ReadonlyArray<{ yer: string; metin: string; izin?: r
     return k.length ? [`${yer} [${k.map((x) => `${x.tur}=${x.sozce}`).join(", ")}] ${metin.replace(/\s+/gu, " ").slice(0, 90)}`] : [];
   });
 
-test("MGZ-A09 ④ yüzey kataloğunun her İngilizce hanesi İngilizce konuşur ve dosyadaki adları anar", () => {
+test("İngilizce yüz ④ yüzey kataloğunun her İngilizce hanesi İngilizce konuşur ve dosyadaki adları anar", () => {
   const haneler = katalogIngilizceHaneleri();
   assert.ok(haneler.length > 400, `katalogda yalnız ${haneler.length} İngilizce hane okundu — tarama kör`);
   assert.deepEqual(kusurDokumu(haneler), [], "yüzey kataloğunun İngilizce hanesinde Türkçe düzyazı ya da İngilizce ad karşılığı var");
 });
 
-test("MGZ-A09 ④ paket bildiriminin ve sözlüğün İngilizce düzyazısı aynı ilkeye uyar", () => {
+test("İngilizce yüz ④ paket bildiriminin ve sözlüğün İngilizce düzyazısı aynı ilkeye uyar", () => {
   const nls = JSON.parse(readFileSync(join(EKLENTI_KOKU, "package.nls.json"), "utf8")) as Record<string, string>;
   assert.deepEqual(kusurDokumu(Object.entries(nls).map(([k, v]) => ({
     yer: `package.nls.json:${k}`,
@@ -350,7 +350,7 @@ test("MGZ-A09 ④ paket bildiriminin ve sözlüğün İngilizce düzyazısı ayn
   assert.deepEqual(kusurDokumu(duzyazi), [], "sözlüğün İngilizce düzyazısında Türkçe düzyazı ya da İngilizce ad karşılığı var");
 });
 
-test("MGZ-A09 ④ adı veren yardımcılar İngilizce dilde dosyadaki adı döndürür", () => {
+test("İngilizce yüz ④ adı veren yardımcılar İngilizce dilde dosyadaki adı döndürür", () => {
   yuzeyDiliniAyarla("en");
   try {
     for (const tip of Object.keys(SOZLUK.widget)) assert.equal(yuzey.kanonikWidgetAdi(tip, tip), tip, `${tip} tipi İngilizce yüzde çevrilmiş`);
@@ -414,7 +414,7 @@ async function semaYuzu(dil: "tr" | "en"): Promise<{ oneriler: SemaOneri[]; imza
   }
 }
 
-test("MGZ-A09 ⑤ İngilizce tamamlama Türkçe alan adını önerir ve tarifi İngilizce verir", async () => {
+test("İngilizce yüz ⑤ İngilizce tamamlama Türkçe alan adını önerir ve tarifi İngilizce verir", async () => {
   const { oneriler, imzalar } = await semaYuzu("en");
   assert.ok(oneriler.length > 300, `yalnız ${oneriler.length} şema alanı ölçüldü — nöbet kör`);
   const kusurlu: string[] = [];
@@ -433,7 +433,7 @@ test("MGZ-A09 ⑤ İngilizce tamamlama Türkçe alan adını önerir ve tarifi �
   }
 });
 
-test("MGZ-A09 ⑤ Türkçe tamamlama ve imza yardımı kanondaki dizgeyi aynen gösterir", async () => {
+test("İngilizce yüz ⑤ Türkçe tamamlama ve imza yardımı kanondaki dizgeyi aynen gösterir", async () => {
   const { oneriler, imzalar } = await semaYuzu("tr");
   for (const o of oneriler) {
     assert.equal(o.etiket, alanAdi(o.ham), `${o.tip}.${alanAdi(o.ham)} önerisi Türkçe yüzde kayboldu`);
@@ -494,7 +494,7 @@ const SATIRLAR: ReadonlyArray<readonly [string, string]> = [
   ["Katman parantezi", "Katman( kod: KAT-ORNEK, "],
 ];
 
-test("MGZ-A09 ⑥ satır başındaki tip önerisi ve parantezdeki alan ile kenar önerisi dosyaya iki dilde aynı Türkçe adı yazar", async () => {
+test("İngilizce yüz ⑥ satır başındaki tip önerisi ve parantezdeki alan ile kenar önerisi dosyaya iki dilde aynı Türkçe adı yazar", async () => {
   const kusurlu: string[] = [];
   for (const [ad, metin] of SATIRLAR) {
     const tr = await yazilanOneriler("tr", metin);

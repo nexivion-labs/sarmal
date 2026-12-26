@@ -62,7 +62,7 @@ export function imzaSaglayici(): vscode.SignatureHelpProvider {
       const alanlar = [...sema.zorunlu, ...(sema.opsiyonel ?? [])];
       if (!alanlar.length) return undefined;
 
-      // MGZ-A09: alan dizgesinin tarifi etkin dilde gösterilir; ad ve enum değerleri aynen kalır.
+      // KOD-INGILIZCE-YUZ: alan dizgesinin tarifi etkin dilde gösterilir; ad ve enum değerleri aynen kalır.
       const etiket = (a: string): string => (sema.zorunlu.includes(a) ? semaAlaniEtiketi(a) : `[${semaAlaniEtiketi(a)}]`);
       const belge = (a: string): string =>
         imzaAlanBelgesi(sema.zorunlu.includes(a), sema.tür?.[a], sema.enum?.[a]);

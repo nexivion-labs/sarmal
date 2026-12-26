@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // etkinlesme-kabugu.ts — 🧪 EKLENTİNİN GERÇEK GİRİŞİNİ KOŞTURAN SAHTE EDİTÖR
-//                         (MGZ-A03 · MGZ-A02)
+//                         (MGZ-A03 · MGZ-A08)
 //
 //   Neden var: birim süiti eklenti girişini (`src/eklenti.ts`) bugüne dek hiç
 //   koşturmadı; editöre bakan davranış ya saf çekirdeğe çıkarılarak ya da kaynak
@@ -408,7 +408,7 @@ class SahteEditor {
     this.document = document;
     this.dekorKaydet = dekorKaydet;
   }
-  /** Çizim doğrulanmaz, yalnız kaydedilir: tür başına son basılan dekorlar saklanır (MGZ-A09). */
+  /** Çizim doğrulanmaz, yalnız kaydedilir: tür başına son basılan dekorlar saklanır (KOD-INGILIZCE-YUZ). */
   setDecorations(tur: { key?: string }, dekorlar: readonly unknown[]): void { this.dekorKaydet(tur, dekorlar); }
   revealRange(): void { /* görünüm ölçülmez */ }
   async edit(): Promise<boolean> { return true; }
@@ -444,7 +444,7 @@ export interface KabukKaydi {
   dosyaAramasi: number;
   /**
    * Kurulan dekor türleri: tür anahtarı → kurulum seçenekleri. İngilizce yüz
-   * nöbeti (MGZ-A09) dosyanın üzerine neyin boyandığını buradan okur; bir türün
+   * nöbeti (KOD-INGILIZCE-YUZ) dosyanın üzerine neyin boyandığını buradan okur; bir türün
    * kaynak metni saydamlaştırıp saydamlaştırmadığı da bu seçeneklerde görünür.
    */
   readonly dekorTurleri: Map<string, unknown>;

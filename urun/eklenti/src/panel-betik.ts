@@ -208,7 +208,7 @@ body:not(.tek) #makinist-agac .sat[data-id^="makinist/makinist.durumlar/"] .et{f
 .ey:hover{background:var(--vscode-toolbar-hoverBackground)}
 .ey:focus-visible{outline:1px solid var(--vscode-focusBorder)}
 .ey svg{width:14px;height:14px}
-/* PNL-A29: kapatma yazmadan önce panelin içinde onay ister; geri alma aynı yerde kısa süre durur. */
+/* KD-SNM-HATIRLATICI-KAPATMA: kapatma yazmadan önce panelin içinde onay ister; geri alma aynı yerde kısa süre durur. */
 .htr-onay{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 8px 4px calc(var(--d,1) * 12px + 18px);padding:4px 8px;
   border:1px solid var(--vscode-widget-border,rgba(128,128,128,.35));border-radius:4px;font-size:12px}
 .htr-onay p{margin:0;flex:1 1 12em;color:var(--vscode-foreground)}
@@ -250,7 +250,7 @@ export const PANEL_BETIGI = `
   'use strict';
   var api = acquireVsCodeApi();
   var seciliSatir = '';
-  /** PNL-A29: kapatmadan sonra aynı satırda duran geri alma; ağaç yenilenince yeniden basılır. */
+  /** KD-SNM-HATIRLATICI-KAPATMA: kapatmadan sonra aynı satırda duran geri alma; ağaç yenilenince yeniden basılır. */
   var geri = null;
   var $ = function (id) { return document.getElementById(id); };
   function gonder(m) { api.postMessage(m); }
@@ -914,7 +914,7 @@ export const PANEL_BETIGI = `
     if (ey) {
       e.stopPropagation();
       var komut = ey.getAttribute('data-komut');
-      // PNL-A29: kapatma düğmesi tek tıklamada eylem göndermez; önce panelin içinde onay şeridi açılır.
+      // KD-SNM-HATIRLATICI-KAPATMA: kapatma düğmesi tek tıklamada eylem göndermez; önce panelin içinde onay şeridi açılır.
       if (komut === 'sarmal.hatirlaticiKapat') { hatirlaticiOnayAc(sat, ey); return; }
       gonder({ tip: 'eylem', id: id, komut: komut });
       return;

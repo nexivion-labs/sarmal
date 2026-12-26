@@ -3971,7 +3971,7 @@ export function fazSirasiTanilari(
       for (let j = i - 1; j >= 0; j--) if (grup[j] && (fazAdimlari.get(grup[j])?.acik ?? 0) > 0) { onceki = grup[j]; break; }
       if (!onceki) continue;
       out.push({ dosya: fd.dosya, tani: yeniTani("erken-faz-işi",
-        // MGZ-A09: listenin kuyruğu ("ve N Adım daha") iki dilde tanı kataloğunda kurulur.
+        // KOD-INGILIZCE-YUZ: listenin kuyruğu ("ve N Adım daha") iki dilde tanı kataloğunda kurulur.
         { kimlik: gorunen(faz), onceki: gorunen(onceki), acik: String(fazAdimlari.get(onceki)!.acik),
           isler: bu.baslamis.slice(0, 8), islerSayi: bu.baslamis.length },
         { satir: fd.satir, sutun: fd.sutun }) });
@@ -4437,7 +4437,7 @@ const DOSYA_ZORUNLU_MEYVE: ReadonlySet<string> = new Set(["Kod", "Ekran", "Uç",
  * MIM-2.1 yol hükmü — Meyve ile Kod düğümünün ORTAK disk doğrulaması: beyan
  * edilen yol boş olamaz, proje kökünün dışına taşamaz ve anlık görüntüde
  * çözülmek zorundadır. Dönüş, tanının kusur bağlamıdır: yan cümlenin kimliği
- * ve yol (MGZ-A09 · cümle iki dilde katalogda yaşar); kusursuz yol undefined döndürür. Anlık görüntünün KÖR NOKTASI ayrıca tanınır: diskTara
+ * ve yol (KOD-INGILIZCE-YUZ · cümle iki dilde katalogda yaşar); kusursuz yol undefined döndürür. Anlık görüntünün KÖR NOKTASI ayrıca tanınır: diskTara
  * nokta-önekli girdileri ve YOKSAY klasörlerinin içeriğini taramadığından
  * oradaki bir yolun varlığı buradan ölçülemez — ölçülemeyen beyan hakkında
  * motor "diskte yok" hükmü vermez ve susar (V1B-KODMEYVE-A01 saha bulgusu:
@@ -5314,7 +5314,7 @@ const YURUTUCU_IZI = /\b(gpt-[0-9]|claude-[0-9]|gemini-[0-9]|llama-[0-9]|mistral
 /** Göç aşamalarının bağlayıcı sırası. */
 const GOC_ASAMALARI: readonly string[] = ["spec", "kanon", "motor", "yüzey", "proje-kod", "terfi", "belge"];
 /** Aşama kapanış kaydının taşımak zorunda olduğu dört parça. */
-// MGZ-A09: parçanın kullanıcıya görünen adı iki dilde tanı kataloğunda yaşar.
+// KOD-INGILIZCE-YUZ: parçanın kullanıcıya görünen adı iki dilde tanı kataloğunda yaşar.
 const KAPI_PARCALARI: ReadonlyArray<{ kimlik: string; re: RegExp }> = [
   { kimlik: "kapsam", re: /kapsam|envanter/i },
   { kimlik: "dogrulama", re: /doğrula|kapı|hata|uyarı|sınama/i },
@@ -5348,7 +5348,7 @@ const KAPI_PARCALARI: ReadonlyArray<{ kimlik: string; re: RegExp }> = [
  * kalmasını şart koşar. Bekçiliğin açık tarafta durması bu yüzden zorunludur;
  * bekçi kapalıya taşınsaydı açık depo kendi sınırını koruyamaz hâle gelirdi.
  */
-// MGZ-A09: izin kullanıcıya görünen adı iki dilde tanı kataloğunda yaşar; burada kimliği durur.
+// KOD-INGILIZCE-YUZ: izin kullanıcıya görünen adı iki dilde tanı kataloğunda yaşar; burada kimliği durur.
 const GIZLI_ESIK_IZLERI: ReadonlyArray<{ bolum: string; iz: string; re: RegExp }> = [
   { bolum: "§D", iz: "guven-esikleri",
     re: /(?:conf|güven)[\p{L}]*\s*<\s*0[.,]\d[^\n]{0,60}<\s*0[.,]\d/iu },
@@ -5650,7 +5650,7 @@ export function stratejiTanilari(
           const ogeler = p.deger.tur === "liste" ? (p.deger.ogeler ?? []) : [p.deger];
           for (const o of ogeler) {
             if (!o.metin || !emekliler.has(o.metin)) continue;
-            // MGZ-A09: izin yeri olgu olarak geçer; cümle iki dilde tanı kataloğunda kurulur.
+            // KOD-INGILIZCE-YUZ: izin yeri olgu olarak geçer; cümle iki dilde tanı kataloğunda kurulur.
             out.push({ dosya, tani: yeniTani("ölü-iz",
               { iz: o.metin, dugum: yeniKimlik(d), kenar: p.ad }, o) });
           }

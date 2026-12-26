@@ -284,13 +284,13 @@ test("PANEL: eylem düğmesi YALNIZ ateşlemiş hatırlatıcı satırında belir
   }
 });
 
-test("PNL-A29: kapatma düğmesinin ipucu dosyaya yazacağını ve durumun tamamlandı olacağını söyler", () => {
+test("Hatırlatıcı kapatma: kapatma düğmesinin ipucu dosyaya yazacağını ve durumun tamamlandı olacağını söyler", () => {
   const ad = satirEylemleri(BAGLAM_HATIRLATICI_ATESLEDI).find((e) => e.komut === KAPATMA_KOMUTU)?.ad ?? "";
   assert.match(ad, /[Dd]osyaya yazar/, "ipucu dosyaya yazılacağını söylemiyor; onay işareti okundu sanılıyor");
   assert.match(ad, /tamamlandı/, "ipucu durumun tamamlandı olacağını söylemiyor");
 });
 
-test("PNL-A29: tek tıklama onay şeridini açar, yazım onay iletisinden sonra olur ve geri alma aynı yerden istenir", () => {
+test("Hatırlatıcı kapatma: tek tıklama onay şeridini açar, yazım onay iletisinden sonra olur ve geri alma aynı yerden istenir", () => {
   assert.match(PANEL_BETIGI, /hatirlaticiOnay/, "betik panel içinde onay istemiyor");
   assert.match(PANEL_BETIGI, /hatirlaticiGeriAl/, "betik kapatılan hatırlatıcıyı aynı yerden geri almayı sunmuyor");
   const dal = PANEL_BETIGI.slice(PANEL_BETIGI.indexOf("sarmal.hatirlaticiKapat"));
@@ -298,7 +298,7 @@ test("PNL-A29: tek tıklama onay şeridini açar, yazım onay iletisinden sonra 
     "kapatma düğmesi onaydan önce eylem iletisi gönderiyor");
 });
 
-test("PNL-A29: geri alma kapatılan satırı önceki metne döndürür ve arada değişmiş satıra yazmaz", async () => {
+test("Hatırlatıcı kapatma: geri alma kapatılan satırı önceki metne döndürür ve arada değişmiş satıra yazmaz", async () => {
   const m = await import("../src/yuzey-cekirdek.ts");
   const geriAl = (m as { hatirlaticiGeriAlmaAraligi?: (kaynak: string, anlik: { satir: number; eskiSatir: string; yeniSatir: string }) => { tur: string; yeniSatir?: string } }).hatirlaticiGeriAlmaAraligi;
   assert.equal(typeof geriAl, "function", "geri alma aralığı yok; kapatma geri alınamıyor");

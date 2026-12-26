@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// kisitli-mod.test.ts — 🔒 KISITLI MODDA EKLENTİNİN SESİ (MGZ-A02)
+// kisitli-mod.test.ts — 🔒 KISITLI MODDA EKLENTİNİN SESİ (MGZ-A08)
 //
 //   Ölçülmüş kusur (HTR-KISITLI-MODDA-EKLENTI-SESSIZ · 2026-09-17): Founder hiç
 //   açılmamış bir Sarmal ağacını açtığında pencere Kısıtlı Modda doğdu; .sar
@@ -72,7 +72,7 @@ const nls = (deger: string | undefined, dil: "tr" | "en"): string | undefined =>
 
 // ── ① ÖLÇÜM: bildirim ───────────────────────────────────────────────────────
 
-test("MGZ-A02 ÖLÇÜM: bildirim güvenilmeyen çalışma alanı beyanını taşır ve sınırlı destek ilan eder", () => {
+test("MGZ-A08 ÖLÇÜM: bildirim güvenilmeyen çalışma alanı beyanını taşır ve sınırlı destek ilan eder", () => {
   const beyan = PAKET.capabilities?.untrustedWorkspaces;
   assert.ok(beyan, "capabilities.untrustedWorkspaces yok — VS Code eklentiyi Kısıtlı Modda bütünüyle kapatır ve dil tanımı da düşer");
   assert.equal(beyan.supported, "limited",
@@ -85,7 +85,7 @@ test("MGZ-A02 ÖLÇÜM: bildirim güvenilmeyen çalışma alanı beyanını taş
   }
 });
 
-test("MGZ-A02: dil tanımı ve renklendirme bildirimseldir ve ASCII dışı harf işareti Sarmal dilinde kapalıdır", () => {
+test("MGZ-A08: dil tanımı ve renklendirme bildirimseldir ve ASCII dışı harf işareti Sarmal dilinde kapalıdır", () => {
   const dil = PAKET.contributes.languages.find((l) => l.id === "sarmal");
   assert.ok(dil?.extensions?.includes(".sar"), ".sar uzantısı Sarmal diline bildirimle bağlı değil");
   const dilbilgisi = PAKET.contributes.grammars.find((g) => g.language === "sarmal");
@@ -94,7 +94,7 @@ test("MGZ-A02: dil tanımı ve renklendirme bildirimseldir ve ASCII dışı harf
     "Kısıtlı Modda VS Code Türkçe harflerin hepsini kutuyla işaretler — Sarmal dili için bu işaret varsayılan olarak kapalı olmalı");
 });
 
-test("MGZ-A02: Sarmal panelleri güvene bağlıdır; kısıtlı modda yalnız sağlayıcı istemeyen karşılama görünümü açılır", () => {
+test("MGZ-A08: Sarmal panelleri güvene bağlıdır; kısıtlı modda yalnız sağlayıcı istemeyen karşılama görünümü açılır", () => {
   const gorunumler = PAKET.contributes.views["sarmal-yol"] ?? [];
   assert.ok(gorunumler.length > 0, "görünüm kabı boş — nöbet boş küme üstünde koşar");
   let karsilamaSayisi = 0;
@@ -133,7 +133,7 @@ function agacKur(): { alan: string; plan: string; kirik: string } {
 /** Eşzamansız işlerin kuyruğu boşalsın diye kısa bir bekleme — kısıtlı modda hiçbir tur başlamamalı. */
 const bekle = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-test("MGZ-A02: güvenilmeyen klasörde eklenti diski taramaz, tanı üretmez ve durumu tek bir işaretle söyler", async () => {
+test("MGZ-A08: güvenilmeyen klasörde eklenti diski taramaz, tanı üretmez ve durumu tek bir işaretle söyler", async () => {
   const a = agacKur();
   const e = etkinlestir({ klasorler: [a.alan], etkinDosya: a.plan, guvenilir: false });
   acik.push(e);
@@ -159,7 +159,7 @@ test("MGZ-A02: güvenilmeyen klasörde eklenti diski taramaz, tanı üretmez ve 
   assert.equal((e.yuz as Record<string, unknown> | undefined)?.then, undefined, "kısıtlı modun dış yüzü bir söz gibi görünüyor");
 });
 
-test("MGZ-A02: kısıtlı modda bir Sarmal komutu çağrılırsa çalışmaz ve aynı cümleyle güveni gösterir", async () => {
+test("MGZ-A08: kısıtlı modda bir Sarmal komutu çağrılırsa çalışmaz ve aynı cümleyle güveni gösterir", async () => {
   const a = agacKur();
   const e = etkinlestir({ klasorler: [a.alan], etkinDosya: a.plan, guvenilir: false });
   acik.push(e);
@@ -172,7 +172,7 @@ test("MGZ-A02: kısıtlı modda bir Sarmal komutu çağrılırsa çalışmaz ve 
   assert.equal(existsSync(join(a.alan, "proje", "is")), false, "kısıtlı modda iskelet yazıldı — kod çalıştıran yetenek açıldı");
 });
 
-test("MGZ-A02: klasöre güvenilince eklenti pencere yeniden yüklenmeden tam açılır ve işaret kalkar", async () => {
+test("MGZ-A08: klasöre güvenilince eklenti pencere yeniden yüklenmeden tam açılır ve işaret kalkar", async () => {
   const a = agacKur();
   // Kırık dosyanın tanısı Sorunlar panelinde aranır; gönderim PNL-A22'den beri ayarla seçilir.
   const e = etkinlestir({ klasorler: [a.alan], etkinDosya: a.plan, guvenilir: false, ayarlar: { sorunlarPaneli: true } });
@@ -195,7 +195,7 @@ test("MGZ-A02: klasöre güvenilince eklenti pencere yeniden yüklenmeden tam a�
   assert.deepEqual(ozet?.kirik, [a.kirik], "güvenden sonra eklentinin dış yüzü tam etkinleşmeye bağlanmadı");
 });
 
-test("MGZ-A02: güvenilir klasörde kısıtlı mod işareti hiç görünmez", async () => {
+test("MGZ-A08: güvenilir klasörde kısıtlı mod işareti hiç görünmez", async () => {
   const a = agacKur();
   const e = etkinlestir({ klasorler: [a.alan], etkinDosya: a.plan });
   acik.push(e);
@@ -204,7 +204,7 @@ test("MGZ-A02: güvenilir klasörde kısıtlı mod işareti hiç görünmez", as
 });
 
 // ── ③ KARŞILAMA GÖRÜNÜMÜ (MGZ-A08) ──────────────────────────────────────────
-//   MGZ-A02 bütün görünümleri güvene bağlamıştı, çünkü sağlayıcısı olmayan bir
+//   İlk çözüm bütün görünümleri güvene bağlamıştı, çünkü sağlayıcısı olmayan bir
 //   görünüm "veri sağlayıcı yok" der ya da sonsuza dek yükleniyor görünür. VS Code
 //   ise görünür görünümü kalmayan bir eklenti kabını sol şeritteki simgesiyle
 //   birlikte gizler; bedel Sarmal simgesinin kısıtlı modda kaybolmasıydı. Founder'ın

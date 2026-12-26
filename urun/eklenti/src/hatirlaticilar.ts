@@ -78,7 +78,7 @@ export class Hatirlaticilar implements vscode.TreeDataProvider<PanelOge> {
   private degisti = new vscode.EventEmitter<PanelOge | void>();
   readonly onDidChangeTreeData = this.degisti.event;
   private kumeler: ProjeKumesi[] = [];
-  /** Son başarılı kapatmanın geri alma penceresi (PNL-A29). Süre dolunca yazım yapılmaz. */
+  /** Son başarılı kapatmanın geri alma penceresi (KD-SNM-HATIRLATICI-KAPATMA). Süre dolunca yazım yapılmaz. */
   private geriAlma?: { dosya: string; satir: number; eskiSatir: string; yeniSatir: string; kod: string; bitis: number };
 
   /**
@@ -361,7 +361,7 @@ export class Hatirlaticilar implements vscode.TreeDataProvider<PanelOge> {
   }
 
   /**
-   * Son kapatmayı geri alır (PNL-A29). Pencere dolmuşsa ya da satır arada değişmişse
+   * Son kapatmayı geri alır (KD-SNM-HATIRLATICI-KAPATMA). Pencere dolmuşsa ya da satır arada değişmişse
    * dosyaya dokunulmaz. Yazım kapatmayla aynı kapıdandır: tek satır, bayt doğrulaması.
    */
   async geriAl(oge: unknown, turIste?: (tetik: string) => void, simdi = Date.now()): Promise<boolean> {

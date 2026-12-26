@@ -1506,7 +1506,7 @@ test("İKİNCİ TARAMA KURULMAZ: iki panel de özeti KENDİ elindeki kümeden ve
     // sonraki kaynak üstünde koşar; gövdenin kendi disiplini (tek yazar kapısı,
     // bayt doğrulaması, tazelemenin gövdenin KENDİ kilidinden istenmesi) kendi
     // nöbetindedir: sinama/hatirlatici-kapatma.test.ts.
-    // PNL-A29: geri alma da kullanıcının başlattığı tek satırlık yazımdır; besleme taraması değildir.
+    // KD-SNM-HATIRLATICI-KAPATMA: geri alma da kullanıcının başlattığı tek satırlık yazımdır; besleme taraması değildir.
     const veriYolu = kaynak
       .replace(/\n  async kapat\([\s\S]*?\n  \}\n/, "\n")
       .replace(/\n  async geriAl\([\s\S]*?\n  \}\n/, "\n");

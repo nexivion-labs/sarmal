@@ -975,7 +975,7 @@ export function yeniKuralTanilari(program: Program, snf: Siniflama): Tani[] {
   for (const b of program.bildirimler) gez(b);
 
   for (const k of kurallariCikar(program)) {
-    // MGZ-A09: eksik parçalar olgu olarak geçer; cümle iki dilde tanı kataloğunda kurulur.
+    // KOD-INGILIZCE-YUZ: eksik parçalar olgu olarak geçer; cümle iki dilde tanı kataloğunda kurulur.
     const sozlesme = {
       otoriteYok: !k.otorite,
       otoriteGecersiz: k.otorite && !OTORITE_EVRENI.has(k.otorite) ? k.otorite : "",

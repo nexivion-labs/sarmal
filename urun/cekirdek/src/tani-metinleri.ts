@@ -91,7 +91,7 @@ const b = (p: TaniBaglami, ad: string): boolean => {
 };
 
 /**
- * Üreticinin hiç geçmediği alanın adı (MGZ-A09): yolu bilinmeyen dosya ya da adı
+ * Üreticinin hiç geçmediği alanın adı (KOD-INGILIZCE-YUZ): yolu bilinmeyen dosya ya da adı
  * bilinmeyen alan için cümle kendi yer tutucusunu basar. Geçilen boş değer ise
  * eski üretici davranışıyla aynı biçimde `a` yedeğine düşer.
  */
@@ -106,7 +106,7 @@ const isListesi = (p: TaniBaglami, dil: "tr" | "en"): string => {
   return isler.join(", ") + (dil === "tr" ? ` ve ${fazla} Adım daha` : ` and ${fazla} more ${ekEn(fazla, "Adım", "Adım nodes")}`);
 };
 
-// ── KUSUR YAN CÜMLELERİ (MGZ-A09 · Founder hükmü 2026-10-10) ─────────────────
+// ── KUSUR YAN CÜMLELERİ (KOD-INGILIZCE-YUZ · Founder hükmü 2026-10-10) ─────────────────
 //   Bir kısım tanı olgunun ayrıntısını bir yan cümleyle anlatır ("kapsam beyanı
 //   yok"). Bu yan cümleyi eskiden üretici Türkçe olarak kurup `kusur` alanına
 //   yazıyordu ve iki dilin cümlesi aynı Türkçe ifadeyi basıyordu; İngilizce bir
@@ -3077,7 +3077,7 @@ export const ORTAK_TANI_METINLERI: Readonly<Record<string, (p: TaniBaglami) => s
 
 /** Katalog üstü gösterim cümlelerinin İngilizce okuma yüzü. */
 export const ORTAK_TANI_METINLERI_EN: Readonly<Record<string, (p: TaniBaglami) => string>> = {
-  // MGZ-A09: eksik-alan ve izinsiz-sarma listelerine giren adların İngilizce yüzü;
+  // KOD-INGILIZCE-YUZ: eksik-alan ve izinsiz-sarma listelerine giren adların İngilizce yüzü;
   // belge imleri dilin kendi söz dizimidir ve çevrilmez.
   yuzeyDuzeniEbeveyni: () => "a surface layout (Ekran/Sütun/Satır…)",
   belgeEksikAdi: () => "a document block (-->| … |<--)",
@@ -3234,7 +3234,7 @@ export function tarihselTani(t: Tani): Tani {
  * Şart üç parçalıdır ve üçü birden aranır, çünkü yalnız "Örnek:" sözcüğünü aramak
  * şartı beyan eder ama ölçmez: saf düzyazı bir "Örnek:" cümlesi nöbetten geçerdi.
  *   ① metin bir örnek işareti taşır (Türkçe yüzde "Örnek:", İngilizce yüzde
- *      "Example:" · MGZ-A09),
+ *      "Example:" · KOD-INGILIZCE-YUZ),
  *   ② örnek, ters tırnakla ayrılmış bir kod parçası içinde verilir,
  *   ③ o parça gerçekten bir iskelettir: alan ataması, çağrı imzası ya da işaret
  *      satırı biçiminde en az bir `:` veya `=` bağı kurar.

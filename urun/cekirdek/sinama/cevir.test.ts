@@ -47,7 +47,7 @@ test("bilinmeyen kelime → bulundu:false", () => {
   assert.equal(cevir("xyzzy123").bulundu, false);
 });
 
-test("katalog dışı dokuz zorunluKenar tanısının İngilizce yüzü dosyadaki adları anar (MGZ-A09)", () => {
+test("katalog dışı dokuz zorunluKenar tanısının İngilizce yüzü dosyadaki adları anar (KOD-INGILIZCE-YUZ)", () => {
   const kanon = JSON.parse(readFileSync(
     fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url)), "utf8",
   )) as {

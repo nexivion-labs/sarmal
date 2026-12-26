@@ -51,7 +51,7 @@ export interface DilSozlugu {
   /** Kanonun `yetkiSozlugu` kademe tarifleri (L1–L6); kademe kodu çevrilmez. */
   yetkiNe: Record<string, Record<string, string>>;
   /**
-   * Şema alan dizgelerinin tarifi (MGZ-A09): anahtar kanondaki dizgenin kendisidir
+   * Şema alan dizgelerinin tarifi (KOD-INGILIZCE-YUZ): anahtar kanondaki dizgenin kendisidir
    * ("etkiler (kenar: …)"), İngilizce hane alanın adını ve enum değerlerini aynen
    * taşır. Tamamlama ve imza yardımı İngilizce dilde bu haneyi gösterir.
    */
@@ -89,7 +89,7 @@ export type DuzYaziBolumu =
   | "semaAlani";
 
 /**
- * Düzyazıdaki ad jetonlarının okunuş kipi (MGZ-A09 · Founder hükmü 2026-10-10).
+ * Düzyazıdaki ad jetonlarının okunuş kipi (KOD-INGILIZCE-YUZ · Founder hükmü 2026-10-10).
  * Sözlüğün İngilizce düzyazısı dosyaya yazılan bir adı (tip, kenar, alan ya da
  * enum değeri) düz sözcük olarak değil `⟦…⟧` jetonuyla taşır ve jetonu okuma
  * yüzü çözer:
@@ -173,7 +173,7 @@ export function sozlukDegeri(
  * `zorunluKenarlar` tanılarının İngilizce yüzünü veri ve sözlükten kurar.
  * Dokuz kimliğe ayrı cümle çizelgesi kurulmaz: tipin hazır İngilizce düzyazısı
  * ile kuralın zorunlu alan/kenar grubu birlikte okunur. Tanı dosyadaki adları
- * anar (MGZ-A09 · Founder hükmü 2026-10-10): tip, kenar ve alan adı çevrilmez,
+ * anar (KOD-INGILIZCE-YUZ · Founder hükmü 2026-10-10): tip, kenar ve alan adı çevrilmez,
  * tipin düzyazısı da ad jetonlarını dosyadaki adla çözer.
  */
 export function zorunluKenarIngilizcesi(

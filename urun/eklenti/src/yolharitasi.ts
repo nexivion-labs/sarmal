@@ -1337,7 +1337,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     if (o.hedefTarih) md.appendMarkdown(YOL_METINLERI.tarife(o.hedefTarih));
     if (planNeden) md.appendMarkdown(YOL_METINLERI.planlanmamis(planNeden));
     if (bag) md.appendMarkdown(YOL_METINLERI.caprazFazIpucu(bagFaz, bagProje));
-    // MGZ-A09: düğümün `ne` metni dosyanın içeriğidir ve her dilde olduğu gibi
+    // KOD-INGILIZCE-YUZ: düğümün `ne` metni dosyanın içeriğidir ve her dilde olduğu gibi
     // basılır; İngilizce yüz onu tipin sözlük tarifiyle değiştiremez.
     if (o.ne) md.appendMarkdown(`\n\n${o.ne}`);
     md.appendMarkdown(`\n\n_${o.durum}_`);

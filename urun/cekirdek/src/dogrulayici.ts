@@ -490,7 +490,7 @@ export function sekilDriftTanilari(kaynak: string, yuz: string, dosyaYolu?: stri
   const out: Tani[] = [];
   const kaynakBelge = belgeBolgeleri(kaynak);
   const yuzBelge = belgeBolgeleri(yuz);
-  // MGZ-A09: yolu bilinmeyen dosyanın iki dildeki adı ("bu dosya" · "this file")
+  // KOD-INGILIZCE-YUZ: yolu bilinmeyen dosyanın iki dildeki adı ("bu dosya" · "this file")
   // tanı kataloğunda yaşar; üretici yalnız bildiği yolu geçer.
   if (kaynakBelge.length !== yuzBelge.length) {
     out.push(yeniTani("belge-şekil-drift",
@@ -506,7 +506,7 @@ export function sekilDriftTanilari(kaynak: string, yuz: string, dosyaYolu?: stri
     }
   }
 
-  // MGZ-A09: bölgenin alan adı burada bilinmez; adsız değerin iki dildeki adı
+  // KOD-INGILIZCE-YUZ: bölgenin alan adı burada bilinmez; adsız değerin iki dildeki adı
   // tanı kataloğunda yaşar ve üretici bağlama düzyazı geçirmez.
   const kaynakDeger = cokSatirliBolgeler(kaynak);
   const yuzDeger = cokSatirliBolgeler(yuz);
@@ -650,7 +650,7 @@ function degerdeGez(deger: Deger, b: Baglam): void {
  */
 /** Değer bildirilen türe uymuyorsa kusur bağlamı, uyuyorsa boş döner (F9-A03). Bağlam
  *  yan cümlenin kimliğini ve olgunun değerlerini taşır; cümle iki dilde tanı
- *  kataloğunda yaşar (MGZ-A09).
+ *  kataloğunda yaşar (KOD-INGILIZCE-YUZ).
  *  Birleşik tür (NTK-A04 · TIP-2 ②): "metin|liste" gibi | ile ayrılan türlerde
  *  değer üyelerden BİRİNE uyuyorsa geçerlidir (görev/sınır hem dizgi hem madde listesi). */
 function turUymaz(deger: string, tur: string): TaniBaglami | undefined {
@@ -716,7 +716,7 @@ function semaDenetle(d: Dugum, b: Baglam): void {
   // Belge zorunlulugu (YAS-4 tam isabet): Beceri/Yetenek zengin acikla-blogu
   // (-->| <ne-zaman> <desenler> |<--) tasimali — kuru skill = corba, ajan tahmin eder.
   // Belge yanlış-düğüme bağlıysa 'eksik-alan'a EKLENMEZ (yanlış-düğüm tanısı daha isabetli).
-  // MGZ-A09: belge borcu `@` önekli bir kimlikle listeye girer; adı iki dilde
+  // KOD-INGILIZCE-YUZ: belge borcu `@` önekli bir kimlikle listeye girer; adı iki dilde
   // tanı kataloğunda yaşar (eksik-alan), çünkü bir tarif dosyadaki bir alan adı değildir.
   if (sema.belgeZorunlu && !d.belge && !yanlisBelgeCocuk) eksikler.push("@belge");
 
@@ -1127,7 +1127,7 @@ function ekleSarma(b: Baglam, cocuk: Dugum, c: string, baglam: TaniBaglami): voi
 /**
  * Bir tipin kanona göre altına konabileceği ebeveynler — cümle değil, OLGU. Yüzey
  * düzeni bir tip değil bir yerdir; adı iki dilde tanı kataloğunda yaşar ve burada
- * yalnız bayrağı geçer (MGZ-A09).
+ * yalnız bayrağı geçer (KOD-INGILIZCE-YUZ).
  */
 function mesruEbeveynler(c: string, snf: Siniflama): { ebeveynler: string[]; yuzeyDuzeni?: true } {
   const ebeveynler: string[] = [];

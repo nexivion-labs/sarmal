@@ -318,7 +318,7 @@ test("anlatım bütünlüğü nöbeti kör değildir: matris her katalog girdisi
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 🌐 İNGİLİZCE YÜZÜN TEK İLKESİ (MGZ-A09 · Founder hükmü 2026-10-10)
+// 🌐 İNGİLİZCE YÜZÜN TEK İLKESİ (KOD-INGILIZCE-YUZ · Founder hükmü 2026-10-10)
 //
 //   Dosya her dilde Türkçe görünür; İngilizce tanı İngilizce konuşur ve
 //   dosyadaki gerçek Türkçe adları (tip, kenar, alan, değer) aynen anar. Nöbet
@@ -378,7 +378,7 @@ function ingilizceCumleler(): Array<{ yer: string; metin: string }> {
   return cumleler;
 }
 
-test("MGZ-A09: İngilizce tanı cümlesi İngilizce konuşur ve dosyadaki Türkçe adları aynen anar", () => {
+test("İngilizce yüz: İngilizce tanı cümlesi İngilizce konuşur ve dosyadaki Türkçe adları aynen anar", () => {
   const kusurlu = new Map<string, string>();
   for (const { yer, metin } of ingilizceCumleler()) {
     const kusur = ingilizceYuzKusurlari(metin, MATRIS_ICERIGI);
@@ -412,7 +412,7 @@ const YAN_CUMLE_EKSIKLERI: Readonly<Record<string, readonly string[]>> = {
   "tani-alanlari-eksik": ["duzey", "kod", "mesaj", "konum", "oneri", "sicil"],
 };
 
-test("MGZ-A09: her kusur yan cümlesi iki dilde kurulur ve İngilizcesi dosyadaki adları anar", () => {
+test("İngilizce yüz: her kusur yan cümlesi iki dilde kurulur ve İngilizcesi dosyadaki adları anar", () => {
   const ornekIcerigi = Object.values(YAN_CUMLE_ORNEGI).flatMap((v) => (Array.isArray(v) ? v : [v]))
     .filter((v): v is string => typeof v === "string");
   const kusurlu: string[] = [];
@@ -434,7 +434,7 @@ test("MGZ-A09: her kusur yan cümlesi iki dilde kurulur ve İngilizcesi dosyadak
 // Kaynak nöbeti: yan cümle okuyan bir tanıya hiçbir üretici düzyazı geçiremez.
 // Ölçüt üreticinin kaynağıdır, çünkü bir üretici yolu her koşumda ateşlenmez ve
 // çalışma anı ölçümü ateşlenmeyen yolu hiç görmezdi.
-test("MGZ-A09: yan cümle okuyan tanının üreticisi `kusur` alanına yalnız çizelgedeki bir kimliği yazar", () => {
+test("İngilizce yüz: yan cümle okuyan tanının üreticisi `kusur` alanına yalnız çizelgedeki bir kimliği yazar", () => {
   const ts = createRequire(import.meta.url)("typescript") as typeof import("typescript");
   const SRC = fileURLToPath(new URL("../src/", import.meta.url));
   const okunan = (ad: string): import("typescript").SourceFile =>
@@ -531,7 +531,7 @@ test("MGZ-A09: yan cümle okuyan tanının üreticisi `kusur` alanına yalnız �
 // basıyordu. Ölçüt: bir alanın kaynaktaki dizgi iskeleti boşlukla ayrılmış iki
 // sözcük ya da Türkçe harfli bir sözcükle birlikte boşluk taşıyorsa cümledir. Ad,
 // kimlik ve yol bu ölçüte girmez, çünkü boşluk taşımaz.
-test("MGZ-A09: tanı üreticisi bağlamın hiçbir alanına düzyazı geçirmez", () => {
+test("İngilizce yüz: tanı üreticisi bağlamın hiçbir alanına düzyazı geçirmez", () => {
   const ts = createRequire(import.meta.url)("typescript") as typeof import("typescript");
   const SRC = fileURLToPath(new URL("../src/", import.meta.url));
   type Dugum = import("typescript").Node;
@@ -762,7 +762,7 @@ const TURKCE_KATALOG_DONDURMASI: ReadonlyArray<readonly [string, "mesaj" | "oner
   ["erken-faz-işi", "oneri", {"kimlik":"FAZ-2","onceki":"FAZ-1","acik":"3","isler":["A1","A2","A3","A4","A5","A6","A7","A8"],"islerSayi":11}, "Önce önceki Fazın açık işini kapat ya da işi başlamış Adımı geri al; iş zaten bitmişse sıranın yanlış olduğu yer planıdır; iş gerçekten önce gelmeliyse Blokunu önceki Faza taşı. Örnek: sonraki Fazdaki Adımı `durum: beklemede` konumuna çek ya da Blokunu `Faz( kod: FAZ-1 ) { … }` gövdesine al."],
 ];
 
-test("MGZ-A09: Türkçe yan cümleler ve katalog yer tutucuları tabandaki metinle bayt bayt aynıdır", () => {
+test("İngilizce yüz: Türkçe yan cümleler ve katalog yer tutucuları tabandaki metinle bayt bayt aynıdır", () => {
   const farklar: string[] = [];
   for (const [kimlik, olgu, beklenen] of TURKCE_YAN_CUMLE_DONDURMASI) {
     const gercek = KUSUR_YAN_CUMLELERI[kimlik]?.tr({ ...olgu, kusur: kimlik });
@@ -780,7 +780,7 @@ test("MGZ-A09: Türkçe yan cümleler ve katalog yer tutucuları tabandaki metin
 
 // Kimliksiz tanının sözleşme bulgusu (kontrolcü incelemesi 2026-10-10): taban üreticisi
 // "adsız tanı" yer tutucusunu kendisi yazıyordu; yer tutucu artık iki dilde katalogdadır.
-test("MGZ-A09: kimliksiz tanının sözleşme bulgusu adını iki dilde katalogdan alır", () => {
+test("İngilizce yüz: kimliksiz tanının sözleşme bulgusu adını iki dilde katalogdan alır", () => {
   for (const kod of ["", undefined]) {
     const bulgu = orkestrasyonTanilari({
       uretilen: [{ dosya: "a.sar", tani: { duzey: "uyarı", kod: kod as unknown as string, mesaj: "bulgu", satir: 1, sutun: 1, oneri: "Örnek: yaz" } }],

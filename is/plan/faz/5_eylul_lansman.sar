@@ -1962,7 +1962,7 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
     }
 
     // ══ KATMAN · FOUNDER: kod-dışı operasyonel kalemler (insan eylemi/kararı) ═══════
-    // Katman, Founder'ın 2026-10-10 hükmüyle (BKM-OLG-A12) insan Takımına bağlıdır;
+    // Katman, Founder'ın 2026-10-10 hükmüyle insan Takımına bağlıdır;
     // eski teknolojiBağımsız kaçışı bu hükümle kalkmıştır.
     Katman( kod: BKM-FND, ad: "Founder Kalemleri", takım: TAKIM-FOUNDER,
       ne:                "🧑‍💼 Founder eylemi/kararı bekleyen kalemler — kod işi değil; rayda görünür bekler, unutulamaz" ) {
@@ -6466,18 +6466,18 @@ Kod( kod: KOD-KOPRU-LIG, dosya: "urun/cekirdek/src/kopru/lig.ts",
 
 // 🍎 Mağaza Öncesi teslimi (2026-10-10): kısıtlı mod, söz-dizim yüzeyi ve etkinleşme düzeneği
 Kod( kod: KOD-SNM-ETKINLESME-KABUGU, dosya: "urun/eklenti/sinama/etkinlesme-kabugu.ts",
-  ne: "🧪 Etkinleşme düzeneği — eklentinin gerçek etkinleşme işlevini kayda yazan sahte bir editörde koşturur; açtığı geçici klasörleri sonunda siler (MGZ-A03, MGZ-A02)" )
+  ne: "🧪 Etkinleşme düzeneği — eklentinin gerçek etkinleşme işlevini kayda yazan sahte bir editörde koşturur; açtığı geçici klasörleri sonunda siler (MGZ-A03, MGZ-A08)" )
 Kod( kod: KOD-SNM-SOZDIZIM-YUZEYI, dosya: "urun/eklenti/sinama/sozdizim-yuzeyi.test.ts",
   ne: "🧪 Söz-dizim yüzeyi nöbeti — odak dışındaki projede kırık dosyanın hatası Sorunlar'a kimliği, satırı ve sütunuyla düşer, öteki tanılar gizli kalır (MGZ-A03)" )
 Kod( kod: KOD-SNM-KISITLI-MOD, dosya: "urun/eklenti/sinama/kisitli-mod.test.ts",
-  ne: "🧪 Kısıtlı mod nöbeti — bildirimin kısıtlı mod beyanı, güvenilmeyen klasörde diske ve sürece dokunmayan etkinleşme, işaret ve güvenden sonra yeniden yüklemesiz açılış (MGZ-A02)" )
-// 🍎 İngilizce yüzün tek ilkesi (MGZ-A09 · 2026-10-10)
+  ne: "🧪 Kısıtlı mod nöbeti — bildirimin kısıtlı mod beyanı, güvenilmeyen klasörde diske ve sürece dokunmayan etkinleşme, işaret ve güvenden sonra yeniden yüklemesiz açılış (MGZ-A08)" )
+// 🍎 İngilizce yüzün tek ilkesi (Founder hükmü 2026-10-10)
 Kod( kod: KOD-SNM-INGILIZCE-YUZ, dosya: "urun/eklenti/sinama/ingilizce-yuz.test.ts",
-  ne: "🌐 İngilizce yüz nöbeti — eklentinin gerçek girişini doğuş paketinin ürettiği bir ağaçta iki dilde koşturur; İngilizce dilde dosyanın üzerine hiçbir sözcüğün boyanmadığını, kapanış etiketinin dosyadaki Türkçe tip adını andığını ve Türkçe dilde görünüşün değişmediğini ölçer; kanonun her adında açılan İngilizce ipucu balonunun, yüzey kataloğunun, paket bildiriminin ve sözlük düzyazısının İngilizce konuştuğunu ve dosyadaki adı aynen andığını da aynı ölçerle sınar (MGZ-A09)" )
+  ne: "🌐 İngilizce yüz nöbeti — eklentinin gerçek girişini doğuş paketinin ürettiği bir ağaçta iki dilde koşturur; İngilizce dilde dosyanın üzerine hiçbir sözcüğün boyanmadığını, kapanış etiketinin dosyadaki Türkçe tip adını andığını ve Türkçe dilde görünüşün değişmediğini ölçer; kanonun her adında açılan İngilizce ipucu balonunun, yüzey kataloğunun, paket bildiriminin ve sözlük düzyazısının İngilizce konuştuğunu ve dosyadaki adı aynen andığını da aynı ölçerle sınar" )
 Kod( kod: KOD-INGILIZCE-YUZ, dosya: "urun/cekirdek/src/ingilizce-yuz.ts",
-  ne: "🌐 İngilizce yüz ölçeri — bir İngilizce yüz metninde cümlede kalan Türkçe düzyazıyı ve dosyada bulunmayan ad karşılığını bulur; ad evrenini dil sözlüğünden kurar, hiçbir ürün yüzeyi onu çağırmaz ve iki paketin nöbetleri İngilizce yüzü onunla ölçer (MGZ-A09)" )
+  ne: "🌐 İngilizce yüz ölçeri — bir İngilizce yüz metninde cümlede kalan Türkçe düzyazıyı ve dosyada bulunmayan ad karşılığını bulur; ad evrenini dil sözlüğünden kurar, hiçbir ürün yüzeyi onu çağırmaz ve iki paketin nöbetleri İngilizce yüzü onunla ölçer" )
 Kod( kod: KOD-SNM-INGILIZCE-YUZ-AYAR, dosya: "urun/cekirdek/sinama/ingilizce-yuz.test.ts",
-  ne: "🧪 İngilizce yüz ölçerinin ayar nöbeti — ölçerin iki kusuru yakaladığını, dosyadaki adları, cümle başını, panel ve çatı adlarını kusur saymadığını ve sözlüğün ad jetonlarının eklentide dosyadaki adla, MCP yüzünde sözlüğün karşılığıyla çözüldüğünü ölçer (MGZ-A09)" )
+  ne: "🧪 İngilizce yüz ölçerinin ayar nöbeti — ölçerin iki kusuru yakaladığını, dosyadaki adları, cümle başını, panel ve çatı adlarını kusur saymadığını ve sözlüğün ad jetonlarının eklentide dosyadaki adla, MCP yüzünde sözlüğün karşılığıyla çözüldüğünü ölçer" )
 // 🍎 Mağaza vitrini (MGZ-A10 · 2026-10-21)
 Kod( kod: KOD-SNM-MAGAZA-VITRINI, dosya: "urun/eklenti/sinama/magaza-vitrini.test.ts",
   ne: "🛍️ Mağaza vitrini nöbeti — iki dilde seçilmiş adı ve kısa açıklamayı, anahtar sözcük sınırını ve kapalı ürün adının bulunmayışını, mağaza beniokusunun ayrı bir İngilizce dosya olduğunu ve paketleme komutlarının onu seçtiğini ölçer (MGZ-A10)" )
