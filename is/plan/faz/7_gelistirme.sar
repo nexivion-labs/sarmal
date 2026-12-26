@@ -1,0 +1,754 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// is/plan/faz/7_gelistirme.sar — FAZ-2027-GELISTIRME · Canlı Geliştirme Mevsimi
+//
+//   NEREDEN GELDİ (2026-12-26): Bu Faz, süresi dolan Lansman Mevsiminin
+//   (is/plan/faz/5_eylul_lansman.sar) hâlâ yapılacak olan işlerini taşır. Founder
+//   2026-11-28 tarihinde Lansman Mevsiminin bir kez daha uzatılmayıp kapatılmasına
+//   ve açık Adımların tek tek ele alınmasına hükmetmiş, 2026-12-26 tarihinde
+//   plandaki eski ve yanlış Adımların kaldırılmasını istemiştir. Adımlar kodlarını
+//   korur; metinleri bugünkü koda göre yeniden yazılmıştır. Plandan kalkan Adımların
+//   listesi is/plan/arsiv/ klasöründeki mühürlü kayıttadır.
+//
+//   SIRA: bu mevsim İki Dil Mevsiminden sonra gelir, çünkü iki dil işi aynı kaynak
+//   dosyalara dokunur ve Faz sırası katıdır (MIM-1.2). Mevsim, editörü donduran
+//   denetim süresinin kısaltılmasıyla açılır.
+//
+//   YAZIM: yeni bir tip, alan, değer ya da tanı doğuran her Adım onu Türkçe ve
+//   İngilizce yazımıyla birlikte ekler.
+// ═══════════════════════════════════════════════════════════════════════════
+
+Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "2027-04-30",
+  ne: "🌀 Editörün hızlandığı, ajan brifinginin ve kabul denetiminin eksiklerinin kapandığı ve biriken bakım işlerinin bittiği mevsim" ) {
+
+  -->|
+  ## Amaç
+  Denetim koşarken editörün donmamasıdır. Denetim bugün eklentinin tek iş
+  parçacığında bölünmeden koşar ve o sırada panel, ipucu ve tamamlama cevap
+  veremez.
+
+  ## Kapsam
+  Kapsar: bir turda aynı dosyanın birden çok kez okunmasının önlenmesi, denetimin
+  ayrı bir iş parçacığına taşınması ve sonucun Founder'ın penceresinde ölçülmesi.
+  Kapsamaz: komut satırı denetiminin davranışı ve yeni bir tanı.
+
+  ## Sonuç
+  Blok kapandığında çatıda denetim turu 1000 milisaniyenin, editörün en uzun
+  duraksaması 16 milisaniyenin altındadır ve Founder yazarken takılma görmez.
+  |<--
+  Blok( kod: BLK-GEL-PERFORMANS, ad: "Editör Hızı", uygular: ORK-7,
+    ne: "⚡ Denetim turunun kısaltılması ve editörü bekletmeden koşması" ) {
+
+    Katman( kod: KAT-GEL-PRF-CEKIRDEK, takım: [ TAKIM-CEKIRDEK ], ad: "Motorun Tur Süresi",
+      ne: "Denetim motorunun bir turda okuduğu dosyalar ve kurduğu indeksler" ) {
+
+      AltKatman( kod: ALT-GEL-PRF-MOTOR, departman: kodlama, ad: "Tek Okuma",
+        ne: "☘️ Bir turda her dosyanın ve her kökün bir kez okunması" ) {
+
+        Adım( kod: PRF-PK-A03, ad: "Bir Turda Her Dosyanın Bir Kez Okunması", durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PNL-A14, PRF-MK-A06 ],
+          referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, YUZ-3.1, HTR-EKLENTI-DAR-KAPSAM-BAYAT-PANEL ],
+          üretir: [ KOD-DENETIM, KOD-KIMLIK, KOD-DENETCI, KOD-EKL-EKLENTI ],
+          ne: "⚡ Denetim turu aynı dosyaları ve aynı kökleri birden çok kez okumaktadır. 2026-12-26 tarihinde çatıda alınan profilde turun yüzde 43'ü kimlik indeksinin kurulmasına gitmiştir: indeks her kök için ayrı kurulmakta, kardeş projelerin kodlarını çözen yol aynı işi bir kez daha yapmaktadır." ) {
+          görev: [
+            "Önce tabanı ölç: bir ısınma turundan sonra çatıda ve bu depoda üç turun süresini, okunan dosya sayısını ve kurulan indeks sayısını kaydet.",
+            "Turun okuduğu dosya metinlerini, ayrıştırılmış programları ve kök indekslerini tur boyunca yaşayan tek bir yerde tut; kardeş projelerin kodlarını çözen yol da indeksi oradan alsın.",
+            "Eklenti kendi turunda ayrıştırdığı program haritasını motora versin; harita verilmediğinde motor dosyaları bugünkü gibi kendisi okusun.",
+            "Eski yol ile yeni yolun bulgularını kimlik, düzey, dosya, konum, ileti, öneri ve köken bakımından karşılaştıran bir nöbet yaz."
+          ]
+          kabul: [
+            "Bir turda aynı dosya ikinci kez okunmaz ve aynı kök ikinci kez indekslenmez; bunu sayaç ölçen bir nöbet gösterir.",
+            "Yeni yolun bulguları eski yolunkiyle birebirdir; nöbet bir bulgu eksildiğinde ve bir bulgu eklendiğinde kırmızıya döner.",
+            "Program haritası verilmediğinde eski davranış birebir korunur.",
+            "Üç turun medyanı tabanın altındadır; iki sayı da kayıttadır.",
+            "Çekirdek ve eklenti süitleri yeşildir ve sınama sayısı düşmemiştir."
+          ]
+          sınır: "Denetimin kapsadığı dosya evreni ve komut satırının davranışı değişmez. Panel için bulguları eksilten ayrı bir motor kipi yazılmaz."
+        }
+      }
+    }
+
+    Katman( kod: KAT-GEL-PRF-EKLENTI, takım: [ TAKIM-EKLENTI ], ad: "Denetimin Ayrı İş Parçacığı",
+      ne: "Denetimin editörü bekletmeden koştuğu işçi: ölçümü, üretimi ve kabulü" ) {
+
+      AltKatman( kod: ALT-GEL-PRF-OLCUM, departman: planlama, ad: "Ölçüm ve Karar",
+        ne: "☘️ Kurulu eklentide işçinin çalışıp çalışmadığının ölçülmesi" ) {
+
+        Adım( kod: PRF-IS-A01, ad: "İşçinin Ölçümü ve Kararı", durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12) · Founder 2026-10-27 tarihinde editörde takılma gördüğü için işin üstündeki bekletme mührünü kaldırmıştır.", bağımlı: [ PNL-A14 ],
+          referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, STR-3.1 ],
+          üretir: [ KOD-EKL-ESBUILD ],
+          ne: "📐 Denetim, eklentinin tek iş parçacığında bölünmeden koşar. PNL-A14 ölçümünde bu blok bir dosya olayında 2341, başlangıçta 5997 milisaniye sürmüştür. Denetimi ayrı bir iş parçacığına (işçiye) taşımanın kurulu eklentide gerçekten çalışıp çalışmadığı ve bedeli bu Adımda ölçülür; karar ölçüme göre yazılır." ) {
+          görev: [
+            "Derleme betiğine ikinci bir giriş ekle ve paketlenmiş işçiyi kurulu eklentide yükle; yüklenip yüklenmediğini ve başlama süresini ölç.",
+            "Aynı ölçümü alt süreçle de yap; ölçülmeyen bir yedek yol seçilmez.",
+            "İşçiye giden ve ondan gelen veriyi tasarla: işçi seçili çıktı dilini ve paketteki kanonun yolunu alır, her bulguyu hangi denetimin ürettiği bilgisiyle geri verir.",
+            "Kararı yaz: sayılar işçiyi destekliyorsa PRF-IS-A02 başlar, desteklemiyorsa sonuç Founder'a sunulur."
+          ]
+          kabul: [
+            "Yüklenebilirlik, başlama süresi ve veri taşıma süresi iki yol için de sayıyla kayıttadır.",
+            "Veri sözleşmesi yazılıdır ve çıktı dili ile kanon yolunu taşır.",
+            "Karar gerekçesiyle kayıttadır."
+          ]
+          sınır: "Bu Adım denetimi işçiye taşımaz; yalnız ölçer ve kararı yazar."
+        }
+      }
+
+      AltKatman( kod: ALT-GEL-PRF-ISCI, departman: kodlama, ad: "İşçinin Yazılması",
+        ne: "☘️ Denetimin işçide koşması ve işçinin sınırları" ) {
+
+        Adım( kod: PRF-IS-A02, ad: "Denetimin İşçiye Taşınması", durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-IS-A01 ],
+          referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, STR-3, STR-3.1 ],
+          üretir: [ KOD-EKL-EKLENTI, KOD-SNM-PERFORMANS ],
+          ne: "🧵 Denetimin ayrı bir iş parçacığında koşması ve editörün denetim sürerken de cevap vermesi. İşçi, güvenlik sınırı ve çökme davranışı ölçülmeden bitmiş sayılmaz." ) {
+          görev: [
+            "Tur, denetimi işçiye göndersin ve sonucu PRF-IS-A01'de yazılan sözleşmeyle alsın; işçi dosyaları kendisi okur.",
+            "Aynı anda tek denetim koşsun; işçi meşgulken gelen istekler tek bir telafi turunda toplansın.",
+            "Editörün iş parçacığında kalan en uzun bloğu ölç; 16 milisaniyeyi aşıyorsa kalan ayrıştırmayı da taşı ve taşımanın yolunu maliyeti ölçerek seç.",
+            "İşçinin çökmesini, sonucun taşınırken bozulmasını ve işçinin erişim sınırını ölçen nöbetleri yaz."
+          ]
+          kabul: [
+            "Tur sırasında editörün iş parçacığındaki en uzun bölünmez blok 16 milisaniyeyi aşmaz ve performans kanalında okunur.",
+            "İşçiden gelen sonuç, aynı girdinin editörde hesaplanan sonucuyla birebirdir.",
+            "İşçi çöktüğünde kilit serbest kalır ve kanala tek satır düşer; bu, işçi bilerek çökertilerek gösterilir.",
+            "İşçi yalnız çalışma alanı köklerini okur, hiçbir dosyaya yazmaz ve ağ modülü yüklemez; yazma ya da ağ çağrısı eklendiğinde nöbet kırmızıya döner.",
+            "İşçinin hata iletileri mutlak yol göstermez ve STR-3 sızıntı nöbeti işçi dosyasını da tarar."
+          ]
+          sınır: "Yazarken koşan tek dosyalık denetim editörün iş parçacığında kalır. İşçi yalnız Node'un kendi modüllerini kullanır. PRF-IS-A01 kararı olumlu değilse bu Adım başlamaz."
+        }
+      }
+
+      AltKatman( kod: ALT-GEL-PRF-KABUL, departman: inceleme, ad: "Hızın Kabulü",
+        ne: "☘️ Bağımsız denetim ve Founder'ın kendi penceresi" ) {
+
+        /// Founder'ın bu işin kapsamına verdiği onay (PRF-IS-A05): 2026-09-05
+        Adım( kod: PRF-IS-A05, ad: "Editör Hızının Kabul Ölçümü", durum: beklemede, öncelik: p0, onayBekler: founder, bağımlı: [ PRF-IS-A02, PRF-PK-A03 ],
+          referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12 ],
+          ne: "🔍 Hız işlerinin tek kapanış ölçümü. OZK-12'nin sayıları birlikte okunur ve Founder yazarken takılma olup olmadığını kendi penceresinde görür." ) {
+          görev: [
+            "PRF-PK-A03 ile PRF-IS-A02'nin nöbetlerini, işi yazmamış bağımsız bir denetçi yeniden koştursun ve bozma denemelerini yinelesin.",
+            "Founder'ın penceresinde üç değeri üçer kez oku: denetim turunun süresi, tur sırasındaki en uzun blok ve kaydetmeden panelin yenilenmesine geçen süre.",
+            "Founder yol haritası açıkken bir plan dosyasına yazsın ve takılma olup olmadığını söylesin."
+          ]
+          kabul: [
+            "Bağımsız denetçinin hükmü onaydır.",
+            "Çatıda denetim turu doksan beşinci yüzdelikte 1000 milisaniyenin altındadır; program haritası verildiğinde motorun kendi koşusunun medyanı 300 milisaniyenin altındadır.",
+            "En uzun bölünmez blok 16 milisaniyeyi, kaydetmeden panele geçen süre doksan beşinci yüzdelikte 500 milisaniyeyi aşmaz.",
+            "Founder yazarken takılma olmadığını kendi penceresinde görmüştür."
+          ]
+          sınır: "Bu Adım kod değiştirmez. Bir sayı tutmazsa iş ilgili Adıma geri döner."
+        }
+      }
+    }
+  }
+
+  -->|
+  ## Amaç
+  Bir ajanın işe başlarken gerekli bilgiyi eksiksiz alması ve bir işin bittiğinin
+  ölçüt ölçüt kanıtlanmasıdır. Ajan bugün uzmanın kurallarını brifingde görmez,
+  bir kabul ölçütünün karşılanıp karşılanmadığı da tek tek izlenemez.
+
+  ## Kapsam
+  Kapsar: beceri kartlarının doğru Adıma gelmesi, brifingin uzmanı ve kurallarını
+  taşıması, kabul ölçütünün izlenebilir bir düğüm olması, panelde görünmesi ve
+  ölçüte bağlı komutun Adım kapanırken koşması. Kapsamaz: hangi ajanın ne kadar
+  iyi olduğuna karar veren politika; o kapalı üründe yaşar (STR-3).
+
+  ## Sonuç
+  Blok kapandığında şef brifingi işi yapacak uzmanı kurallarıyla gösterir ve bir
+  Adım, düğüm olarak yazılmış ölçütleri doğrulanmadan bulgusuz kapanamaz.
+  |<--
+  Blok( kod: BLK-GEL-ORKESTRA, ad: "Ajan Brifingi ve Kabul Denetimi", uygular: ANY-KONTROLCU,
+    ne: "🎯 Ajanın aldığı brifingin tamamlanması ve kabul ölçütünün tek tek izlenmesi" ) {
+
+    Katman( kod: KAT-GEL-BRIFING, takım: [ TAKIM-CEKIRDEK ], ad: "Şef Brifingi",
+      ne: "Beceri kartları, uzman bilgisi ve brifingin çağrılması" ) {
+
+      AltKatman( kod: ALT-GEL-BRIFING, departman: kodlama, ad: "Brifingin İçeriği",
+        ne: "☘️ Doğru kartların ve uzman kurallarının brifinge girmesi" ) {
+
+        Adım( kod: OSS-A11, ad: "Beceri Tetikleyicilerinin Kapsamı, Seçiciliği ve Çağrı Yolu", durum: beklemede, öncelik: p0, bağımlı: [],
+          onayBekler: founder,
+          referans: [ OGR-2.2, TIP-1.5, MEK-SEF, OSS-A07 ],
+          ne: "🎯 Founder 2026-11-05 gecesi beceri tetikleyicilerinin hiçbirinin çalışmadığını bildirmiştir ve aynı gece yapılan ölçüm üç kusuru ortaya koymuştur. Birincisi kapsamdır: kadrosu kardeş bir kökte yaşayan bir çalışma alanında, kendi kökünden çağrılan sef geliştirmedeki bir Adım için hiç kart getirmemiş, aynı Adım çatıdan çağrıldığında ise 24 kart gelmiştir. İkincisi seçiciliktir: motor yalnız Adımın durumuna bakan yapısal koşulları değerlendirebilmekte, düz cümleyle yazılmış koşulları hiç değerlendirmemektedir; bu yüzden yapısal koşullu kartlar ilgisiz Adımlarda da ateşlenmiş, gelen kartların tamamı bütçeye sığmadığı için anlamını yitirecek ölçüde kırpılmıştır. Üçüncüsü çağrı yoludur: kartlar yalnız biri sef aracını çağırdığında ortaya çıkar ve bir ajan oturumu bunu kendiliğinden yapmaz." ) {
+          görev: [
+            "Kart arayışını çatı ilanına bağla: bir proje kendi kökünden sef çağırdığında çatıda duyurulmuş kardeş köklerdeki Beceri ve Tetikleyici düğümleri de bulunur; proje kimliği yine kendi kökünden türer (ORK-4 ad alanı).",
+            "Tetikleyici koşul dilini yapısal seçicilerle genişlet: Adımın projesi, AltKatmanın departmanı, Katmanın takımı ve Adıma görevli Etmen. Değerlendirilemeyen düz cümle koşulu sessizce yok sayılmaz; denetimde bir tanıyla bildirilir.",
+            "Kart bütçesini sıralamaya bağla: koşulu en dar eşleşen kartlar önce ve tam metniyle gelir, sığmayanlar kırpılmak yerine adlarıyla listelenir.",
+            "Çağrı yolunu kur: bir Adım durum-guncelle ile geliştirmeye alındığında sef çıktısı kendiliğinden üretilir ve ajanın önüne konur; dış araç köprüsü bu çıktıyı kullanabilsin diye biçimi belgelenir."
+          ]
+          kabul: [
+            "Kardeş kökte kadrosu olan bir fikstürde proje kökünden çağrılan sef ilgili kartları getirir (testli).",
+            "Departmanı ve projesi farklı iki Adım için gelen kart kümeleri birbirinden ayrışır; ilgisiz kart gelmez (testli).",
+            "Değerlendirilemeyen bir koşul denetimde tanı üretir ve bu, bozularak kanıtlanmıştır.",
+            "Bütçeyi aşan kümede hiçbir kart yarım cümleyle kırpılmaz; sığmayanların adları listelenir.",
+            "Geliştirmeye alınan bir Adım için sef çıktısının kendiliğinden üretildiği ölçülmüştür; çekirdek ve eklenti süitleri yeşildir."
+          ]
+          sınır: "Bu Adım motorun değerlendirme dilini ve çağrı yolunu kurar; kardeş depolardaki kadronun koşullarını yeniden yazmak o deponun kendi işidir. Açık depoya kapalı kadronun içeriği ya da adları yazılmaz."
+        }
+
+        /// Bu Adım önceki ORKZ-SEF-A01 kodunu taşır. 2026-08-08 tarihinde onaylanmış ve 26 Ağustos
+        /// taşımasıyla kapalı ürünün planına gitmiştir; Founder 2026-09-25 tarihinde, işi açık
+        /// aracın motorunu, tip sistemini, panelini ve kanonunu değiştirdiği için Adımın açık
+        /// aracın planına dönmesine ve bu Blokta yeni kodunu almasına hükmetmiştir.
+        /// Adımın iki dış kaynak girdisi 2026-08-10 tarihli salt okunur gstack incelemesinden
+        /// gelir (github.com/garrytan/gstack, MIT): akışın inceleme dosyalarını diskten okumayı
+        /// mekanik bir adım olarak içermesi ve oturum durumunu ölçüp basan kabuk önsözü.
+        Adım( kod: OSS-A07, ad: "Brifingin Uzmanı ve Kurallarını Taşıması", durum: beklemede, öncelik: p2, onay: "onaylandı — 2026-08-08 · ŞERH 2026-10-10 · FOUNDER (karar sayfası): Founder, şef aracının Adımın Takımını ve uzmanını önermesine ve kırık zincirin dürüst bir tanı vermesine hükmetmiştir. Gerekçe, zincirin bütün parçalarının grafta bulunması ve uzmanın bugün her brifingde elle seçilmesidir.", bağımlı: [],
+          referans: [ ORK-2.1, ORK-2.4, OGR-2.2, YAS-2.3, ETM-SAR-MOTOR, SZL-BAGLAM-PAKET, MEK-SEF, HTR-SEF-SOZLESME-UC-BAGLAMI ],
+          üretir: [ Meyve( kod: MYV-OSS-A07, tür: Karar, ne: "Uzmanın Adım, Katman ve Takım zincirinden türemesinin tasarımı ile Sözleşme ve Uç bilgisinin brifingdeki yeri" ) ],
+          ne: "🎯 Şef brifingi bugün Adımın Takımını, yığınını, üreteceği dosyaları ve atanmış uzmanın beceri kartlarını gösterir. Eksik kalan iki şey vardır: brifing uzmanın adını, anayasasını ve derslerini taşımaz; uzman atanmamışsa kimin uygun olduğunu da söylemez. Founder uzmanın grafın kendisinden bulunmasını istemiştir: Adım Katmanına, Katman Takımına, Takım uzmanına götürür." ) {
+          görev: [
+            "Kadrodaki her uzmanı Takımına bağlayan kenarı yaz; bu bağ bugün yoktur ve zincirin son halkası eksiktir.",
+            "Brifing zinciri okuyup uzmanı önersin. Zincir kırıksa (Katmansız Adım, Takımsız Katman, uzmansız Takım) hangi halkanın eksik olduğunu söylesin; sessizce varsayılan bir uzman seçmesin.",
+            "Atanan ya da önerilen uzmanın adını, anayasasındaki kuralları ve derslerini gerekçeleriyle birlikte brifinge ekle.",
+            "Adımın eriştiği Sözleşmelerin alanlarının ve Uçların yol ile metodunun brifinge girip girmeyeceğini ölçerek kararlaştır ve kararı uygula."
+          ]
+          kabul: [
+            "Bir uzmana atanmış Adımın brifingi, referans alanına elle yazılmasa da uzmanın adını, anayasasındaki kuralları ve derslerini gösterir.",
+            "Uzmanı atanmamış Adımda brifing uzmanı zincirden önerir; zincirin kırık olduğu üç durumun her biri eksik halkanın adıyla bildirilir. Bunu sınamalar ölçer.",
+            "Uzmanın kendi beceri kartları tetikleyiciyle gelen kartlardan ayırt edilir ve brifing Adımın üreteceği dosyaları listeler; bugünkü davranış korunmuştur.",
+            "Sözleşme ve Uç bilgisinin kararı gerekçesiyle kayıttadır.",
+            "Brifingin boyutu önce ve sonra ölçülmüştür; çekirdek süiti yeşildir."
+          ]
+          sınır: "Brifing ölçüsüz büyütülmez ve kart kırpma davranışı korunur. OSS-A11 aynı dosyayı (sef.ts) değiştirdiği için iki Adım aynı anda yürütülmez. Bu işin kanon maddesi taslağı OSS-A08'de, o Adım daha önce kapanmışsa bu Adımın kapanışında Founder'a gösterilir."
+        }
+      }
+    }
+
+    Katman( kod: KAT-GEL-KABUL, takım: [ TAKIM-CEKIRDEK, TAKIM-EKLENTI ], ad: "Kabul Ölçütü",
+      ne: "Ölçütün düğüm olması, denetlenmesi ve komutunun koşması" ) {
+
+      AltKatman( kod: ALT-GEL-KABUL-KOD, departman: kodlama, ad: "Ölçütün Veri Modeli",
+        ne: "☘️ Kabul ölçütünün düğümü ve ölçüte bağlı komut" ) {
+
+        /// Bu Adım önceki ORKZ-KABUL-A01 kodunu taşır. 2026-08-08 tarihinde onaylanmış ve 26 Ağustos
+        /// taşımasıyla kapalı ürünün planına gitmiştir; Founder 2026-09-25 tarihinde, işi açık
+        /// aracın motorunu, tip sistemini, panelini ve kanonunu değiştirdiği için Adımın açık
+        /// aracın planına dönmesine ve bu Blokta yeni kodunu almasına hükmetmiştir.
+        Adım( kod: OSS-A06, ad: "Kabul Ölçütünün Düz Metinden Düğüme Çevrilmesi", durum: beklemede, öncelik: p2, onay: "onaylandı — 2026-08-08", bağımlı: [],
+          referans: [ TIP-0, MIM-1.6, ORK-3.2, ETM-SAR-MOTOR, SZL-ETMEN-CIKTI ],
+          ne: "☑️ Bir Adımın kabul alanı bugün düz metin listesidir. Motor bir cümleyi izleyemez; bu yüzden hangi ölçütün karşılandığı, kimin ve ne zaman doğruladığı yazılamaz. Ölçüt kendi kodu ve durumu olan bir düğüm olduğunda Adımın bittiği ölçüt ölçüt gösterilebilir." ) {
+          görev: [
+            "Bugünkü yazımı ölç: kaç Adımda kaç ölçüt vardır, hangileri liste, hangileri tek cümledir ve kabul alanı motorda nerelerde okunur.",
+            "Kabul ölçütü için yeni bir tip tasarla: kod, ölçüt metni, denetim durumu (bekliyor, geçti, kaldı), doğrulayan ve doğrulama tarihi. Tipin, alanların ve değerlerin İngilizce karşılığını aynı anda sözlüğe yaz.",
+            "Eski yazım okunmaya devam etsin: düz metin liste, bekliyor durumundaki ölçütler olarak görünsün.",
+            "Sınıflama kaydını ve türetilmiş yüzleri yeniden üret; mühür kayıtlarını aynı işlemede tazele."
+          ]
+          kabul: [
+            "siniflama aracı yeni tipi şemasıyla gösterir ve zorunlu alanları arasında denetim durumu vardır.",
+            "Aynı ölçüt Türkçe ve İngilizce yazıldığında aynı düğümü verir.",
+            "Düz metin liste taşıyan bir Adım hata almaz; depodaki hiçbir Adım bu değişiklik yüzünden yeni bir bulgu vermez.",
+            "Bir Adımın ölçütleri graf aracıyla tek tek listelenir ve her birinin denetim durumu okunur.",
+            "Çekirdek süiti yeşildir; depo denetimi sıfır hata ve sıfır uyarı verir."
+          ]
+          sınır: "Panelin görünümü bu Adımda değişmez; işaret kutusu OSS-A08'in işidir."
+        }
+
+        /// Founder hükmü (2026-11-28): Bu iş çok önemli bir konu olarak kayda geçmiştir ve unutulmamalıdır.
+        /// Gerekçe şudur: yapay zekâ ile geliştirme yapanların en sık bildirdiği iki dert, kullanımdan kalkmış
+        /// API'lerin yazılması ve mimari kuralların koda yansımaması, bugün Sarmal'ın tek başına yakalayamadığı
+        /// kod düzeyindeki kusurlardır. Sarmal kuralı ajana hatırlatır, fakat motor kabul ölçütündeki denetim
+        /// komutunu (örneğin `flutter analyze` ya da bir lint aracı) kendisi çalıştırmaz; 2026-11-28 tarihinde
+        /// çekirdek kaynağı okunarak bu ölçülmüştür. Ölçütün komutu motor tarafından koşturulduğunda çerçeve ile
+        /// dilin kendi denetim araçları birleşir. Founder işin YouTube canlı kodlama yayınları başladığında ele
+        /// alınmasına hükmetmiştir.
+        Adım( kod: OSS-A13, ad: "Makine Ölçütünün Adım Kapanırken Çalıştırılması", durum: beklemede, öncelik: p1, bağımlı: [ OSS-A06, OSS-A08 ],
+          referans: [ ORK-6.4 ],
+          ne: "⚙️ Kabul ölçütüne bağlanan denetim komutunun Adım kapanırken motor tarafından çalıştırılması. Bugün bir Adımın kabul alanında 'flutter analyze sıfır uyarı verir' yazılabilir ve ajan bunu okur, fakat komutu çalıştırmak ajanın ya da insanın iradesine kalmıştır; motor sonucu görmeden Adım tamamlandı durumuna geçebilir. Ölçüt bir makine komutu taşıdığında ve motor onu kapanışta koşturduğunda, kullanımdan kalkmış API ya da çiğnenmiş bir mimari kural gibi kod düzeyindeki kusurlar da kapıda yakalanır." ) {
+          görev: [
+            "Kabul ölçütü düğümüne isteğe bağlı bir makine komutu alanı ekle; alan komutu, çalışma dizinini, zaman aşımını ve başarı koşulunu (çıkış kodu) taşısın.",
+            "durum-guncelle aracı bir Adımı tamamlandı durumuna geçirmeden önce o Adımın makine komutlarını çalıştırsın; komutlardan biri başarısızsa yazımı reddetsin ve komutun çıktısını tanı olarak döndürsün.",
+            "Komutların çalıştırılmasını güvenlik sınırına bağla: bir depo açıldığında ya da denetim koştuğunda hiçbir komut kendiliğinden çalışmaz; komut yalnız kapanış anında ve kullanıcının bu depo için verdiği açık izinle çalışır.",
+            "Komutun sonucunu ölçüt düğümünün denetim durumuna ve Adımın koşu kaydına yaz; panel sonucu OSS-A08'in işaret kutusunda göstersin.",
+            "Bir Flutter örnek projesinde uçtan uca prova yap: ajanın kullanımdan kalkmış bir API yazdığı ve kapının Adımı kapatmadığı an gerçek koşuyla gösterilsin."
+          ]
+          kabul: [
+            "Makine komutu başarısız olan bir Adımın tamamlandı yazımı reddedilir ve tanı komutun çıktısını taşır; bunu bir nöbet ölçer.",
+            "Komutu başarılı olan bir Adımın kapanışında ölçüt geçti durumuna geçer ve sonuç koşu kaydında okunur.",
+            "İzin verilmemiş bir depoda hiçbir komut çalışmaz; deponun açılması ve denetimin koşması komut çalıştırmaz; bunu bir mutasyon sınaması kanıtlar.",
+            "Flutter örnek projesindeki prova gerçek koşuyla yapılmış ve sonucu kayda geçmiştir.",
+            "Çekirdek ve eklenti sınama süitleri regresyonsuz yeşil geçer."
+          ]
+          sınır: "Bu Adım herhangi bir dilin denetim aracını yeniden yazmaz; yalnız ilan edilmiş komutu çalıştırır ve sonucunu okur. Komutlar ağ erişimi gerektiren ya da diske kalıcı yazan işler için kullanılmaz. Kabul ölçütünün veri modeli OSS-A06'nın, işaret kutusu OSS-A08'in işidir."
+        }
+      }
+
+      AltKatman( kod: ALT-GEL-KABUL-INC, departman: inceleme, ad: "Ölçütün Denetimi",
+        ne: "☘️ Doğrulamanın kim tarafından yapıldığının izlenmesi ve panelde görünmesi" ) {
+
+        /// Bu Adım önceki ORKZ-DENETIM-A01 kodunu taşır. 2026-08-08 tarihinde onaylanmış ve 26 Ağustos
+        /// taşımasıyla kapalı ürünün planına gitmiştir; Founder 2026-09-25 tarihinde, işi açık
+        /// aracın motorunu, tip sistemini, panelini ve kanonunu değiştirdiği için Adımın açık
+        /// aracın planına dönmesine ve bu Blokta yeni kodunu almasına hükmetmiştir.
+        /// Founder'ın bu işin kapsamına verdiği onay (OSS-A08): 2026-08-08 · ŞERH 2026-10-10 ·
+        /// FOUNDER (karar sayfası): Founder, üç motor işi bittiğinde kanon madde taslaklarının
+        /// kendisine gösterilmesine hükmetmiştir; gerekçe, her maddenin zorlamasının o işlerde
+        /// doğan gerçek bir tanıya bağlanması gerekliliğidir.
+        Adım( kod: OSS-A08, ad: "Kabul Denetiminin Grafta ve Panelde Görünmesi", durum: beklemede, öncelik: p2, onayBekler: founder, bağımlı: [ OSS-A06 ],
+          referans: [ ORK-6.3, YUZ-3.3, YAS-2.3, YAS-3.4, TIP-0, ETM-SAR-DENETCI, SZL-ETMEN-CIKTI ],
+          ne: "🔍 Kanon, işi yapan ile denetleyenin ayrı olmasını ister. Bu ayrılık bugün Adım düzeyinde yaşar; bir Adımın tamamlandı ilanı, ölçütlerin tek tek doğrulandığını söylemez. Bu Adım doğrulamayı ölçüte bağlar, panelde gösterir ve kuralın kanona nasıl yazılacağını Founder'a sunar." ) {
+          görev: [
+            "Ölçüt düğümünü onu doğrulayan uzmana bir kenarla bağla; doğrulayan yazılmadan ölçüt geçti olamasın.",
+            "Düğüm olarak yazılmış ölçütlerinden biri doğrulanmamışken tamamlandı ilan edilen Adıma tanı ver. Düz metin ölçütler bu tanının dışındadır, yoksa bitmiş Adımların tamamı bir anda bulguya döner.",
+            "Panelde her ölçütün yanına üç durumu ayırt eden bir işaret kutusu çiz ve doğrulayanın adını göster.",
+            "İşi yapan ile doğrulayanın aynı kişi olmasını engelleyen nöbeti yaz.",
+            "Bu Adımın, OSS-A06'nın ve bitmişse OSS-A07'nin kanon maddesi taslaklarını gerçek tanı kimliklerine bağlayarak yaz ve Founder'a göster. Kanon metni yalnız Founder'ın sözüyle değişir."
+          ]
+          kabul: [
+            "Düğüm ölçütlerinden biri doğrulanmamış bir Adım tamamlandı ilan edildiğinde denetim tanı üretir; düz metin ölçüt taşıyan bitmiş Adımların hiçbiri yeni bulgu vermez.",
+            "Panelde her ölçütün yanında üç durumu ayırt eden işaret kutusu görünür ve doğrulayanın adı okunur.",
+            "İşi yapanın kendi ölçütünü doğrulama denemesi reddedilir; bu bozma sınamasıyla gösterilmiştir.",
+            "Founder'a sunulan her madde taslağı hüküm, gerekçe, örnek ve zorlama parçalarını taşır ve zorlaması canlı bir tanı kimliğine bağlıdır; Founder'ın hükmü tarihi ve gerekçesiyle kayıttadır.",
+            "Onaylanan madde kanona yazıldığında türetilmiş yüzler yeniden üretilmiştir; çekirdek ve eklenti süitleri yeşildir."
+          ]
+          sınır: "Denetçinin nasıl ölçeceği bu Adımın konusu değildir; o kendi anayasasında yaşar. Kanon metni Founder'ın hükmü olmadan değişmez."
+        }
+      }
+    }
+  }
+
+  -->|
+  ## Amaç
+  Kanonun söylediği ile motorun yaptığının aynı olmasıdır. Bugün birkaç madde
+  şemanın taşımadığı bir alanı istemekte, birkaç hüküm de yazılı olduğu hâlde
+  hiçbir tanıyla ölçülmemektedir.
+
+  ## Kapsam
+  Kapsar: öncelik alanının tek biçime inmesi, Founder'ın onayladığı kanon
+  hükümlerinin metne yazılması, kademe adları, koşu kaydı, Blok durum kayıtları ve
+  teslim düzeni. Kapsamaz: yeni bir kanon hükmü. Kanon metnine dokunan her cümle
+  Founder'a gösterilir.
+
+  ## Sonuç
+  Blok kapandığında bu hükümlerin her biri ya bir tanıyla ölçülür ya da kanondan
+  çıkmıştır ve kanon ile sınıflama kaydı aynı şeyi söyler.
+  |<--
+  Blok( kod: BLK-GEL-KANON, ad: "Kanon ile Motorun Eşitlenmesi", uygular: ORK-7,
+    ne: "⚖️ Yazılı hükümlerin motorda karşılık bulması ve bayat cümlelerin düzelmesi" ) {
+
+    Katman( kod: KAT-GEL-KANON, takım: [ TAKIM-CEKIRDEK ], ad: "Kanon ve Şema",
+      ne: "Kanon metni, sınıflama kaydı ve hükümleri ölçen tanılar" ) {
+
+      AltKatman( kod: ALT-GEL-KANON-PLN, departman: planlama, ad: "Kanon Hükümleri",
+        ne: "☘️ Founder'ın kararını isteyen metin ve şema değişiklikleri" ) {
+
+        Adım( kod: RFM-MOTOR-A01, ad: "Öncelik Alanının Tek Biçime İnmesi", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [ RFM-KANON-A01 ],
+          referans: [ ORK-3.4 ],
+          ne: "🔀 Kanonun ORK-3.4 maddesi önem ve acil alanlarını ister; motorun şeması ise öncelik alanını p0 ile p3 arasındaki değerlerle taşır. Biri değişmelidir. Founder 2026-08-10 tarihinde göçün eşlemesine hükmetmişti: p0 önem yüksek ile acil bayrağına, p1 yükseğe, p2 normale, p3 düşüğe iner. O gün 71 beyan vardı; 2026-12-26 ölçümünde örnekler dahil 424 beyan bulunmuştur. Göçün bedeli değiştiği için önce Founder'a yön sorulur." ) {
+          görev: [
+            "Founder'a iki yolu bedeliyle göster: bütün beyanları önem ve acil alanlarına göçürmek ya da ORK-3.4 maddesini p0 ile p3 kademelerine döndürmek.",
+            "Founder göçü seçerse: şemadan öncelik alanını kaldır, önem (yüksek, normal, düşük) ile acil (evet) alanlarını iki dilde ilan et ve bütün beyanları Founder'ın eşlemesiyle çevir; eşlemeye uymayan beyanı tek tek incele.",
+            "Founder kademelere dönüşü seçerse: ORK-3.4 maddesini bugünkü şemaya uydur ve ona atıf veren maddeleri aynı turda düzelt.",
+            "Sözlüğü ve türetilmiş yüzleri aynı turda tazele."
+          ]
+          kabul: [
+            "Founder'ın seçimi tarihi ve gerekçesiyle kayıttadır.",
+            "Kanon, sınıflama kaydı ve sözlük aynı alanı ve aynı değerleri söyler; ikinci bir kademe kümesi kalmamıştır.",
+            "Göç seçildiyse kaynakta eski kademe beyanı sıfırdır ve bu aramayla ölçülmüştür.",
+            "Depo denetimi sıfır hata ve sıfır uyarı verir; çekirdek ve eklenti süitleri ile iki dillilik nöbeti yeşildir."
+          ]
+          sınır: "Göç yalnız alan adı ve değer çevirisidir; hiçbir Adımın metni, durumu ya da tarihi değişmez. Eski değerler için geçiş yedeği bırakılmaz."
+        }
+
+        Adım( kod: HST-MTR-A18, ad: "Karar Sayfasının Kanon Hükümleri", durum: beklemede, öncelik: p2, onayBekler: founder, üretir: [ KOD-KANON-TUTARLILIK ], bağımlı: [ HST-MTR-A13 ],
+          referans: [ KYN-OGR-A02, VIT-POSTA-A06, HTR-SARMA-KAYDI-ILE-KAPSAMA-TANISI-CELISIYOR, HTR-TERFI-KANITI-YUZEY-AYRISMASI, HTR-DOSYA-MUHRU-ORTU-GENISLETMESI ],
+          ne: "📜 Founder'ın 2026-10-10 tarihinde karar sayfasında verdiği kanon hükümleri kanona insin" ) {
+          görev: "Founder 2026-10-10 tarihinde karar sayfasında yedi kanon hükmü vermiştir ve yedisi de onaylıdır. MIM-2, bir dosyanın tek canlı Kod kimliği taşıdığını, onu üreten Adımların üretir kenarıyla bağlandığını ve kapanmış Adımların satır içi ilanlarının tarih kaydı olduğunu söyler. MIM-1.4 ile ORK-2.4 Katmanın Takıma bağlandığını ve teknolojinin Takımdan okunduğunu söyler. TIP-1.1'in Uygulamayı Proje altında kurma izni sınıflama kaydına eklenir. ORK-1.1'e esnek rejimde ara kademenin isteğe bağlı olduğu yazılır. YAS-4.2 terfi kanıtı tanısının bugünkü davranışını, yani bilgi düzeyinde ve yalnız komut satırında basılmasını yazar ve terfi tamamlanınca maddenin yeniden açılacağı bir hatırlatıcıya bağlanır. MIM-3.4 mühür kümesinin örtüyle genişletilmesinin bugün kapalı olduğunu söyler. Founder kapısının tek ölçütü onayBekler alanı olduğu için kanondaki geçiş dönemi yedeği ifadesi kaldırılır. Her değişiklik yalnız ilgili cümleye dokunur; kanon mühürleri ile nöbet kaydı tazelenir ve türetilmiş yüzler resmî üreticilerle yeniden üretilir. ORK-9'a dokunan HST-MTR-A13 önce birleşir. 2026-12-26 tarihli plan onarımı dört cümle daha bulmuştur ve bunlar yalnız Founder'ın onayıyla yazılır: ORK-3.5 maddesinin örneği ile zorlama paragrafı ve DIL-1.8 maddesinin zorlama paragrafı, plandan kalkan işlere söz vermeyi bırakır; sınıflama kaydının Beceri kuralı bir Adıma kullanır yerine referans kenarını öğretir, çünkü kullanır kenarı yalnız Katmandan Teknolojiye gider; Adım şemasına, motorun zaten okuduğu etkisiz alanı eklenir."
+          kabul: [
+            "yedi hüküm kanon metnindedir ve her biri yalnız ilgili cümleyi değiştirmiştir",
+            "Founder dört ek cümlenin yeni hâlini görmüş ve onaylamıştır; bitmiş Adımlardan hiçbiri bu cümleler yüzünden şema dışı alan ya da kullanır kenarı bulgusu vermez",
+            "sınıflama kaydı Projenin Uygulamayı sarmasına izin verir ve bunu bir sınama ölçer",
+            "kanon mühürleri, nöbet kaydı ve türetilmiş yüzler tazelenmiştir; taşıyıcı ile belge metni eşit kalır",
+            "denetim 0 hata, süitler yeşil"
+          ]
+          sınır: "Hükümlerin dışında hiçbir madde değişmez; motorun davranışı bu Adımda değişmez"
+        }
+      }
+
+      AltKatman( kod: ALT-GEL-KANON-KOD, departman: kodlama, ad: "Hükümleri Ölçen Tanılar",
+        ne: "☘️ Yazılı hükmün motorda ve panelde ölçülmesi" ) {
+
+        Adım( kod: HST-MTR-A19, ad: "Katı Rejimde Bloksuz Katman Uyarısı", durum: beklemede, öncelik: p3, üretir: [ KOD-DENETCI ], bağımlı: [ HST-MTR-A18 ],
+          referans: [ HTR-BLOK-DISI-KATMAN-TANISIZ ],
+          ne: "🧱 Katı rejimde bir Blokun dışında kalan Katman uyarı alsın, esnek rejimde sessiz kalsın" ) {
+          görev: "Founder'ın 2026-10-10 hükmüyle kademe atlama yasağı yalnız katı rejimi bağlar: esnek rejimde ara kademe isteğe bağlıdır, katı rejimde ise bir Blokun dışında kalan Katman uyarı alır. Motor bugün bu durumda hiçbir tanı üretmemektedir. Yeni bir uyarı tanısı tanı kümesinin tek kaydındaki artırma adımıyla eklenir; önce katı ve esnek rejimde Bloksuz bir Katman taşıyan iki fikstürle kırmızı sınama yazılır ve çatıdaki projelerde yeni uyarının kaç kez ateşlediği önce ölçülür."
+          kabul: [
+            "katı rejimde Blok dışındaki Katman uyarı alır, esnek rejimde almaz (önce kırmızı, sonra yeşil)",
+            "çatıdaki projelerde yeni uyarının sayısı önce ve sonra raporlanır",
+            "denetim 0 hata, süitler yeşil"
+          ]
+          sınır: "Esnek rejimdeki sarma serbestliği değişmez; tanı yalnız artırma adımıyla eklenir"
+        }
+
+        Adım( kod: UYM-AD-A01, ad: "Kademe Adlarının Ölçülmesi", durum: beklemede, öncelik: p1, bağımlı: [],
+          referans: [ DIL-1.6, HTR-KADEME-ADLARI-UYUMU ],
+          üretir: [ KOD-SNF-KANON, KOD-DENETCI, KOD-TANI-SICILI, KOD-TANI-METINLERI ],
+          ne: "🏷️ Plandaki bütün Faz, Blok, Katman ve AltKatmanların adı vardır ve adlar büyük harfle başlar; şablonlar ve doğuş paketi de düzelmiştir. Eksik kalan ölçümdür: şema Blok için adı zorunlu saymaz ve adsız ya da yanlış yazılmış bir kademeyi hiçbir tanı bildirmez." ) {
+          görev: [
+            "Sınıflama kaydında Blok tipine ad alanını zorunlu ekle, adsız Blok taşıyan sınama örneklerini düzelt ve türetilmiş yüzleri aynı turda tazele.",
+            "Adsız kademe ile ad yazımı tanılarını sicile, üreticiye ve iki dilli metne birlikte yaz. Ad yazımı kuralı dosyanın dilini izler, çünkü Türkçe büyük harf kuralı İngilizce bir plana uygulanamaz.",
+            "DIL-1.6 maddesinin zorlama paragrafını iki tanının adıyla tazele ve metni Founder'a göster."
+          ]
+          kabul: [
+            "Ağaçta adsız Faz, Blok, Katman ya da AltKatman kalmaz; iki tanı örnekte uyarı verir ve canlı ağaçta sessizdir.",
+            "İngilizce yazılmış bir planda doğru yazılmış adlar tanı almaz; bunu bir sınama ölçer.",
+            "Doğuş paketinin ürettiği plan dört kademeyi de hükme uygun adla yazar ve bu bir nöbetle korunur.",
+            "Depo denetimi sıfır hata ve sıfır uyarı verir; çekirdek ve eklenti süitleri yeşildir."
+          ]
+          sınır: "Hiçbir kod değişmez; kapanmış Adımların metnine ve tarihine dokunulmaz."
+        }
+
+        Adım( kod: UYM-KOSU-A01, ad: "Bundan Sonraki Kapanışların Kayıtla Yapılması", durum: beklemede, öncelik: p1, bağımlı: [],
+          referans: [ DIL-1.7, YAS-3.4, HTR-KOSU-GUNLUGU-GOCU, HTR-KANITSIZ-KAPANIS-NOBETSIZ ],
+          üretir: [ KOD-DENETCI, KOD-TANI-SICILI, KOD-TANI-METINLERI, KOD-YOLHARITA ],
+          ne: "📜 DIL-1.7, bir Adımın koşu alanının Koşum kaydı olmasını ister. 2026-12-26 ölçümünde 217 Adımın koşusu düz metindir ve 135 bitmiş Adımın hiç koşu kaydı yoktur. Eski kayıtları dönüştürmek pahalıdır ve kullanıcıya bir şey kazandırmaz; bu Adım yalnız bundan sonra kapanan Adımların kayıtla kapanmasını sağlar." ) {
+          görev: [
+            "Yeni kapanan bir Adımın koşusu düz metinse uyarı veren tanıyı yaz; eski kapanışlar muaf tutulur ve muafiyetin nasıl beyan edildiği yazılır.",
+            "Panelden bir Adım tamamlandı yapılırken Koşum kaydı yoksa kullanıcı uyarılsın ve kayıt istensin.",
+            "Koşu kaydı taşıdığı hâlde beklemede duran Adımı bildiren bir nöbet yaz. Nöbet durumu ilerletmez, yalnız ayrışmayı gösterir, çünkü kayıt bazen yalnız bir ölçüm turuna aittir.",
+            "DIL-1.7 maddesinin zorlama paragrafını tanıların adıyla tazele ve metni Founder'a göster."
+          ]
+          kabul: [
+            "Örnekte yeni kapanan Adımın düz metin koşusu uyarı verir; eski kapanışlar canlı ağaçta sessizdir.",
+            "Panelden Koşum kaydı olmadan kapatılan Adım uyarı üretir ve kayıt ister; bu bozma sınamasıyla gösterilmiştir.",
+            "Koşu kaydı taşıyıp beklemede duran Adım örnekte bildirilir; bildirilmeyen durumlar gerekçesiyle yazılıdır.",
+            "Şef brifingi koşu tarihçesini taşımaz; depo denetimi sıfır hata ve sıfır uyarı verir."
+          ]
+          sınır: "Eski kapanışlara geriye dönük koşu yazılmaz ve eski düz metinler dönüştürülmez."
+        }
+      }
+    }
+
+    Katman( kod: KAT-GEL-DUZEN, takım: [ TAKIM-CEKIRDEK, TAKIM-EKLENTI ], ad: "Kayıt ve Teslim Düzeni",
+      ne: "Blok durum kayıtları ve işin depoya teslim edilme biçimi" ) {
+
+      AltKatman( kod: ALT-GEL-DUZEN, departman: kodlama, ad: "Kayıt ve Kanca",
+        ne: "☘️ Durum kayıtlarının bölünmesi ve teslim kurallarının kancada ölçülmesi" ) {
+
+        /// Founder'ın bu işin kapsamına verdiği onay (UYM-DRM-A01): 2026-09-11 · ŞERH 2026-12-09 ·
+        /// FOUNDER HÜKMÜ 2026-09-11: Founder, Durumlar panelinin ve onun öncülü olan Blok durum
+        /// kayıtlarının geliştirmeye alınmasına ve bu işin mağaza yüklemesini beklememesine
+        /// hükmetmiştir. 2026-09-12 tarihli devir, bu Adımın mağaza Adımına bağımlı kenarının
+        /// hükümle çeliştiğini ve düzeltileceğini kaydetmiştir; kenar bu şerhle kaldırılmıştır.
+        /// Gerekçe şudur: hüküm üç ay boyunca yalnız durum kaydında kalmış ve kenar yerinde durduğu
+        /// için Adım seçilebilir olmamıştır; mağaza Adımının açık kalan tek kabul kalemi Founder'ın
+        /// gözüyle yapılacak bir denetimdir ve bu Adımın işiyle ilgisi yoktur. ŞERH 2026-12-19 ·
+        /// FOUNDER HÜKMÜ 2026-12-19: Founder, Durumlar yüzeyinin bu Adımı beklemeden yalın hâliyle
+        /// yapılmasına hükmetmiştir (UYM-DRM-A02). Yüzeyin Blok kayıtlarını ana kaydın altında
+        /// gruplaması bu Adımın görevine ve kabul ölçütüne taşınmış ve Adım yüzeyin Adımına bağımlı
+        /// yazılmıştır, çünkü gruplamanın dayandığı kenar burada doğar ve gösterileceği yüzey orada
+        /// kurulur.
+        Adım( kod: UYM-DRM-A01, ad: "Blok Durum Kayıtlarının Doğması", durum: beklemede, öncelik: p1,
+          onayBekler: founder, bağımlı: [],
+          referans: [ MIM-3.3, HTR-BLOK-DURUM-KAYITLARI ],
+          ne: "🗂️ MIM-3.3 hükmünün uygulanması: is/durum/blok_durum rafı anadizine ilan edilir, iki bin beş yüz satırı aşan ana kayıt Blok kayıtlarına ayrıştırılır, ana kayıt her Blok kaydına referans kenarıyla bağlanır, kaydı olmayan Blok ile bağlanmamış kayıt tanıları doğar ve doğuş paketi ile oturum ritüelleri Blok kaydını öğrenir. Beş ayak HTR-BLOK-DURUM-KAYITLARI kaydındadır." ) {
+          görev: [
+            "Rafı önce anadizine ilan et; ilansız dizinde doğan gövde ilansız gövde tanısına düşer.",
+            "Ana kaydı okuyarak hangi paragrafın hangi Bloka ait olduğunu kararlaştır ve Blok kayıtlarını aç; hiçbir cümle çöpe gitmez.",
+            "Ana kayıttan her Blok kaydına referans kenarını yaz ve kilitler listesindeki tek durum kaynağı kilidini düşür.",
+            "Kaydı olmayan Blok ile ana kayda bağlanmamış kayıt tanılarını doğur ve MIM-3.3 maddesinin zorlama paragrafını tazele; doğuş paketi ile açılış ve kapanış ritüellerine Blok kaydını öğret.",
+            "Durumlar yüzeyine Blok kayıtlarını öğret: yüzey her projenin ana kaydının altında, o kayda referans kenarıyla bağlı Blok kayıtlarını gruplayarak gösterir (YUZ-3.5)."
+          ]
+          kabul: [
+            "Durum taşıyan her Blokun kendi kaydı vardır ve ana kayıt hepsine referans kenarıyla bağlıdır; motor bu evreni graftan okur.",
+            "Durumlar yüzeyi her projenin Blok kayıtlarını ana kaydının altında gruplayarak gösterir; Founder canlı pencerede gözle doğrular.",
+            "İki yeni tanı fikstürde kırmızı yanar ve canlı ağaçta sessizdir.",
+            "`sarmal denetle-proje` sıfır hata ve sıfır uyarı verir."
+          ]
+          sınır: "Kayıtların içeriği yeniden yazılmaz, yalnız taşınır ve bağlanır; tarih tahrif edilmez."
+        }
+
+        /// Founder'ın bu işin kapsamına verdiği onay (UYM-HALKA-A01): 2026-09-10 · ŞERH 2026-10-10
+        /// · FOUNDER (karar sayfası): Founder teslim halkasının beş ayrıntısına hükmetmiştir: dal
+        /// Blok başınadır ve blok/<blok-adı> biçiminde adlanır; Adım kodu işleme gövdesinin son
+        /// satırında Adım satırı olarak yazılır; birleştirme isteğinin gövdesi Ne, Neden, Kapı ve
+        /// kapanan Adımların listesini taşır; her Adım kendi işlemesindedir ve bir Adıma
+        /// bölünemeyen plan değişikliği ayrı bir plan işlemesi olur; birden çok oturuma yayılan
+        /// Adımın yarım gövdesi dalda ara işleme olarak kalır ve Adım geliştirmede kalır. 30
+        /// Ağustos hükmü bu yönde düzeltilir; gerekçe, Blok dallarının iki aydır böyle yürümesi ve
+        /// çalışma ağacında bekleyen işin ajan ya da oturum değişince kaybolabilmesidir.
+        Adım( kod: UYM-HALKA-A01, ad: "Teslim Kurallarının Yazılı Düzene İnmesi", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [],
+          referans: [ ORK-9, HTR-BLOK-TESLIM-HALKASI-UYUMU ],
+          ne: "🔁 Founder teslim düzeninin beş ayrıntısına 2026-10-10 tarihinde karar vermiştir; uzak depo ve birleştirme istekleri de artık kullanılmaktadır. Buna karşın ORK-9 maddesi ayrıntıların sonra kararlaştırılacağını söyler, sürüm yönetişimi kaynağı konu dalını istisna sayar ve kanca ne Adım satırını ne dal adını ölçer. Bu Adım kararları bu üç yere yazar." ) {
+          görev: [
+            "Beş kararı ORK-9 maddesine yaz ve yeni metni Founder'a göster.",
+            "Sürüm yönetişimi kaynağının dal modeli ile işleme tanesi bölümlerini ve katkı rehberinin iki dilini aynı kararlara uydur.",
+            "İşleme kancasına Adım satırı ile dal adı denetimini ekle."
+          ]
+          kabul: [
+            "Sürüm yönetişimi kaynağı, katkı rehberinin iki yüzü ve ORK-9 maddesi aynı düzeni anlatır; bunu bir nöbet ölçer.",
+            "Kanca Adım satırı taşımayan işlemeyi ve biçim dışı dal adını reddeder; bir Adıma bölünemeyen plan işlemesi geçer. Bu bozma sınamasıyla gösterilmiştir.",
+            "Founder ORK-9'un yeni metnini onaylamıştır; depo denetimi sıfır hata ve sıfır uyarı verir."
+          ]
+          sınır: "Eski işlemelerin iletileri ve eski dalların adları değiştirilmez."
+        }
+      }
+    }
+  }
+
+  -->|
+  ## Amaç
+  Birikmiş bakım işlerinin tek yerde bitirilmesidir: sınama sonucunun görünmesi,
+  dosya ilanlarının ölçülmesi, büyük kaynak dosyalarının bölünmesi ve bayat
+  kayıtların ayıklanması.
+
+  ## Kapsam
+  Kapsar: hatırlatıcıların ve eski borç listesinin Founder ile gözden geçirilmesi,
+  çift kod ilanı nöbeti, denetçi dosyasının bölünmesi, beyansız Markdown
+  dosyalarının bildirilmesi, öğretim kartlarının düzeltilmesi, Mini Grafın
+  hafiflemesi ve gerçek VS Code süitinin kapıya bağlanması. Kapsamaz: yeni özellik.
+
+  ## Sonuç
+  Blok kapandığında hiçbir hatırlatıcı sahipsiz değildir, kırmızı bir sınama
+  panelden görülür ve öğretim kartları bugünkü kanonu anlatır.
+  |<--
+  Blok( kod: BLK-GEL-BAKIM, ad: "Bakım ve Kaynak Disiplini", uygular: ORK-7,
+    ne: "🧹 Birikmiş borçların ayıklanması, ölçülmesi ve kapatılması" ) {
+
+    Katman( kod: KAT-GEL-BKM-MOTOR, takım: [ TAKIM-CEKIRDEK ], ad: "Motor ve Kayıt Bakımı",
+      ne: "Hatırlatıcılar, dosya ilanları, denetçi dosyası, Markdown dosyaları ve öğretim kartları" ) {
+
+      AltKatman( kod: ALT-GEL-BKM-PLN, departman: planlama, ad: "Biriken Kayıtların Ayıklanması",
+        ne: "☘️ Hatırlatıcıların ve borç listesinin Founder ile karara bağlanması" ) {
+
+        Adım( kod: HST-AYK-A01, ad: "Biriken Hatırlatıcıların Ayıklanması", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [],
+          referans: [ STR-2, YAS-4.1, HTR-V1-BORC-OTURUMU ],
+          ne: "🧺 Founder 2026-10-29 tarihinde panelde biriken hatırlatıcıların temizlenmesine hükmetmiştir. İşi bitmiş ya da geçersiz kalanlar kapatılmış, var olan bir Adımda süren işler o Adıma bağlanmış, kendi Adımı olmayan motor ve yüz borçları ise kaybolmasınlar diye bu Adıma bağlanmıştır. Bu Adım bağlı her hatırlatıcıyı ve v1 öncesinden kalan borç listesini Founder ile tek oturumda, kalem kalem ele alır; Founder o listenin yayından sonraki ilk gündem olmasına 2026-08-05 tarihinde hükmetmiştir ve yayın 2026-11-11 tarihinde yapılmıştır." ) {
+          görev: [
+            "Bu Adıma bağlı her hatırlatıcıyı kaynağından oku ve bugünkü kodda hâlâ geçerli olup olmadığını ölç.",
+            "Her biri için tek bir karar ver: kapat (şerhiyle), var olan bir Adıma bağla, yeni bir Adım aç ya da bilinçli olarak rafa kaldır; kararı Founder'a sun.",
+            "v1 öncesinden kalan borç listesini aynı oturumda ele al ve bugün hâlâ geçerli olanı ayır: emekli tanı adları, sınama örneklerindeki eski karar numaraları, meyve haritasındaki çapraz yorum, sicilden çıkarılmayı bekleyen otuz dokuz eski kimlik, plan ve tarihçedeki karşılıksız atıflar, terfi turundan kalan sekiz borç türü, yorum isteyen on yedi şema alanı, kökteki arşiv rafının incelenmesi, dış çalıştırma motoru vizyonu, devir kaydının sahipliği ve tanımsız sembol tanısı.",
+            "Hiçbir Adıma bağlı olmayan önemli kayıtlara gerçek bir Adım bul: meyve muafiyeti, dış onay kaydı, kardeş kökte ad alanı, boş klasör iskeleti, açık depo sızıntı kalkanı ve proje temizlik turu."
+          ]
+          kabul: [
+            "Bu Adıma bağlı hiçbir hatırlatıcı kalmamıştır; her biri kapatılmış, başka bir Adıma bağlanmış ya da rafa kaldırılmıştır ve her kararın tarihli şerhi vardır.",
+            "Borç listesindeki her kalem tarihli bir hükme kavuşmuştur: kapandı, ertelendi ya da yeni bir Adıma bağlandı; sahipsiz borç kalmamıştır.",
+            "Deponun denetimi sıfır hata vermektedir."
+          ]
+          sınır: "Bu Adım kod yazmaz; yalnız hatırlatıcıların ve borçların akıbetini belirler. Yeni açılan Adımların işi kendi Adımlarında yapılır."
+        }
+      }
+
+      AltKatman( kod: ALT-GEL-BKM-KOD, departman: kodlama, ad: "Motor Bakımı",
+        ne: "☘️ Yeni nöbetler ve büyük dosyanın bölünmesi" ) {
+
+        Adım( kod: BKM-DNT-A17, ad: "Çift Kod İlanı Nöbeti", durum: beklemede, öncelik: p3, onay: "onaylandı — 2026-10-10 · FOUNDER (karar sayfası): Founder, her dosyanın tek canlı Kod düğümü olmasına, kapanmış Adımların üretir listesindeki satır içi ilanların tarih kaydı sayılmasına ve nöbetin onları canlı çiftlere katmadan ayrıca bilgi olarak göstermesine hükmetmiştir. Gerekçe, gezinme ve etki araçlarının bir dosya için tek düğüm göstermesidir.", bağımlı: [ HST-MTR-A12 ],
+          referans: [ MIM-2, MIM-3 ],
+          üretir: [ KOD-DENETCI ],
+          ne: "🪪 Bir dosya planda iki ayrı Kod düğümüyle ilan edildiğinde gezinme ve etki araçları onu iki ayrı şey sanar. 2026-12-26 tarihinde böyle 18 dosya bulunmuş ve hepsi tek kimliğe indirilmiştir. Bu Adım aynı kusurun geri gelmesini önleyen nöbeti yazar." ) {
+          görev: [
+            "Aynı dosyayı ikinci kez ilan eden canlı Kod düğümünü uyarı olarak bildiren tanıyı yaz ve tanı kümesine tek kaydındaki artırma adımıyla ekle.",
+            "Kapanmış Adımların satır içi ilanlarını tarih kaydı say ve ayrıca bilgi olarak göster.",
+            "Nöbeti kapıya bağlamadan önce bu depoda ve çatıdaki öteki projelerde kaç uyarı doğacağını ölç."
+          ]
+          kabul: [
+            "Canlı tarafta birden çok Kod ilanı taşıyan dosya sayısı sıfırdır; tarih kayıtları ayrıca bilgi olarak raporlanır.",
+            "Nöbet kapıya bağlıdır ve canlı ağaca geri eklenen bir çift ilanı uyarıyla yakalar (önce kırmızı, sonra yeşil).",
+            "Çatıdaki projelerde doğan uyarı sayısı önce ve sonra kayıttadır.",
+            "Depo denetimi sıfır hata verir, süitler yeşildir."
+          ]
+          sınır: "Tarih kayıtları silinmez ve ne alanları yeniden yazılmaz."
+        }
+
+        Adım( kod: BKM-KBK-A03, ad: "Büyük Çekirdek Dosyalarının Bölünmesi", durum: beklemede, öncelik: p2, bağımlı: [ BKM-KBK-A02 ], referans: [ YAS-4.1, MIM-1.6 ],
+          üretir: [ KOD-DENETCI ],
+          ne: "✂️ Çekirdeğin denetçi dosyası 2026-12-26 ölçümünde 5882 satırdır ve içinde onlarca bağımsız nöbet yaşar; bin satırı aşan on bir kaynak dosya vardır. Founder bu boyutu 2026-09-02 tarihinde kabul edilebilir bulmamıştır ve iş yayının sonrasına bırakılmıştır; yayın 2026-11-11 tarihinde yapılmıştır." ) {
+          görev: [
+            "Denetçi dosyasındaki nöbetleri işlevlerine göre kümele ve her kümeyi kendi dosyasına taşı; her küme ayrı bir işlemedir.",
+            "Bin satırı aşan öteki dosyaları aynı yolla böl: tanı metinleri, kimlik, şef, komut satırı, graf, denetim, döngü, doğrulayıcı, MCP sunucusu ve kural motoru.",
+            "Bölünmesi okunurluğu bozan ya da üretilen bir dosya varsa gerekçesini yaz ve kararı Founder'a sun."
+          ]
+          kabul: [
+            "Çekirdekte bin satırı aşan kaynak dosya kalmaz; üretilen dosyalar bu sayımın dışındadır ve dışta oldukları kayıtta yazılıdır.",
+            "Çekirdek süiti bölmeden önce ve sonra aynı sınama sayısıyla yeşildir; hiçbir nöbet değiştirilmemiş ya da silinmemiştir.",
+            "Dışa açık imzalar birebir korunmuştur ve eklenti süiti değişmeden yeşildir."
+          ]
+          sınır: "Davranış, kural ve tanı değişmez; yalnız dosya sınırları taşınır. Kod tabanının İngilizceye çevrilmesiyle aynı anda yürütülmez, çünkü ikisi de aynı dosyaları baştan sona değiştirir."
+        }
+
+        /// Founder hükmü (2026-11-28): Founder çatıda son haftalarda yazılan dosyaların çoğunun Markdown
+        /// olduğunu, oysa Sarmal'ın bir Markdown dosyasının içeriğini denetleyemediğini gözlemlemiş ve
+        /// bunun nedenini sormuştur. Ölçüm, çatıda bütün içeriğin .sar dosyalarında yaşamasını isteyen
+        /// kilitli bir kurum kararının bulunduğunu, fakat kararın hiçbir mekanik zorlaması olmadığı için
+        /// 2026-11-01 tarihinden bu yana araç gereği zorunlu olmayan yerlerde de Markdown dosyaları
+        /// yazıldığını göstermiştir. Founder bu Adımın yazılmasını onaylamıştır; kodlama YouTube canlı
+        /// kodlama dönemine bırakılmıştır.
+        Adım( kod: KYN-KYN-A06, ad: "Beyansız Markdown Dosyasının Tanı Alması", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [],
+          referans: [ YUZ-1.2, DIL-1 ],
+          ne: "🚫 Bir proje ağacında, anadizinde izin verilmemiş bir Markdown dosyası bulunduğunda motorun bunu adıyla bildirmesi. Sarmal bir Markdown dosyasının yalnız içindeki kod atıflarını okur; içeriğini, doğruluğunu ve yapısını denetleyemez ve kapı kancası .md yazımında hiç çalışmaz. Bu yüzden bir projede içeriğin .sar yerine Markdown dosyalarına yazılması sessizce gerçekleşir ve o içerik denetimin, panelin ve grafın dışında kalır. Kural ilan edilip zorlanmadığında bir ay içinde yeniden bozulur; tanı bu zorlamayı sağlar." ) {
+          görev: [
+            "Proje ağacındaki Markdown dosyalarını ölç ve bugünkü dağılımı kayda geçir: araç gereği zorunlu olanlar (ajan tanımları, CLAUDE.md işaretçileri, depo README ve CHANGELOG dosyaları, motorun ürettiği türetilmiş yüzler) ile içerik taşıyanlar ayrı sayılsın.",
+            "Bu deponun içerik taşıyan Markdown dosyalarını (2026-12-26 ölçümünde izlenen 60 dosyanın 3'ü is/nitelik, 6'sı ogreti/felsefe, 1'i oz/ceviri, 5'i ogreti/bilgi altındadır) kısa özeti ve önerilen hükmüyle, Founder'ın tek tek işaretleyebileceği bir sayfada listele; Founder bu sayfayı 2026-10-10 tarihinde istemiştir.",
+            "Anadizinde izinli Markdown yollarını gerekçesiyle ilan etmeye yarayan bir beyan biçimi tasarla; beyan ayakizi konvansiyonu gibi sebep bağlı bir beyaz liste olsun ve kör bir susturma olmasın.",
+            "İzin verilmemiş her Markdown dosyası için uyarı düzeyinde bir tanı üret; tanı dosyanın yolunu, içeriğin hangi .sar tipine taşınabileceğine dair bir öneriyi (Çıkarım, Fikir, Deney, belge bloğu) ve beyan biçiminin örneğini iki dilde taşısın.",
+            "Kapı kancasının yeni bir Markdown dosyası yazıldığında da denetim koşturmasını ve tanıyı yazan ajana iletmesini sağla.",
+            "Uzun ve biçimli metnin .sar belge bloğunda rahat yazılıp yazılamadığını ölç; eksik bir biçim varsa (tablo, alıntı, kod çiti) onu bu Adımın bulgusu olarak kayda geçir."
+          ]
+          kabul: [
+            "İzinli olmayan bir Markdown dosyası taşıyan proje denetimden uyarıyla geçer ve tanı dosyanın yolunu ve taşıma önerisini taşır; bunu bir nöbet ölçer.",
+            "Anadizinde gerekçesiyle izin verilmiş bir Markdown dosyası tanı üretmez; gerekçesiz beyan reddedilir.",
+            "Motorun kendi ürettiği türetilmiş yüzler ve ajan tanımları gibi araç gereği zorunlu dosyalar varsayılan olarak tanı almaz ve bunu bir nöbet ölçer.",
+            "Kapı kancası yeni bir Markdown dosyası yazıldığında denetim koşturur ve tanıyı ajana iletir.",
+            "Bu deponun içerik taşıyan her Markdown dosyası için Founder kaynak ya da yüz hükmünü gerekçesiyle vermiştir; dosya ya gerekçesiyle ilan edilmiş ya da .sar gövdesine dönüşümü bir Adıma bağlanmıştır.",
+            "Çekirdek ve eklenti sınama süitleri regresyonsuz yeşil geçer."
+          ]
+          sınır: "Bu Adım var olan Markdown dosyalarını taşımaz ve silmez, yalnız bu deponunkileri listeler; taşıma her projenin kendi planının işidir. Tanı uyarı düzeyindedir ve hiçbir yazımı engellemez. Sarmal hangi projelerin Markdown tutamayacağına karar vermez; yalnız projenin kendi beyanını uygular."
+        }
+      }
+
+      AltKatman( kod: ALT-GEL-BKM-INC, departman: inceleme, ad: "Öğretim Kartlarının Okunması",
+        ne: "☘️ On dört aile kartının kanonla karşılaştırılması ve Founder'ın okuması" ) {
+
+        /// Founder'ın bu işin kapsamına verdiği onay (KYN-OGR-A02): 2026-08-08 · ŞERH 2026-10-10 ·
+        /// FOUNDER (karar sayfası): Founder iki anlam ayrılığına hüküm vermiştir. Birincisinde
+        /// MIM-1.4 ile ORK-2.4'ün metni 2 Ekim hükmüne uydurulur ve iki madde Katmanın Takıma
+        /// bağlandığını, teknolojinin Takımdan okunduğunu söyler; gerekçe, hükmün yeni olması ve
+        /// bütün projelerin ona göre kurulmuş olmasıdır. İkincisinde sınıflamaya Projenin
+        /// Uygulamayı sarabileceği izni eklenir; gerekçe, bugün hiçbir canlı ağaçta Uygulama düğümü
+        /// bulunmadığı için iznin kimseyi etkilememesi ve kanonun örneğinin doğru kalmasıdır. İki
+        /// hükmün uygulanması HST-MTR-A18'dedir; düzeltilen sekiz kartın okunması ayrıca Founder'ı
+        /// bekler.
+        Adım( kod: KYN-OGR-A02, ad: "Öğretim Kartlarının Düzeltilip Okunması", durum: geliştirmede, öncelik: p1, onayBekler: founder, referans: [ YUZ-1.2, OGR-2.1, MIM-0 ], üretir: [ KOD-OGRETIM-TEMEL, KOD-OGRETIM-PLAN, KOD-OGRETIM-YASA, KOD-OGRETIM-BILGI, KOD-OGRETIM-OZ, KOD-OGRETIM-ETMEN, KOD-OGRETIM-ORKESTRASYON, KOD-OGRETIM-TEKNOLOJI, KOD-OGRETIM-URUN, KOD-OGRETIM-NITELIK, KOD-OGRETIM-SUREC, KOD-OGRETIM-ARKAYUZ, KOD-OGRETIM-YUZEY, KOD-OGRETIM-DAVRANIS ], koşu: Koşum( kod: KSM-KYN-OGR-A02, tarih: 2026-09-13, kanıt: "depo denetimi sıfır hata sıfır uyarı · çekirdek süiti 1377/1377 · eklenti süiti 763/763 · iki paketin tip denetimi temiz · öğretim ve türetilmiş yüz nöbetleri 13/13 · üreteç 14 kartı değiştirmedi · işleme 3ee9ff9", ne: "On dört kartın anlatısı bugünkü ağaç ve kanonla karşılaştırıldı; sekiz kartta dokuz bayat kod, dosya yolu, alıntı ve sayı anlatı bölgesinin içinde düzeltildi, altı kart temiz bulundu ve üreteç iskeletin güncel olduğunu gösterdi. Dört ölçüm yeşildir ve depo denetimi sıfır hata ile sıfır uyarı verir. Açık kalanlar Founder'ın metinleri okuması ile kanon ve sınıflama arasındaki iki anlam ayrılığının hükmüdür." ), bağımlı: [ KYN-OGR-A01 ], ne: "🎓 On dört sınıf ailesinin öğretim anlatısı yazılmıştır, fakat en az iki kart bugünkü kanona uymaz: plan ve teknoloji kartları her Katmanın tek bir Teknolojiye bağlandığını söyler, kanon ise 2026-09-20 tarihinden beri Katmanın bir Takıma da bağlanabileceğini söylemektedir. Kartlar önce kanona uydurulur, sonra Founder onları okur." ) {
+          görev: [
+            "ogreti/ogretim/aile_plan.md ve aile_teknoloji.md kartlarındaki bayat cümleyi düzelt; aile_plan.md kartının bu Adımın durumunu anan cümlesini çıkar, çünkü Adım kapandığında yanlış olur.",
+            "Öteki on iki kartı kanonla karşılaştır ve bayat kalan her cümleyi düzelt.",
+            "Kartları Founder'ın okuyacağı tek bir sayfada topla. Anlatı açılış, gövde ve kapanış olarak kalır: aile hangi soruyu cevaplar, öteki ailelerle ilişkisi nedir ve canlı ağaçtan alınmış örneği hangisidir."
+          ]
+          kabul: [
+            "On dört ailenin de anlatısı üç parçalı olarak yazılmıştır ve her örnek canlı ağaçtan alınmıştır",
+            "Metinler akıcı düz yazıdır; anlatım tire işaretine ve madde listesine yaslanmaz",
+            "Hiçbir kart kanonla çelişen bir cümle taşımaz; karşılaştırmanın sonucu kart kart kayıttadır",
+            "Founder metinleri okumuş ve içerik üretimine uygun bulmuştur; hüküm şerhli onay olarak kayda geçmiştir"
+          ]
+          sınır: "Bu Adım öğretim metnini üretir. Video, sunum ve yayın biçimine dönüştürme yayın rayının işidir."
+        }
+      }
+    }
+
+    Katman( kod: KAT-GEL-BKM-EKLENTI, takım: [ TAKIM-EKLENTI ], ad: "Eklenti Bakımı",
+      ne: "Mini Grafın ağırlığı ve sınama sonucunun görünmesi" ) {
+
+      AltKatman( kod: ALT-GEL-BKM-YUZ, departman: kodlama, ad: "Mini Grafın Hafiflemesi",
+        ne: "☘️ Klasik görünümün ürettiği sayfanın küçültülmesi" ) {
+
+        Adım( kod: BKM-DNT-A19, ad: "Klasik Görünümün Düğüm Başına Ağırlığı", durum: beklemede, öncelik: p2, bağımlı: [],
+          referans: [ BKM-DNT-A18 ],
+          ne: "🪶 Mini Grafın klasik görünümü gerçek planda düğüm başına yaklaşık 1 KB HTML üretmektedir. 2026-10-25 tarihinde 36 düğümlük yeni bir Faz klasik görünümü 292 KB'tan 332 KB'a çıkarmış ve 300 KB'lık ölçek nöbetini kırmıştır; Founder nöbetin sınırını gerekçesiyle 400 KB'a çıkarmış ve görünümün hafifletilmesini bu Adıma bağlamıştır. Varsayılan ağaç görünümü aynı planda 167 KB'tır." ) {
+          görev: [
+            "Klasik görünümün HTML'inde düğüm başına hangi parçanın ne kadar yer tuttuğunu ölç ve en ağır üç parçayı kayda geçir.",
+            "Görünümün görsel sonucunu değiştirmeden düğüm başına ağırlığı azalt; tekrar eden biçim bilgisi ortak sınıfa ya da tek tanıma taşınır.",
+            "Ölçek nöbetinin sınırını yeniden 300 KB'a indir ve gerçek planda üç görünümün de bu sınırın altında kaldığını göster."
+          ]
+          kabul: [
+            "Gerçek planda klasik görünüm 300 KB'ın altındadır ve ölçek nöbetinin sınırı yeniden 300 KB'tır.",
+            "Görünümün görsel sonucu değişmemiştir; bu, önce ve sonra alınan ekran görüntüleriyle karşılaştırılmıştır.",
+            "Eklenti süiti yeşildir."
+          ]
+          sınır: "Görünümün tasarımı ve bilgi içeriği değişmez; yalnız üretilen HTML hafifler."
+        }
+      }
+
+      AltKatman( kod: ALT-GEL-BKM-SNM, departman: sınama, ad: "Sınama Sonucunun Görünmesi",
+        ne: "☘️ Gerçek VS Code süitinin kapıya bağlanması ve sonucun panele inmesi" ) {
+
+        /// Founder'ın bu işin kapsamına verdiği onay (BKM-DNT-A14): 2026-09-10 · ŞERH 2026-10-10 ·
+        /// FOUNDER (karar sayfası): Founder beş karar vermiştir: sınama sonucu Bildirimler
+        /// yüzeyinde ayrı bir grup olarak görünür; birim süiti her işlemede, gerçek kabuk süiti
+        /// sürekli tümleştirmede koşar; yüzey son raporu tarihiyle gösterir ve rapor bayatsa bunu
+        /// söyler; sonuç süitin ürettiği makine okunur rapor dosyasından okunur; gerçek kabuk süiti
+        /// her birleştirme isteğinde sürekli tümleştirmede koşar. Gerekçe, yeni panel açmadan
+        /// görünürlük sağlanması, rapor dosyasının koşum aracının çıktı biçiminden dayanıklı olması
+        /// ve iki dakikalık süitin her işlemeyi yavaşlatmamasıdır.
+        Adım( kod: BKM-DNT-A14, ad: "Sınama Sonucunun Yüzeye İnmesi", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [],
+          referans: [ YUZ-3.3, HTR-SINAMA-SONUCU-YUZEYSIZ ],
+          ne: "🧪 Kırmızı yanan bir sınama bugün yalnız uçbirimde görünür. Gerçek VS Code içinde koşan süit 2026-12-20 kaydında 84 sınamanın tamamında yeşildir, fakat hiçbir kapıda koşmaz; bu yüzden bozulduğu gün kimse fark etmez. Founder beş ayrıntıya 2026-10-10 tarihinde karar vermiştir." ) {
+          görev: [
+            "Gerçek VS Code süitini sürekli tümleştirmede her birleştirme isteğinde koştur.",
+            "Süitler makine okunur bir sonuç raporu üretsin; Bildirimler yüzeyi raporu ayrı bir grup olarak göstersin, tarihini yazsın ve bayatsa bunu söylesin.",
+            "Gerçek VS Code süiti koşarken depo ağacının içine yazdığı geçici dosyaların o sırada koşan denetimi kırmızıya çevirmesini önle; çözümü ölçerek seç."
+          ]
+          kabul: [
+            "Gerçek VS Code süiti yeşildir ve bir kapıda koşar; kapı sürekli tümleştirme akışında görünür.",
+            "Kırmızı bir sınama Bildirimler yüzeyinde görünür ve Founder bunu canlı pencerede görmüştür.",
+            "Süit koşarken aynı ağaçta çalıştırılan denetim, süitin geçici dosyaları yüzünden hata vermez.",
+            "Depo denetimi sıfır hata ve sıfır uyarı verir."
+          ]
+          sınır: "Kaydetme anında süit koşturulmaz; editörün hızından geri verilmez."
+        }
+      }
+    }
+  }
+
+  -->|
+  ## Amaç
+  Panelin Founder'dan beklenenleri eksiksiz listelemesi ve Tren sekmesinin
+  tıklanıp gezilebilen bir şema olmasıdır.
+
+  ## Kapsam
+  Kapsar: Onaylar listesinin eski onay kaydı yüzünden sakladığı kapılar ve Tren
+  sekmesinin ölçülmüş eksikleri. Kapsamaz: kapalı kardeş eklentinin canlı ajan
+  görünümü.
+
+  ## Sonuç
+  Blok kapandığında Founder kendisini bekleyen bütün işleri tek listede görür ve
+  bir ajanın kime bağlı olduğunu üzerine gelerek okur.
+  |<--
+  Blok( kod: BLK-GEL-PANEL, ad: "Onaylar ve Tren", uygular: ORK-7,
+    ne: "🖥️ Onay listesinin tamlığı ve Tren şemasının etkileşimi" ) {
+
+    Katman( kod: KAT-GEL-PANEL, takım: [ TAKIM-EKLENTI ], ad: "Panel Yüzleri",
+      ne: "Makinist'teki Onaylar listesi ve Tren sekmesindeki şirket şeması" ) {
+
+      AltKatman( kod: ALT-GEL-PANEL, departman: kodlama, ad: "Panel Kodu",
+        ne: "☘️ Kapı listesinin ve şemanın davranışı" ) {
+
+        /// Founder'ın bu işin kapsamına verdiği onay (VIT-POSTA-A06): 2026-09-10 · ŞERH 2026-10-10
+        /// · FOUNDER (karar sayfası): Founder, Founder kapısının tek ölçütünün onayBekler alanı
+        /// olmasına hükmetmiştir: kanondaki geçiş dönemi yedeği ifadesi kaldırılır, kapı taşıyan
+        /// bütün açık Adımlara onayBekler yazılır ve Onaylar panelinde tek listede görünürler.
+        /// Gerekçe, üç kaynağın üç farklı sayı üretmesi ve Founder'dan bugün ne beklendiği
+        /// sorusunun tek yerden cevaplanması gerekliliğidir.
+        Adım( kod: VIT-POSTA-A06, ad: "Founder'ı Bekleyen Bütün İşlerin Tek Listede Görünmesi", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [ VIT-POSTA-A02, HST-MTR-A18 ],
+          referans: [ YUZ-3.3, HTR-FOUNDER-KAPISI-SORGULANAMIYOR ],
+          üretir: [ KOD-ONAY-CEKIRDEK, KOD-SNM-POSTA ],
+          ne: "🧑‍⚖️ Bugün benden ne bekleniyor sorusunun cevabı Onaylar listesinde durmalıdır. Panel kapıyı artık yalnız onayBekler alanından okur ve kapı taşıyan açık Adımlara bu alan yazılmıştır. Kalan kusur şudur: Adımda eski bir onay kaydı varsa panel kapıyı kapanmış sayar ve Founder'ın bakışını bekleyen Adım listede görünmez." ) {
+          görev: [
+            "İşe başlama onayı ile kapanış onayının nasıl ayırt edileceğini ölçerek kararlaştır ve Founder'a sun; eski onay kayıtlarının metni değişmez.",
+            "Kararı onay kapılarını toplayan tarayıcıya uygula; eski onay kaydı taşıyan fakat hâlâ Founder'ı bekleyen açık Adım listede görünsün.",
+            "Nöbet kur: onayBekler taşıyan açık Adım eski onay kaydı olsa da görünür, taşımayan görünmez."
+          ]
+          kabul: [
+            "Founder Onaylar panelinden kendisini bekleyen bütün Adımları tek listede görür ve canlı pencerede gözle doğrular.",
+            "Depoda kapı taşıyıp onayBekler alanı taşımayan açık Adım sıfırdır; bu ölçülmüştür.",
+            "Eski onay kaydı taşıyan bir Adımın açık kapısı listede görünür; bunu bir nöbet ölçer.",
+            "Eklenti süiti yeşildir; depo denetimi sıfır hata ve sıfır uyarı verir."
+          ]
+          sınır: "Kanon ve sınıflama kaydındaki geçiş dönemi yedeği cümlesi HST-MTR-A18'de kalkar. Graf aracının yeni alanlar döndürmesi bu Adımın dışındadır."
+        }
+
+        Adım( kod: PNL-A32, ad: "Tren Şemasının Etkileşimli Hâle Getirilmesi", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [ PNL-A11 ],
+          referans: [ OZK-16, PNL-A11, HTR-TREN-IKI-GORUNUM, HTR-TREN-DAR-PANEL-SIRASI ],
+          üretir: [ KOD-TREN-GORUNUM, KOD-TREN-BETIK, KOD-SNM-TREN-SEMA, KOD-YOLHARITA-CEKIRDEK ],
+          ne: "🖱️ Founder 2026-11-05 gecesi Tren sekmesinin bir resim gibi durduğunu, hiçbir öğesinin fareye cevap vermediğini bildirmiştir. O günden beri profil kartı tıklamayla açılmakta, uzman listeleri kapalı başlamakta ve lider koltuğunun çelişen uyarısı kalkmış bulunmaktadır. 2026-12-26 tarihinde gerçek çalışma alanında ölçülen kalan eksikler şunlardır: ajanın üzerine gelmek kimlere bağlı olduğunu göstermez, çift tıklama kaynağa gitmez, açılan gruplar pencere yenilenince unutulur, ikinci kat ofise göre değil rafa göre dizilir, beş ajan kartı aynı anda hem Makinist'e bağlı hem yöneticisi yok yazar, boş iş akışı yuvaları birer tam kutu kaplar, bir departman başlığı bütün bir paragraftır ve Ray kökü ofis yerine proje sayısını gösterir." ) {
+          görev: [
+            "Bağ çizgilerini kutuların arkasına al ve silik çiz; bir ajanın üzerine gelindiğinde yalnız onun yöneticisine ve yönettiklerine giden çizgiler öne çıksın.",
+            "Bir ajana çift tıklandığında kaynak dosyadaki tanımı açılsın; tek tıklamanın bugünkü profil kartı korunsun.",
+            "İkinci katı Ray ağacıyla aynı düzene getir: önce ofisler, her ofisin altında kendi kadrosu; ofis başlıkları açılıp kapansın ve bu hâl oturumlar arasında korunsun.",
+            "Yöneticisi yok uyarısını çizginin okuduğu aynı bağdan üret; bağlı ajan ve en üst koltuk bu uyarıyı almasın, uyarının neyi saydığı ipucunda yazsın.",
+            "Boş iş akışı yuvalarını tek satırlık bir sayaçla göster; uzun departman adını kısalt ve tam metni ipucunda ver; başlıklarda ad ile sayı arasına boşluk koy.",
+            "Ray ağacının kök satırında ofis sayısını göster, proje toplamı ipucunda kalsın.",
+            "Dar panelde geliştirmedeki işin ağacının üste alınıp alınmayacağını iki ekran görüntüsüyle Founder'a sor ve kararı uygula."
+          ]
+          kabul: [
+            "Bir ajanın üzerine gelindiğinde yalnız onun bağlı olduğu çizgiler öne çıkar ve bu bir nöbetle ölçülür.",
+            "Ajana tıklamak profil kartını açar, çift tıklama tanımına gider; ikisi de gerçek VS Code süitinde sınanmıştır.",
+            "İkinci kat ofis başlıklarıyla dizilir, başlıklar açılıp kapanır ve hâl yeniden yüklemede korunur.",
+            "Çizgi ile yöneticisi yok uyarısı çelişmez; en üst koltuk uyarı taşımaz; sayı, kaynaktan ayrıca sayılan listeyle eşittir ve kapsamı ipucunda yazılıdır. Bunu bozma sınaması gösterir.",
+            "1400 piksel genişliğindeki alt panelde ilk açılışta bütün yönetici kartları kaydırmadan görünür.",
+            "Ray kök satırı ofis sayısını gösterir.",
+            "Çekirdek, eklenti ve gerçek VS Code süitleri ile görsel kontrol yeşildir; ekran görüntüleri Founder'a sunulmuş ve onaylanmıştır."
+          ]
+          sınır: "Arama ve süzgeçler, ajanların canlı iş durumu ve boş yuvadan ajan doğurma akışı bu Adımın işi değildir; canlı ajan görünümü kapalı ürünün kardeş eklenti yuvasından gelir (PNL-A13). Şirket şemasının veri modeli değişmez. Açık depoya hiçbir şirketin, ofisin ya da kişinin adı girmez."
+        }
+      }
+    }
+  }
+}

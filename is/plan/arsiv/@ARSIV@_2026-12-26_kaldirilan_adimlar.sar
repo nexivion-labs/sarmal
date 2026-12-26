@@ -3,7 +3,7 @@
 //
 //   NEDEN: Founder 2026-12-26 tarihinde plandaki eski ve yanlış Adımların
 //   kaldırılmasını istemiştir. Açık seksen üç Adım tek tek koda ve kayıtlara
-//   karşı ölçülmüş, bir bölümü plandan çıkmıştır. Bu kayıt yalnız ne olduğunu söyler:
+//   karşı ölçülmüş, 37 plandan çıkmıştır. Bu kayıt yalnız ne olduğunu söyler:
 //   düşen Adımın işi yapılmayacaktır, birleşen Adımın işi yazılı Adımda sürer.
 //   Adımların eski tam metni git tarihçesinde, e39462c işlemesindedir.
 //
@@ -16,6 +16,36 @@
 
 | Kod | Ad | Ne oldu | Neden | İçeriği nerede |
 |---|---|---|---|---|
+| BKM-OLG-A12 | Kaçış Uyarısının Hataya Terfisi | düştü | Sürekli tümleştirme sıfır uyarı istediği için hataya terfi burada bir şey eklemez; öteki şart başka bir projenin seçimine bağlıydı | Yok; tanı uyarı olarak yaşar |
+| BKM-DNT-A03 | Plan Hijyeni | birleşti | Kenar borçları kapanmış, çift ilanlar 2026-12-26 tarihinde temizlenmiştir; kalan yalnız nöbettir | BKM-DNT-A17 |
+| BKM-INC-A01 | V1 Borç Değerlendirme Oturumu | birleşti | Hatırlatıcı ayıklamasıyla aynı oturumdur | HST-AYK-A01; borç listesi görevinde yazılıdır |
+| EKL-F6-A02 | GitHub Dil Kimliği Başvurusu | düştü | GitHub yalnız yüzlerce depoda kullanılan dilleri kabul eder ve bu şart karşılanmıyor | Başvurunun koşulu .gitattributes dosyasının yorumundadır |
+| OSS-A10 | Deneme Sürüşü ve Postmortem Disiplinlerinin Yazılması | düştü | Başarısız koşudan sonra ne yapılacağı artık SZL-KURTARMA sözleşmesinde ve motorda yaşıyor; kalan metin hiçbir işi bekletmiyordu | MEK-SEF |
+| OSS-A03 | Rol Seçiminin Teknolojiden Türemesi | birleşti | Tasarladığı zincirin çoğu yazılmıştır; kalan, brifingin uzmanı önermesidir | OSS-A07 |
+| OSS-A09 | Üç Motor İşinin Kanonda Hüküm Kazanması | birleşti | Yalnız üç işi bekleyen bir son görevdi | OSS-A08 |
+| UYM-FAZ-A01 | Blokun Fazının Dosyasında Görünmesi | düştü | Bloklar artık Fazlarının dosyasında yaşıyor (MIM-1.2); Founder 2026-11-28 tarihinde iptal etmiştir | Yok |
+| KYN-KYN-A04 | İkinci Dalga Markdown Sınıflandırması | birleşti | Aynı Founder kararını beyansız Markdown tanısı da istiyordu | KYN-KYN-A06 |
+| KYN-HASAT-A01 | Reform Günlüğünün On Bir Kalemi | düştü | Konusu olan dosya kapalı laboratuvar deposundadır; Founder 2026-11-28 tarihinde işin o deponun planına taşınmasına hükmetmiştir | On bir kalemin tam metni bu deponun e39462c işlemesindeki Adımdadır; laboratuvar planına henüz yazılmamıştır |
+| KYN-HIZ-A01 | Beyan ile Gerçeğin Hizalanması | birleşti | Bayat liste Founder'ın 2026-11-28 hükmüyle iptal edilmiş, hizalamayı 2026-12-26 plan onarımı yapmıştır; kalan yalnız nöbettir | UYM-KOSU-A01 |
+| RFM-MOTOR-A03 | Kod Önerici Araç | düştü | Yanlış biçimi ve ilansız öneki motor zaten bildiriyor; sonraki numara graftan okunuyor | Yok |
+| RFM-BLOK-A01 | Blok Sırasının Zorlanması | düştü | Faz zinciri tanıları ve Adım bağımlılıkları sırayı zaten kuruyor; üçüncü bir sıra düzeni gereksizdi | ORK-3.5 metninin düzeltilmesi HST-MTR-A18'de |
+| PRF-PK-A01 | Panel Kipinin Tasarımı | düştü | Panelin göstermediği denetimler turun yalnız yüzde altısını tutuyor; ayrı bir kip bu kazanca değmez | Yok |
+| PRF-PK-A02 | Panel Kipinin Yazılması | düştü | Panel kipi yazılmayacak | Yok |
+| PRF-PK-A04 | Panel Kipi Eşitlik Nöbeti | birleşti | Kip yok; bulgu akışının eşitliği hız işinin kendi ölçütüdür | PRF-PK-A03 |
+| PRF-PK-A05 | Panel Kipi Denetimi ve Disk Ölçütü | birleşti | Hız ölçümleri tek kapanışta toplandı | PRF-IS-A05 |
+| PRF-PK-A06 | Panel Kipinde Güvenlik Üreticileri | düştü | Hiçbir denetim atlanmadığı için gözden geçirilecek liste kalmadı | Yok |
+| PRF-PK-B01 | Turun Panel Kipini Kullanması | düştü | Panel kipi yazılmayacak | Yok |
+| PRF-PK-B02 | Panel Kipi Bağının Nöbeti | düştü | Panel kipi yazılmayacak | Yok |
+| PRF-PK-B03 | Panel Kipi Bağının Denetimi | düştü | Panel kipi yazılmayacak | Yok |
+| PRF-IS-A03 | Kalan Bloğun Taşınması | birleşti | Aynı taşımanın ikinci yarısıydı | PRF-IS-A02 |
+| PRF-IS-A04 | İşçi Nöbetleri | birleşti | İşçi nöbetsiz bitmiş sayılmaz | PRF-IS-A02 |
+| PRF-IS-A06 | İşçinin Erişim Sınırı | birleşti | Sınır, işçinin kendi kabul ölçütüdür | PRF-IS-A02 |
+| HST-MTR-A03 | Tanı Kimliklerinin Tanım Yüzeyi | düştü | Kolaylıktı; araç bu adların kapsam dışında olduğunu zaten söylüyor | Tanı kimliklerinin İngilizce karşılığı IKD-DIL-A05'te |
+| MGZ-A02 | Kısıtlı Modda Eklentinin Sesi | birleşti | Kodu bitmişti; kalan bakış aynı penceredeydi | MGZ-A08 |
+| MGZ-A09 | İngilizce Yüzün Tek İlkesi | düştü | Dosyanın her dilde Türkçe görünmesi ilkesi kalktı; Sarmal iki yazımı da tanıyacak | İki Dil Mevsimi (OZK-19); uygulanan kısmın tarihçesi KOD-INGILIZCE-YUZ ile MGZ-A11'de |
+| PNL-A16 | İkinci Basamağın Teslimi | birleşti | Panel ana dala girmiş ve yayımlanmıştır; kalan yalnız benioku metinleridir | MGZ-A07 |
+| PNL-A17 | Üçüncü Basamağın Teslimi | düştü | Birleştirme 2026-10-29, yayın 2026-11-11 tarihinde Founder'ın emriyle yapılmıştır; 1.0.0 sözü aynı gün geri alınmıştır | Yok |
+| PNL-A29 | Tren Şeması ve Hatırlatıcı Kapatma Kusurları | birleşti | Rozet, liste ve kapatma onayı düzelmiştir; kalan yerleşim aynı şemanın işidir | PNL-A32 |
 | KPR-MDL-A02 | Desenlerin Yapısal Okunması | düştü | Ne zaman kullanılacağı ve anti desen, Beceri tipinin zorunlu alanlarıdır; işin geri kalanı üreticinin göreviydi | KPR-URT-A01 |
 | KPR-OKU-A02 | Bellek Gizlilik Nöbeti | birleşti | Gizlilik nöbeti okuyucudan sonra gelirse okuyucu korumasız yayımlanabilir | KPR-OKU-A01 |
 | KPR-OKU-A03 | Sapma Nöbeti | birleşti | Biçim değişikliğinde durmak okuyucunun, elle değiştirilen dosyayı bildirmek üreticinin işidir | KPR-OKU-A01 ve KPR-URT-A01 |
