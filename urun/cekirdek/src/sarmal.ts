@@ -368,7 +368,8 @@ if (yol === "doğuş" || yol === "dogus") {
   const ad = secenek("--ad", "ad");
   const proje = secenek("--proje", "ilk-proje-adı");
   const turHam = secenek("--tur", "tür");
-  const { dogusYaz, dogusRaporu, dogusTuruCoz, dogusSorusu } = await import("./dogus.ts");
+  const { dogusYaz, dogusRaporu, dogusTuruCoz, dogusSorusu, birthLanguage } = await import("./dogus.ts");
+  const birthLang = birthLanguage(hedef, langArgument);   // IKD-DIL-A06
   let tur = dogusTuruCoz(turHam === undefined ? undefined : canonicalOf(turHam, "callWord") ?? turHam);
   if (turHam !== undefined && !tur) {
     console.error(T.badKind(turHam, dogusSorusu(LANG)));
@@ -391,7 +392,7 @@ if (yol === "doğuş" || yol === "dogus") {
       console.error(T.kindAssumed);
     }
   }
-  const sonuc = inReaderLanguage(dogusYaz, hedef, ad, undefined, tur, proje, LANG);
+  const sonuc = dogusYaz(hedef, ad, undefined, tur, proje, birthLang);
   console.log(dogusRaporu(sonuc, hedef, LANG));
   process.exit(0);
 }

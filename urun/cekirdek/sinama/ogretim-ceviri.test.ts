@@ -183,8 +183,10 @@ test("CDL-A06: SARMAL_DIL CLI kartına ve doğuş AGENTS.md üretimine uçtan uc
   assert.match(kart("tr"), /^🚪 SARMAL KARŞILAMA KARTI/u);
   assert.match(kart("en"), /^🚪 Sarmal WELCOME CARD/u);
 
-  const kod = `import { dogusManifesti } from ${JSON.stringify(pathToFileURL(DOGUS).href)};` +
-    `process.stdout.write(dogusManifesti("deneme", "2026-08-02").find((d) => d.yol === "AGENTS.md").icerik);`;
+  // IKD-DIL-A06: yönergenin dili artık doğan projenin dilidir ve onu okuyanın dili seçer.
+  // The instructions follow the language of the new project, which the reader's language selects.
+  const kod = `import { birthLanguage, dogusManifesti } from ${JSON.stringify(pathToFileURL(DOGUS).href)};` +
+    `process.stdout.write(dogusManifesti("deneme", "2026-08-02", "proje", undefined, birthLanguage(".")).find((d) => d.yol === "AGENTS.md").icerik);`;
   const baglam = (dil: "tr" | "en"): string => execFileSync(
     process.execPath,
     ["--input-type=module", "--eval", kod],

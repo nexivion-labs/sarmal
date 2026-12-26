@@ -42,11 +42,16 @@
 //     dogusYaz()        → etkili; manifesti diske yazar (ezmez → atlar)
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dilBaglami } from "./dil-baglami.ts";   // DPK-A03: ajan dil bağlamı — kanondan üretilir
 import { dilHanesi, type CiktiDili } from "./cevir.ts";   // MGZ-A11: rapor ve sorunun İngilizce hanesi
+import { girisSinifi } from "./kimlik.ts";
+import { findProjectLanguage } from "./project-language.ts";
+import { findSourceLanguage } from "./file-language.ts";
+import { readerLanguage, type Environment } from "./reader-language.ts";
+import { canonicalOf, toLower, wordFor, type Lang } from "./vocabulary.ts";
 import { yokSaymaIstisnaSatirlari, yokSaymaIstisnasiEksikleri, izKlasoruSatiriEksigi } from "./yonerge-ikizi.ts";   // BKM-DNT-A15: küresel yok sayma tuzağının desen listesi TEK kaynaktadır
 
 const DOGUS_SABLON_KOK = fileURLToPath(new URL("../../../ogreti/sablon/dogus/", import.meta.url));
@@ -97,6 +102,99 @@ export const DOGUS_TURLERI: readonly DogusTuru[] = ["proje", "calisma-alani"];
 /** Çalışma alanı seçilip proje adı verilmediğinde ilk projenin adı. */
 export const VARSAYILAN_ILK_PROJE = "ilk_proje";
 
+// ── DOĞUŞUN DİLİ / THE LANGUAGE OF THE BIRTH (IKD-DIL-A06) ───────────────────
+//   İki dilin farkı yalnız burada durur: dosya adları, klasörler, şablon klasörü ve eklenen başlıklar.
+//   Şablonların İngilizcesi elle yazılmıştır (dogus/en/); Türkçe doğuş bir bayt değişmemiştir.
+//   The difference between the two languages lives only here: file names, folders, the template folder and the headings
+//   that are appended. The English templates are written by hand (dogus/en/); the Turkish birth did not change by a byte.
+interface BirthLayout {
+  /** Projenin .sar dosyaları: şablon → köke göreli yol. / The .sar files of a project: template → path from the root. */
+  readonly project: ReadonlyArray<readonly [template: string, path: string]>;
+  /** İlk Faz dosyası; rapor okuyanı buraya gönderir. / The first phase file; the report sends the reader here. */
+  readonly plan: string;
+  readonly rootTemplate: string;
+  readonly workspaceTemplate: string;
+  readonly rootEnding: string;
+  readonly ignoreTemplate: string;
+  /** Kökün kapıları, yok sayma dosyası dışında. / The gates of the root, without the ignore file. */
+  readonly gates: ReadonlyArray<readonly [template: string, path: string]>;
+  readonly auditHook: string;
+  readonly pointer: string;
+  readonly fallbackName: string;
+  readonly firstProject: string;
+  readonly traceHeading: string;
+  readonly exceptionHeading: string;
+}
+
+const TRACE_HEADING_EN = "# ── Sarmal: run traces of the engine (they contain the full prompt and never go into the repository) ──";
+const EXCEPTION_HEADING_EN = "# ── Sarmal: exceptions to the global ignore file (do not delete) ──";
+
+const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
+  project: [
+    ["en/handover.sar", "work/status/handover.sar"],
+    ["en/lessons.sar", "learning/notes/lessons.sar"],
+    ["en/feedback.sar", "learning/notes/feedback.sar"],
+    ["en/1_foundation.sar", "work/plan/phase/1_foundation.sar"],
+  ],
+  plan: "work/plan/phase/1_foundation.sar",
+  rootTemplate: "en/main.sar", workspaceTemplate: "en/workspace_main.sar", rootEnding: "_main.sar",
+  ignoreTemplate: "en/gitignore.txt",
+  gates: [
+    ["en/server_settings.json", ".mcp.json"],
+    ["en/hook_settings.json", ".claude/settings.json"],
+    ["en/birth_lock.mjs", ".claude/hooks/birth-lock.mjs"],
+    ["en/audit_gate.mjs", ".claude/hooks/audit-gate.mjs"],
+    ["en/pointer.json", "core/taxonomy/pointer.json"],
+  ],
+  auditHook: ".claude/hooks/audit-gate.mjs", pointer: "core/taxonomy/pointer.json",
+  fallbackName: "project", firstProject: "first_project",
+  traceHeading: TRACE_HEADING_EN, exceptionHeading: EXCEPTION_HEADING_EN,
+} : {
+  project: [
+    ["durum_devir.sar", "is/durum/durum_devir.sar"],
+    ["dersler.sar", "ogreti/ogrenme/dersler.sar"],
+    ["geribildirim.sar", "ogreti/ogrenme/geribildirim.sar"],
+    ["1_dogus.sar", "is/plan/faz/1_dogus.sar"],   // MIM-1.2 Faz dosyası düzeni (KPS-SIR-A03)
+  ],
+  plan: "is/plan/faz/1_dogus.sar",
+  rootTemplate: "anadizin.sar", workspaceTemplate: "calisma_alani_anadizin.sar", rootEnding: "_anadizin.sar",
+  ignoreTemplate: "yoksayma.txt",
+  gates: [
+    ["yurutucu_ayari.json", ".mcp.json"],
+    ["kanca_ayari.json", ".claude/settings.json"],
+    ["dogus_kilidi.mjs", ".claude/kanca/dogus-kilidi.mjs"],
+    ["denetim_kapisi.mjs", ".claude/kanca/denetim-kapisi.mjs"],
+    ["kanon_isaretcisi.json", "oz/siniflama/isaretci.json"],
+  ],
+  auditHook: ".claude/kanca/denetim-kapisi.mjs", pointer: "oz/siniflama/isaretci.json",
+  fallbackName: "proje", firstProject: VARSAYILAN_ILK_PROJE,
+  traceHeading: IZ_KLASORU_BASLIGI, exceptionHeading: YOKSAYMA_ISTISNA_BASLIGI,
+});
+
+/**
+ * Hedefte zaten bir kök dosya varsa onun dili: `_main.sar` adı ile İngilizce sözcükler ya da İngilizce klasörler İngilizce
+ * doğuş demektir (çalışma kopyası Türkçeye çevrilmiş olabilir). Dil tercihi değişen bir kullanıcı ikinci bir ağaç doğuramaz.
+ * The language of a root file that is already in the target: the name `_main.sar` with English words or English folders
+ * means an English birth (the working copy may have been converted). A changed language never creates a second tree.
+ */
+function existingLanguage(target: string): Lang | undefined {
+  let names: string[];
+  try { names = readdirSync(target); } catch { return undefined; }
+  const roots = names.filter((n) => girisSinifi(n) !== undefined);
+  if (roots.length === 0) return undefined;
+  const english = roots.every((n) => girisSinifi(n) === "main"
+    && (existsSync(join(target, dirname(birthLayout("en").pointer))) || findSourceLanguage(readFileSync(join(target, n), "utf8")) === "en"));
+  return english ? "en" : "tr";
+}
+
+/**
+ * Doğacak projenin dili: önce açık seçim, sonra okuyanın dili. Çevreleyen çalışma alanının dili en sonda sorulur.
+ * The language of a new project: the explicit choice first, then the reader. A surrounding workspace is asked last.
+ */
+export function birthLanguage(target: string, argument?: string, environment?: Environment): Lang {
+  return readerLanguage({ argument, project: () => findProjectLanguage(resolve(target)), ...(environment ? { environment } : {}) });
+}
+
 export interface DogusDosya {
   /** hedef köke göreli yol (POSIX). */
   yol: string;
@@ -117,6 +215,10 @@ export interface DogusDosya {
 
 export interface DogusSonuc {
   tur: DogusTuru;
+  /** Yazılan dosyaların dili. / The language of the files. */
+  language: Lang;
+  /** Hedefte başka dilde bir proje vardı ve onun dili korundu. / The target held a project in the other language, and its language was kept. */
+  languageKept?: boolean;
   ad: string;
   kod: string;
   /** çalışma alanı türünde altında doğan ilk projenin adı; proje türünde tanımsız. */
@@ -128,18 +230,24 @@ export interface DogusSonuc {
 }
 
 /** Proje adından BÜYÜK kod kısaltması türetir: "bahçe projem" → "BAHCE-PROJEM". */
-export function dogusKodu(ad: string): string {
+export function dogusKodu(ad: string, lang: Lang = "tr"): string {
   const ascii = ad
     .toLocaleLowerCase("tr")
     .replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i")
     .replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return (ascii || "proje").toUpperCase();
+  return (lang === "en" ? dogusDosyaAdi(ad, "en").replace(/_/g, "-") : ascii || "proje").toUpperCase();
 }
 
 /** Addan dosya/klasör adı türetir: "Bahçe Projem" → "bahçe_projem" (DIL-1.2 alt çizgi ayracı). */
-export function dogusDosyaAdi(ad: string): string {
+export function dogusDosyaAdi(ad: string, lang: Lang = "tr"): string {
+  // İngilizce projede ad İngilizce kuralla küçülür ve ASCII kalır: "INVOICE App" → "invoice_app", "Café" → "cafe".
+  // In an English project the name is lowered by the English rule and stays ASCII.
+  if (lang === "en") {
+    return toLower(ad.normalize("NFD").replace(/\p{M}+/gu, "").replace(/ı/g, "i"), "en")
+      .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "project";
+  }
   return ad
     .toLocaleLowerCase("tr")
     .replace(/[^a-zçğıöşü0-9]+/gu, "_")
@@ -153,6 +261,11 @@ export function dogusDosyaAdi(ad: string): string {
 export function dogusTuruCoz(ham: string | undefined): DogusTuru | undefined {
   if (ham === undefined) return undefined;
   const t = ham.trim().toLocaleLowerCase("tr").replace(/\s+/g, " ");
+  // İngilizce cevap: "project", "workspace" ve "one project" gibi yakın yazımlar. / The English answers and close spellings.
+  const english = toLower(ham.trim(), "en").replace(/[\s_-]+/g, " ");
+  if (["single", "one", "single project", "one project"].includes(english)) return "proje";
+  const kind = canonicalOf(english.replace("work space", "workspace"), "callWord");
+  if (kind === "proje" || kind === "calisma-alani") return kind;
   if (["proje", "1", "tek", "tek proje", "tek-proje"].includes(t)) return "proje";
   if (["calisma-alani", "calisma alani", "çalışma alanı", "çalışma-alanı", "alan", "2", "çatı", "cati"].includes(t)) return "calisma-alani";
   return undefined;
@@ -162,12 +275,12 @@ export function dogusTuruCoz(ham: string | undefined): DogusTuru | undefined {
 export function dogusSorusu(dil: CiktiDili = "tr"): string {
   if (dil === "en") {
     return [
-      "❓ What should be born? The birth command knows two tiers:",
-      "   ① one project    — the target directory becomes the Proje root itself: anadizin, status handover, learning shelf and first plan.",
-      "   ② workspace      — the target directory becomes the ÇalışmaAlanı root; the first project is born beneath it with its own root",
-      "                      (MIM-1.1: a workspace wraps at least one independent Proje root and does not merge identities).",
-      "   The choice is given on the command line with --tur proje | --tur calisma-alani, and in the MCP call with the tur field;",
-      "   in a workspace the first project's name is chosen with --proje <ad> (MCP: proje); when omitted it is " + VARSAYILAN_ILK_PROJE + ".",
+      "❓ What do you want to create?",
+      "   ① one project  — the target folder becomes the root of the project: root file, handover, learning shelf and first plan.",
+      "   ② workspace    — the target folder becomes a roof for several projects; the first project is created inside it with its",
+      "                    own root file. A workspace needs at least one project and never merges their identities.",
+      "   On the command line choose with --kind project | --kind workspace, in the MCP call with tur: \"project\" | \"workspace\".",
+      "   In a workspace, --project <name> (MCP: proje) names the first project; without it the name is " + birthLayout("en").firstProject + ".",
     ].join("\n");
   }
   return [
@@ -178,6 +291,14 @@ export function dogusSorusu(dil: CiktiDili = "tr"): string {
     "   Seçim komut satırında --tur proje | --tur calisma-alani, MCP çağrısında tur alanıyla verilir;",
     "   çalışma alanında ilk projenin adı --proje <ad> (MCP: proje) ile seçilir, verilmezse " + VARSAYILAN_ILK_PROJE + " olur.",
   ].join("\n");
+}
+
+/** İngilizce şablonların yer tutucuları. / The placeholders of the English templates. */
+function englishNames(name: string, date: string): Record<string, string> {
+  return {
+    NAME: name, ID: dogusKodu(name, "en"), FILE: dogusDosyaAdi(name, "en"), DATE: date,
+    ENGINE: TASINABILIR_MOTOR_YOLU, SERVER: TASINABILIR_MCP_YOLU, CANON_ROOT: SARMAL_KOK_ONEKI, ROOT_VARIABLE: SARMAL_KOK_DEGISKENI,
+  };
 }
 
 /** Şablon dosyasını okuyup yer-tutucuları doldurur. Dosya yoksa fırlatır (kurulum kusuru). */
@@ -209,8 +330,10 @@ function sablonDoldur(dosya: string, degerler: Readonly<Record<string, string>>)
  *   ⑤ yönerge ikizi — `CLAUDE.md` ile `AGENTS.md` bayt özdeş doğar (aşağıda,
  *      dil bağlamının yanında; ikizlik iki kanadın birlikte doğmasıyla kurulur).
  */
-function kokKapilari(ad: string, tarih: string): DogusDosya[] {
+function kokKapilari(ad: string, tarih: string, lang: Lang): DogusDosya[] {
+  const layout = birthLayout(lang);
   const d = {
+    ...englishNames(ad, tarih),
     AD: ad,
     KOD: dogusKodu(ad),
     TARIH: tarih,
@@ -219,7 +342,7 @@ function kokKapilari(ad: string, tarih: string): DogusDosya[] {
     KANONKOK: SARMAL_KOK_ONEKI,
     KOKDEGISKENI: SARMAL_KOK_DEGISKENI,
   };
-  const yoksayma = sablonDoldur("yoksayma.txt", d);
+  const yoksayma = sablonDoldur(layout.ignoreTemplate, d);
   // KANCALAR NODE İLE YAZILIR (HTR-DOGUS-WINDOWS-KANCALARI · 2026-10-22). Kabuk
   // betikleri Windows'ta Git Bash kurulu değilse hiç koşmuyor ve kök sessizce
   // kapısız kalıyordu. Kanca ayarı betikleri artık kabuksuz biçimde (`command:
@@ -240,14 +363,10 @@ function kokKapilari(ad: string, tarih: string): DogusDosya[] {
         const ayrac = mevcut.endsWith("\n") || mevcut.length === 0 ? "" : "\n";
         const blok = (baslik: string, satirlar: readonly string[]): string =>
           satirlar.length === 0 ? "" : `\n${baslik}\n${satirlar.join("\n")}\n`;
-        return `${mevcut}${ayrac}${blok(IZ_KLASORU_BASLIGI, izKlasoru)}${blok(YOKSAYMA_ISTISNA_BASLIGI, istisnalar)}`;
+        return `${mevcut}${ayrac}${blok(layout.traceHeading, izKlasoru)}${blok(layout.exceptionHeading, istisnalar)}`;
       },
     },
-    { yol: ".mcp.json",                        icerik: sablonDoldur("yurutucu_ayari.json", d) },
-    { yol: ".claude/settings.json",            icerik: sablonDoldur("kanca_ayari.json", d) },
-    { yol: ".claude/kanca/dogus-kilidi.mjs",   icerik: sablonDoldur("dogus_kilidi.mjs", d) },
-    { yol: ".claude/kanca/denetim-kapisi.mjs", icerik: sablonDoldur("denetim_kapisi.mjs", d) },
-    { yol: "oz/siniflama/isaretci.json",       icerik: sablonDoldur("kanon_isaretcisi.json", d) },
+    ...layout.gates.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(sablon, d) })),
   ];
 }
 
@@ -282,66 +401,74 @@ const IZ_KLASORU_BASLIGI =
   "# ── Sarmal doğuş paketi: motorun koşu izleri (ham istem taşır, depoya girmez) ──";
 
 /** Tek projenin paketi (saf). Manifest DPK-A01 Founder onaylıdır. */
-function projePaketi(ad: string, tarih: string): DogusDosya[] {
-  const kod = dogusKodu(ad);
-  const dosyaAdi = dogusDosyaAdi(ad);
-  const d = { AD: ad, KOD: kod, TARIH: tarih };
+function projePaketi(ad: string, tarih: string, lang: Lang): DogusDosya[] {
+  const layout = birthLayout(lang);
+  const d = { ...englishNames(ad, tarih), AD: ad, KOD: dogusKodu(ad), TARIH: tarih };
   // DPK-A03: ajan dil bağlamı — AGENTS.md çok-ajan konvansiyonudur (Codex/Cursor/Claude
   // ailesi okur); içerik kanondan DERLENİR, projeye giren ajan dili ilk turdan öğrenir.
   // BKM-DNT-A15: aynı metin `CLAUDE.md` adıyla da doğar. İki dosya BAYT ÖZDEŞTİR ve
   // özdeşliği doğuş anında kurmak zorunludur, çünkü yönerge ikizi nöbeti ancak iki
   // kanat da varken kendi konusunu bulur; tek kanatla doğan bir kökte nöbet ölçtüğü
   // şeyi hiç göremez ve sessizce yeşil kalır.
-  const yonerge = dilBaglami(tarih);
+  const yonerge = dilBaglami(tarih, lang);
   return [
-    { yol: `${dosyaAdi}_anadizin.sar`,       icerik: sablonDoldur("anadizin.sar", d) },
-    { yol: "is/durum/durum_devir.sar",       icerik: sablonDoldur("durum_devir.sar", d) },
-    { yol: "ogreti/ogrenme/dersler.sar",     icerik: sablonDoldur("dersler.sar", d) },
-    { yol: "ogreti/ogrenme/geribildirim.sar", icerik: sablonDoldur("geribildirim.sar", d) },
-    { yol: "is/plan/faz/1_dogus.sar",        icerik: sablonDoldur("1_dogus.sar", d) },   // MIM-1.2 Faz dosyası düzeni (KPS-SIR-A03)
-    { yol: "AGENTS.md",                      icerik: yonerge },
-    { yol: "CLAUDE.md",                      icerik: yonerge },
-    ...kokKapilari(ad, tarih),
+    { yol: `${dogusDosyaAdi(ad, lang)}${layout.rootEnding}`, icerik: sablonDoldur(layout.rootTemplate, d) },
+    ...layout.project.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(sablon, d) })),
+    { yol: "AGENTS.md", icerik: yonerge },
+    { yol: "CLAUDE.md", icerik: yonerge },
+    ...kokKapilari(ad, tarih, lang),
   ];
 }
+
+/** Çalışma alanının ilk projesinin adı; verilmezse dilin varsayılanı. / The name of the first project of a workspace, or the default of the language. */
+const firstProjectName = (name: string | undefined, lang: Lang): string => name?.trim() || birthLayout(lang).firstProject;
 
 /**
  * Doğuş paketinin dosya manifesti (saf — diske dokunmaz).
  * `proje` türü tek projenin paketidir; `calisma-alani` türü çatı ilanı + dil bağlamı +
  * ilk projenin kendi klasöründe doğan tam paketidir (her proje bağımsız kök · MIM-3).
+ * `lang` klasör ve dosya adlarının, şablonların ve yönergenin dilidir. / the language of names, templates and instructions.
  */
-export function dogusManifesti(ad: string, tarih: string, tur: DogusTuru = "proje", projeAdi?: string): DogusDosya[] {
-  if (tur === "proje") return projePaketi(ad, tarih);
-  const proje = (projeAdi ?? VARSAYILAN_ILK_PROJE).trim() || VARSAYILAN_ILK_PROJE;
-  const projeDosya = dogusDosyaAdi(proje);
-  const alan = { AD: ad, KOD: dogusKodu(ad), TARIH: tarih, PROJE: projeDosya, PROJEKOD: dogusKodu(proje) };
-  const yonerge = dilBaglami(tarih);
+export function dogusManifesti(ad: string, tarih: string, tur: DogusTuru = "proje", projeAdi?: string, lang: Lang = "tr"): DogusDosya[] {
+  if (tur === "proje") return projePaketi(ad, tarih, lang);
+  const layout = birthLayout(lang);
+  const proje = firstProjectName(projeAdi, lang);
+  const projeDosya = dogusDosyaAdi(proje, lang);
+  const alan = {
+    ...englishNames(ad, tarih), PROJECT: projeDosya, PROJECT_ID: dogusKodu(proje, "en"),
+    AD: ad, KOD: dogusKodu(ad), TARIH: tarih, PROJE: projeDosya, PROJEKOD: dogusKodu(proje),
+  };
+  const yonerge = dilBaglami(tarih, lang);
   return [
-    { yol: `${dogusDosyaAdi(ad)}_anadizin.sar`, icerik: sablonDoldur("calisma_alani_anadizin.sar", alan) },
-    { yol: "AGENTS.md",                          icerik: yonerge },
-    { yol: "CLAUDE.md",                          icerik: yonerge },
+    { yol: `${dogusDosyaAdi(ad, lang)}${layout.rootEnding}`, icerik: sablonDoldur(layout.workspaceTemplate, alan) },
+    { yol: "AGENTS.md", icerik: yonerge },
+    { yol: "CLAUDE.md", icerik: yonerge },
     // Çatı da tek başına açılabilen bir köktür ve kendi kapılarını taşır. Kapılar
     // ayrıca ilk projenin kökünde de doğar, çünkü MIM-3 gereği her proje kendi
     // deposunda yaşayabilir ve o depo tek başına klonlandığında kapısız kalmamalıdır.
-    ...kokKapilari(ad, tarih),
-    ...projePaketi(proje, tarih).map((d) => ({ ...d, yol: `${projeDosya}/${d.yol}` })),
+    ...kokKapilari(ad, tarih, lang),
+    ...projePaketi(proje, tarih, lang).map((d) => ({ ...d, yol: `${projeDosya}/${d.yol}` })),
   ];
 }
 
 /**
  * Paketi hedef dizine yazar. Var olan dosyayı EZMEZ — atlar ve raporlar
  * (dolu-dizin sözleşmesi: mevcut kayıt sahibinindir, komut ne yapmadığını söyler).
+ *
+ * `lang` doğacak dosyaların dilidir ve onu `birthLanguage` seçer; hedefte zaten bir proje varsa onun dili korunur.
+ * `lang` is the language of the new files, chosen by `birthLanguage`; a project that is already in the target keeps its own.
  */
-export function dogusYaz(hedefKok: string, ad?: string, tarih?: string, tur: DogusTuru = "proje", projeAdi?: string): DogusSonuc {
+export function dogusYaz(hedefKok: string, ad?: string, tarih?: string, tur: DogusTuru = "proje", projeAdi?: string, lang: Lang = "tr"): DogusSonuc {
   const kok = resolve(hedefKok);
-  const isim = (ad ?? basename(kok)).trim() || "proje";
+  const language = existingLanguage(kok) ?? lang;
+  const isim = (ad ?? basename(kok)).trim() || birthLayout(language).fallbackName;
   const gun = tarih ?? new Date().toISOString().slice(0, 10);
-  const proje = tur === "calisma-alani" ? ((projeAdi ?? VARSAYILAN_ILK_PROJE).trim() || VARSAYILAN_ILK_PROJE) : undefined;
+  const proje = tur === "calisma-alani" ? firstProjectName(projeAdi, language) : undefined;
   const sonuc: DogusSonuc = {
-    tur, ad: isim, kod: dogusKodu(isim), ...(proje ? { proje } : {}),
+    tur, language, ...(language === lang ? {} : { languageKept: true }), ad: isim, kod: dogusKodu(isim, language), ...(proje ? { proje } : {}),
     yazilan: [], atlanan: [], genisletilen: [],
   };
-  for (const d of dogusManifesti(isim, gun, tur, proje)) {
+  for (const d of dogusManifesti(isim, gun, tur, proje, language)) {
     const tam = join(kok, d.yol);
     if (existsSync(tam)) {
       // Var olan dosya kullanıcınındır. Tek istisna, kendi genişletme kuralını
@@ -364,55 +491,65 @@ export function dogusYaz(hedefKok: string, ad?: string, tarih?: string, tur: Dog
 
 /** İnsan/ajan-yüzlü doğuş raporu — CLI ve MCP aynı sesi verir (YUZ-1.2 tek kaynak). */
 export function dogusRaporu(s: DogusSonuc, hedef: string, dil: CiktiDili = "tr"): string {
-  // MGZ-A11: `dil` yalnız raporun düzyazısını seçer; yollar, kodlar ve dosya adları dosyadaki gibidir.
+  // Cümle okuyanın dilindedir (`dil`), adlar doğan dosyaların dilinde (`s.language`); yollar ve kodlar dosyadaki gibidir.
+  // The sentence is in the reader's language (`dil`), the names are in the language of the new files (`s.language`).
+  const layout = birthLayout(s.language);
+  const type = (name: string): string => wordFor(name, "type", s.language);
+  const field = (name: string): string => wordFor(name, "field", s.language);
   const t = (tr: string, en: string): string => dilHanesi({ tr, en }, dil);
   const satirlar: string[] = [];
   if (s.tur === "calisma-alani") {
-    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — çalışma alanı "${s.ad}" (kod kısaltması: CAL-${s.kod}) ve altında ilk proje "${s.proje}" → ${hedef}`,
-      `🎁 BIRTH PACKAGE — workspace "${s.ad}" (\`kod\` abbreviation: CAL-${s.kod}) with the first project "${s.proje}" beneath it → ${hedef}`));
+    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — çalışma alanı "${s.ad}" (${field("kod")} kısaltması: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) ve altında ilk proje "${s.proje}" → ${hedef}`,
+      `🎁 NEW WORKSPACE — "${s.ad}" (${field("kod")}: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) with the first project "${s.proje}" → ${hedef}`));
   } else {
-    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — "${s.ad}" (kod kısaltması: ${s.kod}) → ${hedef}`, `🎁 BIRTH PACKAGE — "${s.ad}" (\`kod\` abbreviation: ${s.kod}) → ${hedef}`));
+    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — "${s.ad}" (${field("kod")} kısaltması: ${s.kod}) → ${hedef}`, `🎁 NEW PROJECT — "${s.ad}" (${field("kod")}: PRJ-${s.kod}) → ${hedef}`));
+  }
+  if (s.languageKept) {
+    satirlar.push(t(`🌐 Bu klasörde zaten ${s.language === "en" ? "İngilizce" : "Türkçe"} bir proje var; onun dili ve klasör düzeni korundu.`,
+      `🌐 This folder already holds a project in ${s.language === "en" ? "English" : "Turkish"}; its language and its folders were kept.`));
   }
   if (s.yazilan.length) {
-    satirlar.push("", t("🌱 Doğan dosyalar:", "🌱 Files born:"));
+    satirlar.push("", t("🌱 Doğan dosyalar:", "🌱 New files:"));
     for (const y of s.yazilan) satirlar.push(`   + ${y}`);
   }
   if (s.genisletilen.length) {
     satirlar.push("", t("🛡️ Genişletilenler (vardı — hiçbir satır silinmedi, yalnız eksik satır eklendi):",
-      "🛡️ Extended (already present — no line was deleted, only missing lines were appended):"));
+      "🛡️ Extended (these files were already here; nothing was deleted, only missing lines were added):"));
     for (const y of s.genisletilen) satirlar.push(`   ~ ${y}`);
   }
   if (s.atlanan.length) {
     satirlar.push("", t("🛡️ Dokunulmayanlar (zaten vardı — mevcut kayıt sahibinindir, ezilmez):",
-      "🛡️ Left untouched (already present — the existing record belongs to its owner and is not overwritten):"));
+      "🛡️ Left as they are (these files were already here and belong to you):"));
     for (const y of s.atlanan) satirlar.push(`   = ${y}`);
   }
-  const planYolu = s.tur === "calisma-alani" ? `${dogusDosyaAdi(s.proje ?? VARSAYILAN_ILK_PROJE)}/is/plan/faz/1_dogus.sar` : "is/plan/faz/1_dogus.sar";
+  const planYolu = s.tur === "calisma-alani"
+    ? `${dogusDosyaAdi(s.proje ?? layout.firstProject, s.language)}/${layout.plan}` : layout.plan;
   satirlar.push(
     "",
     s.yazilan.length || s.genisletilen.length
       ? t(`🧭 Sıradaki iş: ${planYolu} içindeki kuruluş Adımı (mimari diyalog). Doğrulama: sarmal denetle <dizin> — sıfır hata beklenir.`,
-        `🧭 Next work: the founding Adım in ${planYolu} (the architecture dialogue). Verification: sarmal denetle <dizin> — zero errors are expected.`)
-      : t("📪 Yazılacak yeni dosya yoktu — paket daha önce kurulmuş görünüyor.", "📪 There was no new file to write — the package appears to be installed already."));
+        `🧭 Next: the foundation ${type("Adım")} in ${planYolu} (the architecture dialogue). To check the result run \`sarmal check <folder>\`; it should report zero errors.`)
+      : t("📪 Yazılacak yeni dosya yoktu — paket daha önce kurulmuş görünüyor.", "📪 There was nothing new to write; everything is already here."));
   // BKM-OLG-A11 (MIM-1.4): Kuruluş Katmanının teknoloji kaçışı yalnız doğuş anı içindir;
   // rapor bunu açıkça söyler ki ajan kaçışı kalıcı bir üçüncü yol gibi kopyalamasın.
-  if (s.yazilan.some((y) => y.endsWith("is/plan/faz/1_dogus.sar"))) {
+  if (s.yazilan.some((y) => y.endsWith(layout.plan))) {
     satirlar.push(
-      t("⏳ Kuruluş Katmanındaki teknolojiBağımsız satırı GEÇİCİDİR: yalnız projede henüz hiçbir Teknoloji ve Takım yokken meşrudur.",
-        "⏳ The teknolojiBağımsız line in the founding Katman is TEMPORARY: it is legitimate only while the project has no Teknoloji and no Takım yet."),
-      t("   İlk Teknoloji ya da Takım ilan edilince motor onu yersiz-teknoloji-kaçışı uyarısıyla bildirir; kuruluş Adımı kapanmadan satır silinir ve Katman takım: kenarıyla bağlanır. Yeni Katmanlara kaçış kopyalanmaz; işin türü AltKatmanın departman: alanında yazılır.",
-        "   Once the first Teknoloji or Takım is declared, the engine reports the line with the yersiz-teknoloji-kaçışı warning; the line is deleted before the founding Adım closes and the Katman binds with the takım: edge. The escape is not copied into new Katman nodes; the kind of work is written in the AltKatman's departman: field."));
+      t(`⏳ Kuruluş Katmanındaki ${field("teknolojiBağımsız")} satırı GEÇİCİDİR: yalnız projede henüz hiçbir Teknoloji ve Takım yokken meşrudur.`,
+        `⏳ The \`${field("teknolojiBağımsız")}\` line in the foundation ${type("Katman")} is TEMPORARY: it is only for the start, while the project has no ${type("Teknoloji")} and no ${type("Takım")} yet.`),
+      t(`   İlk Teknoloji ya da Takım ilan edilince motor onu yersiz-teknoloji-kaçışı uyarısıyla bildirir; kuruluş Adımı kapanmadan satır silinir ve Katman ${field("takım")}: kenarıyla bağlanır. Yeni Katmanlara kaçış kopyalanmaz; işin türü AltKatmanın ${field("departman")}: alanında yazılır.`,
+        `   As soon as the first ${type("Teknoloji")} or ${type("Takım")} is declared, the audit reports it (\`${wordFor("yersiz-teknoloji-kaçışı", "diagnostic", "en")}\`). Delete the line before the foundation ${type("Adım")} is finished and tie the ${type("Katman")} to its ${type("Takım")} with \`${field("takım")}\`. Do not copy it into new layers; the kind of work belongs in the \`${field("departman")}\` field of the ${type("AltKatman")}.`));
   }
   if (s.yazilan.length) {
+    const exceptions = yokSaymaIstisnaSatirlari().join(" · ");
     satirlar.push(
-      t(`🚪 Kökün kapıları kuruldu: yok sayma istisnası (${yokSaymaIstisnaSatirlari().join(" · ")}), yürütücü ayarı, yönerge ikizi, doğuş kilidi ile denetim kancası ve kanon işaretçisi.`,
-        `🚪 The root's gates were installed: the ignore exception (${yokSaymaIstisnaSatirlari().join(" · ")}), the executor setting, the instruction twin, the birth lock with the audit hook, and the canon pointer.`),
-      t(`   Kapıların adresi TAŞINABİLİR yazıldı: .mcp.json, .claude/kanca/denetim-kapisi.mjs ve oz/siniflama/isaretci.json motorun yolunu ${SARMAL_KOK_ONEKI} ortam değişkeninden okur ve varsayılan taşımaz.`,
-        `   The gates' address was written PORTABLY: .mcp.json, .claude/kanca/denetim-kapisi.mjs and oz/siniflama/isaretci.json read the engine path from the \`${SARMAL_KOK_ONEKI}\` environment variable and carry no default.`),
+      t(`🚪 Kökün kapıları kuruldu: yok sayma istisnası (${exceptions}), yürütücü ayarı, yönerge ikizi, doğuş kilidi ile denetim kancası ve kanon işaretçisi.`,
+        `🚪 The gates of the root are in place: the exceptions in .gitignore (${exceptions}), the MCP settings, two identical instruction files, the birth lock, the audit gate and the pointer to the types.`),
+      t(`   Kapıların adresi TAŞINABİLİR yazıldı: .mcp.json, ${layout.auditHook} ve ${layout.pointer} motorun yolunu ${SARMAL_KOK_ONEKI} ortam değişkeninden okur ve varsayılan taşımaz.`,
+        `   Their addresses are PORTABLE: .mcp.json, ${layout.auditHook} and ${layout.pointer} read the path of the engine from the environment variable \`${SARMAL_KOK_ONEKI}\` and have no default.`),
       t(`   Bu yüzden ağaç başka bir makineye taşındığında hiçbir yol elle güncellenmez; yapılacak tek şey o makinede değişkeni tanımlamaktır: export ${SARMAL_KOK_DEGISKENI}=${SARMAL_KURULUM_KOKU}`,
-        `   So when the tree moves to another machine no path is edited by hand; the only thing to do is define the variable on that machine: export ${SARMAL_KOK_DEGISKENI}=${SARMAL_KURULUM_KOKU}`),
+        `   On another machine no path has to be changed; only define the variable there: \`export ${SARMAL_KOK_DEGISKENI}=${SARMAL_KURULUM_KOKU}\``),
       t(`   Değişken tanımsızken istemci kaydı yine yükler ve eksik değişkeni adıyla bildirir; denetim kancası da sessizce çekilmez, motoru bulamadığını ve onarımı söyler.`,
-        `   While the variable is undefined the client still loads the registration and names the missing variable; the audit hook does not withdraw silently either — it says it cannot find the engine and names the repair.`));
+        `   While the variable is not set, the client names it as missing, and the audit gate says that it cannot find the engine and how to repair this.`));
   }
   return satirlar.join("\n");
 }

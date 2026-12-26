@@ -1,0 +1,12 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// learning/notes/lessons.sar — 🎓 LESSONS LEARNED (created by Sarmal on {{DATE}})
+//
+//   A project gets smarter as it lives: every mistake and everything worth
+//   remembering goes here as a Memory record, and a lesson that proves useful
+//   again and again is promoted to a SKILL (the MCP tool `basla` has a template
+//   for it). The file starts empty, because records for show help nobody. When
+//   you have your first real lesson, write it like this:
+//
+//   Memory( id: LSN-001, kind: lesson,
+//     what: "What happened, what caused it and how we avoid it next time, in full sentences" )
+// ═══════════════════════════════════════════════════════════════════════════

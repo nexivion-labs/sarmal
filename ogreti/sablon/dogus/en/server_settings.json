@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "sarmal": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["{{SERVER}}"],
+      "env": {
+        "SARMAL_CREATED": "{{DATE}}"
+      }
+    }
+  }
+}

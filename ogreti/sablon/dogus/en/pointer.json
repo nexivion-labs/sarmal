@@ -1,0 +1,4 @@
+{
+  "_intent": "Pointer to the Sarmal type registry for {{NAME}} ({{DATE}}). This file is NOT A COPY of the registry, it is its ADDRESS. A copy would put about a hundred kilobytes into every project and would be out of date after the first update. The pointer only gives a path: the editor extension reads the base types from there, and the project keeps its own additions next to this file, in overlay.json; they are never written into the base. The address is PORTABLE and comes from the environment variable {{ROOT_VARIABLE}}. There is deliberately no default, because a default could silently connect you to the wrong installation. If the variable is not set, the pointer is ignored. The repair is one line in your shell profile: export {{ROOT_VARIABLE}}=<root of the Sarmal installation>",
+  "canonRoot": "{{CANON_ROOT}}"
+}

@@ -1,0 +1,23 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// work/status/handover.sar — 🧭 WHERE WE LEFT OFF (created by Sarmal on {{DATE}})
+//
+//   "Where did we leave off?" has exactly one answer, and it lives in this file.
+//   It is OVERWRITTEN at the end of every session; the history is in git. That
+//   keeps the handover safe and the context complete, so update this record and
+//   commit your changes before you close a session.
+// ═══════════════════════════════════════════════════════════════════════════
+
+StatusRecord( id: STA-{{ID}}, date: "{{DATE}}", session: 1,
+              progress: PROJECT-CREATED,
+              next: FIRST-PLAN-STP-FOUNDATION-01 ) {
+  summary: """
+           🌱 SESSION 1 ({{DATE}}) — the project was created with Sarmal. Ready:
+           the root file, this handover, the learning shelf, the first plan and
+           the gates of the root (the ignore exceptions, the MCP settings, the
+           two instruction files, the audit gate and the pointer to the types).
+           Next: STP-FOUNDATION-01 in work/plan/phase/1_foundation.sar. Hold the
+           architecture dialogue, declare the technologies and teams, and fill
+           the root file with real sentences. Update this summary at the end of
+           every session: what is finished, what is open, what comes first.
+           """
+}

@@ -175,6 +175,11 @@ const SABLON_MUAF = new Set([
   "ogreti/sablon/dogus/anadizin.sar",
   "ogreti/sablon/dogus/calisma_alani_anadizin.sar",
   "ogreti/sablon/dogus/durum_devir.sar",
+  // IKD-DIL-A06: aynı dört şablonun İngilizcesi / the same four templates in English
+  "ogreti/sablon/dogus/en/1_foundation.sar",
+  "ogreti/sablon/dogus/en/main.sar",
+  "ogreti/sablon/dogus/en/workspace_main.sar",
+  "ogreti/sablon/dogus/en/handover.sar",
 ]);
 
 // BKM-DNT-A10 deseni: korpus diskten dolduğu için alt sınırı ölçülmezse raf

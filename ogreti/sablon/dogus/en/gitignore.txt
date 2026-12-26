@@ -1,0 +1,40 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# .gitignore — {{NAME}} (created by Sarmal on {{DATE}})
+#
+#   The most important lines are at the bottom. A global ignore file of the user
+#   (`~/.gitignore_global`) may contain the pattern `*.sar`. On such a machine the
+#   whole memory of a new project would NEVER reach the repository and would exist
+#   on one disk only. The rules of a repository win over the global ones, so the
+#   exception lives here.
+# ═══════════════════════════════════════════════════════════════════════════
+
+# Files of the operating system
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Dependencies and build output (generated, not source)
+node_modules/
+dist/
+build/
+
+# Secrets of the environment: keys and passwords never go into the repository
+.env
+.env.local
+
+# Run traces of the engine (generated, not source). They contain the full prompt
+# and the full answer, so this folder never goes into the repository.
+.sarmal/
+
+# ── EXCEPTIONS TO THE GLOBAL IGNORE FILE (do not delete) ─────────────────────
+# These three lines protect the memory of the project. The `.sar` files are
+# SOURCE CODE here, and the two identical instruction files (CLAUDE.md and
+# AGENTS.md) are the first thing an agent reads. A global ignore file may exclude
+# all three, and without these lines they would stay untracked without a word.
+# To check, run `git check-ignore -v <file>`: it names the rule that applies.
+!*.sar
+!CLAUDE.md
+!AGENTS.md

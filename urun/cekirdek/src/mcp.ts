@@ -68,7 +68,7 @@ import { yansıt, type Yüz } from "./prizma.ts";
 import { prizmaMd } from "./prizma-md.ts";    // prizma md yüzü — okunur dönüşüm (KYN-KYN-A05 · YUZ-1)
 import { adimDurumYaz } from "./koniYaz.ts";  // durum-guncelle: TEK yazım mekanizması (SENK-A05 kilit + guard)
 import { adimEtiketiBul } from "./dongu.ts";  // Adım → dosya etiketi (YUZ-1.2: çözüm tek yerde)
-import { dogusYaz, dogusRaporu, dogusTuruCoz, dogusSorusu } from "./dogus.ts";  // dogus: doğuş paketi yazıcısı (DPK-A02 · GOC-A10 tür sorusu)
+import { dogusYaz, dogusRaporu, dogusTuruCoz, dogusSorusu, birthLanguage } from "./dogus.ts";  // dogus: doğuş paketi yazıcısı (DPK-A02 · GOC-A10 tür sorusu)
 import { sozDizimTanisi, taniDilineCevir } from "./tani-metinleri.ts";
 import {
   YURUTUCU_ROLU, yurutucuAdi, yurutucuIziAcik, yurutucuIziDosyaAdi, yurutucuIziYaz,
@@ -1064,10 +1064,8 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
         `✖ tur can only be "project" or "workspace"; given: "${turHam}".\n`) + dogusSorusu(current.lang) }], isError: true } };
     }
     try {
-      // Son girdi doğacak dosyaların dilidir (IKD-DIL-A06); doğuş parçası birleşene kadar yazıcı onu okumaz.
-      // The last argument is the language of the new files; the writer reads it once the birth part is joined.
-      const birth = [arg0.hedef, typeof arg0.ad === "string" ? arg0.ad : undefined, undefined, tur, typeof arg0.proje === "string" ? arg0.proje : undefined, current.lang];
-      const s = dogusYaz(...birth as unknown as Parameters<typeof dogusYaz>);
+      const s = dogusYaz(arg0.hedef, typeof arg0.ad === "string" ? arg0.ad : undefined, undefined, tur, typeof arg0.proje === "string" ? arg0.proje : undefined,
+        birthLanguage(arg0.hedef, typeof arg0.lang === "string" ? arg0.lang : undefined));   // IKD-DIL-A06
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: dogusRaporu(s, arg0.hedef, current.lang) }], isError: false } };
     } catch (e) {
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: y("✖ Doğuş paketi yazılamadı: ", "✖ The birth package could not be written: ") + (e as Error).message }], isError: true } };

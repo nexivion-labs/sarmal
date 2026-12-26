@@ -1,0 +1,52 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// {{FILE}}_main.sar — 🌿 ROOT FILE OF THE WORKSPACE (created by Sarmal on {{DATE}})
+//
+//   This file declares the ROOF of the workspace: it says which independent
+//   projects live under it. The roof is NOT a git repository; every project lives
+//   in its own folder, with its own root file and its own repository. Adding a
+//   project costs one folder and one Library line here. Every project gets the
+//   identity of its diagnostics, its graph and its ownership from its own Project
+//   node; the roof does not merge them.
+//
+//   ⛔ THE TIME AXIS DOES NOT LIVE HERE. A workspace cannot contain a phase
+//   directly: a phase belongs to one project and lives in the plan files of that
+//   project. The roof covers several independent projects, so a phase written here
+//   could not say whose calendar it is.
+//
+//   🧭 START HERE: work through the foundation step in
+//   {{PROJECT}}/work/plan/phase/1_foundation.sar. The first project has its own
+//   root there, and the step describes the architecture dialogue.
+// ═══════════════════════════════════════════════════════════════════════════
+
+-->|
+  ## Purpose
+  🎯 Describe in one paragraph which product family, team or group of projects
+  this workspace covers. Sarmal leaves this text as an instruction on purpose,
+  because only the people who build the roof know the answer: which projects
+  live here, and why under one roof?
+
+  ## Scope
+  📦 Write down which projects live under the roof today AND which ones stay
+  outside on purpose. If they will share one sign-in, declare it with an
+  IdentityRoot.
+
+  ## Outcome
+  ✅ The roof is built correctly when every project passes the audit with its
+  own root file and without errors, and when this declaration matches the disk
+  exactly.
+|<--
+
+Workspace( id: WSP-{{ID}}, name: "{{NAME}}",
+  what: "One sentence that says what this workspace is. Replace this instruction with your own sentence" ) {
+
+  // THE LIBRARY LEVEL IS REQUIRED. A project folder branches, so it is a library;
+  // shelves live INSIDE libraries, and no bare shelf is written directly under
+  // the root. To add a project, create a folder and add one Library line here.
+  Library( id: LIB-{{PROJECT_ID}}, path: "{{PROJECT}}/",
+    what: "The first project: its root file is {{PROJECT}}/{{PROJECT}}_main.sar, it declares its own architecture and lives in its own repository" )
+
+  Library( id: LIB-CORE, path: "core/",
+    what: "The library of the core: the workspace's own identity and type records, with the pointer to Sarmal's types" ) {
+    Shelf( id: SHF-TAXONOMY, path: "taxonomy/", what: "Pointer to the type system: the editor extension finds the type registry from this shelf; the registry itself is not copied here" )
+  }
+}

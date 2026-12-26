@@ -1,0 +1,65 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// {{FILE}}_main.sar — 🌱 ROOT FILE OF THE PROJECT (created by Sarmal on {{DATE}})
+//
+//   This file is the constitution of the project. It DECLARES the architecture
+//   (Library → Shelf → folder tree) and the technologies, and the engine follows
+//   what you write here. The plan does NOT go into this file: it lives in its own
+//   .sar files on the plan/ shelf. The time axis, the phases, lives there too and
+//   never appears here.
+//
+//   🧭 START HERE: work through the step STP-FOUNDATION-01 in
+//   work/plan/phase/1_foundation.sar. It describes the architecture dialogue.
+//   Help: the MCP tools `basla` (guide and templates), `kurallar` (rules in
+//   force), `siniflama` (the types) and `denetle` (does the disk match the plan).
+// ═══════════════════════════════════════════════════════════════════════════
+
+-->|
+  ## Purpose
+  🎯 Describe in one paragraph the problem this project solves. Sarmal leaves
+  this text as an instruction on purpose, because only the people who start the
+  project know the answer: what are we building, and whose pain does it end?
+
+  ## Scope
+  📦 Write down what the project covers AND what it deliberately leaves out.
+  The list of what is out of scope is the strongest protection against drift.
+
+  ## Outcome
+  ✅ Say when this project counts as finished and successful. Use criteria that
+  can be tested; "it works" is not a criterion on its own.
+|<--
+
+// MODE — this must be declared, there is no silent default. `strict` is the
+// norm: the full chain Layer → Sublayer → Step, and every sublayer names its
+// department. `flexible` is a deliberate exception; write the reason next to it.
+Project( id: PRJ-{{ID}}, name: "{{NAME}}", mode: strict,
+  what: "One sentence that says what this project is. Replace this instruction with your own sentence" ) {
+
+  // ① TECHNOLOGY — comes before everything else: no branch of work starts until
+  //    its layer is tied to a technology. Choosing the technology is a HUMAN
+  //    decision, and Sarmal assumes no stack; you decide it in the architecture
+  //    dialogue of the MCP tool `basla`. The pattern is: declare
+  //    Technology( id: <STACK-ID>, what: "<its role>" ), then tie a team to it with
+  //    Team( id: TEAM-<AREA>, dependsOn: [ <STACK-ID> ] ). The layers of the plan
+  //    are tied to a team. An id that is declared nowhere is a BROKEN REFERENCE.
+
+  // ② ARCHITECTURE — the folder tree. THE LIBRARY LEVEL IS REQUIRED: every folder
+  //    that branches is a library, and shelves live INSIDE libraries; no bare
+  //    shelf is written directly under the root. Otherwise the root turns into a
+  //    long list of shelves as the tree grows, and nobody can tell which shelf
+  //    belongs to which work. Three libraries are declared for you. When you have
+  //    chosen the technology, add its own libraries (frontend/, backend/, base/)
+  //    at the same level.
+  Library( id: LIB-WORK, path: "work/",
+    what: "The library of the work: the shelves for plan and status live here, and this is where you read how things stand today" ) {
+    Shelf( id: SHF-PLAN,   path: "plan/",   what: "The plan tree: every phase lives in phase/ in its own numbered file, and blocks grow inside the body of their phase" )
+    Shelf( id: SHF-STATUS, path: "status/", what: "The handover: the record of where we left off, written at the end of every session and kept in the repository" )
+  }
+  Library( id: LIB-LEARNING, path: "learning/",
+    what: "The library of what we learn: the project's own memory and the feedback it collects" ) {
+    Shelf( id: SHF-NOTES, path: "notes/", what: "From memory to skill: lessons and collected feedback gather here" )
+  }
+  Library( id: LIB-CORE, path: "core/",
+    what: "The library of the core: the project's own identity and type records, with the pointer to Sarmal's types" ) {
+    Shelf( id: SHF-TAXONOMY, path: "taxonomy/", what: "Pointer to the type system: the editor extension finds the type registry from this shelf; the registry itself is not copied here" )
+  }
+}

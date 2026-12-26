@@ -1,0 +1,75 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// work/plan/phase/1_foundation.sar — 🗺️ THE FOUNDATION PHASE (created by Sarmal on {{DATE}})
+//
+//   A plan has four axes: Phase = TIME → Block = WORK → Layer = TECHNOLOGY →
+//   Step = FLOW. Every step carries its full context (task · acceptance ·
+//   dependsOn · boundary); a step that is only one bare sentence makes whoever
+//   does it guess. Set the status of a step to in-progress when you start it, and
+//   to done when it is finished, together with what it produces.
+//
+//   LAYOUT: every phase lives in its own numbered file under work/plan/phase/,
+//   and the Phase declaration stands at the top of the file. Blocks are written
+//   inside the body of their phase. The field `season`, the call list of a phase
+//   and the escape `unplanned` do not tie a block to a phase. No block lives
+//   without a phase, and no work starts in a phase before the previous one is
+//   closed. The next phase gets a new file (for example
+//   work/plan/phase/2_first_release.sar).
+// ═══════════════════════════════════════════════════════════════════════════
+
+// A date is STRONGLY RECOMMENDED, not required. With a dueDate ("YYYY-MM-DD", or
+// "YYYY-MM" when the day is not known yet) Sarmal watches for delays and for dates
+// that come close. Without one the phase still opens and you only get a reminder;
+// nothing is blocked, and a date that cannot be met may be moved. The phases of a
+// project form one chain, in the order of their dates and of their file numbers.
+Phase( id: PHS-{{ID}}-FOUNDATION, name: "Foundation",
+  what: "🌀 The founding period: the architecture is decided and the project gets its real plan" ) {
+
+  -->|
+    ## Purpose
+    🎯 Take the project from its starting skeleton to its real shape: the
+    architecture is decided, the technologies are declared, and the
+    instructions give way to real sentences.
+
+    ## Scope
+    📦 Covers: the architecture dialogue, the declaration of technologies and
+    teams, the real texts of the root file, and the first real block of work.
+    Does not cover: application code. Code starts in the steps of that first
+    real block.
+
+    ## Outcome
+    ✅ Acceptance: the audit reports zero errors; the root file declares the
+    technologies and says what the project is for; the first real block of
+    work, with complete steps, is written in the body of this phase.
+  |<--
+  Block( id: BLK-{{ID}}-FOUNDATION, name: "Foundation",
+    what: "🪵 The groundwork of the project: the architecture dialogue, the declaration of the technology and the first real plan" ) {
+
+    // NOTE: the layer gets its team when STP-FOUNDATION-01 is finished, in the form
+    // Layer( ..., team: TEAM-X ). A team is written with `team`, a single technology with `uses`.
+    // THE ESCAPE IS TEMPORARY: the `stackAgnostic` line below is only for the start,
+    // while the project has no technology and no team yet. As soon as the first one is
+    // declared, the audit reports this line (`misplaced-technology-escape`). Delete it
+    // before the foundation step is finished and tie the layer to its team with `team`.
+    // The kind of work (decision, process, review) is not written here but in the
+    // `department` field of the sublayer.
+    Layer( id: LYR-{{ID}}-ARCHITECTURE, name: "Architecture",
+      stackAgnostic: "Temporary, only for the start: the project has no technology and no team yet, so there is nothing to tie this layer to. Before STP-FOUNDATION-01 is finished, this line is deleted and the layer is tied to its team with the team field.",
+      what: "🌿 The technology is not chosen yet; when STP-FOUNDATION-01 is finished, this layer is tied to the chosen team" ) {
+
+      // In strict mode the way from a layer to a step passes through at least one
+      // department. The root file declares `mode: strict`, so this sublayer is
+      // REQUIRED; without it the new project fails its first audit. The five
+      // departments are planning · coding · testing · review · security.
+      Sublayer( id: SUB-{{ID}}-PLANNING, name: "Planning", department: planning,
+        what: "📋 The decisions of the foundation: the architecture dialogue, the declarations and the first real plan" ) {
+
+        Step( id: STP-FOUNDATION-01, status: pending, dependsOn: [], priority: p1,
+          what: "🏛️ Hold the architecture dialogue and give the project its real shape. Follow the architecture dialogue of the MCP tool `basla`: is this the right kind of container (Project or Workspace), which technologies and teams are there, and which folders does the technology bring? The answers are declared in the root file, and the body of this phase grows with real blocks of work" ) {
+          task: "Read the guide of the MCP tool `basla` and answer the questions of the architecture dialogue; declare the Technology and Team nodes in the root file; tie this layer to the new team with the team field and delete the stackAgnostic line; replace the instructions in the root file (Purpose, Scope, Outcome and the what fields) with real sentences about the project; add the first real block of work, with complete steps, to the body of this phase"
+          acceptance: [ "the root file declares at least one technology and one team, and the layers are tied to a team", "after the technology is declared, no layer keeps the stackAgnostic escape and the audit gives no misplaced-technology-escape warning", "every instruction in the root file has been replaced by a real sentence about the project", "the audit reports zero errors, and the first real block of work is written with complete steps" ]
+          boundary: "This step writes no code. It only covers decisions, declarations and the plan; code starts in the steps of the first real block of work"
+        }
+      }
+    }
+  }
+}

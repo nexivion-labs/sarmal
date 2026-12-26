@@ -901,6 +901,10 @@ export function dogusEksikProjeTanilari(
     if (muaflar?.has(dosya)) continue;
     const gez = (d: Dugum): void => {
       if (d.tur === "çağır") omurgaVar = true;
+      // İngilizce doğuşun el değmemiş kuruluş Fazı uyarı vermez: teknoloji seçimi o Fazın tek işidir. Türkçe doğuşun
+      // bugünkü uyarısı bilerek durur. / The untouched foundation phase of an English birth gives no warning, because
+      // choosing the technology is its only work. The Turkish birth keeps today's warning on purpose.
+      if (d.tur === "widget" && d.ad === "Faz" && d.cocuklar.length === 1 && dogusIskeletiMi(d, [FOUNDATION_STEP])) return;
       if (d.tur === "widget") {
         if (TEKNOLOJI.has(d.ad)) omurgaVar = true;
         if (!ilkPlan && PLAN.has(d.ad)) ilkPlan = { dosya, dugum: d };
@@ -4020,17 +4024,20 @@ export function fazSirasiTanilari(
  *  taşıdığını ölçer. */
 export const DOGUS_ISKELETI_ADIMI = ["ADM", "KURULUS", "01"].join("-");   // düz yazılırsa metin atfı nöbeti onu çözülmeyen atıf sayar: şablon ders dünyasındadır ve indekse girmez
 
+/** İngilizce doğuşun kuruluş Adımı (ogreti/sablon/dogus/en/1_foundation.sar). / The foundation step of an English birth. */
+export const FOUNDATION_STEP = ["STP", "FOUNDATION", "01"].join("-");
+
 /** Düğüm SAF doğuş iskeleti mi (saf · KPS-SIR-A03): altındaki tek Adım kuruluş
  *  Adımıdır. Kuruluş Blokuna başka bir Adım yazıldığında iskelet olmaktan çıkar ve
  *  yapı gözlemleri yeniden konuşur. */
-function dogusIskeletiMi(n: Dugum): boolean {
+function dogusIskeletiMi(n: Dugum, kuruluslar: readonly string[] = [DOGUS_ISKELETI_ADIMI, FOUNDATION_STEP]): boolean {
   const kodlar: Array<string | undefined> = [];
   const gez = (m: Dugum): void => {
     if (m.tur === "widget" && m.ad === "Adım") kodlar.push([...m.parametreler, ...m.ozellikler].find((x) => x.ad === "kod")?.deger.metin);
     for (const c of m.cocuklar) gez(c);
   };
   gez(n);
-  return kodlar.length === 1 && kodlar[0] === DOGUS_ISKELETI_ADIMI;
+  return kodlar.length === 1 && kodlar[0] !== undefined && kuruluslar.includes(kodlar[0]);
 }
 
 /** Motorun kendi sınama fikstürleri (KPS-SIR-A03 · daraltılmış muafiyet). Yalnız

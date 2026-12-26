@@ -1,0 +1,32 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/birth-lock.mjs"],
+            "timeout": 15,
+            "statusMessage": "Sarmal birth lock"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/audit-gate.mjs"],
+            "timeout": 90,
+            "statusMessage": "Sarmal audit gate"
+          }
+        ]
+      }
+    ]
+  }
+}
