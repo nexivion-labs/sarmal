@@ -5,7 +5,7 @@
 //   The shell fake only records. Here an edit changes the document, a save writes the file, and undo brings the old text
 //   back. Like in VS Code, a save first waits for the `onWillSaveTextDocument` listeners.
 import { readFileSync, writeFileSync } from "node:fs";
-import { EventEmitter, SahteBelge, SahteEditor, kabuk, window, workspace, type Range, type TextEdit, type WorkspaceEdit } from "./vscode-sahtesi.ts";
+import { EventEmitter, Position, SahteBelge, SahteEditor, Selection, kabuk, window, workspace, type Range, type TextEdit, type WorkspaceEdit } from "./vscode-sahtesi.ts";
 
 type Piece = { range: Range; newText: string };
 
@@ -90,7 +90,14 @@ target["applyEdit"] = async (edit: WorkspaceEdit): Promise<boolean> => {
     const range = (p.tur === "ekle" ? { start: p.konum, end: p.konum } : p.konum) as Range;
     byFile.set(p.dosya, [...(byFile.get(p.dosya) ?? []), { range, newText: p.metin }]);
   }
-  for (const [file, pieces] of byFile) (kabuk.belgeler.get(file) as LiveDocument).change(pieces);
+  for (const [file, pieces] of byFile) {
+    const doc = kabuk.belgeler.get(file) as LiveDocument;
+    doc.change(pieces);
+    // Gerçek VS Code imleci son düzenlemenin sonuna götürür (1.151.1'de ölçüldü). / The real VS Code moves the cursor to the end of the last edit (measured in 1.151.1).
+    const last = [...pieces].sort((a, b) => a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character).at(-1)!;
+    const end = new Position(last.range.start.line, last.range.start.character + last.newText.length);
+    for (const e of window.visibleTextEditors as SahteEditor[]) if (e.document === doc) e.selection = new Selection(end, end);
+  }
   return true;
 };
 (window as unknown as Record<string, unknown>)["onDidChangeVisibleTextEditors"] = visibleChanged.event;

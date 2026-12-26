@@ -384,6 +384,8 @@ export function belgeKoy(fsPath: string, metin: string): SahteBelge {
 
 export class SahteEditor {
   selection = new Selection(new Position(0, 0), new Position(0, 0));
+  get selections(): Selection[] { return [this.selection]; }
+  set selections(all: Selection[]) { this.selection = all[0]!; }
   readonly gosterilenAraliklar: Range[] = [];
   readonly document: SahteBelge;
   constructor(document: SahteBelge) { this.document = document; }

@@ -16,7 +16,7 @@ import type { GitFilter } from "../src/project-translation.ts";
 import type { LanguageProject } from "../src/language-project.ts";
 import { SWITCH_TEXTS } from "../src/language-switch-texts.ts";
 
-const { LanguageSwitch } = await import("../src/language-switch.ts");
+const { LanguageSwitch, movedPosition } = await import("../src/language-switch.ts");
 const { etkinDil, storeLanguageForEngine } = await import("../src/dil.ts");
 const { gitPlace, projectsAround } = await import("../src/language-project.ts");
 const { translationIsRunning } = await import("../src/project-translation.ts");
@@ -207,8 +207,12 @@ test("an unsaved file is translated in the editor and stays unsaved; one undo re
   const root = project(FILES), s = openWindow(root);
   const typed = PLAN.replace("biter", "biter ve kaydedilmedi");
   const doc = openDocument(join(root, "is/plan.sar"), { text: typed, dirty: true }), editor = showDocument(doc);
-  const cursor = new Selection(new Position(2, 5), new Position(2, 5));
-  editor.selection = cursor;
+  // Seçili `beklemede` sözcüğü çeviriden sonra da seçilidir. / The selected word `beklemede` is still selected after the translation.
+  const word = (text: string, w: string): Selection => {
+    const at = text.split("\n")[1]!.indexOf(w);
+    return new Selection(new Position(1, at), new Position(1, at + w.length));
+  };
+  editor.selection = word(typed, "beklemede");
   answers.push(EN.translate);
   await s.look(true);
   await settle();
@@ -217,11 +221,18 @@ test("an unsaved file is translated in the editor and stays unsaved; one undo re
   assert.equal(doc.saves, 0);
   assert.equal(read(root, "is/plan.sar"), PLAN, "the disk waits for the save");
   assert.equal(doc.undoStack.length, 1);
-  assert.equal(editor.selection, cursor);
+  assert.deepEqual(editor.selection, word(english(typed), "pending"));
   assert.equal(editor.gosterilenAraliklar.length, 0, "nothing scrolls the editor");
   assert.equal(shown[1]?.text, "2 files are now in English. 1 open file was translated in the editor and still has unsaved changes.");
   doc.undo();
   assert.equal(doc.getText(), typed);
+});
+
+test("a cursor stays beside its own word, inside a word and behind an edit too", () => {
+  const edits = [{ line: 1, column: 1, length: 4, text: "Step" }, { line: 1, column: 7, length: 3, text: "id" }, { line: 1, column: 15, length: 0, text: "  " }];
+  const at = (character: number, line = 0): number => movedPosition(new Position(line, character) as never, edits).character;
+  assert.deepEqual([0, 2, 4, 6, 9, 12, 14, 16].map((c) => at(c)), [0, 2, 4, 6, 8, 11, 13, 17]);
+  assert.equal(at(9, 1), 9, "another line does not move");
 });
 
 test("an open saved file is edited in place with small edits and saved without formatting", async () => {

@@ -70,11 +70,27 @@ export async function saveUnformatted(doc: vscode.TextDocument): Promise<boolean
   try { return await doc.save(); } finally { bicimAskisi.serbestBirak(doc.uri.fsPath); }
 }
 
+/** Satır içi düzenlemelerden sonra bir konumun yeni yeri. / Where a position is after edits inside the lines. */
+export function movedPosition(at: vscode.Position, edits: readonly TextEdit[]): vscode.Position {
+  let shift = 0;
+  for (const e of edits) {
+    const inside = at.character - (e.column - 1);
+    if (e.line - 1 === at.line && inside > 0) shift += inside >= e.length ? e.text.length - e.length : Math.min(0, e.text.length - inside);
+  }
+  return shift === 0 ? at : new vscode.Position(at.line, at.character + shift);
+}
+
 /** Küçük düzenlemeleri tek geri alma adımı olarak uygular; imleç ve kaydırma yeri durur. / Applies small edits as one undo step; cursor and scroll position stay. */
 export async function applyToDocument(doc: vscode.TextDocument, edits: readonly TextEdit[]): Promise<boolean> {
   const edit = new vscode.WorkspaceEdit();
   for (const e of edits) edit.replace(doc.uri, new vscode.Range(e.line - 1, e.column - 1, e.line - 1, e.column - 1 + e.length), e.text);
-  return vscode.workspace.applyEdit(edit);
+  // VS Code imleci son düzenlemenin sonuna götürür; seçim kendi sözcüğünün yanına geri konur.
+  // VS Code moves the cursor to the end of the last edit, so the selection is put back beside its own word.
+  const kept = vscode.window.visibleTextEditors.filter((e) => e.document === doc).map((editor) => ({ editor,
+    selections: editor.selections.map((s) => new vscode.Selection(movedPosition(s.anchor, edits), movedPosition(s.active, edits))) }));
+  const done = await vscode.workspace.applyEdit(edit);
+  if (done) for (const { editor, selections } of kept) if (vscode.window.visibleTextEditors.includes(editor)) editor.selections = selections;
+  return done;
 }
 
 export const isSarmalFile = (doc: vscode.TextDocument): boolean => doc.languageId === "sarmal" && doc.uri.scheme === "file" && !doc.isClosed;
