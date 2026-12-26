@@ -398,7 +398,12 @@ test("IKD-EDT-A03 ④ kataloğun hiçbir İngilizce hanesinde Türkçe sözcük 
 });
 
 test("IKD-EDT-A03 ④ paket metinleri iki dilde aynı anahtarları taşır ve İngilizcesi İngilizcedir / the package texts", () => {
-  const nls = (file: string): Record<string, string> => JSON.parse(readFileSync(join(EKLENTI_KOKU, file), "utf8")) as Record<string, string>;
+  const nls = (file: string): Record<string, string> => {
+    const text = readFileSync(join(EKLENTI_KOKU, file), "utf8"), keys = [...text.matchAll(/^ {2}"([^"]+)":/gmu)].map((m) => m[1]!);
+    // İki kez yazılan anahtarı JSON sessizce yutar. / JSON silently swallows a key that is written twice.
+    assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), [], `${file} bir anahtarı iki kez yazıyor`);
+    return JSON.parse(text) as Record<string, string>;
+  };
   const en = nls("package.nls.json"), tr = nls("package.nls.tr.json");
   assert.deepEqual(Object.keys(en).sort(), Object.keys(tr).sort(), "iki paket metni dosyasının anahtarları ayrıştı");
   assert.deepEqual(kusurDokumu(Object.entries(en).map(([k, v]) => ({ yer: `package.nls.json:${k}`, metin: v,
