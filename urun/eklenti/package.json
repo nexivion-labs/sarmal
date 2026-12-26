@@ -321,6 +321,11 @@
             "tr",
             "en"
           ],
+          "enumItemLabels": [
+            "%config.language.label.auto%",
+            "%config.language.label.tr%",
+            "%config.language.label.en%"
+          ],
           "enumDescriptions": [
             "%config.language.auto%",
             "%config.language.tr%",
@@ -376,6 +381,11 @@
             "agac",
             "ilerleme"
           ],
+          "enumItemLabels": [
+            "%config.miniGraphView.classic%",
+            "%config.miniGraphView.tree%",
+            "%config.miniGraphView.progress%"
+          ],
           "default": "agac",
           "description": "%config.miniGraphView%"
         },
@@ -386,6 +396,11 @@
             "sutunlar",
             "izgara"
           ],
+          "enumItemLabels": [
+            "%config.trainChartView.lanes%",
+            "%config.trainChartView.columns%",
+            "%config.trainChartView.cards%"
+          ],
           "default": "seritler",
           "description": "%config.trainChartView%"
         },
@@ -395,6 +410,11 @@
             "sik",
             "standart",
             "genis"
+          ],
+          "enumItemLabels": [
+            "%config.driverView.compact%",
+            "%config.driverView.standard%",
+            "%config.driverView.comfortable%"
           ],
           "default": "standart",
           "description": "%config.driverView%"
@@ -415,6 +435,13 @@
               "makinist",
               "sinyaller",
               "ayarlar"
+            ],
+            "enumDescriptions": [
+              "%config.tabOrder.rail%",
+              "%config.tabOrder.train%",
+              "%config.tabOrder.driver%",
+              "%config.tabOrder.signals%",
+              "%config.tabOrder.settings%"
             ]
           },
           "uniqueItems": true,

@@ -186,7 +186,7 @@ test("PNL-A33 · tümünü kopyala: komut ilan edilmiştir, iki dilde adı vard�
   assert.equal(komut.length, 1, "komut ilan edilmemiş ya da iki kez ilan edilmiş");
   assert.equal(komut[0]!.title, "%command.copyAllSignals%");
   assert.ok(komut[0]!.icon, "başlık düğmesinin simgesi yok; düğme yazıyla taşar");
-  for (const [dosya, ad] of [["../package.nls.tr.json", "Sinyallerin tümünü kopyala"], ["../package.nls.json", "Copy all signals"]] as const) {
+  for (const [dosya, ad] of [["../package.nls.tr.json", "Sinyallerin tümünü kopyala"], ["../package.nls.json", "Copy All Signals"]] as const) {
     assert.equal((JSON.parse(oku(dosya)) as Record<string, string>)["command.copyAllSignals"], ad);
   }
   const baslik = paket.contributes.menus["view/title"]!.filter((m) => m.command === "sarmal.sinyalleriKopyala");

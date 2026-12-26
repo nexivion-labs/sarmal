@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { AYAR_METINLERI, PANEL_METINLERI, yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
 
 const KOK = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
 const oku = (ad: string): string => readFileSync(join(KOK, ad), "utf8");
@@ -125,4 +126,64 @@ test("MGZ: mağaza beniokusu ayrı bir İngilizce dosyadır ve Türkçe benioku 
 test("MGZ: paketleme komutları mağaza beniokusunu açıkça seçer", () => {
   assert.match(paket.scripts["package"] ?? "", /--readme-path README\.en\.md/);
   assert.match(oku("arac/kur.mjs"), /"--readme-path", "README\.en\.md"/);
+});
+
+// ── Ayar sayfası ve tanıtım metinleri: okunur seçenek adı, var olan yer, doğru işaret ──
+//    The settings page and the walkthrough texts: readable names, real places, right marks
+
+type Texts = Record<string, string>;
+interface Setting { type?: string; enum?: string[]; enumItemLabels?: string[]; enumDescriptions?: string[]; items?: Setting }
+const PACKAGE = JSON.parse(oku("package.json")) as { contributes: { configuration: { properties: Record<string, Setting> }; walkthroughs: Array<{ steps: unknown[] }>; commands: Array<{ title: string }> } };
+const TEXTS: Record<"tr" | "en", Texts> = { tr: json("package.nls.tr.json"), en: json("package.nls.json") };
+const LANGUAGES = ["tr", "en"] as const;
+const resolve = (text: string, lang: "tr" | "en"): string | undefined => TEXTS[lang][/^%(.+)%$/u.exec(text)?.[1] ?? ""];
+const SETTINGS = PACKAGE.contributes.configuration.properties;
+
+test("her açılır liste iki dilde okunur ad gösterir, saklanan değer değişmez / every list shows readable names in both languages", () => {
+  const lists = Object.entries(SETTINGS).filter(([, s]) => s.enum);
+  assert.deepEqual(lists.map(([id]) => id), ["sarmal.dil", "sarmal.miniGrafGorunum", "sarmal.trenSemaGorunum", "sarmal.makinistGorunum"]);
+  for (const [id, setting] of lists) {
+    assert.equal(setting.enumItemLabels?.length, setting.enum!.length, `${id}: değer sayısı kadar ad yok`);
+    for (const lang of LANGUAGES) for (const label of setting.enumItemLabels!) assert.ok(resolve(label, lang), `${id}: ${label} ${lang} metni yok`);
+  }
+  const names = (id: string, lang: "tr" | "en"): unknown[] => SETTINGS[id]!.enumItemLabels!.map((l) => resolve(l, lang));
+  assert.deepEqual(names("sarmal.dil", "en"), ["Automatic", "Türkçe", "English"]);
+  assert.deepEqual(names("sarmal.dil", "tr"), ["Otomatik", "Türkçe", "English"]);
+  assert.deepEqual(SETTINGS["sarmal.dil"]!.enum, ["otomatik", "tr", "en"]);
+});
+
+test("ayar sayfası ile panel aynı adı söyler / the settings page and the panel use one name", () => {
+  try {
+    for (const lang of LANGUAGES) {
+      yuzeyDiliniAyarla(lang);
+      for (const [id, surface] of [["sarmal.miniGrafGorunum", "miniGraf"], ["sarmal.trenSemaGorunum", "tren"], ["sarmal.makinistGorunum", "makinist"]] as const)
+        assert.deepEqual(SETTINGS[id]!.enumItemLabels!.map((l) => resolve(l, lang)), SETTINGS[id]!.enum!.map((v) => AYAR_METINLERI.secenek(surface, v)), `${lang} ${id}`);
+      // VS Code dizi öğelerinde yalnız açıklama gösterir, ad gösteremez. / For array items VS Code can show a description only.
+      const tabs = SETTINGS["sarmal.sekmeSirasi"]!.items!;
+      assert.deepEqual(tabs.enumDescriptions!.map((l) => resolve(l, lang)), tabs.enum!.map((v) => PANEL_METINLERI.sekmeAdi(v)), `${lang} sekmeler`);
+    }
+  } finally { yuzeyDiliniAyarla("tr"); }
+});
+
+test("satır içi tanı ayarı varsayılan olarak boş duran panele göndermez / the text does not send the reader to a panel that is empty by default", () => {
+  assert.doesNotMatch(TEXTS.en["config.inlineDiagnostics"]!, /Problems/u);
+  assert.doesNotMatch(TEXTS.tr["config.inlineDiagnostics"]!, /Problems|Sorunlar/u);
+  assert.match(TEXTS.en["config.inlineDiagnostics"]!, /Signals tab/u);
+  assert.match(TEXTS.tr["config.inlineDiagnostics"]!, /Sinyaller sekmesi/u);
+});
+
+test("tanıtımda kod çift ters tırnakla yazılır ve adım sayısı doğrudur / the walkthrough marks code with double backticks", () => {
+  for (const lang of LANGUAGES) for (const [key, text] of Object.entries(TEXTS[lang]).filter(([k]) => k.startsWith("walkthrough.")))
+    assert.doesNotMatch(text, /(?<!`)`(?!`)/u, `${lang} ${key}: tek ters tırnak ekranda görünür`);
+  assert.match(TEXTS.tr["walkthrough.description"]!, new RegExp(`${PACKAGE.contributes.walkthroughs[0]!.steps.length} adımda`, "u"));
+});
+
+test("İngilizce komut adları başlık yazımındadır / English command titles use title case", () => {
+  const SMALL = new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with", "this"]);
+  // Parantez ve uzun çizgiden sonrası açıklamadır. / What follows a bracket or a dash is an explanation.
+  for (const { title } of PACKAGE.contributes.commands) {
+    const name = resolve(title, "en")!.split(/ [(—]/u)[0]!;
+    if (/^Approve with note$/u.test(name)) continue;   // emekli komut, palette görünmez / retired, not in the palette
+    for (const word of name.split(" ")) assert.ok(SMALL.has(word) || !/^\p{Ll}/u.test(word), `${title}: ${name}`);
+  }
 });

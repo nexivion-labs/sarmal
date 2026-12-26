@@ -408,8 +408,9 @@ test("IKD-EDT-A03 ④ paket metinleri iki dilde aynı anahtarları taşır ve İ
   const en = nls("package.nls.json"), tr = nls("package.nls.tr.json");
   assert.deepEqual(Object.keys(en).sort(), Object.keys(tr).sort(), "iki paket metni dosyasının anahtarları ayrıştı");
   assert.deepEqual(kusurDokumu(Object.entries(en).map(([k, v]) => ({ yer: `package.nls.json:${k}`, metin: v,
-    // MCP araç adı ile ayar kimliği çevrilmez. / An MCP tool name and a setting id stay.
-    izin: ["gezin", "sarmal.denetim", "sarmal.onizleme"] }))), []);
+    // MCP araç adı, ayar kimliği, ayarın saklanan değeri ve dilin kendi adı çevrilmez.
+    // An MCP tool name, a setting id, a stored setting value and a language's own name stay.
+    izin: ["gezin", "sarmal.denetim", "sarmal.onizleme", "tren", "makinist", "sinyaller", "ayarlar", "Türkçe"] }))), []);
   for (const key of ["config.language", "command.translateProjectFiles", "command.stopTranslatingProject"]) assert.ok(en[key] && tr[key], `${key} metni yok`);
   assert.doesNotMatch(`${en["config.language"]} ${tr["config.language"]}`, /remain Turkish|Türkçe kalır/u, "dil ayarı kaynakların Türkçe kaldığını söylüyor");
 });
@@ -424,7 +425,7 @@ test("IKD-EDT-A03 ④ her tanıtım sayfasının iki dili vardır ve düz adlıs
     const turkish = page.replace(/\.md$/u, ".nls.tr.md");
     assert.ok(files.includes(page) && files.includes(turkish), `${page} iki dilde yok`);
     const body = (f: string): string => readFileSync(join(dizin, f), "utf8").replace(/<!--[\s\S]*?-->/gu, "");
-    assert.deepEqual(foreignWords(body(page), "en", ["yasa/kanon/"]), [], `${page} İngilizce değil`);
+    assert.deepEqual(foreignWords(body(page), "en", []), [], `${page} İngilizce değil`);
     assert.match(body(turkish), /[ğışİ]/u, `${turkish} Türkçe değil`);
     assert.equal((body(page).match(/^\d\. /gmu) ?? []).length, (body(turkish).match(/^\d\. /gmu) ?? []).length, `${page} adım sayısı ayrıştı`);
   }
