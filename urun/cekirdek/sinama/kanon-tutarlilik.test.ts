@@ -17,6 +17,8 @@ import {
   kanonMaddeSayisi,
   kanonSayimiBulgusu,
   kanonTutarlilikMetni,
+  kanonTutarlilikUret,
+  sourceSeal,
   TANI_KUMESI_SAYIMI,
   taniKumesiniOlc,
   taniKumesiSayimiBulgusu,
@@ -25,6 +27,7 @@ import {
   type TaniKumesiSayimi,
 } from "../src/kanon-tutarlilik.ts";
 import type { Dugum } from "../src/sozdizim.ts";
+import { translateText } from "../src/translate-text.ts";
 import { siniflamaOrtuMerge, siniflamaOrtuYukle, siniflamaYukle } from "../src/siniflama.ts";
 import {
   EMEKLI_TANI_KODLARI,
@@ -55,6 +58,52 @@ test("resmi sekizlinin bütün maddeleri örneği ve dört parçayı sabit SHA'l
   assert.equal(olcum.maddeler.filter((m) => m.ornek === "—").length, 0);
   assert.equal(olcum.maddeler.filter((m) => !m.dortParcaTam).length, 0);
   assert.deepEqual(olcum.muhurler, KANON_SHA);
+});
+
+/** Bir kökün kanonu, bütün dosyaları İngilizceye çevrilmiş bir kopyada. / The canon of a root in a copy with every file translated. */
+function englishCanonCopy(): string {
+  const copy = mkdtempSync(join(tmpdir(), "sarmal-canon-en-"));
+  mkdirSync(join(copy, "yasa", "kanon"), { recursive: true });
+  for (const line of KANON_SHA) {
+    const file = line.slice(0, line.indexOf(":"));
+    const source = readFileSync(join(KOK, "yasa", "kanon", file), "utf8");
+    const twin = translateText(source, "en").text;
+    assert.notEqual(twin, source, `${file}: ikiz İngilizceye çevrilmedi / the twin was not translated`);
+    writeFileSync(join(copy, "yasa", "kanon", file), twin, "utf8");
+  }
+  return copy;
+}
+
+test("IKD-DIL-A07: kanonun ve İngilizce ikizinin kaynak mühürleri ve ölçümleri aynıdır / a canon and its English twin carry the same seals", () => {
+  const copy = englishCanonCopy();
+  try {
+    const twin = kanonMaddeleriniOlc(copy), original = kanonMaddeleriniOlc(KOK);
+    assert.deepEqual(twin.muhurler, KANON_SHA, "mühür dosyanın dilinden etkilendi / the seal depends on the language");
+    assert.equal(twin.demet, original.demet);
+    assert.deepEqual(twin.maddeler, original.maddeler);
+    assert.deepEqual(kanonOlc(copy).muhurler, KANON_SHA, "belge yüzü üreticisi mührü ham metinden alıyor");
+  } finally { rmSync(copy, { recursive: true, force: true }); }
+});
+
+test("IKD-DIL-A07: kanon tutarlılık türevi yazıldığı dili korur / the derived file keeps its language", () => {
+  const copy = englishCanonCopy();
+  try {
+    for (const path of ["oz/siniflama", "urun/cekirdek/src/tani-sicili.ts"]) cpSync(join(KOK, path), join(copy, path), { recursive: true });
+    const target = join(copy, "is", "nitelik", "goc", "kanon_tutarlilik.sar");
+    mkdirSync(dirname(target), { recursive: true });
+    kanonTutarlilikUret(copy);
+    const turkish = readFileSync(target, "utf8");
+    assert.match(turkish, /^Veri\( kod: /mu, "yeni dosya Türkçe doğar");
+    writeFileSync(target, translateText(turkish, "en").text, "utf8");
+    assert.equal(kanonTutarlilikUret(copy).degisti, false, "İngilizce türev boş yere yeniden yazıldı");
+    assert.match(readFileSync(target, "utf8"), /^Data\( id: /mu);
+  } finally { rmSync(copy, { recursive: true, force: true }); }
+});
+
+test("IKD-DIL-A07: anlamı değişen kaynağın mührü değişir / a real change still changes the seal", () => {
+  const source = readFileSync(join(KOK, "yasa", "kanon", "dil.sar"), "utf8");
+  assert.equal(sourceSeal(source), KANON_SHA[0].slice("dil.sar:".length), "Türkçe dosyanın mührü kendi özetidir");
+  assert.notEqual(sourceSeal(translateText(source, "en").text.replace("DIL-1.8", "DIL-1.88")), sourceSeal(source));
 });
 
 test("yeni küme MIM-3.4, MIM-3.2, KPS-SIR-A01, KPS-SIR-A03, KPS-SIR-A02 ve RFM-MOTOR-A02 tanılarını kanonun yazdığı düzeyde taşır", () => {

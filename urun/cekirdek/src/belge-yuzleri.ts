@@ -6,7 +6,6 @@
 // bölgesini değiştirir. Bütün diziler sıralı, bütün ölçümler canlı kaynaktandır.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { ayristir } from "./ayristirici.ts";
@@ -14,6 +13,7 @@ import { belirtecle } from "./belirtec.ts";
 import { dilHanesi, sarmalKavramSozlugu } from "./cevir.ts";
 import {
   kanonSayimiBulgusu,
+  sourceSeal,
   TANI_KUMESI_ARTIRMA_ADIMI,
   TANI_YONLENDIRME_MATRISI_KAYDI,
   taniKumesiniOlc,
@@ -80,7 +80,6 @@ export const BELGE_YUZU_HEDEFLERI: readonly BelgeYuzuHedefi[] = [
 ] as const;
 
 const markdownKacis = (metin: string): string => metin.replace(/\|/g, "\\|");
-const sha256 = (metin: string): string => createHash("sha256").update(metin).digest("hex");
 
 function dugumleriGez(dugumler: readonly Dugum[], ziyaret: (dugum: Dugum) => void): void {
   for (const dugum of dugumler) {
@@ -105,7 +104,7 @@ export function kanonOlc(kok: string): {
   const muhurler: string[] = [];
   for (const dosya of dosyalar) {
     const kaynak = readFileSync(join(dizin, dosya), "utf8");
-    muhurler.push(`${dosya}:${sha256(kaynak)}`);
+    muhurler.push(`${dosya}:${sourceSeal(kaynak)}`);
     const program = ayristir(belirtecle(kaynak));
     dugumleriGez(program.bildirimler, (dugum) => {
       const maddeMi = (dugum.tur === "widget" && dugum.ad === "Karar") || dugum.tur === "kuralTanım";

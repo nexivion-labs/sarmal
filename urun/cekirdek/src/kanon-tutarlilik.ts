@@ -10,6 +10,8 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ayristir } from "./ayristirici.ts";
 import { belirtecle } from "./belirtec.ts";
+import { sourceLanguage } from "./file-language.ts";
+import { translateText } from "./translate-text.ts";
 import { siniflamaOrtuMerge, siniflamaOrtuYukle, siniflamaYukle, type Siniflama } from "./siniflama.ts";
 import {
   EMEKLI_TANI_HALEFI,
@@ -369,6 +371,14 @@ export interface KanonTutarlilikSonucu {
 }
 
 const sha256 = (metin: string): string => createHash("sha256").update(metin).digest("hex");
+
+/**
+ * Bir `.sar` kaynağının dilden bağımsız mührü: özet asıl Türkçe metinden alınır, bu yüzden dosya ve İngilizce
+ * ikizi aynı mührü taşır. Türkçe dosyada metin hiç değişmez ve mühür dosyanın kendi özetidir.
+ * The seal of a `.sar` source without its language: it is taken from the canonical Turkish text, so a file and its
+ * English twin carry the same seal. A Turkish file is not changed at all; its seal is the hash of the file itself.
+ */
+export const sourceSeal = (source: string): string => sha256(translateText(source, "tr").text);
 const hucre = (metin: string): string => metin.replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim();
 
 function degerKodlari(deger: Deger | undefined): string[] {
@@ -446,7 +456,7 @@ export function kanonMaddeleriniOlc(kokYolu: string): {
   const muhurler: string[] = [];
   for (const dosya of dosyalar) {
     const kaynak = readFileSync(join(dizin, dosya), "utf8");
-    muhurler.push(`${dosya}:${sha256(kaynak)}`);
+    muhurler.push(`${dosya}:${sourceSeal(kaynak)}`);
     const program = ayristir(belirtecle(kaynak));
     dugumleriGez(program.bildirimler, (dugum) => {
       const rol = dugum.tur === "kuralTanım" ? "Kural" : dugum.tur === "widget" && dugum.ad === "Karar" ? "Karar" : undefined;
@@ -691,8 +701,10 @@ export function kanonTutarlilikMetni(kokYolu: string): string {
 export function kanonTutarlilikUret(kokYolu: string): KanonTutarlilikSonucu {
   const kok = resolve(kokYolu);
   const hedef = join(kok, "is", "nitelik", "goc", "kanon_tutarlilik.sar");
-  const yeni = kanonTutarlilikMetni(kok);
   const mevcut = existsSync(hedef) ? readFileSync(hedef, "utf8") : undefined;
+  // Dosya kendi dilini korur: çalışma kopyası İngilizceyse türev de İngilizce yazılır. / The file keeps its language.
+  const text = kanonTutarlilikMetni(kok);
+  const yeni = mevcut !== undefined && sourceLanguage(mevcut, "tr") === "en" ? translateText(text, "en").text : text;
   if (yeni !== mevcut) writeFileSync(hedef, yeni, "utf8");
   const olcum = kanonMaddeleriniOlc(kok);
   const snf = siniflamaOrtuMerge(siniflamaYukle(join(kok, "oz", "siniflama", "kayit.json")), siniflamaOrtuYukle(kok));
