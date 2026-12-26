@@ -119,6 +119,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             Kod( kod: KOD-METIN-CEVIRI, dosya: "urun/cekirdek/src/translate-text.ts", ne: "🍎 Bir .sar metnini kayıpsız çeviren dönüştürücü" ),
             Kod( kod: KOD-PROJE-CEVIRI, dosya: "urun/cekirdek/src/translate-project.ts", ne: "🍎 Bir klasörün .sar dosyalarını ölçerek çevirir; şüpheli dosyaya dokunmaz" ),
             Kod( kod: KOD-SNM-METIN-CEVIRI, dosya: "urun/cekirdek/sinama/translate-text.test.ts", ne: "🍎 Çevirinin geri döndüğünü ve ağacı değiştirmediğini ölçer" ),
+            Kod( kod: KOD-SNM-PROJE-SOZCUGU, dosya: "urun/cekirdek/sinama/project-words.test.ts", ne: "🍎 Projenin kendi değer sözcüklerinin iki dilde de geçerli olduğunu ve geri döndüğünü ölçer" ),
             Kod( kod: KOD-SNM-PROJE-CEVIRI, dosya: "urun/cekirdek/sinama/translate-project.test.ts", ne: "🍎 Proje çevirisinin güvenlik ölçümlerini sınar" ),
             Kod( kod: KOD-SNM-ZOR-METIN, dosya: "urun/cekirdek/sinama/hostile-source.ts", ne: "🍎 Zor yazılmış .sar metni üreten sınama yardımcısı" )
           ],

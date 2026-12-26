@@ -26,9 +26,10 @@ import { ayristir } from "./ayristirici.ts";
 import { belirtecle } from "./belirtec.ts";
 import type { SozDizimHatasi } from "./belirtec.ts";
 import { okunmazMuhurlu, URETILMIS_GOVDE } from "./kimlik.ts";
+import { loadProjectWords } from "./siniflama.ts";
 import { translateText } from "./translate-text.ts";
 import type { TranslateMode } from "./translate-text.ts";
-import type { Lang } from "./vocabulary.ts";
+import type { Lang, ProjectWords } from "./vocabulary.ts";
 
 export interface TranslatedFile { file: string; words: number; inexactLines: number[] }
 export type RefusalReason = "meaning" | "encoding" | "changed" | "write";
@@ -53,15 +54,16 @@ export function translateProject(target: string, lang: Lang, options: { mode?: T
   if (!isFolder && !target.endsWith(".sar")) return undefined;
   const root = isFolder ? target : dirname(target);
   const result: ProjectTranslation = { converted: [], same: [], sealed: [], unparsable: [], refused: [], git: insideGit(root) };
+  const project = loadProjectWords(root);
   for (const path of isFolder ? sarFiles(target) : [target]) {
     const file = relative(root, path).replaceAll("\\", "/") || basename(path);
     if (okunmazMuhurlu(file)) { result.sealed.push(file); continue; }
     const bytes = readFileSync(path), source = bytes.toString("utf8");
     if (!Buffer.from(source, "utf8").equals(bytes)) { result.refused.push({ file, reason: "encoding" }); continue; }
-    const translation = translateText(source, lang, options.mode ?? "default");
+    const translation = translateText(source, lang, options.mode ?? "default", project);
     if (translation.error) { result.unparsable.push({ file, error: translation.error }); continue; }
     if (translation.edits.length === 0) { result.same.push(file); continue; }
-    if (meaningOf(source) !== meaningOf(translation.text)) { result.refused.push({ file, reason: "meaning" }); continue; }
+    if (meaningOf(source, project) !== meaningOf(translation.text, project)) { result.refused.push({ file, reason: "meaning" }); continue; }
     if (!options.dryRun) {
       // Ajanlar aynı anda yazabilir: okunan bayt hâlâ yerinde değilse dokunulmaz. / An agent may write at the same time.
       if (!readFileSync(path).equals(bytes)) { result.refused.push({ file, reason: "changed" }); continue; }
@@ -74,8 +76,8 @@ export function translateProject(target: string, lang: Lang, options: { mode?: T
 }
 
 /** Ağacın dilden ve konumdan bağımsız yüzü. / The tree without language and position. */
-function meaningOf(source: string): string | undefined {
-  try { return JSON.stringify(ayristir(belirtecle(source)), (key, value: unknown) => (LANGUAGE_AND_PLACE.has(key) ? undefined : value)); }
+function meaningOf(source: string, project: ProjectWords | undefined): string | undefined {
+  try { return JSON.stringify(ayristir(belirtecle(source), project), (key, value: unknown) => (LANGUAGE_AND_PLACE.has(key) ? undefined : value)); }
   catch { return undefined; }
 }
 const LANGUAGE_AND_PLACE: ReadonlySet<string> = new Set(["written", "writtenKeyword", "language", "votes", "satir", "sutun"]);

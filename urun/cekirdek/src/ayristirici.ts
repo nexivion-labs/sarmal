@@ -25,7 +25,7 @@ import type { Belirtec, BelirtecTuru } from "./belirtec.ts";
 import { SozDizimHatasi } from "./belirtec.ts";
 import type { Program, Dugum, Param, Deger, DugumTuru, HaritaCifti } from "./sozdizim.ts";
 import { CONTRACT_WORDS, FIELDS, KEYWORDS, ROOTS, TYPES, mapKeyTable, valueTable } from "./vocabulary.ts";
-import type { WordPair, WordRole } from "./vocabulary.ts";
+import type { ProjectWords, WordPair, WordRole } from "./vocabulary.ts";
 
 /** Dosyadaki tek bir sözlük sözcüğü; dönüştürücü yalnız bunları değiştirir. / One vocabulary word of the file; the converter changes only these. */
 export interface Word {
@@ -51,6 +51,8 @@ class Okuyucu {
   votes = { tr: 0, en: 0 };
   /** Yalnız dönüştürücü istediğinde dolar. / Filled only when the converter asks. */
   words: Word[] | undefined;
+  /** Projenin kendi değer sözcükleri; okuyucu dosya açmaz, çağıran verir. / Value words of the project, given by the caller. */
+  project: ProjectWords | undefined;
   /** Noktalı yolun parçaları; koşul dili her parçayı ayrı çözer. / Tokens of a dotted path, used by conditions. */
   segments = new Map<Deger, Belirtec[]>();
   constructor(bel: Belirtec[]) {
@@ -110,14 +112,17 @@ class Okuyucu {
 }
 
 /** .sar belirteçlerini söz dizim ağacına ayrıştırır. */
-export function ayristir(belirtecler: Belirtec[]): Program {
-  return parse(new Okuyucu(belirtecler));
+export function ayristir(belirtecler: Belirtec[], project?: ProjectWords): Program {
+  const reader = new Okuyucu(belirtecler);
+  reader.project = project;
+  return parse(reader);
 }
 
 /** Ağacı ve dosyadaki bütün sözlük sözcüklerini verir (dönüştürücü). / The tree plus every vocabulary word of the file (converter). */
-export function parseWithWords(tokens: Belirtec[]): { program: Program; words: readonly Word[] } {
+export function parseWithWords(tokens: Belirtec[], project?: ProjectWords): { program: Program; words: readonly Word[] } {
   const reader = new Okuyucu(tokens);
   reader.words = [];
+  reader.project = project;
   return { program: parse(reader), words: reader.words };
 }
 
@@ -270,8 +275,10 @@ function settleWord(ok: Okuyucu, d: Deger, table: WordPair, role: WordRole, fiel
 }
 
 function settleValue(ok: Okuyucu, type: string, p: Param): void {
-  const field = p.ad, d = p.deger;
-  const table = valueTable(field, type);
+  const field = p.ad, d = p.deger, added = ok.project?.get(field);
+  const words = valueTable(field, type);
+  // İki çizelgenin ortak sözcüğü yoktur (projectWords). / The two tables share no word.
+  const table = words && added ? { toTr: new Map([...words.toTr, ...added.toTr]), toEn: new Map([...words.toEn, ...added.toEn]) } : words ?? added;
   if (d.tur === "kod" && !table?.toTr.has(d.metin!) && !table?.toEn.has(d.metin!)) {
     if (FIELDS.toEn.has(field)) settleWord(ok, d, BOOLEANS, "keyword");      // dayanaksız: evet
     return;

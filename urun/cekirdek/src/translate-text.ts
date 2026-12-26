@@ -23,7 +23,7 @@ import { belirtecle, SozDizimHatasi } from "./belirtec.ts";
 import { bicimle, valueColumnGroups } from "./bicimle.ts";
 import type { Deger, Dugum, Param } from "./sozdizim.ts";
 import { CLOSING_LABEL, canonicalOf, wordFor, writtenForm } from "./vocabulary.ts";
-import type { Lang } from "./vocabulary.ts";
+import type { Lang, ProjectWords } from "./vocabulary.ts";
 
 export type TranslateMode = "default" | "plain";
 
@@ -45,13 +45,13 @@ export interface Translation {
 }
 
 /** Metni istenen dile çevirir ve geri dönüşü bellekte sınar. Fırlatmaz. / Translates and checks the way back in memory. Never throws for a broken file. */
-export function translateText(source: string, lang: Lang, mode: TranslateMode = "default"): Translation {
+export function translateText(source: string, lang: Lang, mode: TranslateMode = "default", project?: ProjectWords): Translation {
   let result: Conversion;
   let back: string;
   try {
-    result = convert(source, lang, mode);
+    result = convert(source, lang, mode, project);
     if (result.edits.length === 0) return { ...result, exact: true, inexactLines: [] };
-    back = convert(result.text, lang === "en" ? "tr" : "en", mode).text;
+    back = convert(result.text, lang === "en" ? "tr" : "en", mode, project).text;
   } catch (error) {
     return { error: asSyntaxError(error), text: source, exact: false, inexactLines: [], changed: 0, edits: [] };
   }
@@ -98,20 +98,21 @@ interface Conversion { text: string; changed: number; edits: TextEdit[] }
 /** Bir satırın düzenlemesi, 0 tabanlı. / Edit of one line, 0-based. */
 interface Edit { col: number; len: number; text: string }
 
-function convert(source: string, lang: Lang, mode: TranslateMode): Conversion {
+function convert(source: string, lang: Lang, mode: TranslateMode, project?: ProjectWords): Conversion {
   // Belirteçleyici NFC metnin sütununu verir; ölçü NFC satırda yapılır, sonda özgün satıra taşınır.
   // The tokenizer counts columns in NFC text; measuring happens there and is mapped back at the end.
   // CRLF satırının `\r`si yerleşime girmez; böylece iki satır sonu aynı sonucu verir.
   // The `\r` of a CRLF line takes no part in the layout, so both line endings give the same result.
   const lines = source.normalize("NFC").split("\n").map(withoutReturn);
-  const { program, words } = parseWithWords(belirtecle(source));
+  const { program, words } = parseWithWords(belirtecle(source), project);
   const layout = scan(lines);
   const edits: Edit[][] = lines.map(() => []);
   let changed = 0;
   const nextLength = new Map<string, number>();                 // "satır:sütun" → yeni uzunluk / new length
 
   for (const w of words) {
-    const next = wordFor(w.canonical, w.role, lang, w.field);
+    const own = w.role === "value" ? project?.get(w.field!)?.toEn.get(w.canonical) : undefined;
+    const next = own === undefined ? wordFor(w.canonical, w.role, lang, w.field) : lang === "en" ? own : w.canonical;
     if (next === w.written) continue;
     changed++;
     nextLength.set(`${w.line}:${w.column}`, next.length);

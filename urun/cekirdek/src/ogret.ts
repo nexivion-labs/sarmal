@@ -10,7 +10,7 @@
 //   CLI kabuğu (sarmal.ts `ogret`) yalnız basar.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import type { Siniflama } from "./siniflama.ts";
+import { OVERLAY_EXAMPLE, type Siniflama } from "./siniflama.ts";
 import { KONI_ALANLARI } from "./koni.ts";
 import { MCP_ARAC_ADI } from "./mcp-metinleri.ts";   // araç adları protokol kimliğidir — anlatı onları sicilden okur
 import { DOSYA_MUHRU_KUMESI, type MuhurTuru } from "./kimlik.ts";   // KPS-MHR-A01: mühür kümesi tek çözücünün yanından okunur
@@ -332,10 +332,7 @@ export function dosyaMuhruOgretisi(dil: CiktiDili = etkinCiktiDili()): string[] 
 }
 
 /** Örtü dosyasının tam ve çalışan örneği. / A complete overlay file that works as it is. */
-export function overlayExample(lang: CiktiDili): string {
-  const [schemas, type, field, value] = lang === "en" ? ["schemas", "Sublayer", "department", "design"] : ["semalar", "AltKatman", "departman", "tasarım"];
-  return `{ "${schemas}": { "${type}": { "enum": { "${field}": [ "${value}" ] } } } }`;
-}
+export const overlayExample = (lang: CiktiDili): string => OVERLAY_EXAMPLE[lang];
 
 /** Karşılama kartını kanondan derler (saf). Tek iskelet, iki düzyazı hanesi. */
 export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): string {
@@ -435,6 +432,10 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
       "   below it inherit the value.",
     ));
     if (dil === "tr") b.push(`      ${overlayExample("tr")}`);
+    b.push(y(
+      "   Kendi değerine İngilizce yazım vermek için aynı dosyaya bir `en` haritası yaz: `\"en\": { \"departman\": { \"saha\": \"fieldwork\" } }`.",
+      "   To give your own value a spelling in both languages, add an `en` map to the same file: `\"en\": { \"department\": { \"saha\": \"fieldwork\" } }`.",
+    ));
   }
   b.push(y(
     "   🕰️ Zaman bağı: tarih GÜÇLÜ TAVSİYEDİR — hedefTarih verirsen",

@@ -8,7 +8,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname, relative, resolve } from "node:path";
 import type { Tani } from "./tani.ts";
-import { canonicalOf, wordFor, type Lang } from "./vocabulary.ts";
+import { canonicalOf, projectWords, wordFor, type Lang, type ProjectWords } from "./vocabulary.ts";
 
 // KÖKEN ALANI (MDR-A06 tasarım kararı): `ne` insan-görünür tanımdır ve iç karar
 // numarası taşımaz — hover, tamamlama ve panel bu alanı basar. Tanımın hangi
@@ -215,7 +215,7 @@ export interface OverlayProblem {
 export function canonicalOverlay(file: unknown, problems: OverlayProblem[] = []): SiniflamaOrtu {
   const parts = isObject(file) ? [file["semalar"], file["schemas"]].filter(isObject) : [];
   if (parts.length === 0) { problems.push({ kind: "no-schemas" }); return {}; }
-  const semalar: NonNullable<SiniflamaOrtu["semalar"]> = {};
+  const semalar: NonNullable<SiniflamaOrtu["semalar"]> = {}, pairs = projectWords((file as JsonObject)["en"]);
   for (const [name, body] of parts.flatMap((part) => Object.entries(part))) {
     const type = canonicalOf(name, "type") ?? name;
     const { enum: list, values: sameList, ...rest } = isObject(body) ? body : {};
@@ -226,7 +226,11 @@ export function canonicalOverlay(file: unknown, problems: OverlayProblem[] = [])
     for (const [fieldName, words] of given.flatMap((g) => Object.entries(g))) {
       const field = canonicalOf(fieldName, "field") ?? fieldName;
       if (!Array.isArray(words) || words.some((w) => typeof w !== "string")) problems.push({ kind: "not-a-list", type: name, field: fieldName });
-      else values[field] = [...(values[field] ?? []), ...(words as string[]).map((v) => canonicalOf(v, "value", field, type) ?? v)];
+      else values[field] = [...(values[field] ?? []), ...(words as string[]).flatMap((v) => {
+        const canonical = canonicalOf(v, "value", field, type) ?? v, english = pairs?.get(field)?.toEn.get(canonical);
+        // Projenin kendi çiftinde iki yazım da geçerlidir. / Both spellings of a pair of the project are valid.
+        return english === undefined ? [canonical] : [canonical, english];
+      })];
     }
     semalar[type] = { ...semalar[type], ...rest, ...(Object.keys(values).length ? { enum: values } : {}) };
   }
@@ -408,6 +412,17 @@ export function taksonomiBlokUygula(mevcut: string, blok: string): string {
     return mevcut.slice(0, bas) + blok + mevcut.slice(son + TAKSONOMI_SON.length);
   }
   return mevcut.replace(/\n*$/, "\n\n") + blok + "\n";
+}
+
+/** Klasörün üstündeki örtülerin `en` haritaları; yakın örtü önce gelir. / The `en` maps of the overlays above a folder, the nearest first. */
+export function loadProjectWords(folder: string): ProjectWords | undefined {
+  const en: Record<string, Record<string, unknown>> = {};
+  for (const { path } of overlayPaths(folder)) {
+    let map: unknown;
+    try { map = (JSON.parse(readFileSync(path, "utf8")) as JsonObject | null)?.["en"]; } catch { continue; }
+    if (isObject(map)) for (const [field, table] of Object.entries(map)) if (isObject(table)) en[field] = { ...table, ...en[field] };
+  }
+  return projectWords(en);
 }
 
 export function siniflamaOrtuYukle(dizin: string): SiniflamaOrtu | undefined {

@@ -86,6 +86,34 @@ export function valueTable(field: string, type?: string): WordPair | undefined {
   return !scope || scope.has("*") || scope.has(type) ? table : undefined;
 }
 
+/** Projenin kendi değer sözcükleri: alan → çiftler. / The value words of a project: field → pairs. */
+export type ProjectWords = ReadonlyMap<string, WordPair>;
+
+/**
+ * Örtünün `en` haritasını okur: `{ "departman": { "saha": "fieldwork" } }`. Dilin tanıdığı, iki kez verilen ya da tek ad olmayan
+ * sözcük alınmaz; böylece dönüş yolu birebir kalır.
+ * Reads the `en` map of an overlay. A word the language knows, a word given twice and a word that is not one name are left
+ * out, so the way back stays exact.
+ */
+export function projectWords(en: unknown): ProjectWords | undefined {
+  if (en === null || typeof en !== "object") return undefined;
+  const result = new Map<string, WordPair>();
+  for (const [name, table] of Object.entries(en)) {
+    if (table === null || typeof table !== "object") continue;
+    const field = canonicalOf(name, "field") ?? name, own = valueTable(field);
+    const { toTr, toEn } = (result.get(field) ?? { toTr: new Map(), toEn: new Map() }) as { toTr: Map<string, string>; toEn: Map<string, string> };
+    for (const [tr, english] of Object.entries(table)) {
+      if (typeof english !== "string" || !ONE_NAME.test(tr) || !ONE_NAME.test(english)) continue;
+      if ([tr, english].some((w) => own?.toEn.has(w) || own?.toTr.has(w) || toEn.has(w) || toTr.has(w))) continue;
+      toEn.set(tr, english);
+      toTr.set(english, tr);
+    }
+    if (toEn.size > 0) result.set(field, { toTr, toEn });
+  }
+  return result.size > 0 ? result : undefined;
+}
+const ONE_NAME = /^\p{L}[\p{L}\p{N}_]*(?:-[\p{L}\p{N}_]+)*$/u;
+
 /** Dilin kendi harita anahtarları; `alanlar.*` ikinci kademedir. / Map keys owned by the language; `alanlar.*` is the second level. */
 export function mapKeyTable(field: string): WordPair | undefined { return MAP_KEYS.get(field); }
 
