@@ -149,7 +149,9 @@ function anlamsalKurallar(palet) {
 function acikAnlamsalKurallar(palet) {
   const acikSade = palet.sadeRenklerAcik ?? {};
   const acikOnek = palet.kodOnekleriAcik ?? {};
-  const acik = { sarmalParam: acikSade.parametre, sarmalKod: acikSade.kod };
+  // Dizgi ile kenarın açık eşi kanonda vardı ama buraya alınmamıştı: açık temada bütün cümleler beyaz üstüne beyazdı.
+  // The light twins of string and edge were in the canon but missing here: on a light theme every sentence was white on white.
+  const acik = { sarmalParam: acikSade.parametre, sarmalKod: acikSade.kod, sarmalKenar: acikSade.kenar, sarmalDizgi: acikSade.dizgi };
   for (const [grup, token] of Object.entries(ONEK_TOKEN)) {
     if (acikOnek[grup]) acik[token] = acikOnek[grup];
   }
@@ -312,6 +314,11 @@ export function uret(yollar = {}) {
     enabled: true,
     rules: anlamsalKurallar(palet),
     "[*Light*]": { rules: acikAnlamsalKurallar(palet) },
+    // Seçici tema kimliğine bakar ve harf duyarlıdır: Sarmal'ın kendi açık teması (`sarmal-acik`) ile kimliği küçük
+    // harfle `light` taşıyan temalar yukarıdaki satıra düşmez ve koyu temanın beyazını alırdı.
+    // The selector reads the theme id and is case sensitive: without this line Sarmal's own light theme, and themes
+    // with a lower-case `light` in their id, would get the white of the dark theme.
+    "[sarmal-acik][*light*]": { rules: acikAnlamsalKurallar(palet) },
   };
   paket.contributes.configurationDefaults["[sarmal]"]["editor.semanticHighlighting.enabled"] = true;
 

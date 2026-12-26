@@ -64,7 +64,7 @@ export function giydirAyarlari(kayit: Record<string, unknown> = GOMULU_KAYIT): R
   }
   const acikSade = palet.sadeRenklerAcik ?? {};
   const acikOnek = palet.kodOnekleriAcik ?? {};
-  const acikKurallar: Record<string, string> = { sarmalParam: acikSade.parametre, sarmalKod: acikSade.kod };
+  const acikKurallar: Record<string, string> = { sarmalParam: acikSade.parametre, sarmalKod: acikSade.kod, sarmalKenar: acikSade.kenar, sarmalDizgi: acikSade.dizgi };
   for (const [grup, token] of Object.entries(ONEK_TOKEN)) {
     if (acikOnek[grup]) acikKurallar[token] = acikOnek[grup];
   }

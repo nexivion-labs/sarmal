@@ -135,6 +135,8 @@ test("B5: [*Light*] açık-tema bloğu kanondan üretilir (sadeRenklerAcik + kod
     JSON.parse(readFileSync(VARSAYILAN.AYAR!, "utf8"))["editor.semanticTokenColorCustomizations"]["[*Light*]"].rules;
   assert.equal(acik.sarmalParam, palet.sadeRenklerAcik.parametre, "B5: açık-tema parametre rengi sapmış");
   assert.equal(acik.sarmalKod, palet.sadeRenklerAcik.kod, "B5: açık-tema KOD rengi sapmış");
+  assert.equal(acik.sarmalDizgi, palet.sadeRenklerAcik.dizgi, "açık temada cümleler beyaz üstüne beyaz kalır / white sentences on a white theme");
+  assert.equal(acik.sarmalKenar, palet.sadeRenklerAcik.kenar);
   for (const [grup, token] of Object.entries(ONEK))
     assert.equal(acik[token], palet.kodOnekleriAcik[grup],
       `B5: açık-tema ${token} (${grup}) kanondan sapmış — "npm run build" kanondan üretir`);
@@ -190,6 +192,15 @@ test("A03: giydir rozet/dekor + ikon teması .vscode/settings.json ile birebir",
     "A03: giydir rozet tablosu sapmış");
   assert.equal(giydir["workbench.productIconTheme"], ayar["workbench.productIconTheme"],
     "A03: giydir ikon teması sapmış");
+});
+
+test("IKD-EDT-A01: paketin açık tema renkleri hem VS Code'un hem Sarmal'ın açık temasında cümleyi okunur kılar", () => {
+  const paket = JSON.parse(oku("../package.json"));
+  const ilan = paket.contributes.configurationDefaults["editor.semanticTokenColorCustomizations"];
+  const kimlik = paket.contributes.themes.find((t: { uiTheme: string }) => t.uiTheme === "vs").id as string;
+  const own = Object.keys(ilan).find((k) => k.includes(`[${kimlik}]`));
+  assert.ok(own, `Sarmal'ın açık teması (${kimlik}) hiçbir seçiciye düşmüyor`);
+  for (const key of ["[*Light*]", own]) assert.equal(ilan[key].rules.sarmalDizgi, palet.sadeRenklerAcik.dizgi, key);
 });
 
 test("A03: giydir anlamsal kuralları .vscode/settings.json (renk-uret üretimi) ile birebir (+[*Light*])", () => {

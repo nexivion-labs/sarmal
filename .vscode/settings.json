@@ -209,6 +209,8 @@
       "rules": {
         "sarmalParam": "#0451A5",
         "sarmalKod": "#9A6700",
+        "sarmalKenar": "#C2185B",
+        "sarmalDizgi": "#1F1F1F",
         "sarmalKodEtmen": "#A626A4",
         "sarmalKodBeceri": "#0E7C6B",
         "sarmalKodBellek": "#8F7A00",
