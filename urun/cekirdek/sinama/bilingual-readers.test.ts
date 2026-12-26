@@ -218,17 +218,30 @@ test("no Turkish casing on an English name: item becomes Item, and the nearest t
   const advice = (source: string, id: string): string => { const t = dogrula(parse(source), snf).find((x) => x.kod === id)!; return `${t.mesaj} ${t.oneri}`; };
   assert.match(advice('item( id: A, name: "x" )', "ad-biçimi"), /Item/);
   assert.match(advice('item( kod: A, ad: "x" )', "ad-biçimi"), /İtem/, "Türkçe dosyada bugünkü öneri kalır");
+  // Yalnız harf boyu sapan ad sözlükteki yazımıyla önerilir. / A name that is wrong only in its case gets the spelling of the vocabulary.
+  assert.match(advice('Step( ID: A, what: "x", task: "y" )', "ad-biçimi"), /[^\p{L}]id[^\p{L}]/u);
+  assert.match(advice('Step( id: A, DEPENDSON: [ B ] )', "ad-biçimi"), /[^\p{L}]dependsOn[^\p{L}]/u);
+  assert.match(advice('Adım( KOD: A, ne: "x" )', "ad-biçimi"), /[^\p{L}]kod[^\p{L}]/u);
+  assert.match(advice('altkatman( kod: A, ad: "x" )', "ad-biçimi"), /AltKatman/);
+  assert.match(advice('Step( id: A, Notes: "x" )', "ad-biçimi"), /[^\p{L}]notes[^\p{L}]/u, "sözlükte olmayan ad eski kuralla önerilir / an unknown name keeps the old rule");
   const near = (source: string): string => advice(source, "bilinmeyen-tip");
   assert.match(near('Stpe( id: A, name: "x" )'), /Adım|Step/, "tanı metni bağlanınca Step yazar / the message layer prints Step");
   assert.match(near('Adm( kod: A, ad: "x" )'), /Adım/);
 });
+
+test("a condition measures .length on the word in the file", () => {
+  const broken = (status: string, limit: number): boolean => ids(`Rule r( id: R-1, authority: policy, layer: structural, scope: Step, what: "x", condition: step.status.length <= ${limit}, violation: "v", severity: error )
+Step( id: A, name: "abcdef", what: "x", task: "y", status: ${status} )`).includes("kural-ihlali");
+  assert.deepEqual([broken("pending", 7), broken("pending", 6)], [false, true], "pending: 7");
+  assert.deepEqual([broken("beklemede", 9), broken("beklemede", 8)], [false, true], "beklemede: 9");
+});
+
 test("a translated value does not widen the schema", () => {
   const found = (source: string): string[] => ids(source).filter((id) => id === "geçersiz-enum");
   for (const word of ["security", "guvenlik"]) assert.equal(found(`Skill( id: B, name: "x", what: "y", stack: ${word} )`).length, 1, word);
   for (const word of ["content", "içerik"]) assert.equal(found(`Sublayer( id: B, name: "x", what: "y", department: ${word} )`).length, 1, word);
   assert.equal(found('Sublayer( id: B, name: "x", what: "y", department: security )').length, 0);
 });
-
 
 // ── şekil nöbeti / shape guard ──────────────────────────────────────────────
 

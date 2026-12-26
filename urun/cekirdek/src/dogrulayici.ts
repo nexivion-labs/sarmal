@@ -24,7 +24,7 @@ import {
 } from "./tani-metinleri.ts";
 import type { TaniBaglami } from "./tani-metinleri.ts";
 import { zorunluKenarIngilizcesi, type CiktiDili } from "./cevir.ts";
-import { canonicalOf, toLower, toUpper, wordFor, type Lang } from "./vocabulary.ts";
+import { canonicalOf, toLower, toUpper, wordFor, wordTable, type Lang } from "./vocabulary.ts";
 
 interface KullaniciTip {
   aile?: string;
@@ -618,13 +618,30 @@ export function ilkKarakterBicimi(c: string, lang: Lang = "tr"): { buyuk: string
 /** Nöbet için: memo boyutu okunur (haritanın ilk karakterle sınırlı kaldığı ölçülür). */
 export function ilkKarakterMemoBoyutu(): number { return ILK_KARAKTER_MEMOSU.size; }
 
+const SPELLINGS = new Map<string, ReadonlyMap<string, string>>();
+
+/**
+ * Yalnız harf boyuyla sapan adın sözlükteki yazımı: `ID` → `id`, `KOD` → `kod`, `altkatman` → `AltKatman`.
+ * The spelling the vocabulary has for a name that differs only in letter case.
+ */
+function knownSpelling(name: string, role: "type" | "field", file: Lang): string | undefined {
+  for (const lang of file === "tr" ? ["tr", "en"] as const : ["en", "tr"] as const) {
+    const key = `${role}:${lang}`, table = wordTable(role)!;
+    let words = SPELLINGS.get(key);
+    if (!words) SPELLINGS.set(key, words = new Map([...(lang === "tr" ? table.toEn : table.toTr).keys()].map((w) => [toLower(w, lang), w])));
+    const found = words.get(toLower(name, lang));
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
 function adBicimiDenetle(d: Dugum, b: Baglam): void {
   const ilk = d.ad?.[0];
   if (ilk) {
     const k = ilkKarakterBicimi(ilk, b.language);
     if (k.harf && ilk !== k.buyuk) {
       b.out.push(eskiTani("ad-biçimi", "uyarı",
-        { ad: d.ad, kusur: "tip", onerilen: `${k.buyuk}${d.ad.slice(1)}` },
+        { ad: d.ad, kusur: "tip", onerilen: knownSpelling(d.ad, "type", b.language) ?? `${k.buyuk}${d.ad.slice(1)}` },
         { satir: d.satir, sutun: d.sutun }));
     }
   }
@@ -634,7 +651,7 @@ function adBicimiDenetle(d: Dugum, b: Baglam): void {
     const k = ilkKarakterBicimi(pi, b.language);
     if (k.harf && pi !== k.kucuk) {
       b.out.push(eskiTani("ad-biçimi", "uyarı",
-        { ad: p.ad, kusur: "parametre", onerilen: `${k.kucuk}${p.ad.slice(1)}` },
+        { ad: p.ad, kusur: "parametre", onerilen: knownSpelling(p.ad, "field", b.language) ?? `${k.kucuk}${p.ad.slice(1)}` },
         { satir: p.satir, sutun: p.sutun }));
     }
   }

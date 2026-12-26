@@ -692,7 +692,9 @@ function alanCoz(d: Dugum, yol: string): { tur: "yok" } | { tur: "deger"; v: str
     const p = [...d.parametreler, ...d.ozellikler].find((x) => x.ad === alan);
     if (!p) return { tur: "yok" };
     if (p.deger.tur === "liste") return { tur: "deger", v: String((p.deger.ogeler ?? []).length) };
-    if (p.deger.metin !== undefined) return { tur: "deger", v: String(p.deger.metin.length) };
+    // Boy dosyadaki yazımdan ölçülür (`pending` 7 harftir); emoji sözcüğün yerine durur. / Measured on the word in the file; an emoji stands for its word.
+    const { metin, written } = p.deger;
+    if (metin !== undefined) return { tur: "deger", v: String((written !== undefined && /\p{L}/u.test(written) ? written : metin).length) };
     return { tur: "yok" }; // uzunluğu tanımsız değer (harita/widget) — belirsizliğe düşsün
   }
   const alan = parcalar.pop() ?? yol;
