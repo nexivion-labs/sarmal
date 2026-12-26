@@ -7,7 +7,8 @@
 //     - araç tablosundaki adlar, başlıklar ve "salt okunur" sütunu, uzak
 //       işleyicinin tools/list cevabıyla aynıdır;
 //     - belgelerde yazan hız sınırı sayıları isleyici.ts ve wrangler.jsonc ile aynıdır;
-//     - belgelerin "kodla doğrulandı" diye andığı dosyalar ve adlar yerindedir.
+//     - belgelerin "kodla doğrulandı" diye andığı dosyalar ve adlar yerindedir;
+//     - istek verisini saklayacak tek katman, kesin sayaç, yapılandırmada kapalıdır.
 //   Bilinen bir ayrışma `todo` olarak durur; belge düzelince sınama geçer.
 // ═══════════════════════════════════════════════════════════════════════════
 import { test } from "node:test";
@@ -19,6 +20,7 @@ import { uzakKipiAc } from "../src/uzak/kip.ts";
 uzakKipiAc();
 
 const { IP_SINIRI, KURESEL_SINIR, uzakIsleyici } = await import("../src/uzak/isleyici.ts");
+const { SayacNesnesi } = await import("../src/uzak/sayac-nesnesi.ts");
 
 const yol = (g: string): string => fileURLToPath(new URL(g, import.meta.url));
 const MOTOR_KOKU = yol("../../../").replace(/\/+$/, "");
@@ -142,13 +144,34 @@ test("PRIVACY.md'nin 'src/uzak/ altında dış istek yalnız dogrulayici.ts ve o
   // kipteki anahtar kümesi okuması ve iç gözlem isteği oturum.ts içindedir. Yeni bir
   // dış istek eklenince bu sınama kırmızıya döner ve gizlilik metninin güncellenmesi
   // gerektiğini söyler.
+  // Kesin sayacın `fetch` yazımları dış istek değildir ve sayılmaz: `nesne.fetch(` aynı hesaptaki
+  // sayaç nesnesine sorar (bağı kapalıdır), `fetch(istek: Request)` o nesnenin arayüz bildirimidir.
+  const nesneArayuzu = /\bnesne\.fetch\(|\bfetch\(istek: Request\)/g;
   const istekYapanlar = readdirSync(UZAK)
     .filter((ad) => ad.endsWith(".ts"))
-    .filter((ad) => /\b(?:fetch|getir)\s*\(/.test(readFileSync(`${UZAK}${ad}`, "utf8")))
+    .filter((ad) => /\b(?:fetch|getir)\s*\(/.test(readFileSync(`${UZAK}${ad}`, "utf8").replace(nesneArayuzu, "")))
     .sort();
   assert.deepEqual(istekYapanlar, ["dogrulayici.ts", "oturum.ts"]);
   assert.ok(GIZLILIK_TR_DUZ.includes("dış istek yalnız `dogrulayici.ts` ve `oturum.ts` içindedir"), "PRIVACY.md (TR) iddia değişti; sınamayı güncelle");
   assert.ok(GIZLILIK_EN_DUZ.includes("outbound requests under `src/uzak/` exist only in `dogrulayici.ts` and `oturum.ts`"), "PRIVACY.md (EN) iddia değişti; sınamayı güncelle");
+});
+
+test("PRIVACY.md'nin 'istek verisi kalıcı saklanmaz' iddiası koda uyar: kesin sayaç wrangler.jsonc'de kapalıdır", () => {
+  // Kesin sayaç (sayac-nesnesi.ts) her adresin kabul zamanlarını nesnenin deposunda tutar. Cloudflare o
+  // depoyu ancak yapılandırma sınıfı ilan edince açar (durable_objects bağı ile migrations ya da exports);
+  // worker.ts'teki dışa aktarım tek başına yok sayılır. Açma kararı kurucunundur: o işleme bu sınamayı ve
+  // gizlilik metninin iki dildeki saklama cümlesini birlikte değiştirir.
+  const ayarOku = (metin: string): Record<string, unknown> =>
+    JSON.parse(metin.split("\n").filter((s) => !s.trim().startsWith("//")).join("\n"));
+  const ayar = ayarOku(WRANGLER);
+  for (const alan of ["durable_objects", "migrations", "exports"]) assert.equal(ayar[alan], undefined, `${alan} yorum dışında yazılmış`);
+  assert.doesNotMatch(JSON.stringify(ayar), /SINIR_SAYACI|SayacNesnesi|GUNLUK_/, "kesin sayacın ayarı yorum dışında yazılmış");
+  assert.ok(GIZLILIK_TR_DUZ.includes("Sarmal'ın kodu istek verisini kalıcı olarak saklamaz"), "PRIVACY.md (TR) iddia değişti; sınamayı güncelle");
+  assert.ok(GIZLILIK_EN_DUZ.includes("Sarmal's code does not store request data permanently"), "PRIVACY.md (EN) iddia değişti; sınamayı güncelle");
+  // Belgenin tarif ettiği yol doğrudur: yorumdaki iki satır açılınca ayar okunur ve sınıfı adıyla bulur.
+  const acik = ayarOku(WRANGLER.replace(/^(\s*)\/\/ (?="(?:durable_objects|migrations)":)/gm, "$1"));
+  assert.deepEqual(acik.durable_objects, { bindings: [{ name: "SINIR_SAYACI", class_name: SayacNesnesi.name }] });
+  assert.deepEqual(acik.migrations, [{ tag: "v1-sinir-sayaci", new_sqlite_classes: [SayacNesnesi.name] }]);
 });
 
 test("DIZIN.md'nin bağlantı verdiği OKU.md ve andığı 'Bağlanma rehberi' bölümü yerinde", () => {

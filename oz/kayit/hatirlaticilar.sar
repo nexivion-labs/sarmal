@@ -1820,3 +1820,16 @@ Hatırlatıcı(
   dönüşTetikleyici: "Komut satırı metinleri seçilen dilde konuşmaya başladığında",
   ne:               "Deponun kanca/pre-commit dosyası, denetimde uyarı olup olmadığını günlükte yalnız '── ÖZET:' sözcüğünü arayarak anlar. Motor İngilizce koştuğunda özet satırı başka bir sözcükle başlar ve kanca uyarı bulunduğunu bildirmez; hatayı yakalaması çıkış koduna bağlı olduğu için etkilenmez. Doğan projelere verilen kanca iki sözcüğü de tanımaktadır, aynı düzeltme bu dosyada da yapılmalıdır."
 )
+
+// ── 2026-12-26 · Uzak sunucunun kapalı duran katmanı ─────────────────────────
+
+Hatırlatıcı(
+  kod:              HTR-UZAK-KESIN-SAYAC-VE-GUNLUK-TAVAN-KAPALI,
+  durum:            açık,
+  hatırlat:         BKM-MCP-A04,
+  çapa:             gelecek,
+  öncelik:          p2,
+  tarih:            2026-12-26,
+  dönüşTetikleyici: "Uzak sunucunun günlük istek payı dolmaya yaklaştığında, tek bir kaynağın sunucuyu yorduğu görüldüğünde ya da Founder katmanı açmak istediğinde",
+  ne:               "Uzak MCP sunucusunun kesin IP sayacı ile günlük istek tavanı koda girmiştir ve kapalıdır; açılması Founder'ın kararını bekler. Açmak için urun/cekirdek/wrangler.jsonc dosyasındaki durable_objects ve migrations satırlarının yorumu ayrı bir işlemede kaldırılır. Yayın o zaman Cloudflare hesabında yeni bir Durable Object ad alanı açar ve bunu geri almak ikinci bir göç ister. Karar üç konuyu birlikte kapsar. Birincisi günlük tavanların değerleridir; bugünkü varsayılanlar genel ve claude.ai kovalarının her biri için günde 20.000, tek bir adres için 2.000 istektir. İkincisi PRIVACY.md dosyasının saklama cümlesidir, çünkü sayaç her adresin kabul zamanlarını gün sonuna kadar depoda tutar. Üçüncüsü tavanın gücüdür: 429 alan istek de günlük paydan düştüğü için kasıtlı bir saldırıyı yalnız alan adına kurulan hız kuralı durdurur. Ayrıntı urun/cekirdek/src/uzak/OKU.md dosyasındadır."
+)
