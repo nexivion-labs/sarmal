@@ -14,7 +14,8 @@
 //   kod tabanı çevrilir, en son her şey iki dilde baştan sona denenir. Kod
 //   çevirisi iki dil işinden sonra gelir, çünkü aynı dosyalara dokunur ve iki
 //   iş aynı anda yürürse biri ötekini bozar. Kodu bitmiş olup yalnız Founder'ın
-//   bakışını bekleyen işler son Blokta durur ve hiçbir işi bekletmez.
+//   bakışını bekleyen işler son Blokta durur ve bu mevsimin öteki işlerini
+//   bekletmez.
 //
 //   NEDEN TEK MEVSİM: motor, önceki Fazda açık Adım varken sonraki Fazın
 //   başlamasına izin vermez. Yalnız Founder'ın bakışını bekleyen Adımlar
@@ -427,14 +428,14 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           görev: [
             "Motorun, eklentinin, sınamaların, betiklerin ve kancaların Türkçe adlarını TypeScript derleyicisiyle çıkar ve her birine İngilizce karşılık yaz. Dilin kendi kavramları sözlükteki karşılığı alır.",
             "Değişmeyecek adların listesini ayrıca yaz: sarmal komutu, sarmal ile başlayan komut ve ayar kimlikleri, MCP araç adları, dışarıdan okunan JSON anahtarları ve ağacın asıl Türkçe adları.",
-            "Adları metin aramasıyla değil derleyicinin sembol bilgisiyle değiştiren aracı kur; araç metinlerin ve .sar örneklerinin içine dokunmaz.",
             "Yeniden adlandırılacak her dosyanın eski ve yeni yolunu aynı haritada ayrı bir tabloya yaz; bitmiş Adımlardaki eski yollar bu tabloyla çözülebilsin.",
+            "Adları metin aramasıyla değil derleyicinin sembol bilgisiyle değiştiren aracı kur; araç metinlerin ve .sar örneklerinin içine dokunmaz.",
             "Çeviriden önceki davranışın ölçümünü al ve sakla: iki süitin sonucu, denetim ve graf çıktısı, komut satırı ve MCP cevapları. IKD-CEV-A06 bu ölçümle karşılaştırır."
           ]
           kabul: [
             "Haritada her Türkçe adın tek bir İngilizce karşılığı vardır ve aynı kapsamda iki ad aynı karşılığa düşmez.",
-            "Aracın bulduğu ama haritada bulunmayan Türkçe ad sayısı sıfırdır.",
             "Yolu değişecek her dosya haritada eski ve yeni yoluyla bir kez geçer; tabloda bulunmayan dosya yeniden adlandırılmaz.",
+            "Aracın bulduğu ama haritada bulunmayan Türkçe ad sayısı sıfırdır.",
             "Araç küçük bir klasörde denendiğinde tip denetimi temiz, ilgili sınamalar yeşildir.",
             "Çeviriden önceki ölçüm, alındığı işlemenin numarasıyla birlikte saklanmıştır."
           ]
@@ -716,7 +717,8 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
   klasördeki karşılama görünümü, çalışma alanı katları, Mini Grafın kümeleri,
   Durumlar yüzeyi, sinyallerin okunurluğu ve uzak MCP sunucusunun Claude'a
   bağlanması. Kapsamaz: yeni geliştirme. Görülen bir kusur ilgili Adıma yazılır.
-  Bu Blok hiçbir Adımı bekletmez; iki dil ve çeviri işleri onu beklemez.
+  Bu Blok iki dil, çeviri ve kabul işlerinden hiçbirini bekletmez; yalnız sonraki
+  mevsim, bu mevsimin bütün Adımları kapandığında başlar.
 
   ## Sonuç
   Founder her işi bir kez görmüş ve kabul etmiş ya da neyin eksik olduğunu
