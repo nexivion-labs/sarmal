@@ -325,6 +325,8 @@ const fields: Table = {
   "yüklenirken": "whileLoading",
   "dokunuş": "ripple",
   "görünür": "visible",
+  "her": "each",
+  "boşsa": "whenEmpty",
   "amaç": "purpose",
   "dolgu": "padding",
   "adSimge": "iconName",
