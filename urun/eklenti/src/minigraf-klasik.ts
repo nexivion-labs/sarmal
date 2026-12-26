@@ -143,7 +143,8 @@ export function projeGrafiSvg(tamGraf: ProjeGrafi): string {
     const parlama = bos ? ""
       : `<ellipse class="parlama" cx="${p.x - 1.5}" cy="${p.y - r / 2.5}" rx="${Math.max(2, r - 3)}" ry="${Math.max(1, (r - 3) / 2)}"/>`;
     const baslik = `${typeWord(d.tip)} · ${kimlik}${d.durum ? ` · ${statusWord(d.durum)}` : ""}` +
-      (meyveRolu(d) && d.beyanYolu ? `\n${MINI_GRAF_METINLERI.beyanYolu(bos, d.beyanYolu)}` : "");
+      (meyveRolu(d) && d.beyanYolu ? `\n${MINI_GRAF_METINLERI.beyanYolu(bos, d.beyanYolu)}` : "") +
+      (gizli.get(d.kod) ? `\n${MINI_GRAF_METINLERI.gizliSatirIpucu(gizli.get(d.kod)!)}` : "");
     // Etiket merdiveni: yazı da mercek gibi kademelenir; kırpma sınırı girintiden türer.
     const ex = etiketX(d.derinlik);
     const ust = etiketUstSiniri(d.derinlik);

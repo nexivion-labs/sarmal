@@ -30,6 +30,7 @@ import { belirtecle } from "../../cekirdek/src/belirtec.ts";   // 🪆 varlık k
 import { ayristir } from "../../cekirdek/src/ayristirici.ts";
 import { kapsayiciEvre, gecisSinifla, yasakGecisMesaji, type DurumGecisleri } from "../../cekirdek/src/durum.ts";   // YUZ-4 tek tanım + TUR-2 durum makinesi (Adım sayaçlarının türetmesi PRF-TA-A03 ile çekirdeğe indi)
 import { YURUTUCU_ROLU } from "../../cekirdek/src/kopru/iz.ts";   // HST-MTR-A04: yürütücü satırı yazanla aynı sabitten tanınır
+import { containerStatus } from "./minigraf-cekirdek.ts";
 import { miniGrafKaydi, type MiniGrafGorunumu, type OdakKapisi, type MeyveKapisi } from "./minigraf.ts";   // VIT-GRAF-A08: yol haritasının altındaki mini graf
 import {
   EKSEN_TIPLERI, eksenSvgVaryanti, aileyeCevir, satirSvgGovdesi,
@@ -1337,18 +1338,20 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     eleman.description = kapsayici
       ? [tarih, sayac, bag ? YOL_METINLERI.caprazFaz(bagFaz, bagProje) : ""].filter(Boolean).join("  ·  ")
       : nedenAktif;
-    const md = new vscode.MarkdownString();
-    md.appendMarkdown(`**${o.kod === o.tip ? typeWord(o.tip) : `${typeWord(o.tip)} · ${o.kod}`}**`);
-    if (kapsayici) md.appendMarkdown(`  \`[${o.tamam}/${o.toplam}]\``);
-    if (o.hedefTarih) md.appendMarkdown(YOL_METINLERI.tarife(o.hedefTarih));
-    if (planNeden) md.appendMarkdown(YOL_METINLERI.planlanmamis(planNeden));
-    if (bag) md.appendMarkdown(YOL_METINLERI.caprazFazIpucu(bagFaz, bagProje));
+    // İpucu panelin `title` niteliğine yazılır ve orada Markdown çözülmez: metin düzdür, kullanıcının
+    // `ne` metni olduğu gibi kalır. / The hover ends in a `title`: plain text, user text untouched.
+    let ipucu = o.kod === o.tip ? typeWord(o.tip) : `${typeWord(o.tip)} · ${o.kod}`;
+    if (kapsayici) ipucu += `  [${o.tamam}/${o.toplam}]`;
+    if (o.hedefTarih) ipucu += YOL_METINLERI.tarife(o.hedefTarih);
+    if (planNeden) ipucu += YOL_METINLERI.planlanmamis(planNeden);
+    if (bag) ipucu += YOL_METINLERI.caprazFazIpucu(bagFaz, bagProje);
     // KOD-INGILIZCE-YUZ: düğümün `ne` metni dosyanın içeriğidir ve her dilde olduğu gibi
     // basılır; İngilizce yüz onu tipin sözlük tarifiyle değiştiremez.
-    if (o.ne) md.appendMarkdown(`\n\n${o.ne}`);
-    md.appendMarkdown(`\n\n_${statusWord(o.durum)}_`);
-    if (o.bloklu > 0 && kapsayici) md.appendMarkdown(YOL_METINLERI.blokluAlt(o.bloklu));
-    eleman.tooltip = md;
+    if (o.ne) ipucu += `\n\n${o.ne}`;
+    // Kapsayıcının durumu Adımlarından türer; simge ve Mini Graf da onu gösterir. / A container shows its derived state.
+    ipucu += `\n\n${statusWord(kapsayici ? containerStatus(o) : o.durum)}`;
+    if (o.bloklu > 0 && kapsayici) ipucu += YOL_METINLERI.blokluAlt(o.bloklu);
+    eleman.tooltip = ipucu;
     if (kapsayici) {
       // YUZ-4 (Founder kilitleri 2026-07-12): ŞEKİL=TİP DAİMA (paket hep
       // Blok, takvim hep Faz — hiçbir durumda değişmez) · RENK=DURUM daima

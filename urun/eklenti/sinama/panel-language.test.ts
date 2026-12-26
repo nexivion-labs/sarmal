@@ -18,12 +18,13 @@ import type { Program } from "../../cekirdek/src/sozdizim.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
 import type { Tani } from "../../cekirdek/src/tani.ts";
 import { foreignWords } from "../../cekirdek/src/mixed-language.ts";
-import { yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
+import { DURUM_CUBUGU_METINLERI, PANEL_METINLERI, fikirProjeIpucu, ipucuIsaretCiziciniKur, onayKapiIpucu, onayKararIpucu, onayKopyaIpucu, yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
 import { projeGrafiCikar } from "../src/minigraf-cekirdek.ts";
 import { gorunumHtml, GORUNUMLER } from "../src/minigraf-gorunum.ts";
-import { IkonDefteri, ayarlarGorunumHtml, rayBolumuHtml, satirlarHtml, satirlariUret, sinyallerBolumuHtml, trenBolumuHtml, type AgacKaynagi } from "../src/panel-cekirdek.ts";
-import { kayitGorunumu, panoKaydi } from "../src/yuzey-cekirdek.ts";
+import { IkonDefteri, ayarlarGorunumHtml, rayBolumuHtml, satirlarHtml, satirlariUret, sekmeSeridiHtml, sinyallerBolumuHtml, trenBolumuHtml, type AgacKaynagi } from "../src/panel-cekirdek.ts";
+import { DURUM_CUBUGU_GIRDILERI, kayitGorunumu, panoKaydi } from "../src/yuzey-cekirdek.ts";
 import { trenSemaHtml, type KartVerisi } from "../src/tren-gorunum.ts";
+import { statusWord } from "../src/panel-words.ts";
 import { anadizinHaritasi } from "../src/yolharitasi-cekirdek.ts";
 import { ENGLISH_COMPANY, PLAN, ROOT, TURKISH_COMPANY, type Files } from "./panel-language-fixture.ts";
 
@@ -158,4 +159,87 @@ test("dar Mini Graf'ta tür adı kesilmez, yol ve eksik yazısı kısalır / a n
   assert.match(shrink(".rozet.eksik"), /flex-shrink:1;min-width:3ch;overflow:hidden;text-overflow:ellipsis/);
   assert.match(html, /<span class=tip>Step<\/span>/);
   assert.match(html, /<span class="tip yol">Code · src\/checkout\.ts<\/span>/);
+});
+
+// ── İpucu, sayı ve ekran okuyucu adları / hovers, numbers and names for screen readers ──
+
+/** Yol haritasının bütün satırları, ipuçlarıyla / every roadmap row with its hover. */
+const roadmapRows = (roadmap: Roadmap) => satirlariUret(roadmap as unknown as AgacKaynagi, {
+  acikMi: () => true, ikonCoz: () => undefined, dekor: () => undefined, eylemler: () => [], defter: new IkonDefteri(), onek: "ray",
+}).map((u) => u.satir);
+
+test("yol haritasının ipucu düz metindir, kullanıcının metni aynen kalır / a roadmap hover is plain text and keeps the user's text", () => {
+  // Editörde işaret çizicisi kuruludur; ipucuna resim yazımı da girmemelidir. / The editor installs the sign drawer.
+  ipucuIsaretCiziciniKur(() => "![](file:///sign.svg)");
+  try {
+    for (const [language, files] of [["en", ENGLISH_COMPANY], ["tr", TURKISH_COMPANY]] as const) {
+      const hovers = roadmapRows(view(files, language).roadmap).map((r) => r.ipucu);
+      const marked = [...hovers, fikirProjeIpucu("Shop", "PRJ-1", 2), onayKopyaIpucu("A1"),
+        onayKapiIpucu({ kod: "A1", ne: "x", olcut: "y", dosya: "/a.sar", satir: 1 }), onayKararIpucu({ kod: "A1", damga: "onaylandı", notIster: false }),
+      ].filter((t) => /\*\*|`|!\[|^_.*_$/mu.test(t));
+      assert.deepEqual(marked, [], `${language}: Markdown signs in a plain title`);
+      assert.ok(hovers.some((t) => /20\d\d-\d\d-\d\d/u.test(t)), "the target date is in a hover");
+    }
+    const own = "Reads `_main.sar` and **never** writes __init__";
+    const files = { ...ENGLISH_COMPANY, [PLAN]: ENGLISH_COMPANY[PLAN]!.replace("The screen is drawn", own) };
+    assert.ok(roadmapRows(view(files, "en").roadmap).some((r) => r.ipucu.includes(own)), "the user's own signs stay");
+  } finally { ipucuIsaretCiziciniKur(undefined); }
+});
+
+test("kapsayıcının ipucu Mini Graf'ın durumunu söyler / the hover of a container tells the state of the Mini Graph", () => {
+  const finished = { ...ENGLISH_COMPANY, [PLAN]: ENGLISH_COMPANY[PLAN]!.replace(/status: (?:in-progress|pending|unverified|blocked)/g, "status: done") };
+  for (const [files, phase] of [[ENGLISH_COMPANY, "in-progress"], [finished, "done"]] as const) {
+    const { roadmap } = view(files, "en");
+    const graph = new Map(projeGrafiCikar(roadmap.dagAl()!).dugumler.map((d) => [d.kod, d]));
+    let compared = 0;
+    for (const { ipucu } of roadmapRows(roadmap)) {
+      const node = graph.get(/^(?:Phase|Block|Layer|Sublayer) · (\S+)/u.exec(ipucu)?.[1] ?? "");
+      if (!node?.durum) continue;
+      compared++;
+      assert.equal(ipucu.split("\n").at(-1)!.split(" · ")[0], statusWord(node.durum), `${node.kod}: ${ipucu} ≠ ${node.durum}`);
+      if (node.tip === "Faz") assert.equal(statusWord(node.durum), phase);
+    }
+    assert.ok(compared >= 4, `only ${compared} containers were compared`);
+  }
+});
+
+test("Türkçe panelde tür adları okunur yazılır / type names are readable in the Turkish panel", () => {
+  const turkish = faces(TURKISH_COMPANY, "tr");
+  const page = [...turkish.values()].join("\n");
+  assert.ok(page.includes("Çalışma alanı"));
+  assert.doesNotMatch(readable(page), /ÇalışmaAlanı|AltKatman/u);
+  assert.match(turkish.get("train")!, /<i class="t-a"><\/i>tepe</u);
+});
+
+test("sayaç bütün kalır, uzun dökümde ad kalır / a counter stays whole; before a long note the name stays", () => {
+  const row = (aciklama: string, step?: boolean): string => satirlarHtml([{ id: "ray/x", derinlik: 0, etiket: "Name", aciklama, ipucu: "", durum: "yaprak", komutlu: false, eylemler: [], step }]);
+  assert.match(row("30 Kasım  ·  [318/389]"), /data-note="short"/u);
+  assert.match(row("92 · 78 locked · 10 archived · 3 superseded"), /data-note="long"/u);
+  assert.doesNotMatch(row("why this Step is on the rail now", true), /data-note/u);
+  assert.ok(faces(ENGLISH_COMPANY, "en").get("roadmap")!.includes('data-note="short"'));
+});
+
+test("durum çubuğu açılan sekmenin adını söyler / the status bar names the tab it opens", () => {
+  for (const language of ["tr", "en"] as const) {
+    yuzeyDiliniAyarla(language);
+    for (const g of DURUM_CUBUGU_GIRDILERI) {
+      const tab = PANEL_METINLERI.sekmeAdi(/makinist/iu.test(g.komut) ? "makinist" : "sinyaller");
+      assert.ok(DURUM_CUBUGU_METINLERI[g.metin].eylem.includes(tab), `${language} ${g.metin}: ${DURUM_CUBUGU_METINLERI[g.metin].eylem}`);
+    }
+  }
+});
+
+test("sekme ve seçenek grubunun ekran okuyucu adı vardır / tabs and option groups have a name for screen readers", () => {
+  const icons = { ray: "<svg/>", tren: "<svg/>", makinist: "<svg/>", sinyaller: "<svg/>", ayarlar: "<svg/>" };
+  const names = (language: Lang, driver: number, stop: number, caution: number): string[] => {
+    yuzeyDiliniAyarla(language);
+    return [...sekmeSeridiHtml("ray", icons, driver, { dur: stop, dikkat: caution }).matchAll(/role="tab"[^>]* aria-label="([^"]*)"/g)].map((m) => m[1]!);
+  };
+  assert.deepEqual(names("en", 3, 2, 5), ["Rail", "Train", "Driver, 3 waiting", "Signals, 2 Stop, 5 Caution", "Settings"]);
+  assert.deepEqual(names("tr", 3, 0, 7), ["Ray", "Tren", "Makinist, 3 bekleyen", "Sinyaller, 7 Dikkat", "Ayarlar"]);
+  assert.deepEqual(names("en", 0, 0, 0), ["Rail", "Train", "Driver", "Signals", "Settings"]);
+  const settings = ayarlarGorunumHtml({ miniGraf: "agac", tren: "seritler", makinist: "standart" });
+  assert.doesNotMatch(settings, /radiogroup/u);
+  for (const [, id] of settings.matchAll(/role="group" aria-labelledby="([^"]+)"/g)) assert.ok(settings.includes(`<h3 id="${id}">`), id);
+  assert.equal(settings.match(/role="group"/g)?.length, 3);
 });

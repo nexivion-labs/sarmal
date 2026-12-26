@@ -489,7 +489,7 @@ test("fare vurgusu: üzerine gelinen satırın dalının çizgisi, gri açıklam
   assert.match(temiz, /\n\.sat:hover:not\(\.sec\) \.ac\{color:var\(--tul-vurgu\)\}/);
   assert.match(temiz, /\n\.sat:hover \.ik\{filter:[^}]*drop-shadow\([^)]*var\(--tul-vurgu\)\)\}/);
   // Seçici hiçbir ağaca özgü değildir: Ray, Tren ve Makinist aynı .sat satırını paylaşır.
-  assert.doesNotMatch(temiz, /#(agac|tren-agac|makinist-agac)[^{]*\.(dv|ac|ik)\b/, "vurgu bir ağaca özgü yazılmış");
+  assert.doesNotMatch(temiz, /#(agac|tren-agac|makinist-agac)[^{]*\.(dv|ac|ik)\b[^{]*\{[^}]*(tul-vurgu|filter)/, "vurgu bir ağaca özgü yazılmış");
   // Betik: dal kuralı seçim ve fare için tektir; fare satıra gelince kurulur, panelden çıkınca söner,
   // içerik yenilenince fare altındaki satırdan yeniden kurulur.
   assert.match(PANEL_BETIGI, /function kilavuzYaz\(\) \{ dalIsaretle\(satirBul\(seciliSatir\), 'kl', '--ka'\); \}/);

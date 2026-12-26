@@ -215,6 +215,8 @@ export interface PanelSatiri {
   ipucu: string;
   ikonSinifi?: string;
   temaIkonu?: { ad: string; renk?: string };
+  /** Adım satırı: açıklaması gerekçe cümlesidir. / The row of a Step; its note is a sentence. */
+  step?: boolean;
   /** Yazı rengi için tema değişkeni adı (`--vscode-...`). */
   renk?: string;
   rozet?: string;
@@ -276,6 +278,7 @@ export function satirKur(kaynak: AgacKaynagi, oge: unknown, id: string, derinlik
   };
   if (ikon?.tur === "dosya") satir.ikonSinifi = sec.defter.ekle(ikon.acik, ikon.koyu);
   else if (ikon?.tur === "tema") satir.temaIkonu = { ad: ikon.ad, renk: ikon.renk };
+  if (item.contextValue === "adim") satir.step = true;
   if (dekor?.renk) satir.renk = dekor.renk;
   if (dekor?.rozet) satir.rozet = dekor.rozet;
   if (item.checkboxState !== undefined) {
@@ -370,6 +373,15 @@ const EYLEM_SVG: Readonly<Record<PanelEylemi["ikon"], string>> = {
   onay: `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.4 8.2l1.8 1.8 3.5-3.7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
 
+/**
+ * Yol haritasında dar panelde kısalan yarı (panel-betik.ts). Kısa not (sayaç, tarih) kesilince anlamsız kalır: ad kısalır.
+ * Uzun döküm ve cümlede ad kalır, dökümün sonu kısalır. Adım satırı ikisini birlikte kısaltır.
+ * Which half of a roadmap row gives way in a narrow panel: the name before a short note, the tail of a long note before the name.
+ */
+function noteLength(s: PanelSatiri): "short" | "long" | undefined {
+  return !s.id.startsWith("ray/") || s.step || !s.aciklama ? undefined : s.aciklama.length <= 30 ? "short" : "long";
+}
+
 /** Tek satırın HTML'i. */
 export function satirHtml(s: PanelSatiri): string {
   const oznitelik = [
@@ -378,6 +390,8 @@ export function satirHtml(s: PanelSatiri): string {
     `title="${kacir(s.ipucu)}"`,
   ];
   if (s.komutlu) oznitelik.push(`data-komut="1"`);
+  const note = noteLength(s);
+  if (note) oznitelik.push(`data-note="${note}"`);
   if (s.durum !== "yaprak") oznitelik.push(`aria-expanded="${s.durum === "acik"}"`);
   const ok = `<span class="ok">${s.durum === "yaprak" ? "" : OK_SVG}</span>`;
   const kutu = s.isaret === undefined ? ""
@@ -632,7 +646,7 @@ export function ayarlarGorunumHtml(secili: AyarGorunumu): string {
       const basili = secili[yuz] === ad;
       return `<button type="button" class="ayar-sec" data-gorunum-yuz="${yuz}" data-gorunum-ad="${ad}" aria-pressed="${basili ? "true" : "false"}">${kacir(AYAR_METINLERI.secenek(yuz, ad))}</button>`;
     }).join("");
-    return `<div class="ayar-grup" data-yuz="${yuz}"><h3>${kacir(AYAR_METINLERI.yuz(yuz))}</h3><div class="ayar-secenekler" role="radiogroup">${dugmeler}</div></div>`;
+    return `<div class="ayar-grup" data-yuz="${yuz}"><h3 id="ayar-ad-${yuz}">${kacir(AYAR_METINLERI.yuz(yuz))}</h3><div class="ayar-secenekler" role="group" aria-labelledby="ayar-ad-${yuz}">${dugmeler}</div></div>`;
   }).join("");
   return `<section id="ayarlar-gorunum" class="ayar-gorunum"><h2 class="bas">${kacir(AYAR_METINLERI.baslik.toLocaleUpperCase(PANEL_METINLERI.dil))}</h2>${gruplar}</section>`;
 }
@@ -706,7 +720,9 @@ export function sekmeSeridiHtml(secili: SekmeKimligi, simgeler: SekmeSimgeleri, 
     const sayi = s === "makinist"
       ? `<span class="rozet"${rozet > 0 ? "" : " hidden"}>${rozet > 0 ? rozet : ""}</span>`
       : s === "sinyaller" ? sinyalRozetleriHtml(sinyalRozeti) : "";
-    return `<button type="button" class="sekme" role="tab" id="sekme-${s}" aria-controls="panel-${s}" data-sekme="${s}" aria-selected="${sec}" tabindex="${sec ? 0 : -1}"`
+    const etiket = s === "makinist" ? PANEL_METINLERI.makinistEtiketi(rozet)
+      : s === "sinyaller" ? PANEL_METINLERI.sinyallerEtiketi(sinyalRozeti.dur, sinyalRozeti.dikkat) : PANEL_METINLERI.sekmeAdi(s);
+    return `<button type="button" class="sekme" role="tab" id="sekme-${s}" aria-controls="panel-${s}" data-sekme="${s}" aria-selected="${sec}" tabindex="${sec ? 0 : -1}" aria-label="${kacir(etiket)}"`
       + ` draggable="true" title="${kacir(`${PANEL_METINLERI.sekmeIpucu(s)}\n${PANEL_METINLERI.sekmeTasimaIpucu}`)}">${simgeSvg(simgeler[s])}<span class="sk-ad">${kacir(PANEL_METINLERI.sekmeAdi(s))}</span>${sayi}</button>`;
   }).join("");
   return `<nav class="seritler" role="tablist" aria-label="${kacir(PANEL_METINLERI.seritEtiketi)}">${dugmeler}</nav>`;

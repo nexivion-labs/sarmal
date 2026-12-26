@@ -1362,8 +1362,8 @@ export function onayKapiIpucu(p: {
   satir: number;
 }): string {
   return yuzeyMetni(
-    [`**${p.kod}** kararınızı bekliyor.`, "", p.ne ? `**Adımın amacı:** ${p.ne}` : "**Adımın amacı:** yazılmamış.", "", `**Onay isteyen ölçüt:**\n> ${p.olcut}`, "", `Kaynak: ${p.dosya}:${p.satir}`, "", "Tek tıkla bu satır açılır ve Adım kaynağında önizleme sekmesinde gösterilir; odak panelde kalır. Hemen altında panelin kendi gerekçe kutusu açılır, onun altında da üç karar satırı durur: onayla, şerhle onayla ya da reddet."].join("\n"),
-    [`**${p.kod}** is awaiting a decision.`, "", p.ne ? `**Purpose of the Step:** ${p.ne}` : "**Purpose of the Step:** not stated.", "", `**Criterion requiring approval:**\n> ${p.olcut}`, "", `Source: ${p.dosya}:${p.satir}`, "", "Select this row to open it and show the Step's source in a preview tab while focus remains in the panel. The box for your rationale appears directly below it, followed by the three decisions: Approve, Approve with note and Reject."].join("\n"),
+    [`${p.kod} kararınızı bekliyor.`, "", p.ne ? `Adımın amacı: ${p.ne}` : "Adımın amacı: yazılmamış.", "", `Onay isteyen ölçüt:\n${p.olcut}`, "", `Kaynak: ${p.dosya}:${p.satir}`, "", "Tek tıkla bu satır açılır ve Adım kaynağında önizleme sekmesinde gösterilir; odak panelde kalır. Hemen altında panelin kendi gerekçe kutusu açılır, onun altında da üç karar satırı durur: onayla, şerhle onayla ya da reddet."].join("\n"),
+    [`${p.kod} is awaiting a decision.`, "", p.ne ? `Purpose of the Step: ${p.ne}` : "Purpose of the Step: not stated.", "", `Criterion requiring approval:\n${p.olcut}`, "", `Source: ${p.dosya}:${p.satir}`, "", "Select this row to open it and show the Step's source in a preview tab while focus remains in the panel. The box for your rationale appears directly below it, followed by the three decisions: Approve, Approve with note and Reject."].join("\n"),
   );
 }
 
@@ -1392,8 +1392,8 @@ export function onayKararIpucu(p: {
     ? "Write the required rationale in the box immediately ABOVE this row, inside the panel. This row writes nothing while the box is empty. When the gate opens, focus moves to the box. Escape or Shift+Tab returns to the gate row without writing or discarding text; a second Escape on the gate row closes it. "
     : "No additional question is asked. If the box above contains a rationale, this row writes nothing and warns you; choose Approve with note instead. ";
   return yuzeyMetni(
-    `**${p.kod}** kapısına "${p.damga}" hükmünü yazar. ${notTr}Karar, Adımın kendi satırına \`onay: "${p.damga} — tarih"\` kaydı olarak işlenir ve ancak kayıt diskten geri okunduktan sonra başarı bildirilir.`,
-    `Writes the decision "${approvalText(p.damga)}" to gate **${p.kod}**. ${notEn}The decision is written to the Step's own row as \`approval: "${approvalText(p.damga)} — YYYY-MM-DD"\` and success is reported only after the record is read back from disk.`,
+    `${p.kod} kapısına "${p.damga}" hükmünü yazar. ${notTr}Karar, Adımın kendi satırına onay: "${p.damga} — tarih" kaydı olarak işlenir ve ancak kayıt diskten geri okunduktan sonra başarı bildirilir.`,
+    `Writes the decision "${approvalText(p.damga)}" to gate ${p.kod}. ${notEn}The decision is written to the Step's own row as approval: "${approvalText(p.damga)} — YYYY-MM-DD" and success is reported only after the record is read back from disk.`,
   );
 }
 
@@ -1410,8 +1410,8 @@ export function onayKopyaEtiketi(): string {
 
 export function onayKopyaIpucu(kod: string): string {
   return yuzeyMetni(
-    `**${kod}** kapısının tam bağlamını (kimlik, kaynak konumu, Adımın durumu, amacı ve onay isteyen ölçüt) panoya kopyalar. Hiçbir karar yazmaz; kopyaladığın bloğu karar vermek için asistan sohbetine ya da başka bir yere yapıştırabilirsin.`,
-    `Copies the full context of gate **${kod}** (id, source location, the status and purpose of the Step, and the criterion requiring approval) to the clipboard. It writes no decision; paste the copied block into an assistant chat or anywhere else to reason about it.`,
+    `${kod} kapısının tam bağlamını (kimlik, kaynak konumu, Adımın durumu, amacı ve onay isteyen ölçüt) panoya kopyalar. Hiçbir karar yazmaz; kopyaladığın bloğu karar vermek için asistan sohbetine ya da başka bir yere yapıştırabilirsin.`,
+    `Copies the full context of gate ${kod} (id, source location, the status and purpose of the Step, and the criterion requiring approval) to the clipboard. It writes no decision; paste the copied block into an assistant chat or anywhere else to reason about it.`,
   );
 }
 
@@ -1499,8 +1499,8 @@ export function fikirProjeIpucu(ad: string, kod: string, adet: number): string {
     ? yuzeyMetni("1 fikir", "1 idea")
     : yuzeyMetni(`${adet} fikir`, `${adet} ideas`);
   return yuzeyMetni(
-    `**${ad}** · \`${kod}\`\n\nBu projede ${sayi} bekliyor.`,
-    `**${ad}** · \`${kod}\`\n\nThis project holds ${sayi}.`,
+    `${ad} · ${kod}\n\nBu projede ${sayi} bekliyor.`,
+    `${ad} · ${kod}\n\nThis project holds ${sayi}.`,
   );
 }
 
@@ -2265,19 +2265,20 @@ export const YOL_METINLERI = {
   aktifIpucu: (ipucu: string): string => yuzeyMetni(`AKTİF VARLIK — imleç bu projede\n${ipucu}`, `ACTIVE PROJECT — the cursor is in this project\n${ipucu}`),
   get varligaOdaklan(): string { return yuzeyMetni("Varlığa odaklan", "Focus this project"); },
   get gelistiriliyor(): string { return yuzeyMetni("geliştiriliyor", "in progress"); },
-  tarife: (tarih: string): string => yuzeyMetni(`\n\n${ipucuIsareti("zaman")}tarife: **${tarih}** (tarih geçtiği hâlde açık Adım kalmışsa motor bildirir)`, `\n\n${ipucuIsareti("zaman")}schedule: **${tarih}** (the engine reports it when the date has passed and work is still open)`),
+  // Yol haritasının ipucu düz metindir (`title` niteliği): Markdown imi ve resim taşımaz. / The roadmap hover is plain text.
+  tarife: (tarih: string): string => yuzeyMetni(`\n\ntarife: ${tarih} (tarih geçtiği hâlde açık Adım kalmışsa motor bildirir)`, `\n\nschedule: ${tarih} (the engine reports it when the date has passed and work is still open)`),
   // VIT-KIMLIK-A07 (Founder sade hâli, 2026-09-13): Blok satırının planlanmamış
   // sayacı kelimeye iner. Ağaç açıklaması düz metindir ve resim taşımaz; eski buz
   // işaretinin anlamını artık kelimenin kendisi taşır.
   planlanmamisSayac: (tamam: number, toplam: number): string => yuzeyMetni(`planlanmamış [${tamam}/${toplam}]`, `unplanned [${tamam}/${toplam}]`),
   // KPS-SIR-A01 (Founder hükmü 2026-09-29): beyan bir zaman bağı değildir; Fazsız Blok
   // motorda `fazsız-blok` hatasıdır ve ipucu bunu açıkça söyler (MIM-1.2).
-  planlanmamis: (neden: string): string => yuzeyMetni(`\n\n${ipucuIsareti("planlanmamis")}**planlanmamış** — ${neden}\n\n_Bu beyan bir zaman bağı değildir: Fazsız Blok \`fazsız-blok\` hatası verir (MIM-1.2). Bloku bir Faza bağla._`, `\n\n${ipucuIsareti("planlanmamis")}**unplanned** — ${neden}\n\n_This declaration does not bind the Block to a time: a Block without a Phase is a \`block-without-phase\` error (MIM-1.2). Bind the Block to a Phase._`),
+  planlanmamis: (neden: string): string => yuzeyMetni(`\n\nplanlanmamış — ${neden}\n\nBu beyan bir zaman bağı değildir: Fazsız Blok fazsız-blok hatası verir (MIM-1.2). Bloku bir Faza bağla.`, `\n\nunplanned — ${neden}\n\nThis declaration does not bind the Block to a time: a Block without a Phase is a block-without-phase error (MIM-1.2). Bind the Block to a Phase.`),
   // KPS-ADA-A01 (Founder şerhi 2026-09-13): başka projenin Fazına ad alanıyla bağlanan
   // Blok kendi projesinde durur. Satırın yanındaki not bağı söyler, ipucu sebebini.
   caprazFaz: (faz: string, proje: string): string => yuzeyMetni(`${proje} projesinin ${faz} Fazına bağlı`, `bound to the Phase ${faz} of ${proje}`),
-  caprazFazIpucu: (faz: string, proje: string): string => yuzeyMetni(`\n\n${ipucuIsareti("kenar")}**${proje}** projesinin **${faz}** Fazına bağlıdır. Blok kendi projesinin altında durur ve o Fazın sayacına katılmaz.`, `\n\n${ipucuIsareti("kenar")}Bound to the Phase **${faz}** of **${proje}**. The Block stays under its own project and is not counted in that Phase.`),
-  blokluAlt: (adet: number): string => yuzeyMetni(` · ${ipucuIsareti("ret", "hata")}altında ${adet} bloklu`, ` · ${ipucuIsareti("ret", "hata")}${adet} blocked below`),
+  caprazFazIpucu: (faz: string, proje: string): string => yuzeyMetni(`\n\n${proje} projesinin ${faz} Fazına bağlıdır. Blok kendi projesinin altında durur ve o Fazın sayacına katılmaz.`, `\n\nBound to the Phase ${faz} of ${proje}. The Block stays under its own project and is not counted in that Phase.`),
+  blokluAlt: (adet: number): string => yuzeyMetni(` · altında ${adet} bloklu`, ` · ${adet} blocked below`),
   get ac(): string { return yuzeyMetni("Aç", "Open"); },
   yasakGecis: (turkce: string, kod: string, eski: string, yeni: string): string => yuzeyMetni(turkce, `${kod}: going from ${stateName(eski)} to ${stateName(yeni)} is not allowed.`),
   geriAlma: (kod: string, eski: string, yeni: string): string => yuzeyMetni(`${kod}: ${eski} → ${yeni} (geri-alma — denetim bilgi notu düşer)`, `${kod}: ${stateName(eski)} → ${stateName(yeni)} (rollback — an audit note will be recorded)`),
@@ -2341,9 +2342,9 @@ export const MINI_GRAF_METINLERI = {
     ilerleme: yuzeyMetni("Her Katman bir kart: tamamlanan ve toplam Adım, ince ilerleme çubuğu.", "One card per Layer: completed and total Steps, with a thin progress bar."),
   }[g] ?? g),
   get gorunumBasligi(): string { return yuzeyMetni("Görünüm seç", "Choose a view"); },
-  gizliSatir: (n: number): string => yuzeyMetni(`+${n} tamamlanmış satır gizli`, `+${count(n, "completed row")} hidden`),
-  /** Dar satırda görünen kısa yazı; tam cümle ipucunda durur. / The short text of a narrow row; the hover keeps the full sentence. */
-  gizliKisa: (n: number): string => yuzeyMetni(`+${n} gizli`, `+${n} hidden`),
+  /** Satırda kısa yazılır, dar panelde kesilmez; tam cümle ipucundadır. / Short on the row, the full sentence is in the hover. */
+  gizliSatir: (n: number): string => yuzeyMetni(`+${n} gizli`, `+${n} hidden`),
+  gizliSatirIpucu: (n: number): string => yuzeyMetni(`+${n} tamamlanmış satır gizli`, `+${count(n, "completed row")} hidden`),
   get gorunumKapat(): string { return yuzeyMetni("Kapat", "Close"); },
   /** İlerleme kartının sayacı. / The counter of a progress card. */
   adimSayisi: (tamam: number, toplam: number): string => yuzeyMetni(`${tamam}/${toplam} Adım`, `${tamam}/${toplam} Step${toplam === 1 ? "" : "s"}`),
@@ -3119,7 +3120,7 @@ export const TREN_METINLERI = {
       `${typeName("Adım")}: ${adim}`,
       `${yuzeyMetni("Ajan", "Agent")}: ${ajan}`,
       `${yuzeyMetni("Zemin", "Team or technology")}: ${zemin}${katman ? ` (${typeName("Katman")} ${katman})` : ""}`,
-      `${yuzeyMetni("Departman", "Department")}: ${departman}${altKatman ? ` (${typeName("AltKatman")} ${altKatman})` : ""}`,
+      `${yuzeyMetni("Departman", "Department")}: ${departman}${altKatman ? ` (${yuzeyMetni("Alt katman", typeName("AltKatman"))} ${altKatman})` : ""}`,
     ].join("\n");
   },
 };
@@ -3157,6 +3158,15 @@ export const PANEL_METINLERI = {
     ayarlar: yuzeyMetni("Panel ayarları bu sekmede gösterilecek.", "Panel settings will be shown in this tab."),
   }[s] ?? ""),
   get seritEtiketi(): string { return yuzeyMetni("Sarmal sekmeleri", "Sarmal tabs"); },
+  /** Ekran okuyucunun okuduğu sekme adı: ad ile sayaç bitişmez. / The tab name for screen readers, with its counters. */
+  makinistEtiketi(sayi: number): string {
+    const ad = PANEL_METINLERI.sekmeAdi("makinist");
+    return sayi > 0 ? yuzeyMetni(`${ad}, ${sayi} bekleyen`, `${ad}, ${sayi} waiting`) : ad;
+  },
+  sinyallerEtiketi(dur: number, dikkat: number): string {
+    return [PANEL_METINLERI.sekmeAdi("sinyaller"), dur > 0 ? `${dur} ${SINYAL_METINLERI.bantAdi("dur")}` : "",
+      dikkat > 0 ? `${dikkat} ${SINYAL_METINLERI.bantAdi("dikkat")}` : ""].filter(Boolean).join(", ");
+  },
   /** Sekme ipucunun ikinci satırı (PNL-A23): sıranın iki yolu, fare ve klavye. */
   get sekmeTasimaIpucu(): string {
     return yuzeyMetni("Yerini değiştirmek için sürükleyin ya da Alt+Sol/Sağ okuna basın", "Drag, or press Alt+Left/Right, to move this tab");

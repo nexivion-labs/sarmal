@@ -180,6 +180,10 @@ svg.ik{background:none}
 .et{flex:0 1 auto;min-width:3ch;overflow:hidden;text-overflow:ellipsis}
 .ac{flex:0 2 auto;min-width:0;margin-left:8px;overflow:hidden;text-overflow:ellipsis;color:var(--vscode-descriptionForeground);font-size:12px}
 .sat.sec .ac{color:inherit;opacity:.85}
+/* Yol haritasında sayaç ve tarih bütün kalır, kısalan addır; uzun dökümde ad kalır, dökümün sonu kısalır.
+   Counters and dates stay whole and the name gives way; before a long note the name stays. */
+#agac .sat[data-note="short"] .ac{flex-shrink:0;max-width:62%}
+#agac .sat[data-note="long"] .et{flex-shrink:0;max-width:62%}
 /* SİNYALLER (PNL-A09): bant adı (Dur · Dikkat · Bilgi) hiç kısalmaz, kısalan bandın açıklamasıdır; tanı
    satırında ise kod, dosya ve satır görünür kalır, uzun ileti kısalır (tamamı satırın ipucundadır).
    Tanı satırı tıklanınca dosyayı açan satırdır; türlere toplandıktan sonra derinliği tek başına onu
@@ -492,6 +496,11 @@ export const PANEL_BETIGI = `
     return alan ? alan.value : '';
   }
 
+  /** Sayaç değişince sekmenin ekran okuyucu adı da değişir. / The accessible name follows the counter. */
+  function sekmeEtiketi(ad, etiket) {
+    var b = document.querySelector('.sekme[data-sekme="' + ad + '"]');
+    if (b && etiket) b.setAttribute('aria-label', etiket);
+  }
   window.addEventListener('message', function (e) {
     var m = e.data || {};
     if (m.tip === 'bolum') {
@@ -536,6 +545,7 @@ export const PANEL_BETIGI = `
     } else if (m.tip === 'rozet') {
       var r = document.querySelector('.sekme[data-sekme="makinist"] .rozet');
       if (r) { r.textContent = m.sayi > 0 ? String(m.sayi) : ''; r.hidden = !(m.sayi > 0); }
+      sekmeEtiketi('makinist', m.etiket);
     } else if (m.tip === 'sinyalRozet') {
       // Sinyaller sekmesinin Dur ve Dikkat sayıları (PNL-A09); sıfır olan gizlenir.
       ['dur', 'dikkat'].forEach(function (k) {
@@ -543,6 +553,7 @@ export const PANEL_BETIGI = `
         var n = Number(m[k]) || 0;
         if (e) { e.textContent = n > 0 ? String(n) : ''; e.hidden = !(n > 0); }
       });
+      sekmeEtiketi('sinyaller', m.etiket);
     } else if (m.tip === 'onayOdak') {
       notaOdaklan(m.kimlik);
     } else if (m.tip === 'grafSec') {

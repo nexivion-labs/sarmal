@@ -458,9 +458,6 @@ test("KAPANDI: ipucu balonu işaretini aileden alır — çizici yokken işaret 
     ["zengin tip kartı", m.tipIpucuMetni("Adım", "plan", "ne", { tanim: "t", yeri: "y", gorev: "g", ajan: "a", insan: "i" })],
     ["karar eki", m.kararMetniIpucuEki("özet", "hüküm")],
     ["Kuzey Yıldızı", m.YILDIZ_METINLERI.ipucu("neden")],
-    ["tarife", m.YOL_METINLERI.tarife("2026-09-30")],
-    ["planlanmamış", m.YOL_METINLERI.planlanmamis("neden")],
-    ["bloklu alt", m.YOL_METINLERI.blokluAlt(2)],
   ];
   const istenen = new Set<string>();
   try {

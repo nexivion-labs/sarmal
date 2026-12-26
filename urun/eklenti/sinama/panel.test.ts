@@ -1132,7 +1132,7 @@ test("Sinyaller sayısı denetim sonucu eksi Hatırlatıcılar yüzeyine yönlen
   // Yeni tur: bir Dur kaydı düşer; rozet ve bölüm aynı yayında tazelenir.
   o.sinyaller.yerlestir(SINYAL_KAYITLARI.slice(1), "SARMAL");
   await bekle(250);
-  assert.deepEqual(mesajlar(o, "sinyalRozet").at(-1), { tip: "sinyalRozet", dur: 2, dikkat: 1 });
+  assert.deepEqual(mesajlar(o, "sinyalRozet").at(-1), { tip: "sinyalRozet", dur: 2, dikkat: 1, etiket: "Sinyaller, 2 Dur, 1 Dikkat" });
   assert.ok(mesajlar(o, "bolum").some((m) => m.sekme === "sinyaller"), "Sinyaller bölümü yeni turla tazelenmedi");
   assert.equal(o.panel.olcumler().sinyaller!.toplam, SINYALDE.length - 1);
 });

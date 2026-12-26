@@ -208,7 +208,9 @@ test("büyük graf daraltması: tamamlanmış alt ağaç tek satıra iner, seçi
   assert.ok(graf.dugumler.some((d) => d.kod === "A38-0") && graf.dugumler.some((d) => d.kod === "A39-8"), "bitmemiş iş daralmamalı");
   // Daralan satırın sayısı HTML'de söylenir.
   const html = gorunumHtml(tam, "agac");
-  assert.ok(html.includes("+9 tamamlanmış satır gizli"));
+  assert.match(html, /class="rozet gz">\+9 gizli</u, "satırda kısa yazılır / short on the row");
+  assert.match(html, /title="[^"]*\+9 tamamlanmış satır gizli/u, "tam cümle ipucundadır / the full sentence is in the hover");
+  assert.match(gorunumHtml(tam, "klasik"), /<title>[^<]*\+9 tamamlanmış satır gizli/u);
   // Küçük graf aynen kalır.
   const kucuk = projeGrafiCikar(ilerlemeDagi());
   assert.equal(gorunurGraf(kucuk).graf, kucuk);

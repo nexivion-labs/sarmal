@@ -712,9 +712,10 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
     this.sonRozet = { deger: acilToplami(acil), ipucu, ...acil };
     if (this.gorunum && this.kip === "tam") this.gorunum.badge = panelRozeti(acilToplami(acil), () => ipucu);
     const sayi = m.rozetSayisi;
-    this.yaz({ tip: "rozet", sayi });
+    this.yaz({ tip: "rozet", sayi, etiket: PANEL_METINLERI.makinistEtiketi(sayi) });
     // Sinyaller sekmesinin yanında Dur ve Dikkat sayıları (PNL-A09).
-    this.yaz({ tip: "sinyalRozet", ...this.sinyalRozeti() });
+    const sinyal = this.sinyalRozeti();
+    this.yaz({ tip: "sinyalRozet", ...sinyal, etiket: PANEL_METINLERI.sinyallerEtiketi(sinyal.dur, sinyal.dikkat) });
   }
 
   private sinyalRozeti(): { dur: number; dikkat: number } {

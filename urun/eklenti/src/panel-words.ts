@@ -4,7 +4,7 @@
 //
 //   Kural: editörde ad dosyadaki gibi, panelde, grafta ve iletide arayüzün diliyle
 //   yazılır. Ağaçtaki ad daima asıl Türkçe addır; bir panel onu ekrana basmadan önce
-//   buradan geçirir. Türkçe yüz sözcüğü olduğu gibi alır. Sözlüğün tanımadığı sözcük
+//   buradan geçirir. Türkçe yüz sözcüğü olduğu gibi alır; yalnız bitişik iki tip adı ayrılır. Sözlüğün tanımadığı sözcük
 //   (kullanıcının kendi tipi, kendi departmanı) değişmeden kalır.
 //   Rule: the editor shows a name as the file writes it; panels, graphs and messages
 //   show it in the language of the interface. Names in the tree are canonical Turkish,
@@ -27,8 +27,13 @@ export function textLanguageAttribute(text: string): string {
   return panelLanguage() === "en" && /[çğışöüÇĞİŞÖÜ]/.test(text) ? ' lang="tr"' : "";
 }
 
+/** Türkçede bitişik yazılan tip adlarının okunan yazımı. / Compound Turkish type names as people read them. */
+const READABLE_TR: Readonly<Record<string, string>> = { AltKatman: "Alt katman", ÇalışmaAlanı: "Çalışma alanı" };
+
 /** Tip adı: `Adım` → Step. / Type name. */
-export function typeWord(type: string): string { return wordFor(type, "type", panelLanguage()); }
+export function typeWord(type: string): string {
+  return panelLanguage() === "tr" ? READABLE_TR[type] ?? type : wordFor(type, "type", "en");
+}
 
 /** Alan ya da kenar adı: `bağımlı` → dependsOn. / Field or edge name. */
 export function fieldWord(field: string): string { return wordFor(field, "field", panelLanguage()); }

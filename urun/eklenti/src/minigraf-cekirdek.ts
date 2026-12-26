@@ -13,7 +13,7 @@ import { durumTuret, kapsayiciEvre } from "../../cekirdek/src/durum.ts";
 import { DURUM_ROZET, type Durum } from "./yol-dekor.ts";
 import { VARLIK_TIPLERI, enDerinVarlik, varlikUstleri } from "./yolharitasi-cekirdek.ts";
 import { MINI_GRAF_METINLERI } from "./yuzey-metinleri.ts";
-import { panelLanguage, statusWord, typeWord } from "./panel-words.ts";
+import { statusWord, typeWord } from "./panel-words.ts";
 import { tipSimgesi } from "./simge-cizelgesi.ts";
 
 /**
@@ -152,7 +152,15 @@ function kapsayiciDurumu(kod: string,
     else yigin.push(...(cocuklar.get(altKod) ?? []));
   }
   if (!durumlar.length) return undefined;
-  const evre = kapsayiciEvre(durumTuret(durumlar));
+  return containerStatus(durumTuret(durumlar));
+}
+
+/**
+ * Kapsayıcının Adımlarından türeyen durumu; Mini Graf ile yol haritasının ipucu aynı kaynağı okur.
+ * The state of a container, derived from its Steps; the Mini Graph and the roadmap hover share it.
+ */
+export function containerStatus(steps: Parameters<typeof kapsayiciEvre>[0]): Durum {
+  const evre = kapsayiciEvre(steps);
   return evre === "bitti" ? "tamamlandı" : evre === "sürüyor" ? "geliştirmede" : "beklemede";
 }
 
@@ -633,10 +641,6 @@ export function meyveRolu(d: ProjeGrafDugumu): boolean {
   return d.derinlik === MEYVE_DERINLIK;
 }
 
-function tipAdi(d: ProjeGrafDugumu): string {
-  return d.tip === "AltKatman" && panelLanguage() === "tr" ? "Alt katman" : typeWord(d.tip);
-}
-
 /** Adım satırının meyve sayacı ve eksik bildirimi (SEÇİMDEN BAĞIMSIZ). */
 /**
  * Meyve sayacının simgesi: geometrik ailenin Meyve işareti (medya/simgeler/meyve.svg ile
@@ -657,7 +661,7 @@ function meyveRozetleri(d: ProjeGrafDugumu): { sayac?: string; adet?: number; ek
 }
 
 export function dugumAltYazisi(d: ProjeGrafDugumu): string {
-  const tip = tipAdi(d);
+  const tip = typeWord(d.tip);
   // Meyve rolü: kendi tipini ve BEYAN ettiği teslim yolunu söyler; kullanıcı
   // grafta "bu Adım neyi nereye teslim ediyor" sorusunu okuyabilsin diye.
   if (meyveRolu(d)) return d.beyanYolu ? `${tip} · ${d.beyanYolu}` : tip;
@@ -678,7 +682,7 @@ function satirHtml(d: ProjeGrafDugumu, s: AgacSatiri, gizli = 0): string {
   const kimlik = d.ad === d.kod ? d.kod : `${d.ad} · ${d.kod}`;
   const ipucu = `${kimlik}\n${dugumAltYazisi(d)}` +
     (meyveRolu(d) && d.beyanYolu ? `\n${MINI_GRAF_METINLERI.beyanYolu(bos, d.beyanYolu)}` : "") +
-    (gizli ? `\n${MINI_GRAF_METINLERI.gizliSatir(gizli)}` : "");
+    (gizli ? `\n${MINI_GRAF_METINLERI.gizliSatirIpucu(gizli)}` : "");
   const r = meyveRolu(d) ? {} : meyveRozetleri(d);
   // HTML boyutu (ölçülmüş): gerçek planda 713 satır; her satırdaki bayt çarpılır, bu
   // yüzden sınıflar tırnaksızdır ve dolgu öznitelikleri yazılmaz.
@@ -690,7 +694,7 @@ function satirHtml(d: ProjeGrafDugumu, s: AgacSatiri, gizli = 0): string {
     (r.sayac ? `<span class=rozet title="${kacir(r.sayac)}">${MEYVE_SIMGESI_SVG}${r.adet}</span>` : "") +
     (r.eksik ? `<span class="rozet eksik">${kacir(r.eksik)}</span>` : "") +
     (gizli ? `<span class="rozet gz">${kacir(MINI_GRAF_METINLERI.gizliSatir(gizli))}</span>` : "") +
-    `<span class=${meyveRolu(d) && d.beyanYolu ? '"tip yol"' : "tip"}>${kacir(meyveRolu(d) ? dugumAltYazisi(d) : tipAdi(d))}</span>`;
+    `<span class=${meyveRolu(d) && d.beyanYolu ? '"tip yol"' : "tip"}>${kacir(meyveRolu(d) ? dugumAltYazisi(d) : typeWord(d.tip))}</span>`;
   const nitelik = `class="dugum${d.secili ? " secili" : ""}"${d.secili ? ' aria-current="true"' : ""} ` +
     `title="${kacir(MINI_GRAF_METINLERI.kaynakIpucu(ipucu))}"`;
   const href = atlaHref(d);
@@ -773,8 +777,9 @@ ${DURUM_RENKLERI}
 .rozet{flex:0 0 auto;margin-left:6px;font-size:10px;color:var(--vscode-descriptionForeground)}
 .ms{width:12px;height:12px;margin-right:2px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .rozet.eksik{flex-shrink:1;min-width:3ch;overflow:hidden;text-overflow:ellipsis;color:var(--vscode-editorWarning-foreground,var(--vscode-descriptionForeground))}
-/* Daralan satırın "gizli satır" yazısı dar panelde ilk kısalır: ad ve meyve sayacı yerinde kalır. */
-.rozet.gz{flex-shrink:10000000000;min-width:3ch;overflow:hidden;text-overflow:ellipsis}
+/* "+12 gizli" kısadır ve bütün kalır; ad en aza inince kısalır. / Short, so it is cut only after the name. */
+.rozet.gz{flex-shrink:1;min-width:3ch;margin-left:5px;overflow:hidden;text-overflow:ellipsis}
+.gz+.tip{margin-left:5px}
 .tip{flex:0 0 auto;max-width:45%;min-width:0;margin-left:10px;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:10px;color:var(--vscode-descriptionForeground)}
 .tip.yol{flex-shrink:1}
 /* DAR PANEL: tip sütunu ilk gizlenir; ad ve durum noktası kalır. */
