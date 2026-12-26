@@ -6,8 +6,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { readFileSync, existsSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
-import { canonicalOf, wordFor } from "./vocabulary.ts";
+import { join, dirname, relative, resolve } from "node:path";
+import type { Tani } from "./tani.ts";
+import { canonicalOf, wordFor, type Lang } from "./vocabulary.ts";
 
 // KÖKEN ALANI (MDR-A06 tasarım kararı): `ne` insan-görünür tanımdır ve iç karar
 // numarası taşımaz — hover, tamamlama ve panel bu alanı basar. Tanımın hangi
@@ -193,24 +194,95 @@ export function overlayFile(overlay: object | undefined): string {
   return (overlay && OVERLAY_SOURCE.get(overlay)) ?? OVERLAY_FILES[0]!;
 }
 
-type OverlayFile = SiniflamaOrtu & { schemas?: SiniflamaOrtu["semalar"] };
+type JsonObject = Record<string, unknown>;
+const isObject = (x: unknown): x is JsonObject => x !== null && typeof x === "object" && !Array.isArray(x);
+
+/** Örtünün kullanılmayan bir parçası. / A part of an overlay that is not used. */
+export interface OverlayProblem {
+  kind: "not-json" | "no-schemas" | "unknown-type" | "no-values" | "not-a-list";
+  /** Dosyadaki adıyla tip ve alan. / Type and field as the file writes them. */
+  type?: string;
+  field?: string;
+}
 
 /**
- * İngilizce anahtarlı örtüyü (`schemas` · `Skill` · `stack`) asıl adlara çevirir; Türkçe örtü olduğu gibi döner.
- * Turns an overlay with English keys into canonical names; a Turkish overlay comes back as it is.
+ * Örtüyü asıl adlara çevirir. Tip, alan ve değer iki dilde de yazılabilir; `semalar` ile `schemas`, `enum` ile `values` aynı
+ * anahtardır. Dosyayı insan yazdığı için hiçbir biçim hatası okumayı durdurmaz; kullanılamayan parça `problems` listesine girer.
+ * Turns an overlay into canonical names. Both languages work for types, fields and values, and `schemas` and `values` are other
+ * words for `semalar` and `enum`. People write this file by hand, so a wrong shape never stops the reader; the part that cannot
+ * be used goes into `problems`.
  */
-export function canonicalOverlay(file: OverlayFile): SiniflamaOrtu {
-  if (!file?.schemas) return file;
+export function canonicalOverlay(file: unknown, problems: OverlayProblem[] = []): SiniflamaOrtu {
+  const parts = isObject(file) ? [file["semalar"], file["schemas"]].filter(isObject) : [];
+  if (parts.length === 0) { problems.push({ kind: "no-schemas" }); return {}; }
   const semalar: NonNullable<SiniflamaOrtu["semalar"]> = {};
-  for (const [name, body] of [...Object.entries(file.semalar ?? {}), ...Object.entries(file.schemas)]) {
-    const type = canonicalOf(name, "type") ?? name, values = { ...(semalar[type]?.enum ?? {}) };
-    for (const [fieldName, list] of Object.entries(body?.enum ?? {})) {
+  for (const [name, body] of parts.flatMap((part) => Object.entries(part))) {
+    const type = canonicalOf(name, "type") ?? name;
+    const { enum: list, values: sameList, ...rest } = isObject(body) ? body : {};
+    const given = [list, sameList].filter(isObject);
+    if (canonicalOf(name, "type") === undefined) problems.push({ kind: "unknown-type", type: name });
+    else if (given.length === 0) problems.push({ kind: "no-values", type: name });
+    const values: Record<string, string[]> = { ...(semalar[type]?.enum ?? {}) };
+    for (const [fieldName, words] of given.flatMap((g) => Object.entries(g))) {
       const field = canonicalOf(fieldName, "field") ?? fieldName;
-      values[field] = [...(values[field] ?? []), ...list.map((v) => canonicalOf(v, "value", field, type) ?? v)];
+      if (!Array.isArray(words) || words.some((w) => typeof w !== "string")) problems.push({ kind: "not-a-list", type: name, field: fieldName });
+      else values[field] = [...(values[field] ?? []), ...(words as string[]).map((v) => canonicalOf(v, "value", field, type) ?? v)];
     }
-    semalar[type] = { ...semalar[type], ...body, ...(body?.enum && { enum: values }) };
+    semalar[type] = { ...semalar[type], ...rest, ...(Object.keys(values).length ? { enum: values } : {}) };
   }
   return { semalar };
+}
+
+/** Örtü dosyasını okur; bozuk bir dosya motoru durdurmaz. / Reads one overlay file; a broken one does not stop the engine. */
+function readOverlay(path: string, problems: OverlayProblem[]): SiniflamaOrtu {
+  let file: unknown;
+  try { file = JSON.parse(readFileSync(path, "utf8")); } catch { problems.push({ kind: "not-json" }); return {}; }
+  return canonicalOverlay(file, problems);
+}
+
+/** Örtünün eksiksiz örneği, dosyanın dilinde. / One complete example of the overlay, in the language of the file. */
+export const OVERLAY_EXAMPLE: Record<Lang, string> = {
+  tr: '{ "semalar": { "AltKatman": { "enum": { "departman": [ "tasarım" ] } } } }',
+  en: '{ "schemas": { "Sublayer": { "enum": { "department": [ "design" ] } } } }',
+};
+
+/**
+ * `folder` için okunan örtülerin kullanılamayan parçaları, bulgu olarak. Değerini örtüye yazan kişi, dosyanın neden işe
+ * yaramadığını buradan öğrenir.
+ * The parts of the overlays for `folder` that cannot be used, as findings; otherwise a wrong shape would be ignored without a word.
+ */
+export function overlayFindings(folder: string): Array<{ dosya: string; tani: Tani }> {
+  return overlayPaths(folder).flatMap(({ path, file }) => {
+    const problems: OverlayProblem[] = [];
+    readOverlay(path, problems);
+    const shown = relative(resolve(folder), path).split("\\").join("/");
+    const names: Lang = file === OVERLAY_FILES[0] ? "tr" : "en", keys = names === "tr" ? '"semalar"' : '"schemas"';
+    return problems.map(({ kind, type, field }) => {
+      const [tr, en] = {
+        "not-json": [`${shown} geçerli bir JSON dosyası değil; içindeki hiçbir değer kullanılmıyor.`, `${shown} is not valid JSON; none of its values are used.`],
+        "no-schemas": [`${shown} içinde ${keys} nesnesi yok; dosya hiçbir şeyi değiştirmiyor.`, `${shown} has no ${keys} object; the file changes nothing.`],
+        "unknown-type": [`${shown} içindeki "${type}" bir tip adı değil; altındaki değerler kullanılmıyor.`, `"${type}" in ${shown} is not a type; the values below it are not used.`],
+        "no-values": [`${shown} içindeki "${type}" bir "enum" nesnesi taşımıyor; tipe hiçbir değer eklenmiyor.`, `"${type}" in ${shown} has no "enum" object; no value is added to the type.`],
+        "not-a-list": [`${shown} içindeki "${type}" altında yazılan "${field}" bir metin listesi değil; değeri kullanılmıyor.`, `"${field}" under "${type}" in ${shown} is not a list of texts; its value is not used.`],
+      }[kind] as [string, string];
+      const advice = { tr: `Dosyayı şu biçimde yaz: \`${OVERLAY_EXAMPLE[names]}\``, en: `Write the file in this form: \`${OVERLAY_EXAMPLE[names]}\`` };
+      return { dosya: file, tani: { duzey: "uyarı", kod: "örtü-ihlali", satir: 0, sutun: 0, mesaj: tr, oneri: advice.tr,
+        dilMetinleri: { tr: { mesaj: tr, oneri: advice.tr }, en: { mesaj: en, oneri: advice.en } } } as Tani };
+    });
+  });
+}
+
+/** `folder` ve üstündeki örtü dosyaları, içten dışa. / The overlay files at `folder` and above it, from the inside out. */
+function overlayPaths(folder: string): Array<{ path: string; file: string }> {
+  const found: Array<{ path: string; file: string }> = [];
+  let d = resolve(folder);
+  for (let level = 0; level < 12; level++) {
+    for (const file of OVERLAY_FILES) if (existsSync(join(d, file))) found.push({ path: join(d, file), file });
+    const above = dirname(d);
+    if (above === d) break;
+    d = above;
+  }
+  return found;
 }
 
 /** Örtü dosyası şekli — yalnız enum-genişletme (semalar.<tip>.enum.<alan>). */
@@ -344,20 +416,11 @@ export function siniflamaOrtuYukle(dizin: string): SiniflamaOrtu | undefined {
   // sektör kendi sözcüğünü ekler ve kimse kimseninkini silmez. Eski davranış
   // ilk örtüde duruyordu ve dıştaki değerler sessizce kayboluyordu. Arama
   // yalnız YUKARI gider (kardeşe asla sapmaz → komşu örtü SIZMAZ, STR-3 kalkanı).
-  const zincir: SiniflamaOrtu[] = [];
-  let d = resolve(dizin);
-  for (let seviye = 0; seviye < 12; seviye++) {
-    for (const file of OVERLAY_FILES) {
-      const yol = join(d, file);
-      if (!existsSync(yol)) continue;
-      const overlay = canonicalOverlay(JSON.parse(readFileSync(yol, "utf8")) as OverlayFile);
-      OVERLAY_SOURCE.set(overlay, file);
-      zincir.push(overlay);
-    }
-    const ust = dirname(d);
-    if (ust === d) break;   // dosya-sistemi kökü
-    d = ust;
-  }
+  const zincir = overlayPaths(dizin).map(({ path, file }) => {
+    const overlay = readOverlay(path, []);
+    OVERLAY_SOURCE.set(overlay, file);
+    return overlay;
+  });
   if (zincir.length === 0) return undefined;
   if (zincir.length === 1) return zincir[0];
   // Dıştan içe additive birleşim: dıştaki değerler önce yaşar, içtekiler sona

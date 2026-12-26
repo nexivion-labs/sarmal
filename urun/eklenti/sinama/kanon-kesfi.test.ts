@@ -799,11 +799,9 @@ test("EKL-F6-A09: işaretin ipucu işaretçiyi önerir, kopya çözümünü öne
 //   ise örtüyü okurken çöker. Çöküşün kendisi bu Adımda onarılmaz; yalnız
 //   görünür kılınır (Adımın sınırı).
 
-/** Kökün örtüsüne birleştirme çatışması bırakır; tam denetim bu dosyayı okurken çöker. */
-function ortusuCatismali(kok: string): void {
-  mkdirSync(join(kok, "oz", "siniflama"), { recursive: true });
-  writeFileSync(join(kok, "oz", "siniflama", "ortu.json"),
-    "<<<<<<< HEAD\n{ \"semalar\": {} }\n=======\n{}\n>>>>>>> yan-dal\n", "utf8");
+/** Kökün kanon kaydına birleştirme çatışması bırakır; tam denetim bu dosyayı okurken çöker. Bozuk bir örtü artık çökertmez, bulgu olur. / Leaves a merge conflict in the canon of the root, which crashes the audit; a broken overlay no longer does. */
+function kanonuCatismali(kok: string): void {
+  writeFileSync(join(kok, KAYIT_GORELI), "<<<<<<< HEAD\n{}\n=======\n{ }\n>>>>>>> yan-dal\n", "utf8");
 }
 
 test("MGZ-A04: çöken kök durum çubuğu işaretinde görünür ve sebebi kanonsuzluk değil çöküş olarak söylenir", (t) => {
@@ -905,7 +903,7 @@ test("MGZ-A04: zorla çökertilen kökün tam denetimi yutulmaz; tur onu çöken
   const saglam = varlikKur(alan, "saglam_proje", { kanon: true });
   const kanonsuz = join(alan, "kanonsuz_disari");
   mkdirSync(kanonsuz, { recursive: true });
-  ortusuCatismali(bozuk);
+  kanonuCatismali(bozuk);
 
   const kosulan: string[] = [];
   const kos = (kok: string, kanon: { snfYol: string }): void => {
@@ -914,7 +912,7 @@ test("MGZ-A04: zorla çökertilen kökün tam denetimi yutulmaz; tur onu çöken
   };
   // ① Fikstür ölçülen kusuru yeniden üretir: aynı gövde bu kökte GERÇEKTEN çöker.
   assert.throws(() => kos(bozuk, { snfYol: join(bozuk, KAYIT_GORELI) }), SyntaxError,
-    "çatışmalı örtü tam denetimi çökertmiyor — fikstür kusuru yeniden üretemiyor");
+    "çatışmalı kanon tam denetimi çökertmiyor — fikstür kusuru yeniden üretemiyor");
   kosulan.length = 0;
 
   // ② Kabuğun kök turu: kanon keşfi ve koşu saf gövdeden geçer.

@@ -270,3 +270,40 @@ test("muafiyet bayatlamaz: muaf ilan edilen hiçbir tip canlı bahçede kullanı
     + `muaf ilan etmeyi sürdürüyor — beyan gerçeği yalanlıyor. Muafiyeti kayit.json içinden `
     + `sök: ${bayat.map((t) => `${t} (${sayim.get(t)} düğüm)`).join(", ")}`);
 });
+
+test("bozuk örtü motoru durdurmaz ve nedenini söyler / a broken overlay does not stop the engine and says why", async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { siniflamaOrtuYukle: load, overlayFindings, OVERLAY_EXAMPLE, OVERLAY_FILES } = await import("../src/siniflama.ts");
+  const root = mkdtempSync(join(tmpdir(), "sarmal-overlay-shape-"));
+  const file = join(root, OVERLAY_FILES[1]!);
+  mkdirSync(join(root, "core", "taxonomy"), { recursive: true });
+  const read = (content: string): { values: string[]; en: string[]; tr: string[] } => {
+    writeFileSync(file, content);
+    const found = overlayFindings(root).map(({ tani }) => tani);
+    for (const t of found) { assert.equal(t.kod, "örtü-ihlali"); assert.match(t.oneri!, /"schemas"/u); }
+    return { values: load(root)?.semalar?.["AltKatman"]?.enum?.["departman"] ?? [], en: found.map((t) => t.dilMetinleri!.en.mesaj), tr: found.map((t) => t.mesaj) };
+  };
+  try {
+    // Aynı değeri veren bütün yazımlar / every spelling that gives the same value
+    for (const [top, type, list, field] of [["schemas", "Sublayer", "enum", "department"], ["schemas", "Sublayer", "values", "department"],
+      ["semalar", "Sublayer", "enum", "department"], ["semalar", "AltKatman", "enum", "departman"], ["schemas", "AltKatman", "values", "departman"]] as const) {
+      assert.deepEqual(read(JSON.stringify({ [top]: { [type]: { [list]: { [field]: ["design"] } } } })), { values: ["tasarım"], en: [], tr: [] }, `${top} ${type} ${list}`);
+    }
+    assert.deepEqual(read(OVERLAY_EXAMPLE.en), { values: ["tasarım"], en: [], tr: [] }, "gösterilen örnek çalışır / the example works");
+    for (const [content, en, tr] of [
+      ['{ "semalar": ', /is not valid JSON/u, /geçerli bir JSON dosyası değil/u],
+      ["null", /has no "schemas" object/u, /"schemas" nesnesi yok/u],
+      ['{ "Sublayer": { "enum": { "department": [ "design" ] } } }', /has no "schemas" object/u, /"schemas" nesnesi yok/u],
+      ['{ "schemas": { "Sublayr": { "enum": { "department": [ "design" ] } } } }', /"Sublayr" in .* is not a type/u, /"Sublayr" bir tip adı değil/u],
+      ['{ "schemas": { "Sublayer": { "department": [ "design" ] } } }', /has no "enum" object/u, /"enum" nesnesi taşımıyor/u],
+      ['{ "schemas": { "Sublayer": { "enum": { "department": "design" } } } }', /is not a list of texts/u, /bir metin listesi değil/u],
+    ] as const) {
+      const r = read(content);
+      assert.deepEqual([r.values, r.en.length, r.tr.length], [[], 1, 1], content);
+      assert.match(r.en[0]!, en); assert.match(r.tr[0]!, tr);
+      assert.ok(r.en[0]!.includes("core/taxonomy/overlay.json") && !r.en[0]!.includes(root), "yol, projeye göre / the path is relative to the project");
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

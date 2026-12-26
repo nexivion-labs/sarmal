@@ -21,7 +21,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, basename, relative, isAbsolute } from "node:path";
 import { dogrula, dayanaksizKurallar, beyanliDayanaksizKurallar } from "./dogrulayici.ts";
-import { siniflamaYukle, siniflamaOrtuMerge, siniflamaOrtuYukle } from "./siniflama.ts";
+import { siniflamaYukle, siniflamaOrtuMerge, siniflamaOrtuYukle, overlayFindings } from "./siniflama.ts";
 import { iskeletPlani } from "./iskeletci.ts";
 import { denetle, diskTara, kodIndeksle, adAlaniKapisi, referansTanilari, kuralTanilari, anaYokTanisi, programlariYukle, yinelenenKodTanilari, dosyalararasiCatismaTanilari, gizliBagimlilikTanilari, donguTanilari, yetimMeyveTanilari, docDriftTanilari, beyansizYapiTanilari, ilansizGovdeDenetle, teknolojisizYuzeyTanilari, tekCocukTanilari, anadizinBul, adAyraciTanilari, halefTanilari, kapsamTanilari, rafsizAnadizinTanilari, kitapliksizKokTanilari, kavusumsuzParalellikTanilari, fazVadeTanilari, mevsimVadeTanilari, mevsimMuhurTanilari, projesizFazTanilari, fazSirasiTanilari, blokYapisiTanilari, fazDosyasiTanilari, kodStandardiTanilari, profilTanilari, binaTanilari, katmansizTeknolojiTanilari, yersizTeknolojiKacisiTanilari, altKatmanTekilligiTanilari, dilTanilari, uygulanmamisKararTanilari, beceriDriftTanilari, kullanimsizTipTanilari, hiyerarsiTanilari, dayanakTanilari, dayanaksizKararlar, anadizinSekliTanilari, yerelEvre1Yumusat, siloBlokTanilari, kavusumsuzDilimTanilari, acikAdimTanilari, durumsizAdimTanilari, acikAdimGosterimi, dersAcikAdimSayisi, acikHatirlaticiGosterimi, dogusEksikProjeTanilari, olgunlukOnayiTanilari, planlamaEvresiMi, evre1Yumusat, metinAtifTanilari,
   onceliksizAdimTanilari,
@@ -926,7 +926,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   kapiKos("dil ve numara grafı", "dilKanonTanilari", () => dilKanonTanilari(programlar, disk, dizin, muaflar));
   kapiKos("öğretim", "ogretimTanilari", () => ogretimTanilari(programlar, snf, disk, dizin, muaflar));
   kapiKos("strateji ve göç", "stratejiTanilari", () => stratejiTanilari(programlar, hamlar, indeks, dizin, muaflar, disk));
-  kapiKos("tip evreni", "tipEvreniTanilari", () => tipEvreniTanilari(snf, siniflamaOrtuYukle(dizin), anaEtiket));
+  kapiKos("tip evreni", "tipEvreniTanilari", () => [...overlayFindings(dizin), ...tipEvreniTanilari(snf, siniflamaOrtuYukle(dizin), anaEtiket)]);
   kapiKos("terfi kanıtı", "terfiKanitiTanilari", () => terfiKanitiTanilari(programlar, muaflar));
   kapiKos("yüzeyler", "yuzTanilari", () => yuzTanilari(programlar, snf, disk, dizin, muaflar));
 
