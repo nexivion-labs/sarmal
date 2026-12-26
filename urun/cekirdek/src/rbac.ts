@@ -43,7 +43,7 @@
 
 import type { Program, Dugum } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
-import { eskiTani, taniDilineCevir } from "./tani-metinleri.ts";   // tanı cümlesi tek kaynakta yaşar (CDL-A02)
+import { attachToFile, eskiTani, taniDilineCevir } from "./tani-metinleri.ts";   // tanı cümlesi tek kaynakta yaşar (CDL-A02)
 import { DERS_DUNYASI } from "./kimlik.ts";   // OGR-5 ders-dünyası sınırı tek kaynaktan okunur
 import { programVeMuaflar } from "./sef.ts";
 import { diagnosticName } from "./command-texts.ts";
@@ -184,7 +184,9 @@ export function rbacAltKomutTanilari(
 ): { programSayisi: number; tanilar: Array<{ dosya: string; tani: Tani }> } {
   const { programlar: hepsi, muaflar } = programVeMuaflar(dizin);
   const programlar = rbacKapsami(hepsi, muaflar);
-  return { programSayisi: programlar.size, tanilar: rbacGrafDenetle(programlar) };
+  // Adlar dosyanın dilindedir. / The names are in the language of the file.
+  const tanilar = rbacGrafDenetle(programlar).map(({ dosya, tani }) => ({ dosya, tani: attachToFile(tani, programlar.get(dosya)?.language ?? "tr") }));
+  return { programSayisi: programlar.size, tanilar };
 }
 
 // ── ETKİLİ CLI KABUĞU ───────────────────────────────────────────────────────

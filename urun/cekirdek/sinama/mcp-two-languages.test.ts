@@ -10,9 +10,8 @@
 //   Turkish word in an English project, except what the user wrote. ④ In a Turkish project names read as in the files.
 //   ⑤ Tool names, argument names and the graph JSON do not change; `written` never leaks.
 //
-//   Motorun başka parçalarından gelen metinler (`FROM_OTHER_FILES`) o parçaların Adımıyla İngilizce konuşur; burada `todo` olarak
-//   ölçülür ve parçalar birleşince olağan sınamaya döner.
-//   Texts from other files of the engine are measured as `todo` here and become normal tests when those parts are joined.
+//   Metni motorun başka dosyalarında yaşayan çağrılar (`FROM_OTHER_FILES`) ayrı bir sınamada aynı ölçerle ölçülür.
+//   Calls whose text lives in other files of the engine are measured in a test of their own, with the same meter.
 // ═══════════════════════════════════════════════════════════════════════════
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
@@ -117,7 +116,7 @@ async function withServer<T>(lang: Lang, environment: Record<string, string>, wo
 }
 
 /** Metne bilerek giren adlar: protokol kimlikleri, kodlar ve yollar. / Names that belong in the text: protocol names, ids and paths. */
-const ALLOWED = [...Object.values(MCP_ARAC_ADI), ...Object.values(MCP_ARAC_METINLERI).flatMap((t) => Object.keys(t.inputSchema.properties)), "yasa/kanon"];
+const ALLOWED = [...Object.values(MCP_ARAC_ADI), ...Object.values(MCP_ARAC_METINLERI).flatMap((t) => Object.keys(t.inputSchema.properties)), "yasa/kanon", "oz/kayit/asistan_kontrolcu.sar"];
 
 test("① a value in either language gives the same result", async () => {
   await withServer("tr", { SARMAL_DIL: "tr" }, async (s) => {
@@ -222,7 +221,7 @@ test("③ an English reader sees no Turkish word in an English project", async (
   assert.deepEqual((await turkishLeft(CALLS)).filter((line) => !sections.test(line)), []);
 });
 
-test("③ the same for the texts that live in other files", { todo: "IKD-DIL-A05/A06/A07: tanı, doğuş, öğretim, gezin ve komut satırı metinleri birleşince / when those parts are joined" }, async () => {
+test("③ the same for the texts that live in other files", async () => {
   assert.deepEqual(await turkishLeft(FROM_OTHER_FILES), []);
 });
 

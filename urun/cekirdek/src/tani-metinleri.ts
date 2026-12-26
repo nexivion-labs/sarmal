@@ -41,7 +41,7 @@ import type { Duzey, Tani, TaniDilMetni } from "./tani.ts";
 import type { SozDizimHatasi } from "./belirtec.ts";
 import { YENI_TANI_INDEKS } from "./tani-sicili.ts";
 import { dilHanesi, type CiktiDili } from "./cevir.ts";
-import { diagnosticName, nameAsInFile, ownWords } from "./message-names.ts";
+import { diagnosticName, listedNames, nameAsInFile, ownWords } from "./message-names.ts";
 import type { Lang } from "./vocabulary.ts";
 
 /** Metin üreticilerine verilen bağlam — üretici yalnız olguyu geçirir. */
@@ -3108,9 +3108,9 @@ export const ORTAK_TANI_METINLERI_EN: Readonly<Record<string, (p: TaniBaglami) =
 };
 
 /** Bağlamdaki kullanıcı sözleri; yoksa alan hiç doğmaz. / The user's words in the context; without any the field is absent. */
-function fileWordsOf(baglam: TaniBaglami, tamBaglam?: TaniBaglami): { fileWords?: readonly string[] } {
-  const own = [...new Set([...ownWords(baglam), ...(tamBaglam ? ownWords(tamBaglam) : [])])];
-  return own.length ? { fileWords: own } : {};
+function fileWordsOf(baglam: TaniBaglami, tamBaglam?: TaniBaglami): { fileWords?: readonly string[]; fileNames?: ReadonlyArray<readonly [string, string]> } {
+  const own = [...new Set([...ownWords(baglam), ...(tamBaglam ? ownWords(tamBaglam) : [])])], names = listedNames(baglam);
+  return { ...(own.length ? { fileWords: own } : {}), ...(names.length ? { fileNames: names } : {}) };
 }
 
 /**
@@ -3121,9 +3121,9 @@ function fileWordsOf(baglam: TaniBaglami, tamBaglam?: TaniBaglami): { fileWords?
  */
 export function attachToFile(tani: Tani, file: Lang | undefined): Tani {
   if (file === "tr") return tani;
-  const { fileWords, ...rest } = tani;
+  const { fileWords, fileNames, ...rest } = tani;
   const face = (metin: TaniDilMetni, sentence: Lang): TaniDilMetni => {
-    const named = (text: string): string => nameAsInFile(text, sentence, file ?? sentence, fileWords);
+    const named = (text: string): string => nameAsInFile(text, sentence, file ?? sentence, fileWords, fileNames);
     return { ...metin, mesaj: named(metin.mesaj), ...(metin.oneri === undefined ? {} : { oneri: named(metin.oneri) }), ...(metin.tamMesaj === undefined ? {} : { tamMesaj: named(metin.tamMesaj) }) };
   };
   const spoken: Lang = tani.dilMetinleri && tani.mesaj === tani.dilMetinleri.en.mesaj ? "en" : "tr";
@@ -3160,9 +3160,13 @@ export function taniDilineCevir(tani: Tani, dil: CiktiDili, file: Lang = "tr"): 
 const SOZ_DIZIM_KIMLIGI = { kod: "söz-dizim" } as const;
 export const SOZ_DIZIM_KODU: string = SOZ_DIZIM_KIMLIGI.kod;
 
-/** Ayrıştırıcının dinamik söz-dizim cümlesini iki paralel tanı hanesine bağlar. */
+/**
+ * Ayrıştırıcının dinamik söz-dizim cümlesini iki paralel tanı hanesine bağlar. Kırık dosyanın dili, hatanın yerine
+ * kadar okunan sözcüklerden bellidir; belli değilse bağlayan yüzey projenin dilini verir.
+ * Ties the sentence of the parser to both languages. The words read before the error tell the language of a broken file.
+ */
 export function sozDizimTanisi(hata: SozDizimHatasi): Tani {
-  return {
+  const tani: Tani = {
     duzey: "hata",
     kod: SOZ_DIZIM_KODU,
     mesaj: hata.message,
@@ -3173,6 +3177,7 @@ export function sozDizimTanisi(hata: SozDizimHatasi): Tani {
       en: { mesaj: hata.ingilizceMesaj },
     },
   };
+  return (hata.votes?.en ?? 0) > (hata.votes?.tr ?? 0) ? attachToFile(tani, "en") : tani;
 }
 
 /**

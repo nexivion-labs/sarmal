@@ -1034,7 +1034,7 @@ try {
   // Tekil dosya da örtü-farkındadır: dosyanın bulunduğu dizinin
   // oz/siniflama/ortu.json'u varsa enum genişler; yoksa taban (find-up sonraki tur).
   const snf = siniflamaOrtuMerge(siniflamaYukle(SNF_YOL), siniflamaOrtuYukle(dirname(yol)));
-  const tanilar = dogrula(program, snf, yol, kaynak);   // RF-T6-A04: ÖzelKural hedef-süzgeci · ham metin: şekil nöbeti
+  const tanilar = dogrula(program, snf, yol, kaynak, { dil: LANG });   // RF-T6-A04: ÖzelKural hedef-süzgeci · ham metin: şekil nöbeti
   // göç motor turu A10 kapanışı (2026-07-27): tek-dosya önek bekçisi emekli edildi
   // (`öneksiz-anadizin` · `eski-giriş-adı`); giriş dosyasının kanonik adı artık
   // MIM-3 disk mutabakatı ile DIL-1.2 ad sözleşmesinin işidir.
@@ -1268,7 +1268,7 @@ function siraKomutu(dizin: string): number {
   const donguTani = dagTanilari(dag);
   if (donguTani.length) {
     console.error(T.cycle(donguTani.length, "order"));
-    for (const { dosya, tani } of donguTani) console.error(`  • ${taniDilineCevir(tani, LANG).mesaj} (${dosya}:${tani.satir})`);
+    for (const { dosya, tani } of donguTani) console.error(`  • ${taniDilineCevir(tani, LANG, programlar.get(dosya)?.language).mesaj} (${dosya}:${tani.satir})`);
     return 4;
   }
   const { sira } = topolojikSira(dag);
@@ -1304,7 +1304,7 @@ function sonrakiKomutu(dizin: string): number {
   const donguTani = dagTanilari(dag);
   if (donguTani.length) {
     console.error(T.cycle(donguTani.length, "next"));
-    for (const { dosya, tani } of donguTani) console.error(`  • ${taniDilineCevir(tani, LANG).mesaj} (${dosya}:${tani.satir})`);
+    for (const { dosya, tani } of donguTani) console.error(`  • ${taniDilineCevir(tani, LANG, programlar.get(dosya)?.language).mesaj} (${dosya}:${tani.satir})`);
     return 4;
   }
   const hazir = secilebilirAdimlar(dag);
@@ -1338,7 +1338,7 @@ function rayKomutu(dizin: string): number {
   const donguTani = dagTanilari(dag);
   if (donguTani.length) {
     console.error(T.cycle(donguTani.length, "rail"));
-    for (const { dosya, tani } of donguTani) console.error(`  • ${taniDilineCevir(tani, LANG).mesaj} (${dosya}:${tani.satir})`);
+    for (const { dosya, tani } of donguTani) console.error(`  • ${taniDilineCevir(tani, LANG, programlar.get(dosya)?.language).mesaj} (${dosya}:${tani.satir})`);
     return 4;
   }
   const ray = blokRayi(programlar, dag);

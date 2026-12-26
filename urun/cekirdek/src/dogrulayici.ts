@@ -279,7 +279,7 @@ function gozlemOzetle(tanilar: Tani[], ozetle = true): Tani[] {
         satir: t.satir, sutun: t.sutun,
         oneri: t.oneri,
         ozetlenen: toplam - GOZLEM_TEKIL_SINIRI,
-        ...(t.fileWords ? { fileWords: t.fileWords } : {}),
+        ...(t.fileWords ? { fileWords: t.fileWords } : {}), ...(t.fileNames ? { fileNames: t.fileNames } : {}),
         dilMetinleri: {
           tr: {
             mesaj: ORTAK_TANI_METINLERI.dosyaBulguOzeti({ toplam, sınır: GOZLEM_TEKIL_SINIRI }),

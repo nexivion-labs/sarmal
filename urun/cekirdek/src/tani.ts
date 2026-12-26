@@ -82,4 +82,10 @@ export interface Tani {
    * file's language. Present only when they contain a name of the language, and gone once the finding is attached.
    */
   fileWords?: readonly string[];
+  /**
+   * İletide yan yana sayılan adlar: asıl yazımları ve İngilizceleri. Aynı değerin karşılığı alanına göre değişir
+   * (`görünürlük: açık` = `public`, `durum: açık` = `open`), bu yüzden karşılık alanı bilen üreticide seçilir.
+   * Names listed in the message, canonical and English. A value depends on its field, so the pair is made where the field is known.
+   */
+  fileNames?: ReadonlyArray<readonly [string, string]>;
 }

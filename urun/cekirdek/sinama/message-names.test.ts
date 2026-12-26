@@ -50,6 +50,23 @@ test("names: the role decides, and the article follows the word", () => {
   assert.equal(en("Put it in `is/plan/faz/1_first.sar` below `<project>_anadizin.sar`."), "Put it in `work/plan/phase/1_first.sar` below `<project>_main.sar`.");
 });
 
+test("names: a list of values follows its field, in both sentences", () => {
+  const both = (code: string, context: Parameters<typeof eskiTani>[2]): string[] => (["en", "tr"] as const).map((reader) => {
+    const found = taniDilineCevir(eskiTani(code, "uyarı", context, {}), reader, "en");
+    return `${found.mesaj} ${found.oneri ?? ""}`;
+  });
+  // `açık` tek başına `open` demektir, görünürlük alanında ise `public`. / `açık` alone means `open`, but `public` for the visibility field.
+  const [en, tr] = both("geçersiz-enum", { ad: "Ekran", kimlik: "EKR-1", alan: "görünürlük", deger: "x", izinli: ["açık", "gizli"] });
+  assert.match(en!, /Valid values are: public · private\./u);
+  assert.match(tr!, /bilinmeyen değer: "x"\..*Geçerli değerler: public · private\./u);
+  const [missing, eksik] = both("eksik-alan", { ad: "Adım", kimlik: "ADM-1", eksikler: ["ad", "ne | ad", "gerekçe"], bolumler: [] });
+  assert.match(missing!, /missing required fields: name · what \| name · rationale\./u);
+  assert.match(eksik!, /zorunlu alan eksik: name · what \| name · rationale\./u);
+  const [, durum] = both("geçersiz-durum", { ad: "Adım", kimlik: "ADM-1", deger: "x", durum: "x" });
+  assert.match(durum!, /Geçerli değerler: pending · in-progress · done · unverified · blocked\./u);
+  assert.equal(taniDilineCevir(eskiTani("geçersiz-enum", "uyarı", { ad: "Ekran", kimlik: "EKR-1", alan: "görünürlük", deger: "x", izinli: ["açık", "gizli"] }, {}), "tr", "tr").oneri, "Geçerli değerler: açık · gizli.");
+});
+
 test("names: the words of the user are never translated", () => {
   const what = "Adım durumunu panelde göster", path = "is/plan/faz/2_blok.sar";
   assert.deepEqual(ownWords({ what, path, kimlik: "ADM-1", tip: "Adım", alanlar: ["durum", "kabul"], sayi: 3 }), [what, path], "names and codes need no protection");

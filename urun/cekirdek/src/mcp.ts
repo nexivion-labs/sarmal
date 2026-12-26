@@ -159,8 +159,8 @@ function speakAbout(source: string): void {
   current = voice(current.lang, sourceLanguage(source, current.names));
 }
 
-/** Tanının okuma yüzü — Türkçe kipte tanıya dokunulmaz, İngilizce kipte çekirdeğin İngilizce hanesi seçilir. */
-const taniYuzu = (t: Tani): Tani => (current.lang === "tr" ? t : taniDilineCevir(t, current.lang));
+/** Tanının okuma yüzü: cümle okuyanı, adlar dosyayı izler. / The face of a finding: the sentence follows the reader, the names follow the file. */
+const taniYuzu = (t: Tani): Tani => (current.lang === "tr" && current.names === "tr" ? t : taniDilineCevir(t, current.lang, current.names));
 /** Altında .sar bulunmayan dizinin iletisi — beş araç aynı cümleyi kurar. */
 const bosDizinMetni = (dizin: string): string => y(`✖ '${dizin}' altında .sar bulunamadı — dizin bir çalışma-alanı kökü olmalı.`,
   `✖ No .sar file was found under '${dizin}' — dizin must be a workspace root.`);
@@ -222,14 +222,14 @@ export function denetleAraci(kaynak: string, etkinSnf: Siniflama = guncelSnf(), 
     // Geçilmezse bu iki hüküm YALNIZ bu yüzeyde susar ve yüzler arasında tanı
     // farkı doğar — bu hâl `tanı-yüzü-uyumsuz` hükmünün yasakladığı durumdur.
     // MGZ-A11: İngilizce kipte çekirdeğin İngilizce tanı metinleri kullanılır (eklentiyle aynı hane).
-    tanilar = dogrula(program, etkinSnf, undefined, kaynak, current.lang === "tr" ? undefined : { dil: current.lang });
+    tanilar = dogrula(program, etkinSnf, undefined, kaynak, current.lang === "tr" && current.names === "tr" ? undefined : { dil: current.lang });
     // doğuş-rehberi turu: proje bağlamı YOKSA (anadizinsiz kaynak/dizin) doğuş-eksik
     // bekçisi de koşar — plan boş tarlaya yazılıyorsa tek-dosya yüzü artık susmaz.
     if (dogusBaglami === "yok") tanilar.push(...dogusEksikTanilari(program).map(taniYuzu));
   } catch (e) {
     if (e instanceof SozDizimHatasi) {
       // Söz dizim hatası da bir tanıdır — ajan aynı kanaldan görsün.
-      tanilar = [taniDilineCevir(sozDizimTanisi(e), current.lang)];
+      tanilar = [taniYuzu(sozDizimTanisi(e))];
     } else throw e;
   }
   const hata = tanilar.filter((t) => t.duzey === "hata").length;

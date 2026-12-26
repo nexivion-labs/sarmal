@@ -161,6 +161,6 @@ export function sefGatewayKomutu(dizin: string, lang: Lang = "tr"): number {
     return 0;
   }
   console.log(y(`✖ Gateway — ${tanilar.length} izin-beyan ihlali (${programlar.size} .sar):`, `✖ Gateway — ${tanilar.length} invalid tool ${tanilar.length === 1 ? "declaration" : "declarations"} (${programlar.size} .sar files read):`));
-  for (const { dosya, tani } of tanilar) console.log(`   • [${diagnosticName(tani.kod, lang)}] ${dosya}: ${taniDilineCevir(tani, lang).mesaj}`);
+  for (const { dosya, tani } of tanilar) console.log(`   • [${diagnosticName(tani.kod, lang)}] ${dosya}: ${taniDilineCevir(tani, lang, programlar.get(dosya)?.language).mesaj}`);
   return 4;
 }

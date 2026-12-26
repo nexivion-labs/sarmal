@@ -1124,7 +1124,7 @@ function gozlemOzetle(kayitlar: Array<{ dosya: string; tani: Tani }>, ozetle = t
         satir: kayit.tani.satir, sutun: kayit.tani.sutun,
         oneri: kayit.tani.oneri,
         ozetlenen: toplam - GOZLEM_TEKIL_SINIRI,
-        ...(kayit.tani.fileWords ? { fileWords: kayit.tani.fileWords } : {}),
+        ...(kayit.tani.fileWords ? { fileWords: kayit.tani.fileWords } : {}), ...(kayit.tani.fileNames ? { fileNames: kayit.tani.fileNames } : {}),
         // KOD-INGILIZCE-YUZ: özet satırı da iki dilin hanesini taşır; yoksa İngilizce yüzde
         // Türkçe özet kalırdı. Hane yalnız katlanan tanı haneliyse kurulur, çünkü
         // hanesiz bir tanının önerisini dil hanesine taşımak onu düşürürdü.

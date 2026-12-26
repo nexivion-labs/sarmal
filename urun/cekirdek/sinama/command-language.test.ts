@@ -23,7 +23,6 @@ import { foreignWords } from "../src/mixed-language.ts";
 import { runTexts } from "../src/run-texts.ts";
 import { sablonTurleri } from "../src/sablon.ts";
 import { translateText } from "../src/translate-text.ts";
-import { VOCABULARY_DATA } from "../src/vocabulary-data.ts";
 import type { Lang } from "../src/vocabulary.ts";
 import { agaciYaz } from "../src/yazdir.ts";
 
@@ -66,8 +65,6 @@ const english = project("english", "en"), turkish = project("turkish", "tr");
 
 // Kullanıcının içeriği ve değişmeyen araç adları. / Content of the user and tool names that never change.
 const CONTENT = [...Object.values(MCP_ARAC_ADI), home, "is/", "is/plan.sar", "shop_anadizin.sar", "ebedi.kilit.json"];
-/** Başka modüllerin adları henüz eski ilkeyle anılabilir; cümle yine İngilizce olmalıdır. / Names in other modules may still follow the old rule; the sentence must be English. */
-const NAMES = [VOCABULARY_DATA.types, VOCABULARY_DATA.fields, VOCABULARY_DATA.keywords, VOCABULARY_DATA.diagnosticIds, ...Object.values(VOCABULARY_DATA.values)].flatMap((t) => Object.keys(t));
 
 // ── ① adlar / names ─────────────────────────────────────────────────────────
 
@@ -158,19 +155,18 @@ test("İngilizce projede komutlar tek bir Türkçe sözcük basmaz", { timeout: 
   }
 });
 
-/** Art arda duran iki Türkçe sözcük bir Türkçe cümledir; tek bir ad değildir. / Two Turkish words side by side are a sentence, not a name. */
-function turkishSentences(text: string): string[] {
-  const left = new Set(foreignWords(text, "en", [...CONTENT, ...NAMES]));
-  const prose = text.replace(/`[^`]*`|"[^"]*"/gu, " | ").split(/[^\p{L}\p{N}_ -]+/u);
-  return prose.flatMap((part) => part.trim().split(/ +/u).flatMap((word, i, all) => (left.has(word) && left.has(all[i + 1] ?? "") ? [`${word} ${all[i + 1]}`] : [])));
-}
+/** Sarmal kurulumunun kendi yolları ve kimlikleri: metinde ad olarak geçer. / Paths and ids of the Sarmal installation; they stand in the text as names. */
+const INSTALLATION = ["kayit.json", "kayit.md", "kurallar", "oz/kayit/asistan_kontrolcu.sar"];
 
-// `teach` ile `brief` burada yoktur: metinleri ogret.ts ile sef.ts içindedir. / `teach` and `brief` are missing: their texts live in ogret.ts and sef.ts.
-test("başka modüllerin metnini basan komutlar İngilizce cümle kurar", { timeout: 600_000 }, () => {
-  for (const call of [["check", english], ["find", "STP-1", english], ["scorecard", english], ["start"], ["rbac", english], ["gateway", english], [join(english, "is/plan.sar")]]) {
-    const { out } = sarmal(call, { lang: "en" });
-    assert.deepEqual(turkishSentences(out), [], `sarmal ${call.join(" ")}\n${out}`);
+// Metni başka modüllerde yaşayan komutlar (öğretim, brifing, şablon, denetim, prizma). / Commands whose text lives in other modules.
+test("başka modüllerin metnini basan komutlar da tek bir Türkçe sözcük basmaz", { timeout: 600_000 }, () => {
+  const kinds = sablonTurleri().map((kind) => ["start", kindName(kind, "en")]), faults: string[] = [];
+  for (const call of [["check", english], ["find", "STP-1", english], ["scorecard", english], ["start"], ["rbac", english], ["gateway", english], [join(english, "is/plan.sar")],
+    ["teach"], ["teach", "broken-reference"], ["brief", "STP-1", english], ["render", join(english, "is/plan.sar"), "--md"], ...kinds]) {
+    const { out } = sarmal(call, { lang: "en" }), left = foreignWords(out, "en", [...CONTENT, ...INSTALLATION]);
+    if (left.length || !out.trim()) faults.push(`sarmal ${call.join(" ")}: ${[...new Set(left)].join(" ")}`);
   }
+  assert.deepEqual(faults, []);
 });
 
 test("Türkçe ve İngilizce komut adı aynı cevabı verir", { timeout: 300_000 }, () => {

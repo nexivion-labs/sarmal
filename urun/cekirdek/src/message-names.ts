@@ -39,7 +39,7 @@ const ENGLISH_WORDS = new Set(["not", "ad", "red", "park", "el", "temel", "evide
 const PLAIN_TYPES = new Set(["Adım", "Blok", "Katman", "AltKatman", "Faz", "Proje", "Takım", "Teknoloji", "Meyve", "Hatırlatıcı", "Kitaplık", "Raf", "Profil", "Etmen"]);
 
 /** Türkçe düzyazıda iki nokta alan sıradan sözcükler; alan adı sayılmaz. / Ordinary Turkish words before a colon, not field names. */
-const TURKISH_WORDS = new Set(["örnek", "not", "neden", "sonuç", "ne"]);
+const TURKISH_WORDS = new Set(["örnek", "not", "neden", "sonuç", "ne", "değer", "değerler"]);
 
 /** Rolü bilinmeyen tek sözcüğün karşılığı; önce gelen çizelge kazanır. / A word without a known role: the first table wins. */
 const ANY = new Map<string, string>();
@@ -55,8 +55,10 @@ const PATHS: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 const SEALS = new RegExp(`@(${Object.keys(DATA.fileSeals).join("|")})@`, "gu");
 const HEADINGS = new RegExp(`(?<=## )(${Object.keys(DATA.headings).join("|")})(?!\\p{L})`, "gu");
-/** `"ADM-1" (beklemede)`: kodun yanındaki durum. / The status next to a code. */
+/** `"<kod>" (beklemede)`: kodun yanındaki durum. / The status next to a code. */
 const STATE_IN_BRACKETS = new RegExp(`(?<=\\()(?:${Object.keys(DATA.values["durum"]!).join("|")})(?=\\))`, "gu");
+/** Türkçe cümlede sayılan durumlar: `beklemede · geliştirmede`. / Statuses listed in a Turkish sentence. */
+const STATUS_LIST = new RegExp(`(?<![\\p{L}-])(?:${Object.keys(DATA.values["durum"]!).join("|")})(?: · (?:${Object.keys(DATA.values["durum"]!).join("|")}))+(?![\\p{L}-])`, "gu");
 const STOP = Object.entries(DATA.stopConditions).filter(([tr]) => tr.includes("."));
 
 /** Kataloğun örnek kodlarında tipin kısaltması; kullanıcının koduna dokunulmaz. / Type prefixes of the EXAMPLE codes of the catalogue; codes of the user stay. */
@@ -92,16 +94,43 @@ export function ownWords(context: Readonly<Record<string, unknown>>): string[] {
   return [...own];
 }
 
+/** İletide sayılan adların ayracı. / What stands between the names of a list. */
+const LIST = " · ";
+
+/**
+ * Alanı bilinen değerlerin ve eksik alanların listesi, asıl ve İngilizce yazımıyla.
+ * The values of a known field and the missing fields of a node, canonical and English.
+ */
+export function listedNames(context: Readonly<Record<string, unknown>>): (readonly [string, string])[] {
+  const pairs: (readonly [string, string])[] = [], { alan, izinli, eksikler } = context;
+  const add = (list: unknown, english: (name: string) => string | undefined): void => {
+    if (!Array.isArray(list) || !list.length) return;
+    const names = list.map(String);
+    pairs.push([names.join(LIST), names.map((name) => english(name) ?? name).join(LIST)]);
+  };
+  if (typeof alan === "string") add(izinli, (name) => valueTable(alan)?.toEn.get(name));
+  // `ne | ad`: ikisinden biri yeter. / Either of the two is enough.
+  const field = (names: string): string | undefined => {
+    const parts = names.split(" | ").map((name) => wordTable("field")!.toEn.get(name));
+    return parts.every((name) => name !== undefined) ? parts.join(" | ") : undefined;
+  };
+  if (Array.isArray(eksikler) && eksikler.every((name) => field(String(name)) !== undefined)) add(eksikler, field);
+  return pairs;
+}
+
 /**
  * İletideki asıl Türkçe adları dosyanın diline çevirir. `sentence` cümlenin, `file` dosyanın dilidir.
  * Turns the canonical names of a message into the language of the file.
  */
-export function nameAsInFile(text: string, sentence: Lang, file: Lang, own: readonly string[] = []): string {
+export function nameAsInFile(text: string, sentence: Lang, file: Lang, own: readonly string[] = [], listed: ReadonlyArray<readonly [string, string]> = []): string {
   if (file === "tr" || text === "") return text;
   const kept: string[] = [];
   const keep = (part: string): string => `\uE000${kept.push(part) - 1}\uE001`;
   let body = text;
   for (const words of [...own].sort((a, b) => b.length - a.length)) body = body.split(words).join(keep(words));
+  // Liste iki noktadan sonra gelir ve noktayla biter. / A list follows a colon and ends with a full stop.
+  for (const [names, english] of listed) body = body.replaceAll(`: ${names}.`, `: ${keep(english)}.`);
+  if (sentence === "tr") body = body.replace(STATUS_LIST, (list: string) => list.split(LIST).map((state) => DATA.values["durum"]![state]!).join(LIST));
   for (const [from, to] of PATHS) body = body.replace(from, to);
   // Dosyanın adında Türkçe mühür yazıyorsa ileti de onu söyler. / When the file name carries the Turkish seal, the message says so.
   if (!own.some((words) => words.search(SEALS) >= 0)) body = body.replace(SEALS, (_all, seal: string) => `@${DATA.fileSeals[seal as keyof typeof DATA.fileSeals]}@`);
