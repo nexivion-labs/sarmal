@@ -20,6 +20,8 @@
 import * as vscode from "vscode";
 import { inceStilMi } from "./dallar.ts";
 import { tulRengi } from "./tul-rengi.ts";
+import { isIn, onSarmalEditors, type Rows } from "./first-paint.ts";
+import { sarmalEditors } from "./visible-editors.ts";
 
 /** GERÇEK GÖKKUŞAĞI (Founder 2026-07-18: "gerçek gökkuşağı renkleri gibi olsa,
  *  hafiften glow'lu") — yedi seviye doğal tayf sırasında (kırmızı → mor); her
@@ -92,9 +94,10 @@ function tabanCizgileri(doc: vscode.TextDocument): Cizgi[] {
 
 /** Tül derinlik stilini çizer: her kademe kendi tül türüyle, kademenin tam genişliğinde
  *  ve solunda ince çizgiyle boyanır. Boya imlece bağlı değildir. */
-function inceBoya(editor: vscode.TextEditor): void {
+function inceBoya(editor: vscode.TextEditor, rows?: Rows): void {
   const katlar: vscode.Range[][] = tulTurleri.map(() => []);
   for (const c of tabanCizgileri(editor.document)) {
+    if (!isIn(c.satir, rows)) continue;
     katlar[Math.min(c.kat, katlar.length - 1)].push(new vscode.Range(c.satir, c.sutun, c.satir, c.bitis));
   }
   tulTurleri.forEach((t, i) => editor.setDecorations(t, katlar[i]));
@@ -109,7 +112,7 @@ export function girintiOlcumu(): GirintiOlcumu | undefined {
 }
 
 /** Etkin editördeki .sar belgesinin girintilerini boyar. */
-export function girintileriBoya(editor: vscode.TextEditor | undefined): void {
+export function girintileriBoya(editor: vscode.TextEditor | undefined, rows?: Rows): void {
   if (!editor || editor.document.languageId !== "sarmal") return;
 
   const gokkusagi = !inceStilMi();
@@ -118,7 +121,7 @@ export function girintileriBoya(editor: vscode.TextEditor | undefined): void {
     for (const t of tulTurleri) editor.setDecorations(t, []);
   } else {
     turler.forEach((t) => editor.setDecorations(t, []));
-    inceBoya(editor);
+    inceBoya(editor, rows);
     return;
   }
 
@@ -129,6 +132,7 @@ export function girintileriBoya(editor: vscode.TextEditor | undefined): void {
     // (eski "kod-dışı boyanmaz" tasarımı süreklilik lehine kaldırıldı); tek kalan
     // kesinti word-wrap devam satırı (VS Code API sınırı — dallar.ts başlığı).
     for (let s = 0; s < doc.lineCount; s++) {
+      if (!isIn(s, rows)) continue;
       const metin = doc.lineAt(s).text;
       const es = /^[ \t]+/.exec(metin);
       if (!es) continue;
@@ -158,17 +162,16 @@ function geciktir<A extends unknown[]>(ms: number, is: (...a: A) => void): ((...
 
 /** Etkinleştirme: editör/belge/imleç/ayar değişimlerine bağlanır. */
 export function girintiKaydi(context: vscode.ExtensionContext): void {
-  girintileriBoya(vscode.window.activeTextEditor);
+  const paintAll = (): void => sarmalEditors().forEach((e) => girintileriBoya(e));
   // Yazarken 120 ms geciktirilir; boya imlece bağlı olmadığından imleç olayı dinlenmez.
-  const yazimBoya = geciktir(120, () => girintileriBoya(vscode.window.activeTextEditor));
+  const yazimBoya = geciktir(120, paintAll);
   context.subscriptions.push(
-    vscode.window.onDidChangeActiveTextEditor(girintileriBoya),
+    onSarmalEditors(girintileriBoya),
     vscode.workspace.onDidChangeTextDocument((e) => {
-      const aktif = vscode.window.activeTextEditor;
-      if (aktif && e.document === aktif.document) yazimBoya();
+      if (sarmalEditors(e.document).length) yazimBoya();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("sarmal.girintiRenkleri")) girintileriBoya(vscode.window.activeTextEditor);
+      if (e.affectsConfiguration("sarmal.girintiRenkleri")) paintAll();
     }),
     { dispose: () => {
       yazimBoya.iptal();

@@ -20,6 +20,8 @@ import * as vscode from "vscode";
 import { geciktir } from "./nabiz.ts";   // EKL-F9-A07: tuş vuruşu başına tek hesap
 import { GOMULU_KAYIT } from "./gomulu-kanon.ts";
 import { wordFor } from "../../cekirdek/src/vocabulary.ts";
+import { isIn, onSarmalEditors, type Rows } from "./first-paint.ts";
+import { sarmalEditors } from "./visible-editors.ts";
 
 const PALET = (GOMULU_KAYIT as {
   renkPaleti?: {
@@ -66,7 +68,7 @@ const FILE_WORDS = (["tr", "en"] as const).map((lang) => wordFor("dosya", "field
  *  disk izi). Kapsül tırnaklarıyla birlikte sarar (tek görsel birim). */
 const MEYVE_DESENI = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${FILE_WORDS})\\s*:\\s*("[^"]+")`, "gu");
 
-export function camBoya(editor: vscode.TextEditor | undefined): void {
+export function camBoya(editor: vscode.TextEditor | undefined, rows?: Rows): void {
   if (!editor || editor.document.languageId !== "sarmal") return;
   const acik = vscode.workspace.getConfiguration("sarmal").get<boolean>("camEfekti") !== false;
   const tipler: vscode.Range[] = [];
@@ -80,6 +82,7 @@ export function camBoya(editor: vscode.TextEditor | undefined): void {
       const metin = doc.lineAt(s).text;
       if (belgeIcinde) { if (metin.includes("|<--")) belgeIcinde = false; continue; }
       if (metin.includes("-->|") && !metin.includes("|<--")) { belgeIcinde = true; }
+      if (!isIn(s, rows)) continue;
       if (/^\s*\/\//.test(metin)) continue;   // yorum satırı cam almaz
       for (const es of metin.matchAll(TIP_DESENI)) {
         tipler.push(new vscode.Range(s, es.index + es[0].indexOf(es[1]), s, es.index + es[0].indexOf(es[1]) + es[1].length));
@@ -101,16 +104,16 @@ export function camBoya(editor: vscode.TextEditor | undefined): void {
 
 /** Etkinleştirme: editör/belge/ayar değişimlerine bağlanır (girinti.ts deseni). */
 export function camKaydi(context: vscode.ExtensionContext): void {
-  camBoya(vscode.window.activeTextEditor);
-  const bekletici = geciktir(() => camBoya(vscode.window.activeTextEditor));
+  const paintAll = (): void => sarmalEditors().forEach((e) => camBoya(e));
+  const bekletici = geciktir(paintAll);
   context.subscriptions.push(
     bekletici, tipCam, anahtarCam, meyveCam,
-    vscode.window.onDidChangeActiveTextEditor(camBoya),
+    onSarmalEditors(camBoya),
     vscode.workspace.onDidChangeTextDocument((e) => {
-      if (e.document === vscode.window.activeTextEditor?.document) bekletici.cagir();
+      if (sarmalEditors(e.document).length) bekletici.cagir();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("sarmal.camEfekti")) camBoya(vscode.window.activeTextEditor);
+      if (e.affectsConfiguration("sarmal.camEfekti")) paintAll();
     }),
   );
 }

@@ -33,6 +33,8 @@
 import * as vscode from "vscode";
 import { programAl } from "./onbellek.ts";   // EKL-F9-A06: paylaşımlı AST önbelleği
 import type { Program } from "../../cekirdek/src/sozdizim.ts";
+import { isIn, onSarmalEditors, type Rows } from "./first-paint.ts";
+import { sarmalEditors } from "./visible-editors.ts";
 import { dalIzgarasi, satirDizesi, blokAraliklari, continuationColumns } from "./dallar-cekirdek.ts";   // KPS-SIR-A02: sütun yapı derinliğinden
 
 // Tek taban tür — glif/renk/konum her aralıkta ayrıca (renderOptions) verilir.
@@ -145,7 +147,7 @@ function wrapLinesFit(doc: vscode.TextDocument): boolean {
 
 /** Belgeyi çözümle → satır-içi kılavuz dizeleri (Flutter tekniği) + etiketler.
  *  Söz dizimi kırıksa tanımsız döner: önceki çizim kalır. / Undefined when the file does not parse: the last drawing stays. */
-export function dallariHesapla(doc: vscode.TextDocument): {
+export function dallariHesapla(doc: vscode.TextDocument, only?: Rows): {
   glifler: vscode.DecorationOptions[];
   etiketler: vscode.DecorationOptions[];
   wrapped: Map<number, vscode.Range[]>;
@@ -159,6 +161,7 @@ export function dallariHesapla(doc: vscode.TextDocument): {
   const rows = new Map<number, number[]>();
   const fits = wrapLinesFit(doc);
   for (const [satır, sr] of g) {
+    if (!isIn(satır, only)) continue;
     // KPS-SIR-A02: dize saf çekirdekte kurulur; az girintili düğümün dalı metnin
     // önündeki son sütuna sıkıştırılır (sınırı dallar-cekirdek.ts belgesindedir).
     const info = doc.lineAt(satır);
@@ -200,7 +203,7 @@ function paintLabels(editor: vscode.TextEditor, all = labels.get(editor) ?? []):
 }
 
 /** Etkin editöre dalları çizer. */
-export function dallariCiz(editor: vscode.TextEditor | undefined): void {
+export function dallariCiz(editor: vscode.TextEditor | undefined, rows?: Rows): void {
   if (!editor || editor.document.languageId !== "sarmal") return;
   const açık = vscode.workspace.getConfiguration("sarmal").get<boolean>("agacCizgileri") !== false;
   if (!açık) {
@@ -209,7 +212,7 @@ export function dallariCiz(editor: vscode.TextEditor | undefined): void {
     for (const type of wrapLines.values()) editor.setDecorations(type, []);
     return;
   }
-  const drawing = dallariHesapla(editor.document);
+  const drawing = dallariHesapla(editor.document, rows);
   if (!drawing) return;
   const { glifler, etiketler, wrapped } = drawing;
   // Ağaç çizgileri (├─ ╰ │) her stilde çizilir (Founder 2026-10-21: "çizgiler yine
@@ -223,17 +226,16 @@ export function dallariCiz(editor: vscode.TextEditor | undefined): void {
 /** Etkinleştirme: editör/belge/ayar değişimlerine bağlanır. Çizim dilden
  *  bağımsız olduğu için yalnız kılavuz ayarı yeniden çizdirir (KOD-INGILIZCE-YUZ). */
 export function dallarKaydi(context: vscode.ExtensionContext): void {
-  const paintAll = (): void => dallariCiz(vscode.window.activeTextEditor);
-  paintAll();
+  const paintAll = (): void => sarmalEditors().forEach((e) => dallariCiz(e));
   const scrolling = new Map<vscode.TextEditor, ReturnType<typeof setTimeout>>();
   context.subscriptions.push(
-    vscode.window.onDidChangeActiveTextEditor(dallariCiz),
+    onSarmalEditors(dallariCiz),
     vscode.window.onDidChangeTextEditorVisibleRanges((e) => {
       if (!labels.has(e.textEditor)) return;
       clearTimeout(scrolling.get(e.textEditor));
       scrolling.set(e.textEditor, setTimeout(() => paintLabels(e.textEditor), 60));
     }),
-    vscode.workspace.onDidChangeTextDocument((e) => { if (e.document === vscode.window.activeTextEditor?.document) paintAll(); }),
+    vscode.workspace.onDidChangeTextDocument((e) => sarmalEditors(e.document).forEach((editor) => dallariCiz(editor))),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("sarmal.agacCizgileri") || e.affectsConfiguration("sarmal.girintiRenkleri")
         || e.affectsConfiguration("editor.wrappingIndent") || e.affectsConfiguration("editor.letterSpacing")) paintAll();

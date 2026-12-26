@@ -51,7 +51,8 @@ export function atifDekorBoya(editor: vscode.TextEditor | undefined): void {
 export function atifDekorKaydi(context: vscode.ExtensionContext): void {
   atifDekorBoya(vscode.window.activeTextEditor);
   context.subscriptions.push(
-    vscode.window.onDidChangeActiveTextEditor(atifDekorBoya),
+    // Ekrandaki çizgi ve kapsüllerden sonra; bkz. first-paint.ts. / After the lines and capsules on screen.
+    vscode.window.onDidChangeActiveTextEditor((e) => setTimeout(atifDekorBoya, 100, e)),
     vscode.workspace.onDidChangeTextDocument((e) => {
       const aktif = vscode.window.activeTextEditor;
       if (aktif && e.document === aktif.document) atifDekorBoya(aktif);

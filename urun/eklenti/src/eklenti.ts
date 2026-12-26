@@ -38,6 +38,7 @@ import { caprazAtifKaydi } from "./atif-baglanti.ts";   // 👁️ VIT-GRAF-A14:
 import { tamamlamaSaglayici } from "./tamamlama.ts";
 import { renkSaglayici, efsane } from "./renk.ts";
 import { anahatSaglayici } from "./anahat.ts";
+import { firstPaint } from "./first-paint.ts";
 import { ipucuIsaretCizicisi, ipucuSaglayici } from "./ipucu.ts";
 import { duzeltmeSaglayici } from "./duzeltme.ts";
 import { bicimlendirmeSaglayici } from "./bicimlendir.ts";
@@ -748,8 +749,10 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
       });
     // ⏱️ PNL-A14: toplamadan sonra turda bekleme noktası yoktur; buradan tur
     // sonuna dek koşan her şey ana iş parçacığında tek bölünmez bloktur.
+    kron.ekle("okuma", kron.şimdi() - okumaBasi);
+    // 🎨 IKD-EDT-A01: bölünmez blok, görünen dosyaların ilk rengini bekler (first-paint.ts).
+    await firstPaint();
     const okumaBitti = kron.şimdi();
-    kron.ekle("okuma", okumaBitti - okumaBasi);
     // 📄 PRF-KP-A02: program haritası saf modülde kurulur (tur-belgesi.ts) ve
     // editör kabuğu olmadan sınanır. Açık belge paylaşılan sürüm-anahtarlı
     // önbellekten okunur (EKL-F9-A06: editör süsleriyle AYNI parse); diskten
@@ -948,8 +951,15 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
   odakTuruIste = (t, yollar) => denetimKilidi.iste(t, yollar);
   odakIzi = (s) => perfKanal.appendLine(s);
   denetimKilidi.iste("başlangıç"); // başlangıç: tüm çalışma-alanı + ORK-1.2 DAG döngü denetimi
-  void kimlikIndeksiniTara(); // 🗂️ EKL-F11-A01: kimlik indeksi arka-planda dolar (activate'i bekletmez)
-  vscode.workspace.textDocuments.forEach(denetle); // hâlihazırda AÇIK belgeler (çalışma-alanı dışı dahil) hemen denetlensin
+  void firstPaint().then(kimlikIndeksiniTara); // 🗂️ EKL-F11-A01: kimlik indeksi arka-planda, ilk renkten sonra dolar
+  // 🎨 IKD-EDT-A01: dosyanın kendi denetimi de ilk renkten sonra koşar; büyük bir planda çizgileri ve renkleri geciktiriyordu.
+  // The file's own check runs after its first colours too; on a big plan it held back the lines and the colours.
+  // Belge, editöründen önce açılır; kısa pay, dosyanın görünür olmasını bekler. / A document opens before its editor
+  // does; the short pause lets the file become visible first.
+  const checkAfterPaint = (doc: vscode.TextDocument, pause = 250): void => {
+    if (doc.languageId === "sarmal") setTimeout(() => { void firstPaint().then(() => { if (!doc.isClosed) denetle(doc); }); }, pause);
+  };
+  vscode.workspace.textDocuments.forEach((doc) => checkAfterPaint(doc, 0)); // hâlihazırda AÇIK belgeler (çalışma-alanı dışı dahil) hemen denetlensin
 
   const izleyici = vscode.workspace.createFileSystemWatcher("**/*.sar");
   // YUZ-3.2 ④: .md/.ts atıf evreni AYRI izleyicide — indeksi tazeler ama .sar
@@ -1012,7 +1022,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     izleyiciAtif.onDidChange((u) => { mercek.olayGeldi("atıf"); void indeksDosyaTazele(u); }),
     izleyiciAtif.onDidDelete((u) => { mercek.olayGeldi("atıf"); kimlikIndeksi.dosyaSil(u.fsPath); }),
     // Bir .sar AÇILINCA hemen denetlen — yazmayı beklemeden (çalışma-alanı dışı dosyalar da).
-    vscode.workspace.onDidOpenTextDocument(denetle),
+    vscode.workspace.onDidOpenTextDocument((doc) => checkAfterPaint(doc)),
     vscode.workspace.onDidChangeTextDocument((e) => denetle(e.document)),
     // ⚡ EKL-F9-A06: kapanan belge AST önbelleğinden düşer (ölü-thread nöbeti dersi)
     // + kapsam-dışı (ornek/arsiv…) belge kimlik indeksinden de düşer — gezinme

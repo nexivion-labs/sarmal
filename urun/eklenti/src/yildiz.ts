@@ -143,7 +143,9 @@ export function kuzeyYildiziKaydi(baglam: vscode.ExtensionContext): void {
 
   baglam.subscriptions.push(
     kalp, bekletici,
-    vscode.window.onDidChangeActiveTextEditor(hesapla),
+    // Çizgi ve kapsüllerden sonra; bkz. first-paint.ts. Eski dosyanın satırları yeni dosyada nabız atmasın.
+    // After the lines and capsules; the rows of the old file must not pulse in the new one meanwhile.
+    vscode.window.onDidChangeActiveTextEditor(() => { araliklar = []; terfiler = []; uyarilar = []; setTimeout(hesapla, 100); }),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (e.document === vscode.window.activeTextEditor?.document) bekletici.cagir();
     }),

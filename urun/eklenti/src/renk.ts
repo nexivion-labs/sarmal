@@ -14,6 +14,7 @@ import { programAl } from "./onbellek.ts";   // EKL-F9-A06: paylaşımlı AST ö
 import type { Dugum, Deger } from "../../cekirdek/src/sozdizim.ts";
 import { writtenForm } from "../../cekirdek/src/vocabulary.ts";
 import { snfBul } from "./ortak.ts";
+import { colorsServed, hasColors } from "./first-paint.ts";
 
 // Ağaç omurgası — TİP'e göre (kök koyu → yaprak yeşil).
 const AGAC_TOKEN: Record<string, string> = {
@@ -84,11 +85,17 @@ export function renkSaglayici(): vscode.DocumentSemanticTokensProvider {
   return {
     provideDocumentSemanticTokens(doc) {
       const snf = snfBul(doc);
-      if (!snf) return null;
+      if (!snf) { colorsServed(doc, false); return null; }
       const aile = new Map<string, string>(snf.widgetTipleri.map((t) => [t.ad, t.aile]));
 
       const bildirimler: Dugum[] | undefined = programAl(doc)?.bildirimler;   // EKL-F9-A06: tek parse
-      if (!bildirimler) return null;
+      if (!bildirimler) {
+        // Yarım kalmış bir satırda `null` dönmek bütün renkleri siler; VS Code "busy" hatasında eldeki renkleri korur.
+        // Returning `null` for a half-typed line wipes every colour; on a "busy" error VS Code keeps the ones it has.
+        if (hasColors(doc)) throw new Error("busy: the file does not parse at the moment");
+        colorsServed(doc, false);
+        return null;
+      }
 
       // Uzunluk dosyadaki yazımdan ölçülür: `bağımlı` 7, `dependsOn` 9 harftir.
       // Lengths come from the word in the file, never from the canonical name.
@@ -138,6 +145,7 @@ export function renkSaglayici(): vscode.DocumentSemanticTokensProvider {
       tokenlar.sort((x, y) => x.s - y.s || x.c - y.c);
       const yapici = new vscode.SemanticTokensBuilder(efsane);
       for (const tk of tokenlar) yapici.push(tk.s, tk.c, tk.u, tk.t, 0);
+      colorsServed(doc, true);
       return yapici.build();
     },
   };
