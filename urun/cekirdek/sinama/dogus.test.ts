@@ -15,6 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { ayristir } from "../src/ayristirici.ts";
+import { belirtecle } from "../src/belirtec.ts";
 import { dogusYaz, dogusManifesti, dogusKodu, dogusRaporu } from "../src/dogus.ts";
 
 const KOK = fileURLToPath(new URL("..", import.meta.url));
@@ -710,5 +712,24 @@ test("HST-MTR-A14 · klasör hakkında kararı olan dosyaya satır eklenmez: eş
     }
   } finally {
     rmSync(dizin, { recursive: true, force: true });
+  }
+});
+
+test("addaki tırnak ve ters bölü doğan projeyi bozmaz / a quotation mark in the name does not break the new project", () => {
+  const name = `Can "Usta" C:\\iş\nFırın {{TARIH}} {{DATE}}`, shown = `Can "Usta" C:\\iş Fırın {{TARIH}} {{DATE}}`;
+  for (const lang of ["tr", "en"] as const) for (const kind of ["proje", "calisma-alani"] as const) {
+    const files = dogusManifesti(name.replace("\n", " "), "2026-12-26", kind, `First "One"`, lang);
+    for (const { yol, icerik } of files) {
+      if (yol.endsWith(".json")) assert.doesNotThrow(() => JSON.parse(icerik), `${lang} ${kind} ${yol}`);
+      if (yol.endsWith(".sar")) assert.doesNotThrow(() => ayristir(belirtecle(icerik)), `${lang} ${kind} ${yol}`);
+    }
+    const root = geciciDizin();
+    try {
+      const born = dogusYaz(root, name, "2026-12-26", kind, `First "One"`, lang);
+      assert.equal(born.ad, shown, "satır sonu boşluğa iner / a line break becomes a space");
+      const main = born.yazilan.find((y) => /_(?:anadizin|main)\.sar$/u.test(y) && !y.includes("/"))!;
+      const node = ayristir(belirtecle(readFileSync(join(root, main), "utf8"))).bildirimler.find((d) => ["Proje", "ÇalışmaAlanı"].includes(d.ad))!;
+      assert.equal(node.parametreler.find((p) => p.ad === "ad")?.deger.metin, shown, `${lang} ${kind}`);
+    } finally { rmSync(root, { recursive: true, force: true }); }
   }
 });

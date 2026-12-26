@@ -45,6 +45,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ayristir } from "./ayristirici.ts";
+import { belirtecle } from "./belirtec.ts";
 import { dilBaglami } from "./dil-baglami.ts";   // DPK-A03: ajan dil bağlamı — kanondan üretilir
 import { dilHanesi, type CiktiDili } from "./cevir.ts";   // MGZ-A11: rapor ve sorunun İngilizce hanesi
 import { girisSinifi } from "./kimlik.ts";
@@ -301,15 +303,21 @@ function englishNames(name: string, date: string): Record<string, string> {
   };
 }
 
+/** Tırnak ve ters bölü, .sar ile JSON metinlerinde aynı kaçışla yazılır. / Both .sar and JSON texts escape these two in the same way. */
+const quoted = (value: string): string => value.replace(/[\\"]/gu, "\\$&");
+/** Yer tutucu bir metnin içinde mi: aynı satırda önündeki tırnaklar tek sayıdadır. / Is the placeholder inside a text: an odd number of quotes stands before it on its line. */
+const insideText = (template: string, at: number): boolean =>
+  (template.slice(template.lastIndexOf("\n", at - 1) + 1, at).match(/"/gu)?.length ?? 0) % 2 === 1;
+
 /** Şablon dosyasını okuyup yer-tutucuları doldurur. Dosya yoksa fırlatır (kurulum kusuru). */
 function sablonDoldur(dosya: string, degerler: Readonly<Record<string, string>>): string {
-  let metin = readFileSync(join(DOGUS_SABLON_KOK, dosya), "utf8");
-  for (const [anahtar, deger] of Object.entries(degerler)) {
-    // Yerine koyma İŞLEVLE yapılır: değer bir dosya yoludur ve `$&` gibi bir
-    // dizi taşırsa dizge biçimi onu özel anlamıyla okur, işlev biçimi okumaz.
-    metin = metin.replace(new RegExp(`\\{\\{${anahtar}\\}\\}`, "g"), () => deger);
-  }
-  return metin;
+  const template = readFileSync(join(DOGUS_SABLON_KOK, dosya), "utf8");
+  // Değer kullanıcının yazdığı bir ad olabilir; tırnaklı bir metnin içine girerken kaçışla yazılır, yoksa doğan dosya ayrıştırılamaz.
+  // The value may be a name typed by a person; inside a quoted text it is escaped, otherwise the new file does not parse.
+  return template.replace(/\{\{([A-Z_]+)\}\}/gu, (mark: string, key: string, at: number) => {
+    const value = degerler[key];
+    return value === undefined ? mark : insideText(template, at) ? quoted(value) : value;
+  });
 }
 
 /**
@@ -420,8 +428,11 @@ function projePaketi(ad: string, tarih: string, lang: Lang): DogusDosya[] {
   ];
 }
 
+/** Ad şablonun yorum satırlarına da girer; satır sonu ve denetim işareti orada satırı böler. / The name also stands in comment lines of the templates, where a line break would split them. */
+const oneLine = (name: string): string => name.replace(/[\p{Cc}\u2028\u2029]+/gu, " ").trim();
+
 /** Çalışma alanının ilk projesinin adı; verilmezse dilin varsayılanı. / The name of the first project of a workspace, or the default of the language. */
-const firstProjectName = (name: string | undefined, lang: Lang): string => name?.trim() || birthLayout(lang).firstProject;
+const firstProjectName = (name: string | undefined, lang: Lang): string => oneLine(name ?? "") || birthLayout(lang).firstProject;
 
 /**
  * Doğuş paketinin dosya manifesti (saf — diske dokunmaz).
@@ -461,14 +472,21 @@ export function dogusManifesti(ad: string, tarih: string, tur: DogusTuru = "proj
 export function dogusYaz(hedefKok: string, ad?: string, tarih?: string, tur: DogusTuru = "proje", projeAdi?: string, lang: Lang = "tr"): DogusSonuc {
   const kok = resolve(hedefKok);
   const language = existingLanguage(kok) ?? lang;
-  const isim = (ad ?? basename(kok)).trim() || birthLayout(language).fallbackName;
+  const isim = oneLine(ad ?? basename(kok)) || birthLayout(language).fallbackName;
   const gun = tarih ?? new Date().toISOString().slice(0, 10);
   const proje = tur === "calisma-alani" ? firstProjectName(projeAdi, language) : undefined;
   const sonuc: DogusSonuc = {
     tur, language, ...(language === lang ? {} : { languageKept: true }), ad: isim, kod: dogusKodu(isim, language), ...(proje ? { proje } : {}),
     yazilan: [], atlanan: [], genisletilen: [],
   };
-  for (const d of dogusManifesti(isim, gun, tur, proje, language)) {
+  const files = dogusManifesti(isim, gun, tur, proje, language);
+  // Tek bir dosya yazılmadan önce hepsi okunur: ayrıştırılamayan bir kök dosyasıyla başlayan proje ilk dakikasında bozuktur.
+  // Every file is read once before the first one is written: a root file that does not parse would break the project at once.
+  for (const { yol, icerik } of files) {
+    if (yol.endsWith(".sar")) ayristir(belirtecle(icerik));
+    else if (yol.endsWith(".json")) JSON.parse(icerik);
+  }
+  for (const d of files) {
     const tam = join(kok, d.yol);
     if (existsSync(tam)) {
       // Var olan dosya kullanıcınındır. Tek istisna, kendi genişletme kuralını
