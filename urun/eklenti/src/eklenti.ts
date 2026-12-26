@@ -472,7 +472,10 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
 
   // Arka plandaki dil işi düşerse kanala yazılır. / A failure of the background language work goes to the channel.
   const inBackground = (work: Promise<unknown>): void => { void work.catch((e: unknown) => { perfKanal.appendLine(String(e)); }); };
-  const languages = new LanguageSwitch({ language: etkinDil, storage: context.globalStorageUri.fsPath, filter: REAL_GIT_FILTER, onFinished: () => denetimKilidi.iste("dil") });
+  const languages = new LanguageSwitch({
+    language: etkinDil, storage: context.globalStorageUri.fsPath, filter: REAL_GIT_FILTER, onFinished: () => denetimKilidi.iste("dil"),
+    log: (text) => { perfKanal.appendLine(text); }, showLog: () => { perfKanal.show(); },
+  });
 
   // Kenar çubuğunun yüzeyleri eklenti etkinleşmesinde TAM BİR KEZ kaydedilir;
   // görünümleri context.subscriptions üstünden kapanışta serbest bırakılır.

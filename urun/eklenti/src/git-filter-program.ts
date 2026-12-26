@@ -15,12 +15,13 @@ import { execFile, spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Readable } from "node:stream";
 import { belirtecMemosuyla } from "../../cekirdek/src/belirtec.ts";
 import { findSourceLanguage } from "../../cekirdek/src/file-language.ts";
-import { hasConflictMarkers, parses, projectOf, sameExceptSpaces, toRepository, toWorking, withoutCarriageReturns } from "./git-filter-core.ts";
-import type { Base, FilterProject, FilterSettings } from "./git-filter-core.ts";
+import { hasConflictMarkers, otherLanguage, parses, projectOf, sameExceptSpaces, toRepository, toWorking, withLineEndsOf, withoutCarriageReturns } from "./git-filter-core.ts";
+import type { Base, FilterProject } from "./git-filter-core.ts";
+import { needsFilter, settingsOf } from "./working-tree-record.ts";
 
 // ── BAYTLAR / BYTES ──────────────────────────────────────────────────────────
 
@@ -299,12 +300,29 @@ export function cleanText(working: string, project: FilterProject, stored: reado
   });
 }
 
+/**
+ * Çalışma dosyasının, git'in şimdi saklayacağı hâli: dokunulmamış satırlar deponun baytlarıdır, satır sonları dosyanınkidir.
+ * Söz dizimi kırık olduğu için bütünüyle dönemeyen dosya için tanımsız.
+ * The working file as git would store it now: untouched lines are the bytes of the repository, line ends are those of the file.
+ * Undefined for a file that cannot return as a whole because its syntax is broken.
+ */
+export function storedForm(working: string, project: FilterProject, stored: readonly string[], known: Knowledge): string | undefined {
+  const { text, left } = cleanText(working, project, stored, known), same = (a: string, b: string): boolean => withoutCarriageReturns(a) === withoutCarriageReturns(b);
+  if (same(text, working)) return working;
+  if (left.length > 0 || (!stored.some((s) => same(s, text)) && !parses(working))) return undefined;
+  return withLineEndsOf(text, working);
+}
+
 // ── GİT KONUŞMASI / THE CONVERSATION WITH GIT ────────────────────────────────
 
 const PACKET = 65516;
 
-async function serve(folder: string): Promise<void> {
-  const settings = JSON.parse(readFileSync(join(folder, "settings.json"), "utf8")) as FilterSettings;
+/** `folder` programın ve ana ağacın klasörü, `tree` komutun koştuğu ağacın git klasörüdür. / `folder` holds the program and the record of the main tree, `tree` is the git folder of the tree the command runs in. */
+async function serve(folder: string, tree: string): Promise<void> {
+  const settings = settingsOf({ own: resolve(tree, "sarmal"), main: folder });
+  if (!settings) throw new Error("the record of this working tree is missing");
+  // Hiçbir projesi çevrilmemiş ağaçta süzgeç yok gibidir. / In a tree without a translated project it is as if there were no filter.
+  const idle = !settings.projects.some(needsFilter);
   const input = new ByteReader(process.stdin), staged = new StagedFiles(), objects = new ObjectReader(), known = new Knowledge(folder);
 
   const packet = async (): Promise<Buffer | undefined | null> => {      // null: akış bitti / the stream ended · undefined: boşaltma / flush
@@ -334,10 +352,12 @@ async function serve(folder: string): Promise<void> {
   };
 
   const answer = async (command: string, path: string, bytes: Buffer): Promise<Uint8Array> => {
-    const text = decode(bytes);
+    const text = idle ? undefined : decode(bytes);
     if (text === undefined) return bytes;
-    const project = projectOf(settings, path);
-    if (command === "smudge") return Buffer.from(smudgeText(text, project, known));
+    const shown = projectOf(settings, path);
+    if (command === "smudge") return Buffer.from(smudgeText(text, shown, known));
+    // Değişim bitmediyse dosya iki dilden birinde olabilir; öteki dilin görünümü ikisini de tanır. / While a switch is open the file may be in either language; the view of the other one knows both.
+    const project = shown.open ? { ...shown, view: otherLanguage(shown.repository) } : shown;
     const entries = await staged.of(path);
     // Çakışmada önce bizim, sonra onların sürümü bellek olur. / In a conflict our version is the memory first, then theirs.
     const order = [0, 2, 3, 1], bases: string[] = [];
@@ -393,7 +413,7 @@ async function serve(folder: string): Promise<void> {
 // Only the bundled program starts itself; tests and the extension read this file as a library.
 declare const SARMAL_FILTER_PROGRAM: boolean | undefined;
 if (typeof SARMAL_FILTER_PROGRAM !== "undefined" && SARMAL_FILTER_PROGRAM) {
-  serve(dirname(process.argv[1]!)).then(() => process.exit(0), (error: unknown) => {
+  serve(dirname(process.argv[1]!), process.argv[2] ?? join(dirname(process.argv[1]!), "..")).then(() => process.exit(0), (error: unknown) => {
     process.stderr.write(`sarmal: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exit(1);
   });

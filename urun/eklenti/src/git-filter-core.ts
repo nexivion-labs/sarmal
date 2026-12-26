@@ -28,19 +28,60 @@ import type { Lang } from "../../cekirdek/src/vocabulary.ts";
 /** Çalışma dosyasının dili; `stored` depodaki hâli demektir. / Language of the working file; `stored` means as in the repository. */
 export type View = Lang | "stored";
 
-/** Depodaki bir projenin dilleri; boş klasör geri kalan her şeydir. / Languages of one project; the empty folder is everything else. */
-export interface FilterProject { folder: string; view: View; repository: Lang }
+export const otherLanguage = (lang: Lang): Lang => (lang === "tr" ? "en" : "tr");
 
-/** `<git>/sarmal/settings.json` */
+/** Kullanıcının cevabı: dosyalar seçilen dili izler ya da olduğu gibi kalır. / The answer of the user: the files follow the chosen language, or stay as they are. */
+export type Answer = "follow" | "keep";
+
+/** Başlamış ve bitmemiş değişim. / A switch that has started and is not finished. */
+export interface OpenSwitch {
+  language: Lang;
+  /** İş bitince hatırlanacak cevap; yalnız işin sahibi olan projede durur. / The answer to remember at the end; only at the project that owns the work. */
+  answer?: Answer;
+  /** Yalnız bu dosyalar kaldı (ağaca göreli); yoksa her dosyaya yeniden bakılır. / Only these files are left (relative to the tree); without it every file is looked at again. */
+  left?: string[];
+}
+
+/** Değişimin çevirmediği dosyanın o günkü dili ve özeti. / Language and digest of a file on the day the switch did not translate it. */
+export interface Untouched { language?: Lang; digest: string }
+
+/** Depodaki bir projenin dilleri; boş klasör geri kalan her şeydir. / Languages of one project; the empty folder is everything else. */
+export interface FilterProject {
+  folder: string; view: View; repository: Lang;
+  /** Çevirinin parçası olmayan dosyalar (ağaca göreli). / Files that are no part of the translation (relative to the tree). */
+  untouched?: Record<string, Untouched>;
+  open?: OpenSwitch;
+}
+
+/** Bir çalışma ağacının kaydı; working-tree-record.ts yazar. / The record of a working tree; written by working-tree-record.ts. */
 export interface FilterSettings { version: 1; projects: FilterProject[] }
 
-/** Yolu kapsayan en derin proje; mühürlü dosya her zaman depodaki hâliyle görünür. / Deepest project of a path; a sealed file is always shown as stored. */
+/** Aynı adın iki Unicode yazımı aynı yoldur: macOS klasörü ayrık, git ve editör birleşik harfle söyler. / Two Unicode spellings of a name are one path: a macOS folder says it decomposed, git and the editor composed. */
+export const pathKey = (path: string): string => path.normalize("NFC");
+
+const SKIPPED = new Set(["node_modules", "dist", "out", "__pycache__"]);
+/** Çeviri bu klasöre girmez. / The translation does not enter this folder. */
+export const isSkippedFolder = (name: string): boolean => name.startsWith(".") || SKIPPED.has(name);
+/** Projesine göreli yol: mühürlü ya da çevirinin girmediği bir klasördeki dosya hep depodaki hâliyle görünür. / Path inside the project: a sealed file, or one in a folder the translation does not enter, is always shown as stored. */
+export const isLeftAlone = (path: string): boolean => okunmazMuhurlu(path) || path.split("/").slice(0, -1).some(isSkippedFolder);
+/** Bir projenin çevirisi bu iç projeyi de kapsar mı? / Does the translation of a project include this inner one? */
+export const covers = (folder: string, inner: string): boolean =>
+  inner === folder || ((folder === "" || inner.startsWith(`${folder}/`)) && !isLeftAlone(`${inner.slice(folder === "" ? 0 : folder.length + 1)}/x`));
+
+/** Yolu kapsayan en derin proje ve bu dosyanın dilleri. / Deepest project of a path, with the languages of this file. */
 export function projectOf(settings: FilterSettings, path: string): FilterProject {
+  const name = pathKey(path);
   let best: FilterProject = { folder: "", view: "stored", repository: "tr" }, length = -1;
   for (const p of settings.projects) {
-    if (p.folder.length > length && (p.folder === "" || path.startsWith(`${p.folder}/`))) { best = p; length = p.folder.length; }
+    if (p.folder.length > length && (p.folder === "" || name.startsWith(`${p.folder}/`))) { best = p; length = p.folder.length; }
   }
-  return okunmazMuhurlu(path) ? { ...best, view: "stored" } : best;
+  const { folder, view, repository, open } = best;
+  // Geçişten önce de öteki dilde duran dosya o dilde saklanır. / A file that was in the other language before the switch is stored in that language.
+  for (const p of settings.projects) {
+    const language = p.untouched?.[name]?.language;
+    if (language !== undefined && language !== p.repository) return { folder, view: "stored", repository: language };
+  }
+  return isLeftAlone(folder === "" ? name : name.slice(folder.length + 1)) ? { folder, view: "stored", repository } : { folder, view, repository, ...(open ? { open } : {}) };
 }
 
 // ── SATIRLAR / LINES ─────────────────────────────────────────────────────────
@@ -49,6 +90,9 @@ export function projectOf(settings: FilterSettings, path: string): FilterProject
 const bare = (line: string): string => (line.endsWith("\r") ? line.slice(0, -1) : line);
 const bareLines = (text: string): string[] => text.split("\n").map(bare);
 export const withoutCarriageReturns = (text: string): string => bareLines(text).join("\n");
+
+/** Metni örnek metnin satır sonlarıyla yazar. / Writes a text with the line endings of the model text. */
+export const withLineEndsOf = (text: string, model: string): string => joinLike(bareLines(text), model);
 
 /** Satırları, örnek metnin satır sonlarıyla birleştirir. / Joins lines with the line endings of the model text. */
 function joinLike(lines: readonly string[], model: string): string {

@@ -12,7 +12,14 @@
 //     1. install(depo, dil)              çalışma dosyaları çevrilmeden ÖNCE / BEFORE the working files are converted
 //     2. dosyalar çevrilir               the files are converted
 //     3. refreshIndex(depo, dosyalar)    git dosyaların aynı kaldığını yeniden ölçer / git measures again that nothing changed
-//     Geri almak için / To take it back: remove(depo)
+//     Dönüşte / On the way back: dosyalar, release(depo), refreshIndex(depo, dosyalar)
+//
+//   Program ve git ayarı bütün çalışma ağaçlarının ortağıdır; neyin hangi dilde
+//   göründüğünü her ağaç kendi kaydında tutar (working-tree-record.ts). Kurulum,
+//   hiçbir ağacın ona ihtiyacı kalmayınca silinir.
+//   Program and git settings are shared by all working trees; what is shown in which
+//   language stands in the record of each tree (working-tree-record.ts). The
+//   installation is erased when no tree needs it any more.
 //
 //   Süzgeç `required` olarak kurulur: çalışmıyorsa git değişmiş dosyayı saklamaz
 //   ve durur. Böylece yanlış dil sessizce bir işlemeye giremez.
@@ -21,7 +28,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { execFile } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
+import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { ayristir } from "../../cekirdek/src/ayristirici.ts";
@@ -32,17 +39,22 @@ import { canliGirisSec, girisSinifi, okunmazMuhurlu } from "../../cekirdek/src/k
 import { translateText } from "../../cekirdek/src/translate-text.ts";
 import { canonicalOf, wordFor } from "../../cekirdek/src/vocabulary.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
-import { parses, projectOf } from "./git-filter-core.ts";
+import { covers, otherLanguage, pathKey, projectOf } from "./git-filter-core.ts";
 import type { FilterProject, FilterSettings } from "./git-filter-core.ts";
 import { launcherScript } from "./git-filter-launcher.ts";
-import { cleanText, decode, Knowledge, objectName, ObjectReader, parseIndex, writeAtomically } from "./git-filter-program.ts";
+import { decode, Knowledge, objectName, ObjectReader, parseIndex, storedForm, writeAtomically } from "./git-filter-program.ts";
 import type { IndexEntry } from "./git-filter-program.ts";
+import { GitError, gitFailure, GitMissing } from "./language-project.ts";
+import { filterIsNeeded, LOCK_FILE, needsFilter, RECORD_FILE, removeEmpty, settingsOf, writeSettings } from "./working-tree-record.ts";
+import type { RecordPlace } from "./working-tree-record.ts";
 
 export type { FilterProject } from "./git-filter-core.ts";
 
 export interface FilterOptions {
   /** Yalnız bu proje klasörü (mutlak ya da depoya göreli); verilmezse deponun tamamı. / Only this project folder (absolute or relative); the whole repository when missing. */
   folder?: string;
+  /** Klasörün içinde kendi yolunda giden projeler. / Projects inside the folder that go their own way. */
+  except?: readonly string[];
   /** Kök dosya yerine geçerli olacak depo dili. / Repository language to use instead of the one of the root file. */
   repositoryLanguage?: Lang;
   /** Paketlenmiş süzgeç programı. / The bundled filter program. */
@@ -55,6 +67,7 @@ export interface FilterOptions {
 
 /** Süzgecin kurulmama nedeni. / Why the filter is not installed. */
 export type RefusalReason =
+  | "git-missing"           // git bulunamadı / git was not found
   | "not-a-repository"      // klasör bir git çalışma klasörü değil / the folder is not a git working tree
   | "git-too-old"           // git 2.11'den eski / older than 2.11
   | "foreign-filter"        // .sar dosyalarını zaten başka bir süzgeç yönetiyor (git-crypt, LFS) / another filter owns the files
@@ -81,6 +94,14 @@ export interface FilterStatus {
   healthy: boolean;
   problems: FilterProblem[];
   projects: FilterProject[];
+  /** Kök dosyasının saklandığı dil değişmiş projeler. / Projects whose stored root file changed its language. */
+  changed?: string[];
+  /** `.sar` dosyalarını isteyen öteki süzgeç. / The other filter that wants the `.sar` files. */
+  foreign?: string;
+  /** Kurulumun kaydı yitmiş. / The record of the installation is gone. */
+  lost?: true;
+  /** Hiçbir çalışma ağacının ihtiyacı kalmamış. / No working tree needs it any more. */
+  idle?: true;
 }
 
 export interface RemoveResult {
@@ -100,8 +121,6 @@ function cleanEnvironment(): NodeJS.ProcessEnv {
   return env;
 }
 
-class GitError extends Error {}
-
 class Git {
   readonly root: string;
   readonly program: string;
@@ -110,7 +129,7 @@ class Git {
   run(args: readonly string[], input?: string | Uint8Array, env: NodeJS.ProcessEnv = {}): Promise<string> {
     return new Promise((done, fail) => {
       const child = execFile(this.program, [...args], { cwd: this.root, maxBuffer: 1 << 30, env: { ...cleanEnvironment(), ...env } }, (error, stdout, stderr) => {
-        if (error) fail(new GitError(stderr.trim() || error.message)); else done(stdout);
+        if (!error) done(stdout); else fail(gitFailure(error, stderr));
       });
       child.stdin?.on("error", () => {});
       child.stdin?.end(input ?? "");
@@ -124,18 +143,20 @@ class Git {
   async sarFiles(): Promise<IndexEntry[]> { return parseIndex(await this.run(["ls-files", "-s", "-z", "--", ":(top)*.sar"])); }
 }
 
-interface Place { git: Git; attributes: string; folder: string }
+/** `folder` bütün çalışma ağaçlarının paylaştığı `<git>/sarmal` klasörüdür. / `folder` is `<git>/sarmal`, shared by all working trees. */
+interface Place { git: Git; attributes: string; folder: string; record: RecordPlace }
 
-/** Depoyu bulur; `folder` bütün çalışma ağaçlarının paylaştığı `<git>/sarmal` klasörüdür. / Finds the repository; `folder` is `<git>/sarmal`, shared by all worktrees. */
+/** Depoyu bulur. / Finds the repository. */
 async function locate(repoRoot: string, program: string | undefined): Promise<Place | undefined> {
   if (!existsSync(repoRoot)) return undefined;
   const here = new Git(repoRoot, program);
   const top = (await here.try(["rev-parse", "--show-toplevel"]))?.replace(/\r?\n$/u, "");
   if (!top) return undefined;
   const git = new Git(top, program);
-  const paths = (await git.try(["rev-parse", "--git-common-dir", "--git-path", "info/attributes"]))?.split(/\r?\n/u);
-  if (!paths?.[0] || !paths[1]) return undefined;
-  return { git, folder: join(resolve(top, paths[0]), "sarmal"), attributes: resolve(top, paths[1]) };
+  const paths = (await git.try(["rev-parse", "--git-common-dir", "--git-path", "info/attributes", "--git-dir"]))?.split(/\r?\n/u);
+  if (!paths?.[0] || !paths[1] || !paths[2]) return undefined;
+  const folder = join(resolve(top, paths[0]), "sarmal");
+  return { git, folder, attributes: resolve(top, paths[1]), record: { own: join(resolve(top, paths[2]), "sarmal"), main: folder } };
 }
 
 // ── YAZILANLAR / WHAT IS WRITTEN ─────────────────────────────────────────────
@@ -155,14 +176,6 @@ const CONFIG: readonly (readonly [string, string])[] = [
 ];
 
 const readText = (file: string): string | undefined => { try { return readFileSync(file, "utf8"); } catch { return undefined; } };
-
-function readSettings(folder: string): FilterSettings | undefined {
-  try {
-    const value = JSON.parse(readText(join(folder, "settings.json")) ?? "") as FilterSettings;
-    return value.version === 1 && Array.isArray(value.projects) ? value : undefined;
-  } catch { return undefined; }
-}
-const writeSettings = (folder: string, settings: FilterSettings): void => writeAtomically(join(folder, "settings.json"), `${JSON.stringify(settings, null, 2)}\n`);
 
 function writeAttributes(file: string, line: string | undefined): void {
   const old = readText(file), rest = (old ?? "").replace(BLOCK, "");
@@ -185,7 +198,9 @@ async function writeConfig(git: Git): Promise<void> {
   }
 }
 async function clearConfig(git: Git): Promise<void> {
-  for (const section of ["filter.sarmal", "diff.sarmal"]) await git.try(["config", "--local", "--remove-section", section]);
+  for (const section of ["filter.sarmal", "diff.sarmal"]) {
+    if (await git.try(["config", "--local", "--get-regexp", `^${section.replace(".", "\\.")}\\.`])) await git.run(["config", "--local", "--remove-section", section]);
+  }
 }
 
 // ── DEPO HAKKINDA SORULAR / QUESTIONS ABOUT THE REPOSITORY ───────────────────
@@ -202,12 +217,12 @@ async function foreignAttributes(place: Place, paths: readonly string[]): Promis
     const output = await git.run([`--git-dir=${temporary}`, `--work-tree=${git.root}`, "check-attr", "-z", "--stdin", "filter", "working-tree-encoding", "diff"], [...paths, PROBE].map((p) => `${p}\0`).join(""));
     const parts = output.split("\0"), result: { filter?: string; encoding?: string; ownDiff: boolean } = { ownDiff: true };
     for (let i = 0; i + 2 < parts.length; i += 3) {
-      const [path, name, value] = parts.slice(i, i + 3) as [string, string, string];
+      const [, name, value] = parts.slice(i, i + 3) as [string, string, string];
       if (value === "unspecified") continue;
       if (name === "diff") result.ownDiff = false;
       else if (value === "unset") continue;
-      else if (name === "filter") result.filter ??= `${path}: ${value}`;
-      else result.encoding ??= `${path}: ${value}`;
+      else if (name === "filter") result.filter ??= value;
+      else result.encoding ??= value;
     }
     return result;
   } finally { rmSync(temporary, { recursive: true, force: true }); }
@@ -231,7 +246,7 @@ async function storedLanguages(git: Git, files: readonly IndexEntry[], extraFold
     const result = new Map<string, Lang>(), roots = new Map<string, string[]>();
     for (const { path } of files) {
       if (girisSinifi(path) === undefined || okunmazMuhurlu(path)) continue;
-      const folder = folderOf(path), list = roots.get(folder);
+      const folder = pathKey(folderOf(path)), list = roots.get(folder);
       if (list) list.push(path); else roots.set(folder, [path]);
     }
     for (const [folder, paths] of roots) {
@@ -256,7 +271,7 @@ async function storedLanguages(git: Git, files: readonly IndexEntry[], extraFold
       return text === undefined ? undefined : findSourceLanguage(text);
     };
     if (extraFolder && !result.has(extraFolder)) {
-      const language = await majority((p) => p.startsWith(`${extraFolder}/`)) ?? read(extraFolder);
+      const language = await majority((p) => pathKey(p).startsWith(`${extraFolder}/`)) ?? read(extraFolder);
       if (language) result.set(extraFolder, language);
     }
     if (!result.has("")) {
@@ -267,11 +282,19 @@ async function storedLanguages(git: Git, files: readonly IndexEntry[], extraFold
   } finally { objects.close(); }
 }
 
+/** Git'in bu proje için sakladığı dil; git ya da kök dosya söylemiyorsa tanımsız. / The language git stores for a project; undefined when neither git nor the root file tells. */
+export async function repositoryLanguage(repoRoot: string, options: FilterOptions = {}): Promise<Lang | undefined> {
+  const place = await locate(repoRoot, options.git);
+  if (!place) return undefined;
+  const folder = insidePath(place.git, options.folder) ?? "";
+  return (await storedLanguages(place.git, await place.git.sarFiles(), folder)).get(folder);
+}
+
 /** Mutlak ya da göreli klasörü deponun içindeki yola çevirir. / Turns a folder into its path inside the repository. */
 function insidePath(git: Git, folder: string | undefined): string | undefined {
   if (folder === undefined) return undefined;
-  const real = (path: string): string => { try { return realpathSync(path); } catch { return path; } };
-  const path = isAbsolute(folder) ? relative(real(git.root), real(folder)) : folder;
+  const real = (path: string): string => { try { return pathKey(realpathSync(path)); } catch { return pathKey(path); } };
+  const path = isAbsolute(folder) ? relative(real(git.root), real(folder)) : pathKey(folder);
   const clean = path.replaceAll("\\", "/").replace(/^\.\/|\/+$/gu, "");
   if (clean === ".." || clean.startsWith("../") || isAbsolute(clean)) throw new Error(`The folder is outside of the repository: ${folder}`);
   return clean === "." ? "" : clean;
@@ -281,26 +304,35 @@ function insidePath(git: Git, folder: string | undefined): string | undefined {
 
 const SAMPLE = 'Adım( kod: PROBE-A01, durum: beklemede, ne: "x" )\n';
 
-/** Süzgeci git'in kendisine çalıştırtır ve sonucu ölçer. / Lets git itself run the filter and measures the result. */
+/** Süzgeci git'in kendisine çalıştırtır ve sonucu ölçer. Çevrilmiş projesi olmayan ağaçta metin olduğu gibi kalmalıdır. / Lets git itself run the filter and measures the result. In a tree without a translated project the text must stay as it is. */
 async function runsCorrectly(git: Git, settings: FilterSettings): Promise<string | undefined> {
-  const project = settings.projects.find((p) => p.view !== "stored") ?? settings.projects[0];
-  if (!project) return "no project";
-  const path = project.folder === "" ? PROBE : `${project.folder}/${PROBE}`;
-  const text = (lang: Lang): string => translateText(SAMPLE, lang).text;
+  const project = settings.projects.find(needsFilter), path = project?.folder ? `${project.folder}/${PROBE}` : PROBE;
+  const text = (lang: Lang): string => translateText(SAMPLE, lang).text, given = text(project ? otherLanguage(project.repository) : "en");
   try {
-    const found = (await git.run(["hash-object", "--stdin", `--path=${path}`], text(project.repository === "tr" ? "en" : "tr"))).trim();
-    return found === objectName(text(project.repository), found.length === 64 ? "sha256" : "sha1") ? undefined : "the trial file was not translated";
+    const found = (await git.run(["hash-object", "--stdin", `--path=${path}`], given)).trim();
+    return found === objectName(project ? text(project.repository) : given, found.length === 64 ? "sha256" : "sha1") ? undefined : "the trial file was not translated";
   } catch (error) { return error instanceof Error ? error.message : String(error); }
 }
 
-/** Programı gerçekten çalıştırabilen dosyalar. / The executables that can really run the program. */
+/**
+ * Programı gerçekten çalıştırabilen dosyalar. Sürüm yöneticilerinin klasöre göre seçim yapan betiği yerine, arkasındaki dosya yazılır.
+ * The executables that can really run the program. The scripts of version managers pick a version by folder; the file behind them is recorded instead.
+ */
 async function workingRuntimes(candidates: readonly string[]): Promise<string[]> {
-  const works = (file: string): Promise<boolean> => new Promise((done) => {
-    execFile(file, ["-e", "process.stdout.write(process.versions.node)"], { timeout: 15_000, env: { ...cleanEnvironment(), ELECTRON_RUN_AS_NODE: "1" } }, (error, stdout) => done(!error && Number.parseInt(stdout, 10) >= 18));
+  const real = (file: string): string => { try { return realpathSync(file); } catch { return file; } };
+  const behind = (file: string): Promise<string | undefined> => new Promise((done) => {
+    execFile(file, ["-e", "process.stdout.write(process.versions.node + '\\n' + process.execPath)"], { timeout: 15_000, env: { ...cleanEnvironment(), ELECTRON_RUN_AS_NODE: "1" } }, (error, stdout) => {
+      const [version, path] = stdout.split("\n");
+      done(!error && Number.parseInt(version!, 10) >= 18 ? path : undefined);
+    });
   });
-  const result: string[] = [];
-  for (const file of new Set(candidates)) if (isAbsolute(file) && existsSync(file) && await works(file)) result.push(file);
-  return result;
+  const result = new Set<string>();
+  for (const file of new Set(candidates)) {
+    if (!isAbsolute(file) || !existsSync(file)) continue;
+    const path = await behind(file);
+    if (path !== undefined) result.add(real(path) === real(file) ? file : path);
+  }
+  return [...result];
 }
 
 /** PATH üzerindeki `node`; VS Code'un kendi çalıştırıcısı yedektir. / `node` on the PATH; the runtime of VS Code is the reserve. */
@@ -312,31 +344,50 @@ const bundledProgram = (options: FilterOptions): string => options.program ?? jo
 
 // ── KURMA / INSTALLATION ─────────────────────────────────────────────────────
 
+/** `folder` ve içindeki, `except` dışındaki projeler. / The project at `folder` and those inside it, except `except`. */
+function coveredBy(git: Git, options: FilterOptions): (folder: string) => boolean {
+  const only = insidePath(git, options.folder), except = (options.except ?? []).map((e) => insidePath(git, e)!);
+  return (folder) => (only === undefined || covers(only, folder)) && !except.some((e) => e !== only && covers(e, folder));
+}
+
+/** Programı, onu CommonJS kılan paket dosyasını ve başlatıcıyı yazar. / Writes the program, the package file that makes it CommonJS, and the launcher. */
+async function writeProgram(folder: string, options: FilterOptions, language: Lang): Promise<void> {
+  const runtimes = await workingRuntimes(options.runtimes ?? [...nodesOnPath(), process.execPath]);
+  mkdirSync(folder, { recursive: true });
+  // Node, `.js` dosyasının türünü üstteki ilk package.json'dan okur; deponunki "module" diyebilir ya da o an okunamaz olabilir.
+  // Node reads the kind of a `.js` file from the first package.json above it; the one of the repository may say "module" or be unreadable at the moment.
+  writeAtomically(join(folder, "package.json"), COMMONJS);
+  writeAtomically(join(folder, "filter.js"), readFileSync(bundledProgram(options)));
+  writeAtomically(join(folder, "launch.sh"), launcherScript(runtimes, language), 0o755);
+}
+const COMMONJS = '{ "type": "commonjs" }\n';
+
 /**
  * Süzgeci kurar ya da ayarını değiştirir; ikinci çağrı zarar vermez. Çalışma dosyalarına dokunmaz.
- * Deneme başarısızsa kopya eski hâline döner ve neden bildirilir.
+ * Kurulum yarıda kalırsa ya da deneme başarısızsa kopya eski hâline döner.
  * Installs the filter or changes its settings; calling it twice is harmless. Does not touch the working files.
- * When the trial fails the clone goes back to its old state and the reason is returned.
+ * When the installation breaks off or the trial fails the clone goes back to its old state.
  */
 export async function install(repoRoot: string, language: Lang, options: FilterOptions = {}): Promise<InstallResult> {
   const refuse = (reason: RefusalReason, detail: string): InstallResult => ({ ok: false, reason, detail });
-  const place = await locate(repoRoot, options.git);
+  let place: Place | undefined;
+  try { place = await locate(repoRoot, options.git); }
+  catch (error) { if (error instanceof GitMissing) return refuse("git-missing", error.message); throw error; }
   if (!place) return refuse("not-a-repository", repoRoot);
-  const { git, folder } = place;
+  const { git, folder, record } = place;
 
   const version = /(\d+)\.(\d+)/u.exec(await git.run(["version"]));
   if (!version || Number(version[1]) < 2 || (Number(version[1]) === 2 && Number(version[2]) < 11)) return refuse("git-too-old", version?.[0] ?? "");
-  const program = bundledProgram(options);
-  if (!existsSync(program)) return refuse("program-missing", program);
+  if (!existsSync(bundledProgram(options))) return refuse("program-missing", bundledProgram(options));
 
-  const files = await git.sarFiles(), only = insidePath(git, options.folder);
+  const files = await git.sarFiles(), only = insidePath(git, options.folder), covered = coveredBy(git, options);
   const foreign = await foreignAttributes(place, [...new Set(files.map((f) => f.path))]);
   if (foreign.filter !== undefined) return refuse("foreign-filter", foreign.filter);
   if (foreign.encoding !== undefined) return refuse("foreign-encoding", foreign.encoding);
 
   // Bilinen projenin depo dili değişmez: yanlış dilde saklanmış bir kök dosya bütün depoyu çevirtmemeli.
   // The stored language of a known project stays: a root file stored in the wrong language must not turn the whole repository.
-  const before = readSettings(folder), known = new Map((before?.projects ?? []).map((p) => [p.folder, p]));
+  const before = settingsOf(record)?.projects ?? [], known = new Map(before.map((p) => [p.folder, p]));
   const languages = await storedLanguages(git, files, only);
   if (options.repositoryLanguage) {
     languages.set(only ?? "", options.repositoryLanguage);
@@ -344,49 +395,51 @@ export async function install(repoRoot: string, language: Lang, options: FilterO
     if (!languages.has("")) languages.set("", options.repositoryLanguage);
   }
   if (!languages.has("") || (only !== undefined && !languages.has(only))) return refuse("language-unknown", only ?? "");
-  const covered = (path: string): boolean => only === undefined || only === "" || path === only || path.startsWith(`${only}/`);
   const projects = [...languages].map(([path, stored]): FilterProject => {
     const old = known.get(path);
-    return {
-      folder: path,
-      view: covered(path) && !(only === "" && path !== "" && old) ? language : old?.view ?? "stored",
-      repository: options.repositoryLanguage && covered(path) ? options.repositoryLanguage : old?.repository ?? stored,
-    };
+    return { ...old, folder: path, view: covered(path) ? language : old?.view ?? "stored", repository: options.repositoryLanguage && covered(path) ? options.repositoryLanguage : old?.repository ?? stored };
   });
-  for (const old of known.values()) if (!languages.has(old.folder)) projects.push(covered(old.folder) ? { ...old, view: language } : old);
-  const settings: FilterSettings = { version: 1, projects: projects.sort((a, b) => (a.folder < b.folder ? -1 : 1)) };
+  for (const old of before) if (!languages.has(old.folder)) projects.push(covered(old.folder) ? { ...old, view: language } : old);
 
-  const runtimes = await workingRuntimes(options.runtimes ?? [...nodesOnPath(), process.execPath]);
-  mkdirSync(folder, { recursive: true });
-  writeAtomically(join(folder, "filter.js"), readFileSync(program));
-  writeAtomically(join(folder, "launch.sh"), launcherScript(runtimes, language), 0o755);
-  writeSettings(folder, settings);
-  await writeConfig(git);
-  // Öznitelik satırı süzgeci açar; bu yüzden en son yazılır. / The attributes line switches the filter on, so it is written last.
-  writeAttributes(place.attributes, `*.sar filter=sarmal${foreign.ownDiff ? " diff=sarmal" : ""}`);
-
-  const trouble = await runsCorrectly(git, settings);
-  if (trouble !== undefined) {
-    if (before) writeSettings(folder, before); else await erase(place);
-    return refuse("does-not-run", trouble);
-  }
-  return { ok: true, projects: settings.projects, trackedFiles: new Set(files.map((f) => f.path)).size };
+  const takeBack = async (): Promise<void> => { writeSettings(record, before); if (!filterIsNeeded(folder)) await erase(place); };
+  let trouble: string | undefined;
+  try {
+    await writeProgram(folder, options, language);
+    writeSettings(record, projects);
+    await writeConfig(git);
+    // Öznitelik satırı süzgeci açar; bu yüzden en son yazılır. / The attributes line switches the filter on, so it is written last.
+    writeAttributes(place.attributes, `*.sar filter=sarmal${foreign.ownDiff ? " diff=sarmal" : ""}`);
+    trouble = await runsCorrectly(git, { version: 1, projects });
+  } catch (error) { await takeBack().catch(() => undefined); throw error; }
+  if (trouble === undefined) return { ok: true, projects, trackedFiles: new Set(files.map((f) => f.path)).size };
+  await takeBack();
+  return refuse("does-not-run", trouble);
 }
 
+/** Kurulumu siler. Kayıt ve kilit kendi sahiplerinindir. / Erases the installation. The record and the lock belong to their owners. */
 async function erase(place: Place): Promise<void> {
   writeAttributes(place.attributes, undefined);
   await clearConfig(place.git);
-  rmSync(place.folder, { recursive: true, force: true });
+  let names: string[] = [];
+  try { names = readdirSync(place.folder); } catch { /* klasör yok / no folder */ }
+  for (const name of names) if (name !== RECORD_FILE && name !== LOCK_FILE) rmSync(join(place.folder, name), { recursive: true, force: true });
+  removeEmpty(place.folder);
+}
+
+/** Kurulu programı eklentinin bugünkü hâliyle değiştirir; ayarlara ve dosyalara dokunmaz. / Replaces the installed program with today's one of the extension; settings and files stay. */
+export async function renew(repoRoot: string, options: FilterOptions = {}): Promise<void> {
+  const place = await locate(repoRoot, options.git), shown = place && settingsOf(place.record)?.projects.find((p) => p.view !== "stored")?.view;
+  if (place) await writeProgram(place.folder, options, shown === "tr" ? "tr" : "en");
 }
 
 /** Bozulmuş kurulumu kayıtlı dillerle yeniden yazar; kayıt yittiyse `language` ile kurar. / Writes a damaged installation again with its recorded languages; uses `language` when the record is lost. */
 export async function repair(repoRoot: string, language: Lang, options: FilterOptions = {}): Promise<InstallResult> {
-  const place = await locate(repoRoot, options.git), settings = place && readSettings(place.folder);
-  const seen = settings?.projects.filter((p) => p.view !== "stored") ?? [];
-  if (!place || !settings || seen.length === 0) return install(repoRoot, language, options);
+  const place = await locate(repoRoot, options.git), projects = (place && settingsOf(place.record))?.projects ?? [];
+  const seen = projects.filter((p) => p.view !== "stored");
+  if (seen.length === 0) return install(repoRoot, language, options);
   let result: InstallResult | undefined;
   for (const p of seen) {
-    result = await install(repoRoot, p.view as Lang, { ...options, folder: p.folder });
+    result = await install(repoRoot, p.view as Lang, { ...options, folder: p.folder, except: projects.filter((q) => q.view !== p.view).map((q) => q.folder) });
     if (!result.ok) return result;
   }
   return result!;
@@ -398,27 +451,29 @@ export async function repair(repoRoot: string, language: Lang, options: FilterOp
 export async function status(repoRoot: string, options: FilterOptions = {}): Promise<FilterStatus> {
   const place = await locate(repoRoot, options.git);
   if (!place) return { installed: false, healthy: false, problems: [], projects: [] };
-  const { git, folder } = place, settings = readSettings(folder), attributes = readText(place.attributes) ?? "";
+  const { git, folder } = place, settings = settingsOf(place.record), attributes = readText(place.attributes) ?? "";
   const line = attributes.match(BLOCK) !== null;
   const values = await Promise.all(CONFIG.map(async ([key, value]) => (await git.try(["config", "--local", "--get-all", key]))?.trimEnd() === value));
-  if (!line && !settings && values.every((v) => !v)) return { installed: false, healthy: false, problems: [], projects: [] };
+  if (!line && values.every((v) => !v) && !settings?.projects.some(needsFilter)) return { installed: false, healthy: false, problems: [], projects: [] };
 
   const problems: FilterProblem[] = [];
   const program = readText(join(folder, "filter.js"));
-  if (!settings || program === undefined || !existsSync(join(folder, "launch.sh"))) problems.push("program-missing");
+  if (!settings || program === undefined || !existsSync(join(folder, "launch.sh")) || readText(join(folder, "package.json")) !== COMMONJS) problems.push("program-missing");
   else if (existsSync(bundledProgram(options)) && program !== readText(bundledProgram(options))) problems.push("program-outdated");
   if (!line || values.includes(false)) problems.push("configuration-missing");
-  const files = await git.sarFiles();
-  if ((await foreignAttributes(place, [...new Set(files.map((f) => f.path))])).filter !== undefined) problems.push("foreign-filter");
-  if (settings && (await changedRoots(git, files, settings))) problems.push("repository-language-changed");
+  const files = await git.sarFiles(), foreign = (await foreignAttributes(place, [...new Set(files.map((f) => f.path))])).filter;
+  if (foreign !== undefined) problems.push("foreign-filter");
+  const changed = settings ? await changedRoots(git, files, settings) : [];
+  if (changed.length > 0) problems.push("repository-language-changed");
   if (settings && !problems.includes("program-missing") && !problems.includes("configuration-missing") && (await runsCorrectly(git, settings)) !== undefined) problems.push("does-not-run");
-  return { installed: true, healthy: problems.length === 0, problems, projects: settings?.projects ?? [] };
+  return { installed: true, healthy: problems.length === 0, problems, projects: settings?.projects ?? [], ...(changed.length > 0 ? { changed } : {}), ...(foreign !== undefined ? { foreign } : {}), ...(!settings ? { lost: true as const } : filterIsNeeded(folder) ? {} : { idle: true as const }) };
 }
 
-async function changedRoots(git: Git, files: readonly IndexEntry[], settings: FilterSettings): Promise<boolean> {
+/** Kök dosyası depoda artık öteki dilde duran çevrilmiş projeler. / Translated projects whose root file is stored in the other language by now. */
+async function changedRoots(git: Git, files: readonly IndexEntry[], settings: FilterSettings): Promise<string[]> {
   const roots = files.filter((f) => girisSinifi(f.path) !== undefined && !okunmazMuhurlu(f.path));
-  const languages = await storedLanguages(git, roots, undefined);
-  return settings.projects.some((p) => p.folder !== "" || roots.some((r) => folderOf(r.path) === "") ? (languages.get(p.folder) ?? p.repository) !== p.repository : false);
+  const languages = await storedLanguages(git, roots, undefined), own = new Set(roots.map((r) => pathKey(folderOf(r.path))));
+  return settings.projects.filter((p) => p.view !== "stored" && own.has(p.folder) && (languages.get(p.folder) ?? p.repository) !== p.repository).map((p) => p.folder);
 }
 
 /** Depoda yanlış dilde duran bir dosya. / A file that is stored in the wrong language. */
@@ -435,7 +490,7 @@ export interface MisplacedFile {
  * leave one behind. Reads every file: call it on demand, not at every start.
  */
 export async function misplacedFiles(repoRoot: string, options: FilterOptions = {}): Promise<MisplacedFile[]> {
-  const place = await locate(repoRoot, options.git), settings = place && readSettings(place.folder);
+  const place = await locate(repoRoot, options.git), settings = place && settingsOf(place.record);
   if (!place || !settings) return [];
   const objects = new ObjectReader(place.git.program, place.git.root, cleanEnvironment()), result: MisplacedFile[] = [];
   try {
@@ -451,7 +506,7 @@ export async function misplacedFiles(repoRoot: string, options: FilterOptions = 
 }
 
 /** Dosyadaki sözcüklerin dil oyları; kırık dosyada tip ve alan adları komşu işaretten tanınır. / Language votes of the words of a file; in a broken file types and fields are told by the sign after them. */
-function languageVotes(text: string): { tr: number; en: number } {
+export function languageVotes(text: string): { tr: number; en: number } {
   let tokens: Belirtec[];
   try { tokens = belirtecle(text); }
   catch (error) { if (!(error instanceof SozDizimHatasi)) throw error; tokens = error.tokens ?? []; }
@@ -491,42 +546,81 @@ export async function restoreRepositoryLanguage(repoRoot: string, options: Filte
 /**
  * Bir program dosyayı yalnız dil değiştirerek yeniden yazdığında çağrılır. Git boyu değişen dosyayı içeriğine bakmadan
  * "değişti" sayar; bu işlev kayıtlı boyu siler ve git içeriği yeniden ölçer. Sahnelenmiş içerik değişmez.
+ * Ölçüm sahnenin bir kopyasında yapılır ve git'in kendi kilidiyle yerine konur: uzun ölçüm başka bir git'i bekletmez,
+ * o sırada sahnelenmiş bir değişiklik de ezilmez. Kilit birkaç saniyede boşalmazsa fırlatır.
  * Call it after a program rewrote files only to change their language. Git calls a file of another size "modified" without
  * reading it; this clears the recorded size, so git measures the content again. The staged content does not change.
+ * The measuring happens in a copy of the index, which is put in place under git's own lock: no other git waits for the long
+ * measuring, and nothing that was staged meanwhile is overwritten. Throws when the lock does not get free in a few seconds.
  */
 export async function refreshIndex(repoRoot: string, paths?: readonly string[], options: FilterOptions = {}): Promise<void> {
   const place = await locate(repoRoot, options.git);
   if (!place) return;
   const { git } = place, wanted = paths && new Set(paths.map((p) => { try { return insidePath(git, p); } catch { return undefined; } }));   // başka deponun dosyası atlanır / a file of another repository is skipped
-  // Küçük harfli ve `S` işaretli girdiler git'e "bu dosyaya bakma" denmiş dosyalardır. / Lower case and `S` tags mark files git was told not to look at.
-  const watched = new Set((await git.run(["ls-files", "-v", "-z", "--", ":(top)*.sar"])).split("\0").filter((l) => l.startsWith("H ")).map((l) => l.slice(2)));
-  const entries = (await git.sarFiles()).filter((e) => e.stage === 0 && watched.has(e.path) && (!wanted || wanted.has(e.path)) && e.oid !== objectName("", e.oid.length === 64 ? "sha256" : "sha1"));
-  if (entries.length === 0) return;
-  await git.run(["update-index", "-z", "--index-info"], entries.map((e) => `${e.mode} ${e.oid} 0\t${e.path}\0`).join(""));
-  await git.try(["update-index", "-q", "--refresh"]);
+  const index = resolve(git.root, (await git.run(["rev-parse", "--git-path", "index"])).trimEnd()), copy = `${index}.sarmal-${process.pid}`, env = { GIT_INDEX_FILE: copy };
+  const stamp = (): string => { const s = statSync(index, { bigint: true }); return `${s.ino}:${s.size}:${s.mtimeNs}`; };
+  if (!existsSync(index)) return;
+  try {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const before = stamp();
+      copyFileSync(index, copy);
+      // Küçük harfli ve `S` işaretli girdiler git'e "bu dosyaya bakma" denmiş dosyalardır. / Lower case and `S` tags mark files git was told not to look at.
+      const watched = new Set((await git.run(["ls-files", "-v", "-z", "--", ":(top)*.sar"], "", env)).split("\0").filter((l) => l.startsWith("H ")).map((l) => l.slice(2)));
+      const entries = parseIndex(await git.run(["ls-files", "-s", "-z", "--", ":(top)*.sar"], "", env))
+        .filter((e) => e.stage === 0 && watched.has(e.path) && (!wanted || wanted.has(pathKey(e.path))) && e.oid !== objectName("", e.oid.length === 64 ? "sha256" : "sha1"));
+      if (entries.length === 0) return;
+      await git.run(["update-index", "-z", "--index-info"], entries.map((e) => `${e.mode} ${e.oid} 0\t${e.path}\0`).join(""), env);
+      await git.try(["update-index", "-q", "--refresh"], "", env);
+      await takeIndexLock(`${index}.lock`, copy);
+      if (stamp() === before) { renameSync(`${index}.lock`, index); return; }
+      rmSync(`${index}.lock`, { force: true });                  // sahne bu arada değişti; ölçüm yenilenir / the index changed meanwhile; measure again
+    }
+    throw new GitError("the index keeps changing");
+  } finally { for (const file of [copy, `${copy}.lock`]) rmSync(file, { force: true }); }
+}
+
+/** Git'in sahne kilidini, yeni sahneyi içine koyarak alır. / Takes git's lock of the index with the new index inside it. */
+async function takeIndexLock(lock: string, content: string): Promise<void> {
+  for (let waited = 0; ; waited += 100) {
+    try { copyFileSync(content, lock, constants.COPYFILE_EXCL); return; }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "EEXIST" || waited >= 3_000) throw error; }
+    await new Promise((done) => { setTimeout(done, 100); });
+  }
 }
 
 // ── KALDIRMA / REMOVAL ───────────────────────────────────────────────────────
 
 /**
- * Dosyaları deponun diline döndürür ve süzgeci kaldırır. Editörde kaydedilmemiş değişikliği olan dosyaları önce çağıran
- * taraf çevirir. `folder` verilirse yalnız o proje bırakılır; son proje de bırakılınca kurulum silinir.
- * Turns the files back into the language of the repository and removes the filter. Files with unsaved changes in an editor
- * are converted by the caller first. With `folder` only that project is released; the last one takes the installation away.
+ * Projeyi bırakır; çalışma dosyaları çağıranın işidir. Hiçbir çalışma ağacının ihtiyacı kalmadıysa kurulum silinir ve `true` döner.
+ * Lets a project go; the working files are the caller's work. Erases the installation and returns `true` when no working tree
+ * needs it any more.
+ */
+export async function release(repoRoot: string, options: FilterOptions = {}): Promise<boolean> {
+  const place = await locate(repoRoot, options.git);
+  if (!place) return false;
+  const covered = coveredBy(place.git, options);
+  writeSettings(place.record, (settingsOf(place.record)?.projects ?? []).map((p) => (covered(p.folder) ? { ...p, view: "stored" as const } : p)));
+  if (filterIsNeeded(place.folder)) return false;
+  await erase(place);
+  return true;
+}
+
+/**
+ * Dosyaları deponun diline döndürür ve projeyi bırakır. Editörü bilmez: kaydedilmemiş değişiklikleri olan dosyaları önce
+ * çağıran taraf çevirir. Eklentinin dil değişimi dosyaları kendisi döndürür ve yalnız `release` çağırır.
+ * Turns the files back into the language of the repository and lets the project go. Knows no editor: files with unsaved changes
+ * are converted by the caller first. The language switch of the extension turns the files back itself and calls only `release`.
  */
 export async function remove(repoRoot: string, options: FilterOptions = {}): Promise<RemoveResult> {
   const place = await locate(repoRoot, options.git);
   if (!place) return { removed: false, converted: [], left: [] };
   const { git, folder } = place, only = insidePath(git, options.folder);
-  const settings = readSettings(folder) ?? await recoveredSettings(git);
+  const settings = settingsOf(place.record) ?? await recoveredSettings(git);
   const covered = (path: string): boolean => only === undefined || projectOf(settings, path).folder === only || (only !== "" && path.startsWith(`${only}/`));
   const { converted, left } = await turnBack(git, settings, new Knowledge(folder), covered);
-
-  const projects = settings.projects.map((p) => (only === undefined || p.folder === only || (only !== "" && p.folder.startsWith(`${only}/`)) ? { ...p, view: "stored" as const } : p));
-  const last = projects.every((p) => p.view === "stored");
-  if (last) await erase(place); else writeSettings(folder, { version: 1, projects });
+  const removed = await release(repoRoot, options);
   if (converted.length > 0) await refreshIndex(repoRoot, converted, options);
-  return { removed: last, converted, left };
+  return { removed, converted, left };
 }
 
 /** Ayar dosyası silinmişse her projenin çevrilmiş olabileceği varsayılır. / When the settings are gone every project may have been converted. */
@@ -551,12 +645,12 @@ async function turnBack(git: Git, settings: FilterSettings, known: Knowledge, co
       if (text === undefined) continue;
       const stored: string[] = [];
       for (const e of entries) { const b = await objects.read(e.oid), t = b && decode(b); if (t !== undefined) stored.push(t); }
-      const result = cleanText(text, project, stored, known);
-      if (result.text === text) continue;
-      if (result.left.length > 0 || (!parses(text) && !stored.includes(result.text))) { left.push(path); continue; }
+      const next = storedForm(text, project, stored, known);
+      if (next === text) continue;
+      if (next === undefined) { left.push(path); continue; }
       // Bu sırada başka bir program yazdıysa onun metni kalır. / If another program wrote it meanwhile, its text stays.
       if (!readFileSync(file).equals(bytes)) { left.push(path); continue; }
-      writeAtomically(file, result.text, mode);
+      writeAtomically(file, next, mode);
       converted.push(path);
     }
   } finally { objects.close(); }

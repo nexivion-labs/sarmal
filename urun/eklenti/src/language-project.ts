@@ -2,23 +2,25 @@
 // language-project.ts — dili değiştirilen proje ve diski / the project whose language changes, and its disk
 //
 //   Bir dosyanın hangi projeye ait olduğunu, projenin dosyalarını, git'in hâlini,
-//   verilen cevabı ve özgün dosyaların kopyasını bilir. VS Code bilmez.
-//   Knows which project a file belongs to, the files of a project, the state of git,
-//   the answer that was given and the copies of original files. Knows nothing of VS Code.
+//   verilen cevabı, tek pencere kilidini ve özgün dosyaların kopyasını bilir. VS Code bilmez.
+//   Knows which project a file belongs to, the files of a project, the state of git, the
+//   answer that was given, the lock of the working window and the copies of original files.
+//   Knows nothing of VS Code.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import {
-  appendFileSync, chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync,
-  renameSync, rmSync, statSync, writeFileSync, writeSync,
-} from "node:fs";
+import { execFile, spawn } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { findSourceLanguage } from "../../cekirdek/src/file-language.ts";
 import { canliGirisSec, girisVarlikAdi, okunmazMuhurlu } from "../../cekirdek/src/kimlik.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
+import { covers, isSkippedFolder, pathKey, type Answer, type FilterProject } from "./git-filter-core.ts";
+import { isAbandonedWrite, LOCK_FILE, processLives, removeEmpty, settingsOf, writeFileAtomic, writeSettings, type RecordPlace } from "./working-tree-record.ts";
 
-export const otherLanguage = (lang: Lang): Lang => (lang === "tr" ? "en" : "tr");
+export { otherLanguage, pathKey, type Answer } from "./git-filter-core.ts";
+export { writeFileAtomic } from "./working-tree-record.ts";
 
 // ── PROJE / PROJECT ──────────────────────────────────────────────────────────
 
@@ -33,10 +35,13 @@ export interface GitPlace {
 
 export interface LanguageProject { root: string; name: string; git?: GitPlace }
 
-const inside = (folder: string, path: string): boolean => {
-  const r = relative(folder, path);
+/** Yol bu klasörün kendisi ya da içinde mi? / Is a path this folder or inside it? */
+export const isInside = (folder: string, path: string): boolean => {
+  const r = relative(pathKey(folder), pathKey(path));
   return r === "" || (r !== ".." && !r.startsWith(`..${sep}`) && !isAbsolute(r));
 };
+/** Klasörün çalışma ağacına göreli yolu, git'in yazdığı gibi. / The path of a folder inside its working tree, written as git does. */
+export const inTree = (project: LanguageProject, path: string): string => pathKey(relative(project.git?.worktree ?? project.root, path)).replaceAll("\\", "/");
 
 /** Klasörü taşıyan git deposu; git süreci çağrılmaz. / The git repository of a folder, found without starting git. */
 export function gitPlace(folder: string): GitPlace | undefined {
@@ -67,6 +72,16 @@ function projectAt(root: string, git: GitPlace | undefined): LanguageProject {
   return { root, name: (entry && girisVarlikAdi(join(root, entry))) || basename(root), ...(git ? { git } : {}) };
 }
 
+/** Projenin kendi kök dosyası. / The root file of the project itself. */
+export function rootFile(project: LanguageProject): string | undefined {
+  try { const name = canliGirisSec(readdirSync(project.root)); return name && join(project.root, name); } catch { return undefined; }
+}
+/** Kök dosyanın diskteki dili. / The language of the root file on the disk. */
+export function rootLanguage(project: LanguageProject): Lang | undefined {
+  const file = rootFile(project);
+  try { return file === undefined ? undefined : findSourceLanguage(readFileSync(file, "utf8")); } catch { return undefined; }
+}
+
 /**
  * Dosyanın projesi ve onu saran projeler, en yakından en dışa. Arama git deposunun dışına çıkmaz; kök dosyası olmayan
  * klasörde proje, deponun ya da çalışma alanının köküdür. Çalışma alanı dışındaki dosyanın projesi yoktur.
@@ -74,7 +89,7 @@ function projectAt(root: string, git: GitPlace | undefined): LanguageProject {
  * root file the project is the repository or the workspace folder. A file outside the workspace has no project.
  */
 export function projectsAround(file: string, workspaceFolders: readonly string[]): LanguageProject[] {
-  const folder = workspaceFolders.filter((f) => inside(f, file)).sort((a, b) => b.length - a.length)[0];
+  const folder = workspaceFolders.filter((f) => isInside(f, file)).sort((a, b) => b.length - a.length)[0];
   if (folder === undefined) return [];
   const git = gitPlace(dirname(file)), result: LanguageProject[] = [];
   for (let at = dirname(file); ; at = dirname(at)) {
@@ -88,128 +103,181 @@ export function projectsAround(file: string, workspaceFolders: readonly string[]
   return result.length > 0 ? result : [projectAt(git?.worktree ?? folder, git)];
 }
 
-const SKIPPED = new Set(["node_modules", "dist", "out", "__pycache__"]);
-
 /**
  * Projenin çevrilebilir `.sar` dosyaları. Mühürlü dosyalar, gizli klasörler, iç içe depolar ve `except` klasörleri dışarıda kalır.
  * The `.sar` files of a project that may be translated. Sealed files, hidden folders, nested repositories and `except` stay out.
  */
 export async function sarFiles(project: LanguageProject, except: readonly string[] = [], leftovers: string[] = []): Promise<string[]> {
-  const found: string[] = [];
+  const found: string[] = [], others = new Set(except.map(pathKey));
   const walk = async (folder: string): Promise<void> => {
     let entries;
     try { entries = await readdir(folder, { withFileTypes: true }); } catch { return; }
-    if (folder !== project.root && (except.includes(folder) || entries.some((e) => e.name === ".git"))) return;
+    if (folder !== project.root && (others.has(pathKey(folder)) || entries.some((e) => e.name === ".git"))) return;
     for (const e of entries) {
       const path = join(folder, e.name);
-      if (e.isDirectory()) { if (!e.name.startsWith(".") && !SKIPPED.has(e.name)) await walk(path); }
+      if (e.isDirectory()) { if (!isSkippedFolder(e.name)) await walk(path); }
       else if (e.isFile() && e.name.endsWith(".sar") && !okunmazMuhurlu(relative(project.root, path))) found.push(path);
-      else if (e.isFile() && e.name.endsWith(`.sar${TEMPORARY}`)) leftovers.push(path);   // yarıda kesilmiş yazma / an interrupted write
+      else if (e.isFile() && e.name.includes(".sar.") && isAbandonedWrite(e.name)) leftovers.push(path);   // yarıda kesilmiş yazma / an interrupted write
     }
   };
   await walk(project.root);
   return found.sort();
 }
 
-// ── YAZMA / WRITING ──────────────────────────────────────────────────────────
-
-const TEMPORARY = ".sarmal-tmp";
-
-/**
- * Dosyayı bütün hâlde değiştirir: yanına yazar, diske indirir, sonra adını verir. Yarıda kesilen iş eski dosyayı bırakır.
- * Replaces a file as a whole: writes next to it, flushes, then renames. An interrupted run leaves the old file.
- */
-export function writeFileAtomic(path: string, bytes: Uint8Array): void {
-  const temporary = `${path}${TEMPORARY}`;
-  let mode: number | undefined;
-  try { mode = statSync(path).mode & 0o7777; } catch { /* yeni dosya / a new file */ }
-  try {
-    const handle = openSync(temporary, "w", mode ?? 0o644);
-    try { for (let at = 0; at < bytes.length;) at += writeSync(handle, bytes, at); fsyncSync(handle); } finally { closeSync(handle); }
-    if (mode !== undefined) chmodSync(temporary, mode);
-    renameSync(temporary, path);
-  } catch (error) { rmSync(temporary, { force: true }); throw error; }
-}
-
 const digest = (data: string | Uint8Array, algorithm = "sha1"): string => createHash(algorithm).update(data).digest("hex");
+export const digestOf = (bytes: Uint8Array): string => digest(bytes);
 
-// ── CEVAP / THE ANSWER ───────────────────────────────────────────────────────
+// ── CEVAP VE KAYIT / THE ANSWER AND THE RECORD ───────────────────────────────
 
 export interface LanguageChoice {
   /** `follow`: dosyalar seçilen dili izler. `keep`: olduğu gibi kalır. / Files follow the chosen language, or stay as they are. */
-  answer: "follow" | "keep";
-  /** İlk çeviriden önceki dil; git deposunun dili. / Language before the first translation; the language of the repository. */
-  original: Lang;
-  /** Çalışma ağacı başına son tamamlanan dil; `pending` yarım kalmış işi söyler. / Last finished language per working tree; `pending` tells of unfinished work. */
+  answer: Answer;
+  /** Projenin evi: git'in sakladığı dil, git yoksa ilk çeviriden önceki dil. Proje evindeyse yazılmaz. / Home of the project: the language git stores, without git the one before the first translation. Missing while the project is at home. */
+  original?: Lang;
+  /** Bu çalışma ağacında dosyaların dili; `pending` yarım kalmış işi söyler. / Language of the files in this working tree; `pending` tells of unfinished work. */
   places: Record<string, { language: Lang; pending?: Lang }>;
 }
 
-/** Cevaplar eklentinin kendi klasöründe proje başına bir dosyadır; bütün pencereler aynısını okur. / One file per project in the extension's own folder; every window reads the same. */
-export class LanguageChoices {
-  private readonly folder: string;
-  constructor(storage: string) { this.folder = join(storage, "project-languages"); }
+/** Projenin bu çalışma ağacındaki kaydı. / The record of a project in this working tree. */
+export type SwitchRecord = Omit<FilterProject, "folder">;
 
-  key(project: LanguageProject): string {
-    return project.git ? `${project.git.common}|${relative(project.git.worktree, project.root)}` : project.root;
+/**
+ * Cevap kullanıcınındır ve eklentinin kendi klasöründe durur. Dosyaların hâli ise çalışma ağacınındır ve onun git
+ * klasöründe durur; bütün pencereler, editörler ve git süzgeci aynısını okur.
+ * The answer belongs to the user and lives in the extension's own folder. The state of the files belongs to the working tree
+ * and lives in its git folder; every window, every editor and the git filter read the same.
+ */
+export class LanguageChoices {
+  private readonly storage: string;
+  constructor(storage: string) { this.storage = storage; }
+
+  /** Önce bu çalışma ağacının, sonra kopyanın adı; yeni bir ağaç kopyanın son cevabıyla başlar. / The name of this working tree first, then that of the clone; a new tree starts with the last answer of the clone. */
+  private keys(project: LanguageProject): string[] {
+    return project.git ? [project.git.worktree, project.git.common].map((folder) => `${pathKey(folder)}|${inTree(project, project.root)}`) : [pathKey(project.root)];
   }
-  private file(project: LanguageProject): string { return join(this.folder, `${digest(this.key(project))}.json`); }
+  private file(key: string): string { return join(this.storage, "project-languages", `${digest(key)}.json`); }
+  key(project: LanguageProject): string { return this.keys(project)[0]!; }
+
+  answer(project: LanguageProject): Answer | undefined {
+    for (const key of this.keys(project)) {
+      try {
+        const { answer } = JSON.parse(readFileSync(this.file(key), "utf8")) as { answer?: Answer };
+        if (answer === "follow" || answer === "keep") return answer;
+      } catch { /* cevap yok / no answer */ }
+    }
+    return undefined;
+  }
+  /** Bitişte yazılacak klasör yazılabiliyor mu? İlk dosya değişmeden sorulur; yazılamıyorsa fırlatır. / Can the folder be written that the end of the work needs? Asked before the first file changes; throws when not. */
+  tryStorage(): void {
+    const probe = join(this.storage, `probe-${process.pid}`);
+    mkdirSync(this.storage, { recursive: true });
+    try { writeFileSync(probe, "x"); } finally { rmSync(probe, { force: true }); }
+  }
+  setAnswer(project: LanguageProject, answer: Answer): void {
+    mkdirSync(join(this.storage, "project-languages"), { recursive: true });
+    for (const key of this.keys(project)) writeFileAtomic(this.file(key), Buffer.from(JSON.stringify({ project: key, answer }, null, 1)));
+  }
+
+  private place(project: LanguageProject): RecordPlace {
+    if (project.git) return { own: join(project.git.directory, "sarmal"), main: join(project.git.common, "sarmal") };
+    const folder = join(this.storage, "places", digest(pathKey(project.root)));
+    return { own: folder, main: folder };
+  }
+  /** Proje evindeyse tanımsız. / Undefined while the project is at home. */
+  record(project: LanguageProject): SwitchRecord | undefined {
+    const folder = inTree(project, project.root), entry = settingsOf(this.place(project))?.projects.find((p) => p.folder === folder);
+    return entry && (entry.view !== "stored" || entry.open) ? entry : undefined;
+  }
+  /** Kendi cevabı olmayan iç projeler dıştakiyle birlikte değişir. / Inner projects without an answer of their own change with the outer one. */
+  setRecord(project: LanguageProject, record: SwitchRecord | undefined, except: readonly string[] = []): void {
+    const place = this.place(project), folder = inTree(project, project.root), others = except.map((e) => inTree(project, e));
+    const { language, left } = record?.open ?? {}, open = language && { language, ...(left ? { left } : {}) };
+    const projects = (settingsOf(place)?.projects ?? []).map((p): FilterProject => {
+      if (p.folder === folder) return { folder, ...(record ?? { view: "stored", repository: p.repository }) };
+      if (!covers(folder, p.folder) || others.some((e) => covers(e, p.folder))) return p;
+      return { folder: p.folder, view: record?.view ?? "stored", repository: p.repository, ...(open ? { open } : {}) };
+    });
+    if (record && !projects.some((p) => p.folder === folder)) projects.push({ folder, ...record });
+    writeSettings(place, projects);
+  }
 
   read(project: LanguageProject): LanguageChoice | undefined {
-    try {
-      const c = JSON.parse(readFileSync(this.file(project), "utf8")) as LanguageChoice;
-      return (c.answer === "follow" || c.answer === "keep") && c.places ? c : undefined;
-    } catch { return undefined; }
+    const answer = this.answer(project), record = this.record(project);
+    if (!answer) return undefined;
+    if (!record) return { answer, places: {} };
+    const { view, repository, open } = record;
+    return { answer: open?.answer ?? answer, original: repository, places: { [project.root]: { language: view === "stored" ? repository : view, ...(open ? { pending: open.language } : {}) } } };
   }
-  write(project: LanguageProject, choice: LanguageChoice): void {
-    mkdirSync(this.folder, { recursive: true });
-    writeFileAtomic(this.file(project), Buffer.from(JSON.stringify({ project: this.key(project), ...choice }, null, 1)));
-  }
-  /** En yakın cevaplı proje. / The nearest project with an answer. */
-  nearest(projects: readonly LanguageProject[]): { project: LanguageProject; choice: LanguageChoice } | undefined {
-    for (const project of projects) { const choice = this.read(project); if (choice) return { project, choice }; }
-    return undefined;
+  write(project: LanguageProject, { answer, original, places }: LanguageChoice): void {
+    this.setAnswer(project, answer);
+    const place = places[project.root];
+    if (!place || !original) return;
+    const open = place.pending && { language: place.pending, answer };
+    this.setRecord(project, place.language === original && !open ? undefined : { view: place.language === original ? "stored" : place.language, repository: original, ...(open ? { open } : {}) });
   }
 }
 
 // ── TEK PENCERE / ONE WINDOW ─────────────────────────────────────────────────
 
-const LOCK_AGE_MS = 15 * 60_000;
+const BEAT_MS = 2_000, SILENT_LOOKS = 30;
 
-/** Aynı projeyi iki pencere birden çevirmesin. Kilit alınamazsa tanımsız döner. / Keeps two windows from translating the same project. Undefined when another one holds the lock. */
-export function lockProject(project: LanguageProject, storage: string): (() => void) | undefined {
-  const file = project.git ? join(project.git.common, "sarmal", "translate.lock") : join(storage, "locks", `${digest(project.root)}.lock`);
-  mkdirSync(dirname(file), { recursive: true });
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      writeFileSync(file, JSON.stringify({ pid: process.pid }), { flag: "wx" });
-      return () => { rmSync(file, { force: true }); };
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-      if (!lockIsDead(file)) return undefined;
-      rmSync(file, { force: true });
-    }
-  }
-  return undefined;
+const lockFile = (project: LanguageProject, storage: string): string =>
+  project.git ? join(project.git.common, "sarmal", LOCK_FILE) : join(storage, "locks", `${digest(pathKey(project.root))}.lock`);
+
+/** Bakılan kilitler ve değişmeden kaç kez görüldükleri; uyuyan bir bilgisayarın süresi sayılmaz. / Locks we looked at and how often they were seen unchanged; the time a computer sleeps does not count. */
+const seen = new Map<string, { mark: string; looks: number; at: number }>();
+
+/** Kilit yaşayan bir pencerenin mi? Süreci ölmüş ya da uzun süre nabız vermeyen kilit sayılmaz. / Does a living window hold the lock? Not when its process is gone or gives no sign of life for long. */
+export function lockIsHeld(project: LanguageProject, storage: string): boolean {
+  const file = lockFile(project, storage);
+  let text: string, mark: string;
+  try { text = readFileSync(file, "utf8"); mark = `${text}|${statSync(file).mtimeMs}`; } catch { seen.delete(file); return false; }
+  try { if (!processLives((JSON.parse(text) as { pid: number }).pid)) return false; } catch { /* yazılmakta olan kilit canlıdır / a lock being written is alive */ }
+  const last = seen.get(file), now = Date.now();
+  if (last?.mark !== mark) { seen.set(file, { mark, looks: 1, at: now }); return true; }
+  if (Math.abs(now - last.at) >= 900) { last.looks++; last.at = now; }
+  return last.looks < SILENT_LOOKS;
 }
 
-function lockIsDead(file: string): boolean {
-  try {
-    if (Date.now() - statSync(file).mtimeMs > LOCK_AGE_MS) return true;
-    const { pid } = JSON.parse(readFileSync(file, "utf8")) as { pid: number };
-    try { process.kill(pid, 0); return false; } catch (error) { return (error as NodeJS.ErrnoException).code === "ESRCH"; }
-  } catch { return false; }                                     // yazılmakta olan kilit canlı sayılır / a lock being written counts as alive
+/** Aynı kopyada iki pencere birden dosya değiştirmesin. Kilit başkasındaysa tanımsız döner. / Keeps two windows from changing the files of one clone together. Undefined when another one holds the lock. */
+export async function lockProject(project: LanguageProject, storage: string): Promise<(() => void) | undefined> {
+  const file = lockFile(project, storage), content = JSON.stringify({ pid: process.pid, token: randomUUID() });
+  const mine = (): boolean => { try { return readFileSync(file, "utf8") === content; } catch { return false; } };
+  mkdirSync(dirname(file), { recursive: true });
+  try { writeFileSync(file, content, { flag: "wx" }); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") { rmSync(file, { force: true }); removeEmpty(dirname(file)); throw error; }
+    if (lockIsHeld(project, storage)) return undefined;
+    // Ölü kilidi aynı anda iki pencere devralabilir; son yazan kazanır ve öteki bunu görür. / Two windows may take over a dead lock at once; the last writer wins, and the other one sees it.
+    writeFileAtomic(file, Buffer.from(content));
+    await new Promise((done) => { setTimeout(done, 80); });
+    if (!mine()) return undefined;
+  }
+  const beat = setInterval(() => { try { utimesSync(file, new Date(), new Date()); } catch { /* sonraki vuruşta / at the next beat */ } }, BEAT_MS);
+  beat.unref();
+  return () => { clearInterval(beat); if (mine()) rmSync(file, { force: true }); removeEmpty(dirname(file)); };
 }
 
 // ── ÖZGÜN HÂL / THE ORIGINALS ────────────────────────────────────────────────
 
-/** Git'in dizinde tuttuğu `.sar` dosyaları: mutlak yol → nesne kimliği. / The `.sar` files in the git index: absolute path to object id. */
-export async function gitIndex(project: LanguageProject): Promise<Map<string, string>> {
+/** Git bu klasörde çalışmıyorsa nedeni: bulunamadı ya da kendisi reddediyor. / Why git does not work in this folder, if it does not: it was not found, or it refuses. */
+export const gitTrouble = (project: LanguageProject, git = "git"): Promise<Error | undefined> => new Promise((done) => {
+  execFile(git, ["-C", project.root, "rev-parse", "--git-dir"], { env: { ...process.env, LC_ALL: "C" } }, (error, _, stderr) => { done(error ? gitFailure(error, stderr) : undefined); });
+});
+/** Git yok ya da yalnız Xcode'u çağıran bir taslak var. / There is no git, or only the stub that asks for Xcode. */
+export class GitMissing extends Error {}
+export class GitError extends Error {}
+export const gitFailure = (error: Error, stderr: string): Error =>
+  new ((error as NodeJS.ErrnoException).code === "ENOENT" || /xcode-select|xcrun: error/u.test(stderr) ? GitMissing : GitError)(stderr.trim() || error.message);
+
+/** Git'in dizinde tuttuğu `.sar` dosyaları: mutlak yol (`pathKey`) → nesne kimliği. / The `.sar` files in the git index: absolute path (`pathKey`) to object id. */
+export async function gitIndex(project: LanguageProject, git?: string): Promise<Map<string, string>> {
   const result = new Map<string, string>();
   if (!project.git) return result;
-  const out = await runGit(project.root, ["ls-files", "-s", "-z", "--", "."]);
+  const out = await runGit(project.root, ["ls-files", "-s", "-z", "--", "."], "", git);
   for (const entry of out?.toString("utf8").split("\0") ?? []) {
     const m = /^\d+ ([0-9a-f]+) 0\t(.+\.sar)$/su.exec(entry);
-    if (m) result.set(join(project.root, m[2]!), m[1]!);
+    if (m) result.set(pathKey(join(project.root, m[2]!)), m[1]!);
   }
   return result;
 }
@@ -221,10 +289,10 @@ export function gitHolds(objectId: string | undefined, bytes: Uint8Array): boole
 }
 
 /** Nesnelerin içerikleri, tek git süreciyle. / Contents of the objects, with one git process. */
-export async function gitContents(project: LanguageProject, ids: readonly string[]): Promise<Map<string, Buffer>> {
+export async function gitContents(project: LanguageProject, ids: readonly string[], git?: string): Promise<Map<string, Buffer>> {
   const result = new Map<string, Buffer>();
   if (ids.length === 0) return result;
-  const out = await runGit(project.root, ["cat-file", "--batch"], ids.join("\n") + "\n");
+  const out = await runGit(project.root, ["cat-file", "--batch"], ids.join("\n") + "\n", git);
   for (let at = 0; out && at < out.length;) {
     const end = out.indexOf(10, at);
     if (end < 0) break;
@@ -238,9 +306,9 @@ export async function gitContents(project: LanguageProject, ids: readonly string
 }
 
 /** Git'in çıktısı; git yoksa ya da hata verirse tanımsız. / Output of git; undefined without git or on an error. */
-function runGit(folder: string, args: readonly string[], input = ""): Promise<Buffer | undefined> {
+function runGit(folder: string, args: readonly string[], input = "", git = "git"): Promise<Buffer | undefined> {
   return new Promise((done) => {
-    const child = spawn("git", ["-C", folder, ...args], { env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" }, stdio: ["pipe", "pipe", "ignore"] });
+    const child = spawn(git, ["-C", folder, ...args], { env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" }, stdio: ["pipe", "pipe", "ignore"] });
     const parts: Buffer[] = [];
     child.stdout.on("data", (d: Buffer) => { parts.push(d); });
     child.stdin.on("error", () => { /* git erken kapandı / git closed early */ });
@@ -262,9 +330,9 @@ export class Originals {
 
   constructor(storage: string, project: LanguageProject) {
     this.project = project;
-    this.folder = join(storage, "originals", digest(project.root));
+    this.folder = join(storage, "originals", digest(pathKey(project.root)));
   }
-  private place(path: string, after: string): string { return `${relative(this.project.root, path)}\n${after}`; }
+  private place(path: string, after: string): string { return `${pathKey(relative(this.project.root, path))}\n${after}`; }
 
   /** Dosya yazılmadan önce çağrılır; kopya diske inmeden dönmez. / Call it before the file is written; returns when the copy is on the disk. */
   keep(path: string, before: Uint8Array, after: Uint8Array, now = new Date()): void {
@@ -287,7 +355,7 @@ export class Originals {
         let lines: string[] = [];
         try { lines = readFileSync(join(this.folder, stamp, "index.jsonl"), "utf8").split("\n"); } catch { /* yarım kalmış kopya / an unfinished copy */ }
         for (const line of lines) {
-          try { const e = JSON.parse(line) as { path: string; copy: string; after: string }; this.known.set(`${e.path}\n${e.after}`, join(this.folder, stamp, e.copy)); }
+          try { const e = JSON.parse(line) as { path: string; copy: string; after: string }; this.known.set(`${pathKey(e.path)}\n${e.after}`, join(this.folder, stamp, e.copy)); }
           catch { /* yarım satır / an unfinished line */ }
         }
       }

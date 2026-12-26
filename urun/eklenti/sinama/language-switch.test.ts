@@ -288,7 +288,7 @@ test("a file that fails the way-back check is not touched and is listed; so are 
   assert.equal(read(root, "is/mixed.sar"), mixed);
   assert.equal(read(root, "is/broken.sar"), BROKEN);
   assert.ok(readFileSync(join(root, "is/latin.sar")).equals(latin));
-  assert.match(shown[1]!.text, /^2 files are now in English\. 3 files were left in Turkish because they could not be translated without loss\.$/u);
+  assert.equal(shown[1]!.text, `2 files are now in English. ${EN.leftOut(3, "tr", ["syntax", "encoding", "lossy"])}`);
   assert.deepEqual(picked.slice(0, 3).map((p) => [p.label, p.detail]), [
     ["broken.sar", "left in Turkish: the file has a syntax error"],
     ["latin.sar", "left as it is: the file is not UTF-8"],

@@ -3,12 +3,12 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { translateText } from "../../cekirdek/src/translate-text.ts";
 import { gitContents, gitHolds, gitIndex, Originals, projectsAround, pruneOriginals, sarFiles, writeFileAtomic, type LanguageProject } from "../src/language-project.ts";
-import { lineEdits, planTranslation, planUnification, translateProject, undoTranslation, type GitFilter, type TranslationRequest } from "../src/project-translation.ts";
+import { lineEdits, planTranslation, planUnification, translateProject, type GitFilter, type TranslationRequest } from "../src/project-translation.ts";
 
 const temporary = realpathSync(mkdtempSync(join(tmpdir(), "sarmal-translation-")));
 after(() => { rmSync(temporary, { recursive: true, force: true }); });
@@ -51,9 +51,19 @@ test("there and back without an editor: every byte returns, by the later switch 
     assert.equal(readFileSync(path, "utf8"), translateText(PLAN, "en").text);
     assert.ok(there.state === "done" && there.changed.length === 2 && there.left.length === 0);
     assert.equal((await translateProject(request(p, "en"))).state === "done" && existsSync(path), true);
-    if (git) await translateProject(request(p, "tr")); else await undoTranslation(request(p, "tr"), there.state === "done" ? there.changed : []);
+    await translateProject({ ...request(p, "tr"), answer: git ? "follow" : "keep" });
     assert.equal(readFileSync(path, "utf8"), PLAN);
   }
+});
+
+test("a broken file that is repaired while it is being read is looked at again", async () => {
+  const { path, p } = project(), broken = PLAN.replace('"', "");
+  writeFileSync(path, broken);
+  // Kullanıcı tam o anda onarır: dosya okunmuş, hâli henüz ölçülmemiştir. / The user repairs it at that very moment: the file is read, its state is not yet measured.
+  const host = { openFile: (file: string) => { if (file === path && readFileSync(path, "utf8") === broken) writeFileSync(path, PLAN); return undefined; } };
+  const result = await translateProject({ ...request(p, "en"), host });
+  assert.ok(result.state === "done" && result.finished && result.left.length === 0, "the repaired file was left behind");
+  assert.equal(readFileSync(path, "utf8"), translateText(PLAN, "en").text);
 });
 
 test("copies of originals: two of the same file live side by side and are removed after 30 days", () => {
@@ -80,11 +90,14 @@ test("a file git does not store gets a copy; a stored one does not", async () =>
   assert.equal(copies.of(path, readFileSync(path)), undefined);
 });
 
-test("an interrupted write leaves the old file", () => {
-  const { path } = project();
-  mkdirSync(`${path}.sarmal-tmp`);
-  assert.throws(() => writeFileAtomic(path, Buffer.from("half")));
+test("a write that fails leaves the old file and no temporary one", { skip: process.getuid?.() === 0 }, () => {
+  const { path } = project(), folder = dirname(path), names = readdirSync(folder);
+  chmodSync(folder, 0o555);
+  try { assert.throws(() => writeFileAtomic(path, Buffer.from("half"))); } finally { chmodSync(folder, 0o755); }
   assert.equal(readFileSync(path, "utf8"), PLAN);
+  assert.equal(writeFileAtomic(path, Buffer.from("half"), () => false), false, "another program wrote the file meanwhile");
+  assert.equal(readFileSync(path, "utf8"), PLAN);
+  assert.deepEqual(readdirSync(folder), names);
 });
 
 test("line edits rebuild the target and touch only what differs", () => {

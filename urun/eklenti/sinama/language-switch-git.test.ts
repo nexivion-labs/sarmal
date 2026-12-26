@@ -8,7 +8,7 @@ import type { Lang } from "../../cekirdek/src/vocabulary.ts";
 
 const { gitFilterWith } = await import("../src/language-switch.ts");
 const { projectsAround } = await import("../src/language-project.ts");
-const { translateProject, undoTranslation } = await import("../src/project-translation.ts");
+const { translateProject } = await import("../src/project-translation.ts");
 
 /** Hizası bozuk ve iki dilli satır: dönüştürücü tek başına geri getiremez. / Ragged and mixed: the converter alone could not bring it back. */
 const MIXED = `Adım( kod: X-1, status: pending, ne: "bir", görev: [ "x" ] )\n`;
@@ -39,7 +39,7 @@ test("there: git sees no change and stores one Turkish line for one edit; back: 
 test("Undo directly after the switch brings every byte back", async () => {
   const { repo, files, go } = setup(), there = await translateProject(go("en"));
   assert.ok(there.state === "done");
-  await undoTranslation(go("tr"), there.changed);
+  await translateProject({ ...go("tr"), answer: "keep" });
   for (const [name, text] of Object.entries(files)) assert.equal(repo.read(name), text, name);
   assert.equal(repo.dirty(), "");
 });

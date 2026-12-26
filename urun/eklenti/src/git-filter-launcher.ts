@@ -24,15 +24,16 @@ export function launcherScript(runtimes: readonly string[], language: "tr" | "en
   return `#!/bin/sh
 # Written by the Sarmal extension for VS Code; removed together with the filter.
 here=$(dirname "$0")
+tree=$(git rev-parse --git-dir 2>/dev/null) || tree=$here/.. # the record of this working tree lives here
 unset NODE_OPTIONS NODE_PATH
 ELECTRON_RUN_AS_NODE=1; export ELECTRON_RUN_AS_NODE
-if [ -f "$here/filter.js" ] && [ -f "$here/settings.json" ]; then
+if [ -f "$here/filter.js" ] && [ -f "$here/package.json" ] && [ -f "$here/settings.json" ]; then
   for node in ${runtimes.map(quote).join(" ") || "''"}; do # checked when the filter was installed
-    [ -n "$node" ] && [ -x "$node" ] && exec "$node" "$here/filter.js"
+    [ -n "$node" ] && [ -x "$node" ] && exec "$node" "$here/filter.js" "$tree"
   done
   for node in "$(command -v node 2>/dev/null)" /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node; do
     if [ -n "$node" ] && [ -x "$node" ] && "$node" -e 'process.exit(parseInt(process.versions.node) >= 18 ? 0 : 1)' >/dev/null 2>&1 </dev/null; then
-      exec "$node" "$here/filter.js"
+      exec "$node" "$here/filter.js" "$tree"
     fi
   done
 fi

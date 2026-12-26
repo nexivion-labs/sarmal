@@ -36,10 +36,10 @@ export function faults(name: string, source: string): Fault[] {
 }
 
 /**
- * Dil sözcüğü OLMAYAN dört yer: dosya adı, görünüm kimliği, onay cümlesi, gösterim kısaltması. Sayı yalnız azalabilir.
- * Four spots that are NO words of the language: a file name, a view id, an approval sentence, a shortened text. Counts may only go down.
+ * Dil sözcüğü OLMAYAN altı yer: dosya adı, görünüm kimliği, onay cümlesi, gösterim kısaltması ve git ile işletim sisteminin iki İngilizce hata sözü ("not"). Sayı yalnız azalabilir.
+ * Six spots that are NO words of the language: a file name, a view id, an approval sentence, a shortened text and two English errors of git and the system ("not"). Counts may only go down.
  */
-const LEFT: Readonly<Record<string, number>> = { "durum-cekirdek.ts": 1, "panel-cekirdek.ts": 1, "onay-cekirdek.ts": 2 };
+const LEFT: Readonly<Record<string, number>> = { "durum-cekirdek.ts": 1, "panel-cekirdek.ts": 1, "onay-cekirdek.ts": 2, "project-translation.ts": 2 };
 
 test("no source file measures a written word by its canonical name or searches it with a regular expression", () => {
   const found: Record<string, Fault[]> = {};
