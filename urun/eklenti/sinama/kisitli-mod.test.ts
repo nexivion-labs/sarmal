@@ -90,6 +90,9 @@ test("MGZ-A08: dil tanımı ve renklendirme bildirimseldir ve ASCII dışı harf
   assert.ok(dil?.extensions?.includes(".sar"), ".sar uzantısı Sarmal diline bildirimle bağlı değil");
   const dilbilgisi = PAKET.contributes.grammars.find((g) => g.language === "sarmal");
   assert.ok(dilbilgisi && existsSync(yol(join("..", dilbilgisi.path))), "renklendirmenin dilbilgisi bildirimde ya da diskte yok");
+  // VS Code İngilizce çalışırken her `ı` harfini i'nin benzeri sanıp turuncu kutuya alıyordu.
+  // With an English VS Code every `ı` got an orange box, because it looks like an i.
+  assert.equal(PAKET.contributes.configurationDefaults["[sarmal]"]?.["editor.unicodeHighlight.ambiguousCharacters"], false);
   assert.equal(PAKET.contributes.configurationDefaults["[sarmal]"]?.["editor.unicodeHighlight.nonBasicASCII"], false,
     "Kısıtlı Modda VS Code Türkçe harflerin hepsini kutuyla işaretler — Sarmal dili için bu işaret varsayılan olarak kapalı olmalı");
 });

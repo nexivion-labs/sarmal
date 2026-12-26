@@ -245,7 +245,8 @@
         "editor.bracketPairColorization.enabled": true,
         "editor.bracketPairColorization.independentColorPoolPerBracketType": true,
         "editor.semanticHighlighting.enabled": true,
-        "editor.unicodeHighlight.nonBasicASCII": false
+        "editor.unicodeHighlight.nonBasicASCII": false,
+        "editor.unicodeHighlight.ambiguousCharacters": false
       },
       "editor.semanticTokenColorCustomizations": {
         "enabled": true,
