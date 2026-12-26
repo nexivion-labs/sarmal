@@ -580,7 +580,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       AltKatman( kod: ALT-IKD-KBL-SNM, departman: sınama, ad: "İki Dilde Tam Sınama",
         ne: "☘️ Dosya eşitliği, süitler, paket ve temiz kurulum" ) {
 
-        Adım( kod: IKD-KBL-A01, ad: "İkiz Korpus Eşitliği", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A03, IKD-DIL-A04 ],
+        Adım( kod: IKD-KBL-A01, ad: "İkiz Korpus Eşitliği", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A03, IKD-DIL-A04, IKD-DIL-A05, IKD-DIL-A06, IKD-DIL-A07 ],
           referans: [ OZK-19, OZK-21 ],
           ne: "👯 Depodaki her .sar dosyasının İngilizceye gidip geri dönmesi ve iki dildeki deponun motor için aynı depo olduğunun gösterilmesi" ) {
           görev: [
