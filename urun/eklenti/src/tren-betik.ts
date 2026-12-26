@@ -81,6 +81,8 @@ svg.tr-iplik{position:absolute;left:0;top:0;overflow:visible;pointer-events:none
 .tr-depler{position:relative;z-index:1;display:flex}
 .tr-dep-bas{display:flex;align-items:baseline;gap:6px;margin:0 0 6px;font-size:10px;line-height:14px;font-weight:600;letter-spacing:.06em;
   text-transform:uppercase;color:var(--vscode-descriptionForeground);white-space:nowrap;overflow:hidden}
+/* Sayı bölünmez ve ada yapışmaz: "6 ajan" iki satıra inmesin. / The count never breaks into two lines. */
+.tr-dep-say{flex:none;white-space:nowrap}
 /* Şeritler (varsayılan): her departman bir yatay şerit; adı solda, ekipler sağa akar. */
 .tr-sema[data-gorunum="seritler"] .tr-depler{flex-direction:column}
 .tr-sema[data-gorunum="seritler"] .tr-dep{display:flex;align-items:flex-start;gap:12px;padding:6px 0;border-top:1px solid ${KENARLIK}}
@@ -97,7 +99,7 @@ svg.tr-iplik{position:absolute;left:0;top:0;overflow:visible;pointer-events:none
 .tr-ac:focus-visible,.ajan:focus-visible,.cip:focus-visible,[data-git]:focus-visible,[data-sec]:focus-visible,.ad-c:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:1px}
 @media (max-width:${TREN_DAR_PX - 1}px){
   .tr-sema[data-gorunum="seritler"] .tr-dep{flex-direction:column;gap:4px}
-  .tr-sema[data-gorunum="seritler"] .tr-dep-bas{flex:none;flex-direction:row}
+  .tr-sema[data-gorunum="seritler"] .tr-dep-bas{flex:none;flex-direction:row;gap:6px}
 }
 /* Sütunlar: her departman yan yana bir sütun, ekipler alt alta. */
 .tr-sema[data-gorunum="sutunlar"] .tr-depler{flex-direction:row;align-items:flex-start;gap:12px}

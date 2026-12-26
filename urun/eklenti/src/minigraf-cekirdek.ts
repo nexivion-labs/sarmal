@@ -766,13 +766,14 @@ a{text-decoration:none}
 .nokta.ac::after{content:"";position:absolute;left:8px;top:calc(50% + 5px);bottom:0;border-left:1px solid var(--iz);pointer-events:none}
 ${DURUM_RENKLERI}
 .simge{flex:0 0 16px;margin-left:2px;text-align:center;font-size:11px;pointer-events:none}
-.ad{flex:1 1 auto;min-width:0;margin-left:4px;overflow:hidden;text-overflow:ellipsis}
+/* Uzun bir teslim yolu adı yok etmesin: ad en az beş harf kalır, sonra yol kısalır. / A long path never hides the name. */
+.ad{flex:1 10000 auto;min-width:5ch;margin-left:4px;overflow:hidden;text-overflow:ellipsis}
 .rozet{flex:0 0 auto;margin-left:6px;font-size:10px;color:var(--vscode-descriptionForeground)}
 .ms{width:12px;height:12px;margin-right:2px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .rozet.eksik{color:var(--vscode-editorWarning-foreground,var(--vscode-descriptionForeground))}
 /* Daralan satırın "gizli satır" yazısı dar panelde ilk kısalır: ad ve meyve sayacı yerinde kalır. */
-.rozet.gz{flex-shrink:1000;min-width:3ch;overflow:hidden;text-overflow:ellipsis}
-.tip{flex:0 0 auto;max-width:45%;min-width:0;margin-left:10px;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:10px;color:var(--vscode-descriptionForeground)}
+.rozet.gz{flex-shrink:10000000;min-width:3ch;overflow:hidden;text-overflow:ellipsis}
+.tip{flex:0 1 auto;max-width:45%;min-width:0;margin-left:10px;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:10px;color:var(--vscode-descriptionForeground)}
 /* DAR PANEL: tip sütunu ilk gizlenir; ad ve durum noktası kalır. */
 @media (max-width:239px){.tip{display:none}}
 .k{color:var(--vscode-descriptionForeground);padding:6px}

@@ -51,7 +51,8 @@ button{font:inherit;color:inherit}
 .sekme{display:inline-flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;height:100%;padding:0 9px;margin:0;border:0;border-radius:0;
   background:none;cursor:pointer;color:var(--vscode-descriptionForeground);font-size:11px;line-height:1;white-space:nowrap;opacity:.85}
 .sekme svg{flex:none;width:14px;height:14px}
-.sekme .sk-ad{overflow:hidden;text-overflow:ellipsis}
+/* Kırpan kutu harfin altını da kesmesin: g ve y için satır boyu yazıdan büyüktür. / Room for the lower part of g and y. */
+.sekme .sk-ad{overflow:hidden;text-overflow:ellipsis;line-height:16px}
 .sekme:hover{color:var(--vscode-foreground);opacity:1}
 .sekme[aria-selected="true"]{color:var(--vscode-foreground);opacity:1;box-shadow:inset 0 -2px 0 ${MARKA_MAVISI}}
 .sekme:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:-2px}

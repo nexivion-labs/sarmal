@@ -641,3 +641,9 @@ test("Mini Graf köprüsü tektir: HTML ve SVG bağı harf büyüklüğünden ba
   assert.doesNotMatch(sec, /innerHTML/, "seçim grafı yeniden yazıyor");
   assert.match(PANEL_BETIGI, /m\.tip === 'grafSec'\) \{\s*grafSec\(m\.href\);/);
 });
+
+test("sekme adında g ve y harfinin altı kesilmez / the lower part of g and y is not cut off in a tab label", () => {
+  const rule = /\.sekme \.sk-ad\{([^}]*)\}/.exec(PANEL_STILI)![1]!, size = Number(/\.sekme\{[^}]*font-size:(\d+)px/.exec(PANEL_STILI)![1]);
+  assert.match(rule, /overflow:hidden/);
+  assert.ok(Number(/line-height:(\d+)px/.exec(rule)?.[1] ?? 0) >= size * 1.3, rule);
+});
