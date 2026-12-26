@@ -56,6 +56,13 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-DIL-A01, ad: "İki Dilin Ortak Sözlüğü", durum: beklemede, öncelik: p0, bağımlı: [],
           referans: [ OZK-19 ],
+          üretir: [
+            Kod( kod: KOD-SOZCUK-VERISI, dosya: "urun/cekirdek/src/vocabulary-data.ts", ne: "🍎 Sözlükten üretilen veri: her sözcüğün rolü ve İngilizcesi; ayrıştırıcı diskten okumadan kullanır" ),
+            Kod( kod: KOD-SOZCUK-URET, dosya: "urun/cekirdek/src/vocabulary-generate.ts", ne: "🍎 Sözcük verisini dil sözlüğünden üreten araç; ikinci koşusu tek bayt değiştirmez" ),
+            Kod( kod: KOD-SOZCUK-ARAMA, dosya: "urun/cekirdek/src/vocabulary.ts", ne: "🍎 Bir sözcüğün karşılığını rolüne göre bulan arama işlevleri" ),
+            Kod( kod: KOD-KARISIK-DIL, dosya: "urun/cekirdek/src/mixed-language.ts", ne: "🍎 Bir metinde öteki dilden kalan sözcükleri sayan ölçer" ),
+            Kod( kod: KOD-SNM-SOZCUK, dosya: "urun/cekirdek/sinama/vocabulary.test.ts", ne: "🍎 Sözlüğün iki yönde tam ve çakışmasız olduğunu ölçer" )
+          ],
           ne: "📖 Dilin her sözcüğünün tek bir kaynakta Türkçe ve İngilizce karşılığıyla durması. Bugünkü sözlükte eksik alanlar, iki Türkçe sözcüğe verilmiş aynı İngilizce karşılık ve bulunamayan durum değerleri vardır; motor, editör ve dönüştürücü ancak eksiksiz bir sözlük üzerine kurulabilir." ) {
           görev: [
             "oz/ceviri/dil-sozlugu.json dosyasını bütün tipler, kenarlar, alanlar, kapalı değerler, motor sözcükleri ve tanı kimlikleri için tamamla; bu dosya tek kaynak olarak kalır.",
@@ -76,6 +83,15 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-DIL-A02, ad: "Ayrıştırıcının İki Dili Tanıması", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A01 ],
           referans: [ OZK-19, HTR-YINELENEN-ALTKATMAN-KODU-YANLIS-TANI ],
+          üretir: [
+            Kod( kod: KOD-DOSYA-DILI, dosya: "urun/cekirdek/src/file-language.ts", ne: "🍎 Dosyanın dilini tanınan sözcüklerin çoğunluğundan bulur" ),
+            Kod( kod: KOD-PROJE-DILI, dosya: "urun/cekirdek/src/project-language.ts", ne: "🍎 Projenin dilini kök dosyasından okur" ),
+            Kod( kod: KOD-SNM-IKI-DIL-METNI, dosya: "urun/cekirdek/sinama/bilingual-fixture.ts", ne: "🍎 Sözlükteki her sözcüğü taşıyan, iki dilde yazılan sınama metni" ),
+            Kod( kod: KOD-SNM-IKI-DIL-AYRISTIRICI, dosya: "urun/cekirdek/sinama/bilingual-parser.test.ts", ne: "🍎 Türkçe ve İngilizce yazımın aynı ağacı verdiğini ölçer" ),
+            Kod( kod: KOD-SNM-DOSYA-DILI, dosya: "urun/cekirdek/sinama/file-language.test.ts", ne: "🍎 Dosya, proje ve okuyan dilinin bulunuşunu ölçer" ),
+            Kod( kod: KOD-SNM-IKI-DIL-OKURLAR, dosya: "urun/cekirdek/sinama/bilingual-readers.test.ts", ne: "🍎 Ham metin okuyan yerlerin iki dilde aynı bulguyu verdiğini ölçer" ),
+            Kod( kod: KOD-SNM-IKI-DIL-DEPO, dosya: "urun/cekirdek/sinama/two-language-repository.test.ts", ne: "🍎 Deponun İngilizce ikizinin aynı bulguları ve aynı grafı verdiğini, durum değişikliğinin iki dilde eş olduğunu ölçer" )
+          ],
           ne: "🗣️ Faz ile Phase, görev ile task, durum: beklemede ile status: pending yazımlarının motor için aynı şey olması. Çeviri yalnız ayrıştırıcıda yapılır; motorun geri kalanı bugünkü gibi Türkçe adlarla çalışır, böylece Türkçe sözcük kullanan üç binden fazla yer okuma için değişmez." ) {
           görev: [
             "Ayrıştırıcıya her sözcüğün rolünü (tip, alan, belirli bir alanın değeri, kullanıcının kendi anahtarı) göz önüne alarak iki dili tanıt ve asıl adın yanına dosyadaki yazımı koy.",
@@ -98,6 +114,13 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-DIL-A03, ad: "Kayıpsız Dil Dönüştürücüsü", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
           referans: [ OZK-19, OZK-21 ],
+          üretir: [
+            Kod( kod: KOD-METIN-CEVIRI, dosya: "urun/cekirdek/src/translate-text.ts", ne: "🍎 Bir .sar metnini kayıpsız çeviren dönüştürücü" ),
+            Kod( kod: KOD-PROJE-CEVIRI, dosya: "urun/cekirdek/src/translate-project.ts", ne: "🍎 Bir klasörün .sar dosyalarını ölçerek çevirir; şüpheli dosyaya dokunmaz" ),
+            Kod( kod: KOD-SNM-METIN-CEVIRI, dosya: "urun/cekirdek/sinama/translate-text.test.ts", ne: "🍎 Çevirinin geri döndüğünü ve ağacı değiştirmediğini ölçer" ),
+            Kod( kod: KOD-SNM-PROJE-CEVIRI, dosya: "urun/cekirdek/sinama/translate-project.test.ts", ne: "🍎 Proje çevirisinin güvenlik ölçümlerini sınar" ),
+            Kod( kod: KOD-SNM-ZOR-METIN, dosya: "urun/cekirdek/sinama/hostile-source.ts", ne: "🍎 Zor yazılmış .sar metni üreten sınama yardımcısı" )
+          ],
           ne: "🔁 Bir .sar dosyasını Türkçeden İngilizceye ve geri çeviren dönüştürücü. Yalnız dilin kendi sözcüklerini değiştirir; cümlelere, kodlara, yorumlara ve belge bloklarına dokunmaz." ) {
           görev: [
             "Dönüştürücüyü urun/cekirdek/src/translate-text.ts dosyasına yaz. Değişecek sözcüklerin listesini ayrıştırıcıdan alır; kendi başına metin aramaz.",
@@ -118,6 +141,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-DIL-A04, ad: "Yazan Araçların Dosyanın Dilini Koruması", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
           referans: [ OZK-19 ],
+          üretir: [
+            Kod( kod: KOD-SNM-IKI-DIL-YAZICI, dosya: "urun/cekirdek/sinama/bilingual-writers.test.ts", ne: "🍎 Yazan yolların dosyanın dilini koruduğunu ölçer" ),
+            Kod( kod: KOD-SNM-IKI-DIL-BICIM, dosya: "urun/cekirdek/sinama/bilingual-formatter.test.ts", ne: "🍎 Biçimlendiricinin iki dilde aynı yerden böldüğünü ölçer" )
+          ],
           ne: "✍️ Bir .sar dosyasına yazan her motor aracının, dosya hangi dilde yazılmışsa o dilde yazması. Bugünkü yazma yolu İngilizce bir durumu değiştirmeyi reddeder, çünkü değiştireceği sözcüğün uzunluğunu Türkçe karşılığından hesaplar." ) {
           görev: [
             "Durum yazan, koşu kaydı yazan ve tek bir değeri değiştiren yolları dosyadaki yazımın uzunluğunu kullanacak ve dosyanın dilindeki sözcüğü yazacak biçimde düzelt.",
@@ -137,6 +164,21 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-DIL-A05, ad: "Tanı, Komut Satırı ve MCP Metinlerinin Seçilen Dilde Konuşması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
           referans: [ OZK-19, OZK-20 ],
+          üretir: [
+            Kod( kod: KOD-ILETI-ADLARI, dosya: "urun/cekirdek/src/message-names.ts", ne: "🍎 İletideki adları dosyanın diline, tanı kimliğini okuyanın diline çevirir" ),
+            Kod( kod: KOD-TURKCE-EK, dosya: "urun/cekirdek/src/turkish-suffix.ts", ne: "🍎 Türkçe cümlede İngilizce ada doğru eki verir" ),
+            Kod( kod: KOD-OKUYAN-DILI, dosya: "urun/cekirdek/src/reader-language.ts", ne: "🍎 Cevabın dilini sırayla arar: girdi, ortam, seçim, VS Code, proje" ),
+            Kod( kod: KOD-SES, dosya: "urun/cekirdek/src/voice.ts", ne: "🍎 Cümleyi okuyanın, adları dosyanın dilinde kuran yardımcı" ),
+            Kod( kod: KOD-SEMA-YUZU, dosya: "urun/cekirdek/src/schema-view.ts", ne: "🍎 Tip kanonunu okuyanın dilinde gösterir" ),
+            Kod( kod: KOD-KOMUT-METINLERI, dosya: "urun/cekirdek/src/command-texts.ts", ne: "🍎 Komut satırının iki dildeki cümleleri ve komut adları" ),
+            Kod( kod: KOD-KOSU-METINLERI, dosya: "urun/cekirdek/src/run-texts.ts", ne: "🍎 Koşu komutlarının iki dildeki cümleleri" ),
+            Kod( kod: KOD-SNM-ILETI-ADLARI, dosya: "urun/cekirdek/sinama/message-names.test.ts", ne: "🍎 Okuyan ile dosya dilinin dört birleşimini ölçer" ),
+            Kod( kod: KOD-SNM-TURKCE-OKUYAN, dosya: "urun/cekirdek/sinama/turkish-reader.ts", ne: "🍎 Sınamalarda okuyanın dilini Türkçeye sabitler" ),
+            Kod( kod: KOD-SNM-KOMUT-DILI, dosya: "urun/cekirdek/sinama/command-language.test.ts", ne: "🍎 Komutların İngilizce okuyana tek Türkçe sözcük basmadığını ölçer" ),
+            Kod( kod: KOD-SNM-IKI-DIL-YUZLER, dosya: "urun/cekirdek/sinama/bilingual-surfaces.test.ts", ne: "🍎 Belge ve bina yüzlerinin iki dilde aynı içeriği verdiğini ölçer" ),
+            Kod( kod: KOD-SNM-MCP-IKI-DIL, dosya: "urun/cekirdek/sinama/mcp-two-languages.test.ts", ne: "🍎 MCP araçlarının iki dilde değer aldığını ve seçilen dilde konuştuğunu ölçer" ),
+            Kod( kod: KOD-SNM-HATIRLATICI-OZNE, dosya: "urun/eklenti/sinama/reminder-subject.test.ts", ne: "🍎 Paneldeki hatırlatıcı sayısının doğru özneyi saydığını ölçer" )
+          ],
           ne: "💬 Motorun söylediği her cümlenin okuyanın dilinde olması ve dosyadaki adları dosyada yazdığı gibi anması. Bugün komut satırının 26 çıktısından 20'si, İngilizce seçilse bile Türkçe cümle basar." ) {
           görev: [
             "Tanı metinlerindeki bütün tip, alan ve değer adlarını işarete çevir; işaret, bulgu dosyaya bağlanırken o dosyanın diliyle bir kez çözülür.",
@@ -160,6 +202,13 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-DIL-A06, ad: "İngilizce Proje Doğuşu ve Şablonlar", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
           referans: [ OZK-19, OZK-22 ],
+          üretir: [
+            Kod( kod: KOD-SNM-DOGUS-YARDIMCI, dosya: "urun/cekirdek/sinama/birth-fixture.ts", ne: "🍎 İngilizce doğuş sınamalarının ortak yardımcısı" ),
+            Kod( kod: KOD-SNM-INGILIZCE-DOGUS, dosya: "urun/cekirdek/sinama/birth-english.test.ts", ne: "🍎 İngilizce doğan dosyalarda Türkçe sözcük kalmadığını ölçer" ),
+            Kod( kod: KOD-SNM-INGILIZCE-DOGUS-DENETIM, dosya: "urun/cekirdek/sinama/birth-english-audit.test.ts", ne: "🍎 İngilizce doğan ağacın denetimden temiz geçtiğini ölçer" ),
+            Kod( kod: KOD-SNM-INGILIZCE-SABLON, dosya: "urun/cekirdek/sinama/templates-english.test.ts", ne: "🍎 Her İngilizce şablonun Türkçe ikiziyle aynı biçimde olduğunu ölçer" ),
+            Kod( kod: KOD-SNM-INGILIZCE-KESIF, dosya: "urun/eklenti/sinama/english-project-discovery.test.ts", ne: "🍎 Eklentinin İngilizce projenin işaretçisini ve geri bildirimini bulduğunu ölçer" )
+          ],
           ne: "🌱 İngilizce seçen bir kullanıcının yeni projesinin baştan sona İngilizce doğması. Bugün doğuş aracı her kullanıcıya Türkçe adlı dosyalar ve Türkçe yönergeler yazar." ) {
           görev: [
             "Doğuş aracına dil seçeneği ekle; seçilmezse okuyanın dili kullanılır.",
@@ -178,6 +227,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         }
 
         Adım( kod: IKD-DIL-A08, ad: "Kardeş Projeden Gelen Karar Bağının Görülmesi", durum: beklemede, öncelik: p1, bağımlı: [],
+          üretir: [
+            Kod( kod: KOD-KARAR-BAGLARI, dosya: "urun/cekirdek/src/decision-links.ts", ne: "🍎 Denetlenen klasördeki bütün projelerden karar bağlarını toplar" ),
+            Kod( kod: KOD-SNM-KARAR-BAGLARI, dosya: "urun/cekirdek/sinama/decision-links.test.ts", ne: "🍎 Kardeş projeden gelen karar bağını ve bağsız kararı sınar" )
+          ],
           ne: "🔗 Bir projede yazılmış kararı başka bir projenin Adımı uyguladığında, motorun bu bağı görmemesi ve kararı uygulanmamış sayması. 2026-12-26 ölçümünde yedi projeli bir çalışma alanındaki 11 uyarının 9'u bu yüzden yanlıştır." ) {
           görev: [
             "Uygulanmamış karar denetiminin bağları yalnız denetlenen projeden değil, denetlenen klasördeki bütün projelerden toplamasını sağla.",
