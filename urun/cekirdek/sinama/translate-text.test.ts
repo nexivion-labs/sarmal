@@ -10,6 +10,7 @@ import { bicimle } from "../src/bicimle.ts";
 import { applyEdits, translateText } from "../src/translate-text.ts";
 import type { TranslateMode, Translation } from "../src/translate-text.ts";
 import { everyWord, meaning } from "./bilingual-fixture.ts";
+import { hostileSource } from "./hostile-source.ts";
 
 const tree = (source: string): string => meaning(ayristir(belirtecle(source)));
 /** Çevirir ve her çeviride geçerli olan sözleri sınar. / Translates and checks what must hold for every translation. */
@@ -163,6 +164,79 @@ test("düzenlemeler küçüktür ve örtüşmez / the edits are small and disjoi
     { line: 1, column: 1, length: 4, text: "Step" }, { line: 1, column: 7, length: 3, text: "id" }, { line: 1, column: 15, length: 2, text: "what" },
     { line: 1, column: 41, length: 5, text: "status" }, { line: 1, column: 48, length: 6, text: "blocked" },
   ]);
+});
+
+// ── ZOR GİRDİLER / HOSTILE INPUTS ────────────────────────────────────────────
+
+test("boşluksuz yazılmış değer bozulmaz / a value written without a space survives", () => {
+  // Hizada hiç boşluğu olmayan değer ile onun önüne eklenen boşluk aynı sütundadır.
+  // The value and the space added before it start in the same column.
+  assert.equal(english(`Model( kademe:usta,\n       durum: bloklu )`), `Model( tier:  expert,\n       status:blocked )`);
+  assert.equal(english(`Adım( görev:"x",\n      kabul:"y" )`), `Step( task:"x",\n      acceptance:"y" )`);
+});
+
+test("sekmeyle hizalanmış satırda boşluk değişmez / lines aligned with tabs keep their white space", () => {
+  assert.equal(english(`Adım( kod: A ) {\n\tgörev:\t"x" // bir\n\tkabul:\t"y"\t// iki\n}`), `Step( id: A ) {\n\ttask:\t"x" // bir\n\tacceptance:\t"y"\t// iki\n}`);
+});
+
+test("alanlar arasındaki yorum yerinde kalır / comments between fields stay where they are", () => {
+  assert.equal(english(`Adım /* tip */ ( /* görev: */ kod /* kod */ : /* A */ A, // durum: bloklu\n  /* ad: "x"\n  durum: */ durum: /* → */ bloklu )`),
+    `Step /* tip */ ( /* görev: */ id /* kod */ : /* A */ A, // durum: bloklu\n  /* ad: "x"\n  durum: */ status: /* → */ blocked )`);
+});
+
+test("alandan önceki emoji sütunu kaydırmaz / emoji before a field do not shift the columns", () => {
+  assert.equal(english(`Adım( kod: A, ad: "👩‍👩‍👧 🇹🇷 é", durum: bloklu ) // 🍃`), `Step( id: A, name: "👩‍👩‍👧 🇹🇷 é", status: blocked ) // 🍃`);
+  assert.equal(english(`🍃( 🆔: A, ne: "🍃", durum: bloklu )`), `🍃( 🆔: A, what: "🍃", status: blocked )`);
+});
+
+test("kapanış etiketi sonundaki boşluk ve birden çok ayraçla da çevrilir / the closing label is found with trailing spaces and several brackets", () => {
+  assert.equal(english(`Faz( kod: F ) { Blok( kod: B ) {\n} } // ── Faz F kapanışı ──  \n`), `Phase( id: F ) { Block( id: B ) {\n} } // ── Phase F end ──  \n`);
+  assert.equal(english(`Faz( kod: F ) { // ── Faz F kapanışı ──\n}`), `Phase( id: F ) { // ── Faz F kapanışı ──\n}`, "ayraçtan sonra değilse etiket değildir / no label without a closing bracket");
+});
+
+test("CRLF dosyanın yerleşimi LF dosyanınki gibidir / a CRLF file gets the layout of the LF file", () => {
+  // Biçimlendirici parametre satırını gövdeyle aynı kümede hizalar. / The formatter aligns the parameter line with the body.
+  const source = `Adım( kod: A,\n  ne:    "x" ) {\n  görev: "y"\n  kabul: "z"\n}\n`;
+  assert.equal(english(source), `Step( id: A,\n  what:       "x" ) {\n  task:       "y"\n  acceptance: "z"\n}\n`);
+  for (const mode of ["plain", "default"] as const) assert.equal(english(source.replaceAll("\n", "\r\n"), mode), english(source, mode).replaceAll("\n", "\r\n"));
+});
+
+test("boş ve sözcüksüz dosya olduğu gibi döner / an empty file and a file without words come back as they are", () => {
+  for (const source of ["", " ", "\n", "\r\n\t", "// durum: bloklu", "/// Adım\n", "/* Faz */"]) assert.deepEqual(translateText(source, "en"), { text: source, exact: true, inexactLines: [], changed: 0, edits: [] });
+});
+
+test("yarım kalmış dosya hatasını söyler ve değişmez / a half-written file tells its error and stays", () => {
+  const whole = `Adım( kod: A, ne: "bir", bağımlı: [ B ] ) { görev: """x""" /* y */ }`;
+  let errors = 0;
+  for (let end = 1; end < whole.length; end++) for (const mode of ["plain", "default"] as const) {
+    const source = whole.slice(0, end), t = translateText(source, "en", mode);
+    if (!t.error) continue;
+    errors++;
+    assert.deepEqual([t.text, t.exact, t.changed, t.edits.length], [source, false, 0, 0], source);
+  }
+  assert.ok(errors > 100);
+});
+
+test("çok uzun satır ve çok derin iç içelik dönüştürücüyü düşürmez / very long lines and very deep nesting do not break the converter", () => {
+  const steps = `Adım( kod: A, durum: bloklu ) `.repeat(20_000), started = performance.now();
+  const t = translateText(steps, "en");
+  assert.equal(t.text, `Step( id: A, status: blocked ) `.repeat(20_000));
+  assert.ok(t.exact);
+  assert.ok(performance.now() - started < 30_000, "süre satır uzunluğunun karesiyle büyümez / time does not grow with the square of the length");
+  const deep = translateText(`Adım( kod: ${"[".repeat(100_000)}${"]".repeat(100_000)} )`, "en");
+  assert.match(deep.error!.ingilizceMesaj, /nested too deeply/u);
+});
+
+test("rastgele zor dosyalar iki kipte de sağlam döner / random hard files come back sound in both modes", () => {
+  const solid = (text: string): string => text.replace(/[ \r]+/gu, "");
+  for (let seed = 0; seed < 150; seed++) {
+    const source = hostileSource(seed);
+    assert.ok(translate(source, "en", "plain", `${seed}`).exact, `${seed}`);
+    const t = translate(source, "en", "default", `${seed}`);
+    assert.equal(solid(translateText(t.text, "tr").text), solid(source), `${seed}: fark yalnız boşluktur / only spaces differ`);
+    assert.equal(solid(t.text), solid(translateText(source, "en", "plain").text), `${seed}: iki kip aynı sözcükleri yazar / both modes write the same words`);
+    assert.equal(t.text.split("\t").length, source.split("\t").length, `${seed}: sekme sekme kalır / a tab stays a tab`);
+  }
 });
 
 // ── DEPONUN KENDİ DOSYALARI / THE FILES OF THE REPOSITORY ────────────────────

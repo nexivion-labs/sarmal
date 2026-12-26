@@ -46,19 +46,27 @@ export interface Translation {
 /** Metni istenen dile çevirir ve geri dönüşü bellekte sınar. Fırlatmaz. / Translates and checks the way back in memory. Never throws for a broken file. */
 export function translateText(source: string, lang: Lang, mode: TranslateMode = "default"): Translation {
   let result: Conversion;
-  try { result = convert(source, lang, mode); }
-  catch (error) {
-    if (!(error instanceof SozDizimHatasi)) throw error;
-    return { error, text: source, exact: false, inexactLines: [], changed: 0, edits: [] };
+  let back: string;
+  try {
+    result = convert(source, lang, mode);
+    if (result.edits.length === 0) return { ...result, exact: true, inexactLines: [] };
+    back = convert(result.text, lang === "en" ? "tr" : "en", mode).text;
+  } catch (error) {
+    return { error: asSyntaxError(error), text: source, exact: false, inexactLines: [], changed: 0, edits: [] };
   }
-  if (result.edits.length === 0) return { ...result, exact: true, inexactLines: [] };
-  const back = convert(result.text, lang === "en" ? "tr" : "en", mode).text;
   const inexactLines: number[] = [];
   if (back !== source) {
     const returned = back.split("\n");
     source.split("\n").forEach((line, i) => { if (line !== returned[i]) inexactLines.push(i + 1); });
   }
   return { ...result, exact: inexactLines.length === 0, inexactLines };
+}
+
+/** Yığını taşıran iç içelik de bir dosya hatasıdır; git süzgeci onunla düşmemelidir. / Nesting that overflows the stack is an error of the file; it must not crash the git filter. */
+function asSyntaxError(error: unknown): SozDizimHatasi {
+  if (error instanceof SozDizimHatasi) return error;
+  if (error instanceof RangeError) return new SozDizimHatasi("Dosyadaki ayraçlar okunamayacak kadar iç içe.", 1, 1, "The brackets of the file are nested too deeply to be read.");
+  throw error;
 }
 
 /** Düzenlemeleri kaynağa uygular. / Applies the edits to the source. */
@@ -69,7 +77,7 @@ export function applyEdits(source: string, edits: readonly TextEdit[]): string {
   for (const [line, list] of byLine) {
     const old = lines[line - 1]!;
     let text = "", at = 0;
-    for (const e of list.sort((a, b) => a.column - b.column)) {
+    for (const e of list.sort((a, b) => a.column - b.column || a.length - b.length)) {
       text += old.slice(at, e.column - 1) + e.text;
       at = e.column - 1 + e.length;
     }
@@ -92,7 +100,9 @@ interface Edit { col: number; len: number; text: string }
 function convert(source: string, lang: Lang, mode: TranslateMode): Conversion {
   // Belirteçleyici NFC metnin sütununu verir; ölçü NFC satırda yapılır, sonda özgün satıra taşınır.
   // The tokenizer counts columns in NFC text; measuring happens there and is mapped back at the end.
-  const lines = source.normalize("NFC").split("\n");
+  // CRLF satırının `\r`si yerleşime girmez; böylece iki satır sonu aynı sonucu verir.
+  // The `\r` of a CRLF line takes no part in the layout, so both line endings give the same result.
+  const lines = source.normalize("NFC").split("\n").map(withoutReturn);
   const { program, words } = parseWithWords(belirtecle(source));
   const layout = scan(lines);
   const edits: Edit[][] = lines.map(() => []);
@@ -119,8 +129,9 @@ function convert(source: string, lang: Lang, mode: TranslateMode): Conversion {
   const raw = source.split("\n");
   const result: TextEdit[] = [];
   edits.forEach((list, i) => {
-    const line = lines[i]!, column = raw[i] === line ? undefined : columnMap(raw[i]!);
-    for (const e of list.sort((a, b) => a.col - b.col)) {
+    const line = lines[i]!, stored = withoutReturn(raw[i]!), column = stored === line ? undefined : columnMap(stored);
+    // Aynı sütunda önce ekleme, sonra değiştirme gelir. / In one column an insertion comes before a replacement.
+    for (const e of list.sort((a, b) => a.col - b.col || a.len - b.len)) {
       if (line.slice(e.col, e.col + e.len) === e.text) continue;
       const from = column ? column(e.col) : e.col, to = column ? column(e.col + e.len) : e.col + e.len;
       result.push({ line: i + 1, column: from + 1, length: to - from, text: e.text });
@@ -129,8 +140,10 @@ function convert(source: string, lang: Lang, mode: TranslateMode): Conversion {
   return { text: applyEdits(source, result), changed, edits: result };
 }
 
+function withoutReturn(line: string): string { return line.endsWith("\r") ? line.slice(0, -1) : line; }
+
 /** NFC sütunundan özgün (ayrık yazılmış) satırın sütununa. / From an NFC column to the column of the original, decomposed line. */
-function columnMap(raw: string): (column: number) => number {
+export function columnMap(raw: string): (column: number) => number {
   const map: number[] = [];
   let at = 0;
   // Birleşen im ve Hangul ünlüsü önceki harfe yapışır. / Combining marks and Hangul vowels join the letter before them.
@@ -154,7 +167,7 @@ const LABEL_PATTERN: Readonly<Record<Lang, RegExp>> = { tr: labelPattern("tr"), 
 
 function labelPattern(lang: Lang): RegExp {
   const body = CLOSING_LABEL[lang].replace(/[.*+?^$()|[\]\\/]/gu, "\\$&").replace("{type}", "(?<type>\\p{L}+)").replace("{id}", "(?<id>\\S+)");
-  return new RegExp(`^(?<before>\\s*[)}\\]]+,?\\s*)${body}(?<after>\\r?)$`, "u");
+  return new RegExp(`^(?<before>\\s*[)}\\]][)}\\],\\s]*)${body}(?<after>\\s*)$`, "u");
 }
 
 function closingLabelEdit(line: string, lang: Lang): Edit | undefined {
@@ -216,6 +229,13 @@ function scan(lines: readonly string[]): Layout {
   return { frozen, open, comment };
 }
 
+/** Metin açık bir ayraçla mı biter? Uzun satırda sondan okunur. / Does the text end with an open bracket? Read from the end, so a long line stays fast. */
+function opensBracket(before: string): boolean {
+  let i = before.length - 1;
+  while (i >= 0 && (before[i] === " " || before[i] === "\t")) i--;
+  return before[i] === "(" || before[i] === "{";
+}
+
 /** Aynı sütunda başlayan ve satırını ya da ayracını açan alanlar birlikte bir kümedir. / Fields of one list that start in one column form a group. */
 function fieldGroups(roots: readonly Dugum[], lines: readonly string[]): Param[][] {
   const groups: Param[][] = [];
@@ -224,7 +244,7 @@ function fieldGroups(roots: readonly Dugum[], lines: readonly string[]): Param[]
     params.forEach((p, i) => {
       const line = lines[p.satir - 1]!, before = line.slice(0, p.sutun - 1);
       if (line[p.sutun - 1] === "-") return;                     // --> KOD
-      if (/^\s*$/u.test(before) || (i === 0 && /[({]\s*$/u.test(before))) push(byColumn, p.sutun, p);
+      if (/^\s*$/u.test(before) || (i === 0 && opensBracket(before))) push(byColumn, p.sutun, p);
     });
     groups.push(...byColumn.values());
   };
@@ -266,11 +286,13 @@ function alignValues(roots: readonly Dugum[], lines: readonly string[], layout: 
     const m = /^\s*:( *)/u.exec(line.slice(end));
     if (!m) return undefined;
     const valueColumn = end + m[0].length;
-    // Değer bir sonraki satırdaysa sütunu yoktur. / A value on the next line has no column.
-    if (valueColumn >= line.trimEnd().length || valueColumn === layout.comment[p.satir - 1]) return undefined;
+    // Değer bir sonraki satırdaysa ya da sekmeyle ayrıldıysa sütunu yoktur. / A value on the next line or after a tab has no column.
+    if (valueColumn >= line.trimEnd().length || line[valueColumn] === "\t" || valueColumn === layout.comment[p.satir - 1]) return undefined;
     return { line: p.satir - 1, opensLine: line.slice(0, p.sutun - 1).trim() === "", name, next: nextLength.get(`${p.satir}:${p.sutun}`) ?? name, padColumn: valueColumn - m[1]!.length, pad: m[1]!.length };
   };
   const column = (c: Cell): number => c.name + c.pad;
+  // Her alanda tek boşluk ya da hiç boşluk: hizalama istenmemiştir. / One space everywhere, or none: no columns were meant.
+  const unspaced = (g: readonly Cell[]): boolean => g.every((c) => c.pad === 1) || g.every((c) => c.pad === 0);
   const align = (cells: readonly Cell[]): void => {
     const gap = Math.min(...cells.map((c) => c.pad)), widest = Math.max(...cells.map((c) => c.next));
     for (const c of cells) edits[c.line]!.push({ col: c.padColumn, len: c.pad, text: " ".repeat(widest - c.next + gap) });
@@ -290,10 +312,10 @@ function alignValues(roots: readonly Dugum[], lines: readonly string[], layout: 
   for (const g of groups) {
     if (new Set(g.map((c) => c.name)).size < 2) continue;        // aynı boyda adlar bir şey söylemez / equal names prove nothing
     if (g.every((c) => column(c) === column(g[0]!))) aligned++;
-    else if (g.every((c) => c.pad === 1)) ragged++;
+    else if (unspaced(g)) ragged++;
   }
   for (const g of groups) {
-    const single = g.every((c) => c.pad === 1);
+    const single = unspaced(g);
     if (g.every((c) => column(c) === column(g[0]!))) {
       if (!single || aligned > ragged) align(g);
       continue;
@@ -327,11 +349,13 @@ function moveHangingLines(lines: readonly string[], layout: Layout, edits: Edit[
 /** Alt alta aynı sütunda duran satır sonu yorumları aynı sütunda kalır. / Trailing comments that share a column keep sharing one. */
 function alignComments(lines: readonly string[], layout: Layout, edits: Edit[][]): void {
   const alone = (s: number): boolean => lines[s]!.slice(0, layout.comment[s]).trim() === "";
+  const tabbed = (s: number): boolean => { const before = lines[s]!.slice(0, layout.comment[s]); return before.slice(before.trimEnd().length).includes("\t"); };
   for (let i = 0; i < lines.length;) {
     const column = layout.comment[i];
-    if (column === undefined || alone(i) || lines[i]![column - 1] !== " ") { i++; continue; }
+    if (column === undefined || alone(i) || lines[i]![column - 1] !== " " || tabbed(i)) { i++; continue; }
     let j = i + 1;
-    while (j < lines.length && layout.comment[j] === column) j++;
+    // Sekmeyle yanaştırılan yorum taşınmaz; sekme boşluğa dönmez. / A comment placed with tabs is left alone; a tab never becomes spaces.
+    while (j < lines.length && layout.comment[j] === column && !tabbed(j)) j++;
     const rows = [];
     for (let s = i; s < j; s++) {
       const end = lines[s]!.slice(0, column).trimEnd().length;
