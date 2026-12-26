@@ -433,7 +433,9 @@ class SahteEditor {
   readonly document: SahteBelge;
   selection = new Selection(new Position(0, 0), new Position(0, 0));
   get selections(): Selection[] { return [this.selection]; }
-  get visibleRanges(): Range[] { return [new Range(0, 0, Math.max(this.document.lineCount - 1, 0), 0)]; }
+  /** Ekrandaki ilk satır. / The first row on screen. */
+  firstRow = 0;
+  get visibleRanges(): Range[] { return [new Range(this.firstRow, 0, Math.max(this.document.lineCount - 1, 0), 0)]; }
   readonly options = { tabSize: 2, insertSpaces: true };
   readonly viewColumn = 1;
   private readonly dekorKaydet: (tur: { key?: string }, dekorlar: readonly unknown[]) => void;
@@ -503,7 +505,7 @@ export interface KabukKaydi {
   readonly kodEylemSaglayicilari: Array<{ provideCodeActions(d: unknown, r: unknown, b: unknown, t?: unknown): unknown }>;
   readonly dosyaSusleyicileri: Array<{ provideFileDecoration(u: unknown, t?: unknown): unknown }>;
   /** Renk, anahat ve satır üstü düğme sağlayıcıları. / Colour, outline and lens providers (IKD-EDT-A01). */
-  readonly colorProviders: Array<{ provideDocumentSemanticTokens(d: unknown): { words: ColoredWord[] } | null }>;
+  readonly colorProviders: Array<{ provideDocumentSemanticTokens(d: unknown): { words: ColoredWord[] } | null; onDidChangeSemanticTokens?(run: () => void): unknown }>;
   readonly symbolProviders: Array<{ provideDocumentSymbols(d: unknown): DocumentSymbol[] | undefined }>;
   readonly lensProviders: Array<{ provideCodeLenses(d: unknown): unknown }>;
   /** Etkin editörün yanında görünen dosyaların dekorları: dosya → tür → dekorlar. / Decorations of the other visible editors. */
@@ -556,6 +558,8 @@ export interface EtkinlesmeSecenegi {
   readonly colorRequest?: number | false;
   /** Etkin editörün yanında görünen dosyalar. / Files visible beside the active editor. */
   readonly otherVisibleFiles?: readonly string[];
+  /** Etkin editör bu satıra kaydırılmıştır. / The active editor is scrolled to this row. */
+  readonly firstRow?: number;
 }
 
 /** Etkinleşmiş eklenti ve onu çevreleyen kabuk. */
@@ -657,6 +661,7 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
   let etkinEditor = secenek.etkinDosya
     ? new SahteEditor(new SahteBelge(secenek.etkinDosya, readFileSync(secenek.etkinDosya, "utf8")), dekorKaydet)
     : undefined;
+  if (etkinEditor) etkinEditor.firstRow = secenek.firstRow ?? 0;
   const editorOlayi = new EventEmitter<unknown>();
   const visibleEditors = new EventEmitter<unknown>();
   const otherEditors = (secenek.otherVisibleFiles ?? []).map((yol) => {
@@ -887,7 +892,10 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     const before = acikBelgeler[i] ?? (etkinEditor?.document.uri.fsPath === yol ? etkinEditor.document : undefined);
     const belge = new SahteBelge(yol, metin, true, (before?.version ?? 0) + 1);
     if (i >= 0) acikBelgeler[i] = belge; else acikBelgeler.push(belge);
-    if (etkinEditor?.document.uri.fsPath === yol) etkinEditor = new SahteEditor(belge, dekorKaydet);
+    if (etkinEditor?.document.uri.fsPath === yol) {
+      const { firstRow } = etkinEditor;
+      etkinEditor = Object.assign(new SahteEditor(belge, dekorKaydet), { firstRow });
+    }
     belgeOlayi.fire({ document: belge, contentChanges: [], reason: undefined });
   };
   const ayarDegistir = (anahtar: string, deger: unknown): void => {

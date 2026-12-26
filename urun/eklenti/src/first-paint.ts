@@ -10,8 +10,12 @@
 import * as vscode from "vscode";
 import { sarmalEditors } from "./visible-editors.ts";
 
-/** Renk istemeyen bir editör (renklendirme kapalı) turu bundan uzun tutamaz. / Longest wait when no request comes. */
+/** Renk istemeyen bir editör (renklendirme kapalı) turu bundan uzun tutamaz. Yalnız sürecin boş olduğu süre sayılır: yüklü
+ *  makinede sınır, renk isteği daha işlenmeden doluyor ve tur yine öne geçiyordu.
+ *  Longest wait when no request comes. Only the time in which the process is free counts: on a busy machine the limit ran
+ *  out before the waiting colour request was even read, and the round went first again. */
 export const FIRST_PAINT_LIMIT_MS = 1500;
+const STEP_MS = 50;
 
 const ANSWER_LEAVES_MS = 50;
 
@@ -30,23 +34,56 @@ export function colorsServed(doc: vscode.TextDocument, withColors: boolean): voi
 export const hasColors = (doc: vscode.TextDocument): boolean => served.get(doc) === true;
 
 /** Görünen her .sar dosyası renk cevabını alınca ya da sınır dolunca döner. / Resolves when every visible .sar file is served. */
-export function firstPaint(limit = FIRST_PAINT_LIMIT_MS): Promise<void> {
+function colorsDone(limit: number): Promise<void> {
   const done = (): boolean => sarmalEditors().every((e) => served.has(e.document));
   const rest = (): number => Math.max(0, lastAnswer + ANSWER_LEAVES_MS - Date.now());
   if (done()) return rest() ? new Promise((resolve) => { setTimeout(resolve, rest()); }) : Promise.resolve();
   return new Promise((resolve) => {
-    const finish = (): void => { clearTimeout(timer); waiting.delete(check); resolve(); };
+    const finish = (): void => { clearInterval(timer); waiting.delete(check); resolve(); };
     // Cevap önce VS Code'a gitsin: eklenti süreci iletilerini kısa bir gecikmeyle yazar, hemen başlayan tur onları tutardı.
     // Let the answer leave first: the extension host writes its messages with a short delay, and a round that starts
     // at once would hold them back.
     const check = (): void => { if (done()) { waiting.delete(check); setTimeout(finish, rest()); } };
-    const timer = setTimeout(() => {
+    // Tıkanan süreçte ara başına bir vuruş gelir. / A blocked process gets one beat per block, however long it was.
+    let free = 0;
+    const timer = setInterval(() => {
+      if ((free += STEP_MS) < limit) return;
       // İstek hiç gelmedi: bu belge bir daha beklenmez. / No request came: do not wait for this document again.
       for (const e of sarmalEditors()) if (!served.has(e.document)) served.set(e.document, false);
       finish();
-    }, limit);
+    }, STEP_MS);
     waiting.add(check);
   });
+}
+
+// ── Renklerden hemen sonra / right after the colours ─────────────────────────
+//   Dosyanın kalanını boyayan işler sıraya girer ve tek tek koşar; aralarındaki kısa pay, biten işin ekrana gitmesini
+//   sağlar. Denetim turu bu sıranın bitmesini de bekler: hemen başladığında hazır süsler saniyelerce süreçte kalıyordu.
+//   The jobs that paint the rest of a file queue up and run one by one; the short pause between them lets the finished
+//   one reach the screen. The audit round waits for this queue too: when it started at once, decorations that were ready
+//   stayed in the process for seconds.
+const queue: Array<() => void> = [];
+let running: Promise<void> | undefined;
+const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+export function afterColors(job: () => void): void {
+  queue.push(job);
+  running ??= (async () => {
+    try {
+      await pause(0);
+      await colorsDone(FIRST_PAINT_LIMIT_MS);
+      for (let next = queue.shift(); next; next = queue.shift()) {
+        try { next(); } catch (e) { console.error(e); }   // bir boyacının hatası ötekileri durdurmaz / one painter must not stop the others
+        await pause(ANSWER_LEAVES_MS);
+      }
+    } finally { running = undefined; }
+  })();
+}
+
+/** Görünen dosyalar renklerini ve bütün süslerini alınca döner. / Resolves when the visible files have colours and decorations. */
+export async function firstPaint(limit = FIRST_PAINT_LIMIT_MS): Promise<void> {
+  await colorsDone(limit);
+  while (running) await running;
 }
 
 // ── Önce ekrandaki satırlar / the rows on screen first ──────────────────────
@@ -64,12 +101,22 @@ export const BIG_FILE_LINES = 1500;
 export const isIn = (row: number, rows: Rows | undefined): boolean => !rows || (row >= rows.from && row <= rows.to);
 
 export function paintScreenFirst(editor: vscode.TextEditor, paint: Painter): void {
-  const seen = editor.visibleRanges ?? [];
-  if (editor.document.lineCount < BIG_FILE_LINES || !seen.length) { paint(editor); return; }
-  const from = Math.min(...seen.map((r) => r.start.line)), to = Math.max(...seen.map((r) => r.end.line));
-  const margin = Math.max(to - from + 1, 50);
-  paint(editor, { from: from - margin, to: to + margin });
-  setTimeout(() => void firstPaint().then(() => { if (sarmalEditors().includes(editor)) paint(editor); }), 0);
+  const screen = (): Rows | undefined => {
+    const seen = editor.visibleRanges ?? [];
+    if (editor.document.lineCount < BIG_FILE_LINES || !seen.length) return undefined;
+    const from = Math.min(...seen.map((r) => r.start.line)), to = Math.max(...seen.map((r) => r.end.line));
+    const margin = Math.max(to - from + 1, 50);
+    return { from: from - margin, to: to + margin };
+  };
+  const rows = screen();
+  paint(editor, rows);
+  if (!rows) return;
+  // Dosyanın kalanı boyanmadan kaydırılırsa yeni satırlar hemen boyanır. / Rows that come on screen before the rest is painted are painted at once.
+  const scroll = vscode.window.onDidChangeTextEditorVisibleRanges((e) => { if (e.textEditor === editor) paint(editor, screen()); });
+  afterColors(() => {
+    scroll.dispose();
+    if (sarmalEditors().includes(editor)) { paint(editor); pinnedLinesStale(); }
+  });
 }
 
 /** Yeni görünen her editörü bir kez boyatır; aynı metni ikinci kez boyatmaz. / Paints each editor once per text when it appears. */
@@ -85,4 +132,29 @@ export function onSarmalEditors(paint: Painter): vscode.Disposable {
   };
   run();
   return vscode.Disposable.from(vscode.window.onDidChangeVisibleTextEditors(run), vscode.window.onDidChangeActiveTextEditor(run));
+}
+
+// ── Sabit üst satırlar / the pinned top lines ───────────────────────────────
+//   VS Code editörün tepesine sabitlediği satırları (Faz, Blok) yalnız renkler değişince yeniden çizer, süs değişince
+//   çizmez. Dosya bir anda değişince (dil değişimi, git) bu satırlar renkten sonra gelen kapsül ve simgeden yoksun kalıyordu.
+//   Süsler yerine oturunca renkler bir kez daha istenir; aynı metnin cevabı hazırdır.
+//   VS Code redraws the lines it pins to the top of the editor (Phase, Block) only when colours change, not when
+//   decorations do. After a sudden change of the whole file (language switch, git) they stayed without the capsules and
+//   icons that come after the colours. Once the decorations are in place the colours are asked for once more; the answer
+//   for the same text is ready.
+
+/** Yazma durduktan sonra bütün boyacıların bitirdiği süre. / By then every painter is done after the last key. */
+export const PAINTERS_DONE_MS = 600;
+
+const pinnedListeners = new Set<() => void>();
+let pinnedTimer: ReturnType<typeof setTimeout> | undefined;
+
+export function onPinnedLinesStale(run: () => void): void { pinnedListeners.add(run); }
+
+export function pinnedLinesStale(delay = PAINTERS_DONE_MS): void {
+  const pinned = sarmalEditors().some((e) => (e.visibleRanges?.[0]?.start.line ?? 0) > 0
+    && vscode.workspace.getConfiguration("editor", e.document).get<boolean>("stickyScroll.enabled") !== false);
+  if (!pinned) return;
+  clearTimeout(pinnedTimer);
+  pinnedTimer = setTimeout(() => { for (const run of pinnedListeners) run(); }, delay);
 }

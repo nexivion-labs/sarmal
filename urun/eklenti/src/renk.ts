@@ -14,7 +14,7 @@ import { programAl } from "./onbellek.ts";   // EKL-F9-A06: paylaşımlı AST ö
 import type { Dugum, Deger } from "../../cekirdek/src/sozdizim.ts";
 import { writtenForm } from "../../cekirdek/src/vocabulary.ts";
 import { snfBul } from "./ortak.ts";
-import { colorsServed, hasColors } from "./first-paint.ts";
+import { colorsServed, hasColors, onPinnedLinesStale } from "./first-paint.ts";
 
 // Ağaç omurgası — TİP'e göre (kök koyu → yaprak yeşil).
 const AGAC_TOKEN: Record<string, string> = {
@@ -95,11 +95,12 @@ const onLightTheme = (): boolean => {
 const QUOTED = /"""[\s\S]*?"""|"(?:\\[\s\S]|[^"\\])*"/y;
 
 export function renkSaglayici(): vscode.DocumentSemanticTokensProvider {
-  // Renk, metin değişmeden de istenir (tema türü değişince); aynı metin ikinci kez çözümlenmez.
-  // Colours are also asked for without a new text (theme kind); the same text is not worked through twice.
+  // Renk, metin değişmeden de istenir (tema türü, sabit üst satırlar); aynı metin ikinci kez çözümlenmez.
+  // Colours are also asked for without a new text (theme kind, pinned lines); the same text is not worked through twice.
   const answers = new WeakMap<vscode.TextDocument, { version: number; light: boolean; types: unknown; tokens: vscode.SemanticTokens }>();
   const changed = new vscode.EventEmitter<void>();
   vscode.window.onDidChangeActiveColorTheme?.(() => changed.fire());
+  onPinnedLinesStale(() => changed.fire());
   return {
     onDidChangeSemanticTokens: changed.event,
     provideDocumentSemanticTokens(doc) {

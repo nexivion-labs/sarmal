@@ -6,7 +6,10 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import esbuild from "esbuild";
 import { etkinlestir, geciciAlan, kabukTemizle, type EtkinEklenti, type EtkinlesmeSecenegi } from "./etkinlesme-kabugu.ts";
 
 const open: EtkinEklenti[] = [];
@@ -68,4 +71,83 @@ test("a half-typed line wipes neither the lines nor the icons nor the colours", 
   assert.ok(colours.provideDocumentSemanticTokens(doc)!.words.length > 5);
   text = PLAN.replace('ad: "c"', 'ad: "c'); version = 2;
   assert.throws(() => colours.provideDocumentSemanticTokens(doc), /busy/u);   // VS Code "busy" sözünde eldeki renkleri korur
+});
+
+/** Atıf bağlantılarının boyandığı aralıklar. / The ranges painted as links to a definition. */
+const links = (e: EtkinEklenti): number => [...e.kayit.dekorTurleri]
+  .filter(([, o]) => (o as { textDecoration?: string }).textDecoration === "underline").reduce((n, [type]) => n + (e.kayit.dekorlar.get(type)?.length ?? 0), 0);
+const until = async (test: () => boolean, ms = 6000): Promise<boolean> => {
+  for (const end = Date.now() + ms; Date.now() < end && !test(); ) await sleep(20);
+  return test();
+};
+
+test("references to other files become links in the file that is open at the start, without an edit", async () => {
+  const folder = geciciAlan("sarmal-first-links-");
+  writeFileSync(join(folder, "x_anadizin.sar"), 'Proje( kod: PRJ-X, ad: "x" )\n');
+  const file = join(folder, "a.sar");
+  writeFileSync(file, 'Faz( kod: FAZ-A, ad: "a", takım: TAKIM-B ) { }\n');
+  writeFileSync(join(folder, "b.sar"), 'Takım( kod: TAKIM-B, ad: "b" )\n');
+  const e = etkinlestir({ klasorler: [folder], etkinDosya: file });
+  open.push(e);
+  assert.equal(await until(() => links(e) === 1), true, "TAKIM-B stayed plain text");
+});
+
+test("on a busy machine the round still waits for the colours", async () => {
+  const { e } = start({ colorRequest: 3300 });
+  const provider = e.kayit.colorProviders[0]!, answer = provider.provideDocumentSemanticTokens.bind(provider);
+  let asked = false, roundFirst = false;
+  provider.provideDocumentSemanticTokens = (doc) => { asked = true; roundFirst = roundDone(e); return answer(doc); };
+  for (const end = Date.now() + 2500; Date.now() < end; ) { /* süreç dolu / the process is busy */ }
+  assert.equal(await until(() => asked), true);
+  assert.equal(roundFirst, false, "the limit ran out while the process was busy, and the round went first");
+});
+
+test("after the decorations of a changed file the pinned top lines are drawn again", async () => {
+  for (const [firstRow, expected] of [[3, true], [0, false]] as const) {
+    const { e, file } = start({ firstRow });
+    await e.turBekle();
+    await sleep(1200);
+    let asked = 0, capsules = -1;
+    const shape = [...e.kayit.dekorTurleri].filter(([, o]) => /border-radius/u.test(JSON.stringify(o))).map(([type]) => type);
+    e.kayit.colorProviders[0]!.onDidChangeSemanticTokens!(() => { asked++; capsules = e.kayit.dekorlar.get(shape[0]!)!.length; });
+    e.belgeDuzenle(file, PLAN.replace("}\n}\n", '}\n  Blok( kod: BLK-C, ad: "c" ) { }\n}\n'));
+    await until(() => asked > 0, expected ? 6000 : 1500);
+    assert.equal(asked > 0, expected, `first row ${firstRow}: VS Code redraws pinned lines only when it gets colours`);
+    if (expected) assert.equal(capsules, 4, "asked before the capsules of the new text were painted");
+  }
+});
+
+/** first-paint.ts ile bir büyük dosyanın editörü. / first-paint.ts with the editor of one big file. */
+function bigFile(): { api: typeof import("../src/first-paint.ts"); editor: unknown; scrollTo(row: number): void } {
+  const folder = geciciAlan("sarmal-first-paint-unit-");
+  const src = join(dirname(fileURLToPath(import.meta.url)), "../src/first-paint.ts"), out = join(folder, "first-paint.cjs");
+  const listeners = new Set<(e: unknown) => void>();
+  const editor = { document: { languageId: "sarmal", lineCount: 8000 }, visibleRanges: [{ start: { line: 0 }, end: { line: 40 } }] };
+  (globalThis as Record<string, unknown>).__FIRST_PAINT_VSCODE__ = {
+    window: {
+      activeTextEditor: editor, visibleTextEditors: [editor],
+      onDidChangeTextEditorVisibleRanges: (run: (e: unknown) => void) => { listeners.add(run); return { dispose: () => listeners.delete(run) }; },
+    },
+    workspace: { getConfiguration: () => ({ get: () => undefined }) },
+  };
+  writeFileSync(join(folder, "vscode.cjs"), "module.exports = globalThis.__FIRST_PAINT_VSCODE__;\n");
+  esbuild.buildSync({ entryPoints: [src], bundle: true, format: "cjs", platform: "node", outfile: out, alias: { vscode: join(folder, "vscode.cjs") }, logLevel: "error" });
+  const scrollTo = (row: number): void => {
+    editor.visibleRanges = [{ start: { line: row }, end: { line: row + 40 } }];
+    for (const run of [...listeners]) run({ textEditor: editor });
+  };
+  return { api: createRequire(import.meta.url)(out), editor, scrollTo };
+}
+
+test("rows that come on screen before a big file is painted are painted at once", async () => {
+  const { api, editor, scrollTo } = bigFile();
+  const painted: Array<string> = [];
+  api.paintScreenFirst(editor as never, (_e, rows) => { painted.push(rows ? `${rows.from}-${rows.to}` : "all"); });
+  scrollTo(3000);
+  assert.deepEqual(painted, ["-50-90", "2950-3090"]);
+  api.colorsServed((editor as { document: never }).document, true);
+  await api.firstPaint();
+  assert.deepEqual(painted, ["-50-90", "2950-3090", "all"], "the round must also wait for the decorations of the whole file");
+  scrollTo(5000);
+  assert.equal(painted.length, 3, "a painted file is not painted again on every scroll");
 });
