@@ -79,3 +79,22 @@ test("tarihRozetiKisa okuyanın dilinde kısa ay yazar / the short date has a sh
   assert.equal(tarihRozetiKisa("2025-09-02", 2026, "en"), "2 Sep 2025");
   assert.equal(tarihRozetiKisa("2026-12", 2026, "en"), "Dec");
 });
+
+test("Türkçe başlık yazarın büyük harfini korur: kısaltma ve ürün adı bozulmaz / a Turkish title keeps the author's capitals", () => {
+  assert.equal(baslikDuzeni("MCP sunucusu"), "MCP Sunucusu");
+  assert.equal(baslikDuzeni("TypeScript ile üretim"), "TypeScript ile Üretim");
+  assert.equal(baslikDuzeni("FastAPI servisi"), "FastAPI Servisi");
+  assert.equal(baslikDuzeni("GitHub ve LinkedIn ile giriş"), "GitHub ve LinkedIn ile Giriş");
+  assert.equal(baslikDuzeni("kod adlarının ASCII'ye göçü"), "Kod Adlarının ASCII'ye Göçü");
+  assert.equal(baslikDuzeni("yetki kademeleri (RBAC)"), "Yetki Kademeleri (RBAC)");
+  assert.equal(baslikDuzeni("JSON-RPC sunucusu"), "JSON RPC Sunucusu");
+  assert.equal(baslikDuzeni("MCP"), "MCP");   // tek başına kısaltma / an abbreviation alone
+  assert.equal(baslikDuzenindeMi("MCP Sunucusu"), true);
+});
+
+test("bütünüyle büyük harfli ad yine küçülür / a name entirely in capitals is still lowered", () => {
+  assert.equal(baslikDuzeni("YOL HARİTASI PANELİ"), "Yol Haritası Paneli");
+  assert.equal(baslikDuzeni("JWT_GIZLI_ANAHTAR"), "Jwt Gızlı Anahtar");
+  assert.equal(baslikDuzeni("KİMLİK"), "Kimlik");
+  assert.equal(baslikDuzeni("ödeme VE onay"), "Ödeme ve Onay");   // bağlaç her hâlde küçüktür / a conjunction stays small
+});

@@ -41,6 +41,20 @@ export function kucukTr(s: string): string {
   return s.toLocaleLowerCase("tr");
 }
 
+/** İlk harfinden sonra büyük harf taşıyan sözcük: MCP · TypeScript · FastAPI. / A word with a capital after its first letter. */
+const WRITTEN_CAPITALS = /\p{L}.*\p{Lu}/u;
+
+/**
+ * Ad bütünüyle büyük harfle mi yazılmış? Yalnız böyle bir adda büyük harf ayırt edici değildir ve küçülür. Dört harfe
+ * kadar tek sözcük (MCP) kısaltmadır, bağırma sayılmaz.
+ * Is the whole name in capitals? Only then do capitals tell nothing and are lowered. A single word of up to four
+ * letters (MCP) is an abbreviation, not a shout.
+ */
+function isShouted(words: readonly string[]): boolean {
+  if (words.some((word) => /\p{Ll}/u.test(word))) return false;
+  return words.length > 1 || (words[0]!.match(/\p{L}/gu) ?? []).length > 4;
+}
+
 /** Tek sözcüğü başlık biçimine çevirir: ilk harf büyük, kalanı küçük.
  *  Sözcüğün başındaki noktalama ve emoji atlanır — ilk HARF büyütülür. */
 function sozcukBaslik(sozcuk: string): string {
@@ -59,6 +73,9 @@ function sozcukBaslik(sozcuk: string): string {
  * edatlar küçük kalır, ancak ilk sözcük her hâlde büyük yazılır. Kimlik
  * yazımındaki tire ve alt çizgi sözcük ayracı sayılır.
  *
+ * Yazarın büyük harfi korunur: kısaltma ve ürün adı (MCP, TypeScript) yazıldığı gibi kalır.
+ * The author's capitals stay: an abbreviation or a product name is kept as written.
+ *
  * Örnek: `"nexivion-labs"` → `"Nexivion Labs"`,
  *        `"kimlik ve zemin"` → `"Kimlik ve Zemin"`,
  *        `"v1 omurga göçü"` → `"V1 Omurga Göçü"`.
@@ -68,11 +85,12 @@ export function baslikDuzeni(ad: string, lang: Lang = "tr"): string {
   const duz = ad.replace(AYRAC, " ").replace(/\s+/g, " ").trim();
   if (!duz) return ad;
   const sozcukler = duz.split(" ");
+  const shouted = isShouted(sozcukler);
   return sozcukler
     .map((s, i) => {
       const yalin = kucukTr(s.replace(/[^\p{L}]/gu, ""));
       if (i > 0 && KUCUK_KALANLAR.has(yalin)) return kucukTr(s);
-      return sozcukBaslik(s);
+      return !shouted && WRITTEN_CAPITALS.test(s) ? s : sozcukBaslik(s);
     })
     .join(" ");
 }
