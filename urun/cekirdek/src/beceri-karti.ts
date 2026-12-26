@@ -25,6 +25,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ayristir } from "./ayristirici.ts";
+import { belirtecle } from "./belirtec.ts";
+import type { Dugum } from "./sozdizim.ts";
 
 /** Ürünün kendi öğrenme rafı — kurulum köküne göre çözülür (çalışma dizininden bağımsız). */
 export const OGRENME_RAFI = fileURLToPath(new URL("../../../ogreti/ogrenme/", import.meta.url));
@@ -45,7 +48,17 @@ export function kartAnahtari(metin: string): string {
     .replace(/[^a-z0-9]+/gu, "");
 }
 
-const KOD_DESENI = /Beceri\(\s*kod:\s*([A-ZÇĞİÖŞÜ0-9-]+(?:\.[0-9]+){0,2})/u;
+/** Dosyadaki ilk Beceri kartının kodu; iki dilde de ayrıştırıcıdan okunur. / Id of the first skill card, read through the parser. */
+function skillId(source: string): string | undefined {
+  let id: string | undefined;
+  const walk = (node: Dugum): void => {
+    if (id !== undefined) return;
+    if (node.ad === "Beceri") id = [...node.parametreler, ...node.ozellikler].find((p) => p.ad === "kod")?.deger.metin;
+    node.cocuklar.forEach(walk);
+  };
+  try { ayristir(belirtecle(source)).bildirimler.forEach(walk); } catch { /* kırık kart dosya adıyla bulunur / a broken card is found by its file name */ }
+  return id;
+}
 
 export interface KartSonucu {
   readonly metin: string;
@@ -73,8 +86,8 @@ export function beceriKartiBul(konu: string, rafi: string = OGRENME_RAFI): KartS
     try {
       icerik = readFileSync(join(rafi, dosya), "utf8");
     } catch { continue; }
-    const kodM = KOD_DESENI.exec(icerik);
-    const kodEs = kodM !== null && kartAnahtari(kodM[1]) === anahtar;
+    const kod = skillId(icerik);
+    const kodEs = kod !== undefined && kartAnahtari(kod) === anahtar;
     if (kodEs || kartAnahtari(dosya.replace(/\.sar$/u, "")).includes(anahtar)) {
       return { metin: `📚 ${dosya} (ogreti/ogrenme/ rafı — kartın tam metni):\n\n${icerik}`, isError: false };
     }

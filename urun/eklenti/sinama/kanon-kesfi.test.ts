@@ -269,6 +269,22 @@ test("A04 DAVRANIŞ: ÖRTÜSÜZ projede gömülü kanon normaldir — işaret G�
   isaret.dispose();
 });
 
+test("IKD-DIL-A02: İngilizce projenin örtüsü core/taxonomy/overlay.json yerinden, İngilizce anahtarlarla okunur", () => {
+  // The overlay of an English project is found at its English path and with English keys, like its Turkish twin.
+  const degerler = (yol: string, govde: unknown): readonly string[] => {
+    const alan = gecici("sarmal-overlay-");
+    mkdirSync(join(alan, dirname(yol)), { recursive: true });
+    writeFileSync(join(alan, yol), JSON.stringify(govde), "utf8");
+    const { vscode } = sahteYurutucu([alan]);
+    const snf = kanonModulu(vscode).snfBul({ uri: { fsPath: join(alan, "bos.sar") } }) as
+      { semalar?: Record<string, { enum?: Record<string, string[]> }> } | undefined;
+    return snf?.semalar?.["Beceri"]?.enum?.["yığın"] ?? [];
+  };
+  const turkce = degerler("oz/siniflama/ortu.json", { semalar: { Beceri: { enum: { yığın: ["payments"] } } } });
+  assert.equal(turkce.at(-1), "payments");
+  assert.deepEqual(degerler("core/taxonomy/overlay.json", { schemas: { Skill: { enum: { stack: ["payments"] } } } }), turkce);
+});
+
 test("A04 DAVRANIŞ: ÖRTÜLÜ projede taban bulunamazsa düşüş SÖYLENİR (sessiz düşüş yasak)", () => {
   // Gerçek kusur budur: örtü tabana EKLENEREK yüklenir, dolayısıyla taban
   // bulunamadığında kullanıcının kendi ilan ettiği tipler sessizce düşer ve

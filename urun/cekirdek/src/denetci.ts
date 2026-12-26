@@ -28,7 +28,7 @@ import { uzakKipMi } from "./uzak/kip.ts";   // uzak kipte git çağrılmaz; tar
 import type { IskeletPlan } from "./iskeletci.ts";
 import type { Program, Dugum, Deger, Param } from "./sozdizim.ts";
 import type { Siniflama } from "./siniflama.ts";
-import { TAKSONOMI_BAS, TAKSONOMI_SON, taksonomiMd } from "./siniflama.ts";   // başvuru yüzü kanondan üretilir
+import { TAKSONOMI_BAS, TAKSONOMI_SON, taksonomiMd, overlayFile } from "./siniflama.ts";   // başvuru yüzü kanondan üretilir
 import { taniSicili, katlanmisAd } from "./tani-sicili.ts";   // davranış-katmanı turu: beceri-drift nöbeti tanı evreni · katlanmış ad: orthografi nöbeti
 import { ORTAK_TANI_METINLERI, eskiTani, yeniTani, tarihselTani, sozDizimTanisi, type TaniBaglami } from "./tani-metinleri.ts";   // yeni kanonun tanı metinleri katalogda yaşar · MGZ-A03: yükleyicinin sözdizimi hatası kimliğini buradan alır
 import type { Tani, Duzey } from "./tani.ts";
@@ -41,7 +41,9 @@ import { binaOku, katDegeri, logoCoz, type KatKusuru } from "./bina.ts";   // PN
 import { girintiYapiFarklari } from "./bicimle.ts";   // KPS-SIR-A02: girinti-yapı-uyumsuz biçimlendiricinin kendi derinlik kuralından okunur
 import { kurallariCikar, ciftCatismasi, KAPSAM_JOKER, ebediEnvanter } from "./kuralci.ts";
 import type { KuralBilgi } from "./kuralci.ts";
-import { DERS_DUNYASI, AYRISTIRILMAZ_SENTETIK, dosyaMuhru, girisSinifi, canliGirisSec, okunmazMuhurlu, dosyaAdiKusuru, klasorAdiKusuru, klasorMuhru, DOSYA_MUHRU_KUMESI, DOSYA_MUHRU_BICIMI, kapsamOneki, adAlaniAyir, projeKapsamlari, sahipProjeKapsami, kesinProjeKapsami, onekKapsar, adAlaniKapsamiKur, MADDE_KUYRUGU, type AdAlaniKapsami, type KimlikIndeksi, type ProjeKapsami } from "./kimlik.ts";   // kanıt-ekseni turu: gezginin GÖZÜ ödünç (indeksler AYRI) · OGR-5: ders-kapsamı tek kaynaktan · ORK-4: proje kapsamı TEK kaynaktan (KPS-ADA-A01) · HST-MTR-A10: şekil süzgecinin madde kuyruğu kimlik tanımından
+import { DERS_DUNYASI, AYRISTIRILMAZ_SENTETIK, dosyaMuhru, girisSinifi, canliGirisSec, okunmazMuhurlu, dosyaAdiKusuru, klasorAdiKusuru, klasorMuhru, sealKind, sealLabels, DOSYA_MUHRU_BICIMI, kapsamOneki, adAlaniAyir, projeKapsamlari, sahipProjeKapsami, kesinProjeKapsami, onekKapsar, adAlaniKapsamiKur, MADDE_KUYRUGU, type AdAlaniKapsami, type KimlikIndeksi, type ProjeKapsami } from "./kimlik.ts";   // kanıt-ekseni turu: gezginin GÖZÜ ödünç (indeksler AYRI) · OGR-5: ders-kapsamı tek kaynaktan · ORK-4: proje kapsamı TEK kaynaktan (KPS-ADA-A01) · HST-MTR-A10: şekil süzgecinin madde kuyruğu kimlik tanımından
+import { projectLanguage } from "./project-language.ts";
+import { canonicalOf, toLower, wordFor, wordTable, type Lang } from "./vocabulary.ts";
 import { rbacGrafDenetle, rbacKapsami } from "./rbac.ts";   // V1B-RBAC-A01: RBAC ihlalleri proje-çapı akışa iş bölümü kapısından katılır; kapsam süzgeci iki yüzeyde ortaktır
 import { GIZLI_KOK_ADI } from "./kok-yuzeyi.ts";   // açık-gizli sınır nöbeti kapalı ürünün kök adını TEK kaynaktan okur (ad koda gömülü kalırsa yeniden adlandırmada nöbet sessizce körleşir)
 
@@ -301,7 +303,7 @@ function onerilenDosyaAdi(yol: string): string | undefined {
   if (kusur.kusur === "bilinmeyen-etiket" && m) return dizin + kucukAd(ad.slice(m[0].length));
   // bozuk biçim: etiket büyük/küçük harf farkıyla kümedeyse doğru biçim önerilir.
   const gevsek = /^@+([^@]*)@*_?(.*)$/.exec(ad);
-  if (gevsek && DOSYA_MUHRU_KUMESI.has(gevsek[1].toUpperCase()) && gevsek[2]) {
+  if (gevsek && sealKind(gevsek[1].toUpperCase()) && gevsek[2]) {
     return `${dizin}@${gevsek[1].toUpperCase()}@_${kucukAd(gevsek[2])}`;
   }
   return dizin + kucukAd(ad.replace(/^@+/, ""));
@@ -326,7 +328,8 @@ export function dosyaMuhruTanilari(
   tarihCoz: MuhurTarihiCozucu = muhurTarihiCoz,
 ): Array<{ dosya: string; tani: Tani }> {
   const konum = { satir: 0, sutun: 0 };
-  const kume = [...DOSYA_MUHRU_KUMESI.keys()].map((e) => `@${e}@_`).join(" · ");
+  // Küme projenin dilinde sayılır. / The set is listed in the language of the project.
+  const kume = sealLabels(projectLanguage(join(kok, posix.dirname(anaEtiket)))).map((e) => `@${e}@_`).join(" · ");
   const sarlar = [...disk.girdiler, ...(disk.muhurlular ?? [])]
     .filter((g) => g.tur === "dosya" && g.yol.endsWith(".sar"))
     .map((g) => g.yol)
@@ -399,7 +402,7 @@ function onerilenKlasorAdi(ad: string, kusur: NonNullable<ReturnType<typeof klas
   if (kusur.kusur === "bilinmeyen-etiket" && m) return ad.slice(m[0].length);
   // Bozuk biçim: etiket büyük/küçük harf farkıyla ya da yanlış yerde kümedeyse doğru biçim önerilir.
   const gevsek = /@+([^@/]+)@+_?/u.exec(ad);
-  if (gevsek && DOSYA_MUHRU_KUMESI.has(gevsek[1].toUpperCase())) {
+  if (gevsek && sealKind(gevsek[1].toUpperCase())) {
     const kalan = (ad.slice(0, gevsek.index) + ad.slice(gevsek.index + gevsek[0].length)).replace(/^_+|_+$/g, "");
     return `@${gevsek[1].toUpperCase()}@_${kucukAd(kalan)}`;
   }
@@ -444,7 +447,7 @@ export function arsivEbediEnvanteri(
     try { program = ayristir(belirtecle(kaynak)); } catch { program = undefined; }
     if (program) {
       for (const [kod, e] of ebediEnvanter(new Map([[g.yol, program]]))) env.set(kod, { yol: g.yol, satir: e.satir, sutun: e.sutun });
-    } else if (/\bebedi\s*:\s*evet\b/.test(kaynak)) {
+    } else if (/\b(?:ebedi\s*:\s*evet|immutable\s*:\s*yes)\b/.test(kaynak)) {
       env.set(`${g.yol}#?`, { yol: g.yol, satir: 0, sutun: 0 });
     }
   }
@@ -612,8 +615,9 @@ function frontmatterKod(tamYol: string): string | undefined {
   try {
     const bas = readFileSync(tamYol, "utf8").slice(0, 512);
     if (!bas.startsWith("---")) return undefined;   // frontmatter yalnız dosya başında yaşar
-    const e = /^---[\s\S]*?^kod:\s*(\S+)\s*$/m.exec(bas);
-    return e?.[1];
+    // İngilizce dosyada alanın adı `id`dir; ikisi birden varsa `kod` geçerlidir. / The English field is `id`; `kod` wins when both stand there.
+    const read = (field: string): string | undefined => new RegExp(`^---[\\s\\S]*?^${field}:\\s*(\\S+)\\s*$`, "m").exec(bas)?.[1];
+    return read("kod") ?? read(wordFor("kod", "field", "en"));
   } catch {
     return undefined; // okunamayan dosya = kodsuz dosya
   }
@@ -860,7 +864,7 @@ export function dogusEksikTanilari(program: Program): Tani[] {
         const metinler = p.deger.tur === "liste"
           ? (p.deger.ogeler ?? []).map((o) => o.metin).filter((m): m is string => !!m)
           : p.deger.metin ? [p.deger.metin] : [];
-        if (metinler.some((m) => m.startsWith("TAKIM"))) bagVar = true;
+        if (metinler.some((m) => /^(?:TAKIM|TEAM)/.test(m))) bagVar = true;
       }
     }
     for (const c of d.cocuklar) gez(c);
@@ -994,7 +998,8 @@ export function kodBasladiMi(programlar: ReadonlyMap<string, Program>): boolean 
 /**
  * Anadizin EVRE-BEYANI (insan override): kök widget (Proje/Uygulama/ÇalışmaAlanı)
  * `evre:` alanı taşıyorsa okur — '1'/'plan'/'planlama'/'tasarım' → EVRE-1 (true),
- * '2'/'kod'/'inşa'/'geliştirme'/'uygulama' → EVRE-2 (false). Tanınmayan/yok →
+ * '2'/'kod'/'inşa'/'geliştirme'/'uygulama' → EVRE-2 (false); İngilizce karşılıkları
+ * eşittir / the English words are equal. Tanınmayan/yok →
  * undefined (durum-makinesi sinyaline devreder). Şema bilinmeyen-alanı işaretlemez
  * (yalnız eksik-zorunlu denetler) — `evre:` sessiz opsiyonel beyandır.
  */
@@ -1004,9 +1009,10 @@ export function anadizinEvreBeyani(ana: Program): boolean | undefined {
   if (!kok) return undefined;
   const ham = [...kok.parametreler, ...kok.ozellikler].find((p) => p.ad === "evre")?.deger?.metin;
   if (!ham) return undefined;
-  const v = ham.toLocaleLowerCase("tr").trim();
-  if (["1", "plan", "planlama", "tasarım", "tasarim"].includes(v)) return true;
-  if (["2", "kod", "kodlama", "inşa", "insa", "geliştirme", "gelistirme", "uygulama", "yapım", "yapim"].includes(v)) return false;
+  const has = (words: readonly string[]): boolean => words.includes(toLower(ham, "tr").trim()) || words.includes(toLower(ham, "en").trim());
+  if (has(["1", "plan", "planlama", "tasarım", "tasarim", "planning", "design"])) return true;
+  if (has(["2", "kod", "kodlama", "inşa", "insa", "geliştirme", "gelistirme", "uygulama", "yapım", "yapim",
+    "code", "coding", "build", "building", "development", "implementation"])) return false;
   return undefined;
 }
 
@@ -1492,7 +1498,7 @@ export function halefTanilari(programlar: ReadonlyMap<string, Program>): Array<{
 /** bilerek-hatalı muafiyet pragması (Founder hükmü, mutabakat 2026-07-06): ilk 5
  *  satırda taşıyan dosya kapıda ATLANIR ama LİSTELENİR (muafiyet görünür, sessiz
  *  değil). \b DEĞİL (?=\s|$): Türkçe 'ı' ASCII kelime-sınırında görünmez (DRS-REGEX-TURKCE). */
-export const BILEREK_HATALI = /^\s*\/\/\s*sarmal:\s*bilerek-hatalı(?=\s|$)/;
+export const BILEREK_HATALI = /^\s*\/\/\s*sarmal:\s*(?:bilerek-hatalı|intentionally-broken)(?=\s|$)/;
 
 export interface ProgramYuk {
   programlar: Map<string, Program>;
@@ -1775,6 +1781,23 @@ export const DURUNCA_KALIPLARI: ReadonlyArray<RegExp> = [
   /^durum\(\s*[A-ZÇĞİÖŞÜ0-9_-]+\s*\)\s*==\s*(tamamlandı|geliştirmede|beklemede)$/u,
 ];
 
+/**
+ * Durma koşulunun asıl Türkçe yazımı: `check.errors == 0` → `karne.hata == 0`,
+ * `status(X) == done` → `durum(X) == tamamlandı`. Tanınmayan metin olduğu gibi döner.
+ * The canonical Turkish spelling of a stop condition; unknown text comes back unchanged.
+ */
+export function canonicalStopCondition(text: string): string {
+  let out = text.trim();
+  for (const [en, tr] of wordTable("stopCondition")!.toTr) {
+    const at = (word: string): string => word.replace("ID)", "");   // "status(ID)" → "status("
+    if (out.startsWith(at(en))) { out = at(tr) + out.slice(at(en).length); break; }
+  }
+  return out.replace(/^(durum\(.*==\s*)(\S+)$/u, (all, head: string, state: string) => {
+    const canonical = canonicalOf(state, "value", "durum");
+    return canonical === undefined ? all : head + canonical;
+  });
+}
+
 /** Döngü sağlığı (ORK-3.3): ① kırık-koşar — koşar hedefi hiçbir yerde ilan edilmemişse
  *  döngü KOŞULAMAZ, daha yazılırken söylenir (uyarı); ② durunca-sözlüğü — koşucunun
  *  anlamayacağı durma koşulu sessiz kalmasın (bilgi; v1 sözlüğü dar ve AÇIK). Saf. */
@@ -1804,7 +1827,7 @@ export function donguTanilari(
           }
           if (p.ad === "durunca" && p.deger.tur === "metin" && p.deger.metin) {
             const m = p.deger.metin.trim();
-            if (!DURUNCA_KALIPLARI.some((r) => r.test(m))) {
+            if (!DURUNCA_KALIPLARI.some((r) => r.test(canonicalStopCondition(m)))) {
               out.push({ dosya, tani: eskiTani("durunca-sözlüğü", "bilgi",
                 { kimlik, koşul: m }, { satir: p.deger.satir, sutun: p.deger.sutun }) });
             }
@@ -3810,6 +3833,9 @@ export function mevsimVadeTanilari(
 const MUHUR_IDDIASI = /mühürlen(?:di|miş)/;
 /** Mevsim beyanındaki devir iddiası: açık işin başka halkaya devredildiğini söyleyen cümle. */
 const DEVIR_IDDIASI = /devr(?:edildi|edilmiş|etti|etmiş)/;
+/** Aynı iki iddia İngilizce dosyada; yalnız İngilizce yazılmış dosyada okunur. / The same two claims, read only in an English file. */
+const SEAL_CLAIM_EN = /\b(?:is|was|been) sealed\b/;
+const HANDOVER_CLAIM_EN = /\b(?:is|are|was|were|been) (?:handed|carried) over\b|\b(?:has|have) (?:handed|carried) over\b/;
 
 /**
  * Bir mevsim beyanının mühür ya da devir iddiası taşıyıp taşımadığını okur.
@@ -3819,8 +3845,13 @@ const DEVIR_IDDIASI = /devr(?:edildi|edilmiş|etti|etmiş)/;
  * `toLocaleLowerCase("tr")` iledir, çünkü "MÜHÜRLENDİ" yazımındaki noktalı büyük
  * İ başka yerel ayarda "i" harfine inmez.
  */
-function muhurIddiasi(beyan: string | undefined): "mühür" | "devir" | undefined {
+function muhurIddiasi(beyan: string | undefined, language?: Lang): "mühür" | "devir" | undefined {
   if (!beyan) return undefined;
+  if (language === "en") {
+    const text = toLower(beyan, "en");
+    if (SEAL_CLAIM_EN.test(text)) return "mühür";
+    if (HANDOVER_CLAIM_EN.test(text)) return "devir";
+  }
   const metin = beyan.toLocaleLowerCase("tr");
   if (MUHUR_IDDIASI.test(metin)) return "mühür";
   if (DEVIR_IDDIASI.test(metin)) return "devir";
@@ -3847,7 +3878,7 @@ export function mevsimMuhurTanilari(
 ): Array<{ dosya: string; tani: Tani }> {
   const out: Array<{ dosya: string; tani: Tani }> = [];
   for (const m of mevsimleriCoz(programlar)) {
-    const iddia = muhurIddiasi(m.beyan?.metin);
+    const iddia = muhurIddiasi(m.beyan?.metin, programlar.get(m.dosya)?.language);
     if (!iddia) continue;
     if (m.acik === 0) continue;
     out.push({ dosya: m.dosya, tani: yeniTani("mevsim-mührü-çelişkili",
@@ -4137,8 +4168,9 @@ export function blokYapisiTanilari(
 //   muaftır; giriş ilanındaki Faz `anadizin-plan-karışması` hatasıyla konuşur.
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** Faz dosyasının kanonik yeri: `…/faz/<sayı>_<ad>.sar` (MIM-1.2 · KPS-SIR-A03). */
-export const FAZ_DOSYASI_YERI = /(?:^|\/)faz\/\d+_[^/]+\.sar$/;
+/** Faz dosyasının kanonik yeri: `…/faz/<sayı>_<ad>.sar`, İngilizce projede `…/phase/…` (MIM-1.2 · KPS-SIR-A03).
+ *  Where a phase file lives; the folder is `phase/` in an English project. */
+export const FAZ_DOSYASI_YERI = /(?:^|\/)(?:faz|phase)\/\d+_[^/]+\.sar$/;
 
 /** Faz dosyası düzeni tanıları (saf). Bağ çözümü `mevsimNormalize` sonrasının
  *  sanal `çağır` imzasını okur: gerçek `çağır` satırı ile `mevsim:` alanı ayrı anılır. */
@@ -4215,7 +4247,7 @@ export function fazDosyasiTanilari(
     }
     // yersiz-faz-dosyası — klasör ve sıra öneki.
     if (!FAZ_DOSYASI_YERI.test(yolNormal(dosya))) {
-      const klasorde = /(?:^|\/)faz\/[^/]+$/.test(yolNormal(dosya));
+      const klasorde = /(?:^|\/)(?:faz|phase)\/[^/]+$/.test(yolNormal(dosya));
       out.push({ dosya, tani: yeniTani("yersiz-faz-dosyası",
         { kimlik: kodu(ilk), dosyaAdi: posix.basename(yolNormal(dosya)), klasor: klasorde ? "1" : "" }, ilk) });
     }
@@ -5294,7 +5326,7 @@ export function ogretimTanilari(
         yeniListe(d, "üretir").map((v) => v.dugum).filter((x): x is Dugum => Boolean(x)))
         .some((c) => {
           const yol = yeniAlanMetin(c, "dosya") ?? "";
-          return /(^|\/)(yasa\/kanon|oz\/siniflama)\//.test(yol);
+          return /(^|\/)(yasa\/kanon|oz\/siniflama|core\/taxonomy)\//.test(yol);
         });
       if (kanonikMeyve && !yeniListe(d, "etkiler").length && !yeniAlanMetin(d, "etkisiz")?.trim()) {
         out.push({ dosya, tani: yeniTani("öğretim-etki-eksik",
@@ -5313,13 +5345,16 @@ const GECMIS_KIMLIK = /\b(K-\d{1,3}|GK-\d|SD-\d|DR-\d|IA-\d|EMJ-[A-Z]|RAY-\d|RF-
 const YURUTUCU_IZI = /\b(gpt-[0-9]|claude-[0-9]|gemini-[0-9]|llama-[0-9]|mistral-[0-9]|o[0-9]-mini|sonnet-[0-9]|opus-[0-9]|haiku-[0-9])/i;
 /** Göç aşamalarının bağlayıcı sırası. */
 const GOC_ASAMALARI: readonly string[] = ["spec", "kanon", "motor", "yüzey", "proje-kod", "terfi", "belge"];
+/** Yol taşıyan alanların iki dildeki adları. / Names of the fields that hold a path, in both languages. */
+const PATH_FIELDS = [...["dosya", "yol", "girdi", "çıktı", "komut"].flatMap((f) => [f, wordFor(f, "field", "en")]), "betik", "modül", "script", "module"].join("|");
 /** Aşama kapanış kaydının taşımak zorunda olduğu dört parça. */
 // KOD-INGILIZCE-YUZ: parçanın kullanıcıya görünen adı iki dilde tanı kataloğunda yaşar.
-const KAPI_PARCALARI: ReadonlyArray<{ kimlik: string; re: RegExp }> = [
-  { kimlik: "kapsam", re: /kapsam|envanter/i },
-  { kimlik: "dogrulama", re: /doğrula|kapı|hata|uyarı|sınama/i },
-  { kimlik: "borc", re: /borç|açık iş|kalan/i },
-  { kimlik: "etki", re: /etki|devir|devredil/i },
+// `en` yalnız İngilizce yazılmış dosyada okunur. / `en` is read only in an English file.
+const KAPI_PARCALARI: ReadonlyArray<{ kimlik: string; re: RegExp; en: RegExp }> = [
+  { kimlik: "kapsam", re: /kapsam|envanter/i, en: /\b(?:scope|inventory)\b/i },
+  { kimlik: "dogrulama", re: /doğrula|kapı|hata|uyarı|sınama/i, en: /\b(?:verif\w*|gates?|errors?|warnings?|tests?|tested)\b/i },
+  { kimlik: "borc", re: /borç|açık iş|kalan/i, en: /\b(?:debt|open work|remain\w*)\b/i },
+  { kimlik: "etki", re: /etki|devir|devredil/i, en: /\b(?:impact|effects?|hand(?:ed)? ?over)\b/i },
 ];
 
 /**
@@ -5500,7 +5535,8 @@ export function stratejiTanilari(
     if (!asama || !GOC_ASAMALARI.includes(asama)) continue;
     if (yeniAlanMetin(d, "durum") !== "tamamlandı") continue;
     const kayit = yeniAlanMetin(d, "koşu") ?? "";
-    const eksik = KAPI_PARCALARI.filter((p) => !p.re.test(kayit)).map((p) => p.kimlik);
+    const english = programlar.get(dosya)?.language === "en";
+    const eksik = KAPI_PARCALARI.filter((p) => !p.re.test(kayit) && !(english && p.en.test(kayit))).map((p) => p.kimlik);
     if (eksik.length) {
       out.push({ dosya, tani: yeniTani("göç-kapısı-eksik",
         { kimlik: yeniKimlik(d), kusur: "kapanis-eksikleri", eksik }, d) });
@@ -5511,7 +5547,7 @@ export function stratejiTanilari(
   // kendi kökündeki öz-başvuruları ve açık taraftaki belge/anlatı cümleleri bağ
   // değildir; yalnız yol alanı ya da yürütülebilir dosya erişimi konuşur.
   const gizliKokEki = `${GIZLI_KOK_ADI}/`;
-  const gizliYolAlani = new RegExp(`(?:^|[({,]\\s*)(?:dosya|yol|girdi|çıktı|komut|betik|modül)\\s*:\\s*["'][^"']*${gizliKokEki}`);
+  const gizliYolAlani = new RegExp(`(?:^|[({,]\\s*)(?:${PATH_FIELDS})\\s*:\\s*["'][^"']*${gizliKokEki}`);
   const gizliKodAtama = new RegExp(`\\b(?:const|let|var)\\s+[\\p{L}_$][\\p{L}\\p{N}_$]*\\s*=.*["'][^"']*${gizliKokEki}`, "u");
   const gizliKodCagri = new RegExp(`\\b(?:import|require|readFile(?:Sync)?|writeFile(?:Sync)?|open|resolve|join)\\s*\\([^)]*["'][^"']*${gizliKokEki}`);
   // Sınırın hangi yakasında olduğumuz KLASÖR ADINDAN değil, projenin KENDİ
@@ -5623,7 +5659,10 @@ export function stratejiTanilari(
     const yayin = yeniAlanMetin(d, "yayın") ?? yeniAlanMetin(d, "sürüm");
     if (!yayin) continue;
     const kayit = yeniAlanMetin(d, "koşu") ?? "";
-    if (!/etki/i.test(kayit) || !/(hata|uyarı|kapı)/i.test(kayit)) {
+    const english = programlar.get(dosya)?.language === "en";
+    const impact = /etki/i.test(kayit) || (english && /\bimpact\b/i.test(kayit));
+    const gate = /(hata|uyarı|kapı)/i.test(kayit) || (english && /\b(?:errors?|warnings?|gates?)\b/i.test(kayit));
+    if (!impact || !gate) {
       out.push({ dosya, tani: yeniTani("etki-yayın-kapısı-eksik",
         { kimlik: yeniKimlik(d), kusur: "yayin-kaydi-eksik" }, d) });
     }
@@ -5726,7 +5765,7 @@ export function tipEvreniTanilari(
     const alanlar = Object.keys((govde ?? {}) as Record<string, unknown>);
     const izinsiz = alanlar.filter((x) => x !== "enum");
     if (izinsiz.length) {
-      out.push({ dosya: "oz/siniflama/ortu.json", tani: yeniTani("örtü-ihlali",
+      out.push({ dosya: overlayFile(ortu), tani: yeniTani("örtü-ihlali",
         { kusur: "ortu-izinsiz-alan", tip, alanlar: izinsiz }, konum) });
     }
   }

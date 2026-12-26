@@ -24,6 +24,7 @@ import {
 } from "./tani-metinleri.ts";
 import type { TaniBaglami } from "./tani-metinleri.ts";
 import { zorunluKenarIngilizcesi, type CiktiDili } from "./cevir.ts";
+import { canonicalOf, toLower, toUpper, wordFor, type Lang } from "./vocabulary.ts";
 
 interface KullaniciTip {
   aile?: string;
@@ -37,6 +38,8 @@ interface Baglam {
   kullanici: Map<string, KullaniciTip>;
   snf: Siniflama;
   out: Tani[];
+  /** Dosyanın dili: ad önerisi ve en yakın ad bu dilde aranır. / Language of the file, for name suggestions. */
+  language: Lang;
   /** Denetlenen dosyanın etiketi — şekil nöbeti kullanıcıya dosyayı söyler. */
   dosyaYolu?: string;
 }
@@ -67,7 +70,7 @@ export function dogrula(program: Program, snf: Siniflama, dosyaYolu?: string, ha
   const yerlesik = new Set<string>(snf.widgetTipleri.map((t) => t.ad));
   const gecerli = new Set<string>(yerlesik);
   const kullanici = new Map<string, KullaniciTip>();
-  const baglam: Baglam = { gecerli, yerlesik, kullanici, snf, out: [], dosyaYolu };
+  const baglam: Baglam = { gecerli, yerlesik, kullanici, snf, out: [], dosyaYolu, language: program.language ?? "tr" };
 
   // Ön geçiş: TÜM Tip ilanlarını topla (iç içe dahil) — ilan, kullanımdan
   // SONRA da gelebilir (bildirim sırası özgür).
@@ -583,13 +586,16 @@ function gez(d: Dugum, ebeveyn: Dugum | undefined, b: Baglam): void {
  *  yiyordu; ad sayısı yüzlerken ilk karakter kümesi onlarcadır. Harita YALNIZ ilk
  *  karakterle sınırlıdır: anahtar tek kod noktası, değer onun Türkçe büyük ve küçük
  *  karşılığıdır; ad gövdesi haritaya girmez ki harita süreç ömründe büyümesin.
- *  Türkçe eşleme korunur: i → İ, ı → I, I → ı, İ → i. */
+ *  Türkçe eşleme korunur: i → İ, ı → I, I → ı, İ → i. İngilizce dosyada i → I olur
+ *  (`item` → `Item`); anahtar bu yüzden dili de taşır.
+ *  In an English file i → I, so the key carries the language too. */
 const ILK_KARAKTER_MEMOSU = new Map<string, { buyuk: string; kucuk: string; harf: boolean }>();
-export function ilkKarakterBicimi(c: string): { buyuk: string; kucuk: string; harf: boolean } {
-  let k = ILK_KARAKTER_MEMOSU.get(c);
+export function ilkKarakterBicimi(c: string, lang: Lang = "tr"): { buyuk: string; kucuk: string; harf: boolean } {
+  const key = lang === "tr" ? c : `${lang}:${c}`;
+  let k = ILK_KARAKTER_MEMOSU.get(key);
   if (!k) {
-    k = { buyuk: c.toLocaleUpperCase("tr"), kucuk: c.toLocaleLowerCase("tr"), harf: /\p{L}/u.test(c) };
-    ILK_KARAKTER_MEMOSU.set(c, k);
+    k = { buyuk: toUpper(c, lang), kucuk: toLower(c, lang), harf: /\p{L}/u.test(c) };
+    ILK_KARAKTER_MEMOSU.set(key, k);
   }
   return k;
 }
@@ -599,7 +605,7 @@ export function ilkKarakterMemoBoyutu(): number { return ILK_KARAKTER_MEMOSU.siz
 function adBicimiDenetle(d: Dugum, b: Baglam): void {
   const ilk = d.ad?.[0];
   if (ilk) {
-    const k = ilkKarakterBicimi(ilk);
+    const k = ilkKarakterBicimi(ilk, b.language);
     if (k.harf && ilk !== k.buyuk) {
       b.out.push(eskiTani("ad-biçimi", "uyarı",
         { ad: d.ad, kusur: "tip", onerilen: `${k.buyuk}${d.ad.slice(1)}` },
@@ -609,7 +615,7 @@ function adBicimiDenetle(d: Dugum, b: Baglam): void {
   for (const p of [...d.parametreler, ...d.ozellikler]) {
     const pi = p.ad?.[0];
     if (!pi) continue;
-    const k = ilkKarakterBicimi(pi);
+    const k = ilkKarakterBicimi(pi, b.language);
     if (k.harf && pi !== k.kucuk) {
       b.out.push(eskiTani("ad-biçimi", "uyarı",
         { ad: p.ad, kusur: "parametre", onerilen: `${k.kucuk}${p.ad.slice(1)}` },
@@ -663,7 +669,7 @@ function turUymaz(deger: string, tur: string): TaniBaglami | undefined {
     case "sayı":     return /^-?\d+$/.test(deger) ? undefined : { kusur: "tam-sayi" };
     case "ondalık":  return /^-?\d+([.,]\d+)?$/.test(deger) ? undefined : { kusur: "sayi-olmali" };
     case "tarih": {
-      if (/^(belirsiz|\?|tbd)$/i.test(deger)) return undefined;   // dürüst bilinmezlik (MIM-1.2 ②)
+      if (/^(belirsiz|unknown|\?|tbd)$/i.test(deger)) return undefined;   // dürüst bilinmezlik (MIM-1.2 ②)
       const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(deger);
       if (!m) return { kusur: "tarih-bicimi" };
       // Sol zemin denetimi bulgusu (2026-07-20): biçim yetmez, TAKVİM gerçeği gerekir —
@@ -676,7 +682,7 @@ function turUymaz(deger: string, tur: string): TaniBaglami | undefined {
       }
       return undefined;
     }
-    case "mantıksal":return /^(evet|hayır|true|false)$/.test(deger) ? undefined : { kusur: "mantiksal" };
+    case "mantıksal":return /^(evet|hayır|yes|no|true|false)$/.test(deger) ? undefined : { kusur: "mantiksal" };
     case "eposta-biçimi": return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(deger) ? undefined : { kusur: "eposta" };
     default:         return undefined;   // metin·liste·SZL-KOD → yapısal, burada denetlenmez
   }
@@ -729,7 +735,8 @@ function semaDenetle(d: Dugum, b: Baglam): void {
       if (!yanlisBelgeCocuk) eksikler.push("@anlati");
     } else {
       for (const bolum of sema.bolumZorunlu) {
-        const baslik = new RegExp("^\\s*##\\s*" + bolum + "(?=\\s|$)", "mu"); // \b Türkçe harfte çalışmaz (ç/ş/ü kelime-dışı sayılır)
+        // Başlık iki dilde de yazılabilir (## Amaç · ## Purpose). / The heading may stand in either language.
+        const baslik = new RegExp(`^\\s*##\\s*(?:${bolum}|${wordFor(bolum, "heading", "en")})(?=\\s|$)`, "mu"); // \b Türkçe harfte çalışmaz (ç/ş/ü kelime-dışı sayılır)
         if (!baslik.test(d.belge)) eksikler.push(`@bolum:${bolum}`);
       }
     }
@@ -1050,7 +1057,7 @@ function adimDurumDenetle(d: Dugum, b: Baglam): void {
 
 function tipDenetle(d: Dugum, b: Baglam): void {
   if (b.gecerli.has(d.ad)) return;
-  const yakin = enYakin(d.ad, [...b.gecerli]);
+  const yakin = nearestType(d.ad, b);
   b.out.push(eskiTani("bilinmeyen-tip", "hata",
     { ad: d.ad, yakin }, { satir: d.satir, sutun: d.sutun }));
 }
@@ -1140,12 +1147,22 @@ function mesruEbeveynler(c: string, snf: Siniflama): { ebeveynler: string[]; yuz
 
 // ── öneri motoru: en yakın geçerli ad (Levenshtein) ──────────────────────────
 
-function enYakin(ad: string, adaylar: string[]): string | undefined {
+/**
+ * Dosyanın dilinde en yakın geçerli tip; cevap asıl Türkçe addır (`Stp` → `Adım`), metin onu dosyanın diliyle yazar.
+ * The nearest valid type in the language of the file; the answer is the canonical name and the text spells it for the file.
+ */
+function nearestType(name: string, b: Baglam): string | undefined {
+  const spelled = [...b.gecerli].map((type) => (b.kullanici.has(type) ? type : wordFor(type, "type", b.language)));
+  const near = enYakin(name, spelled, b.language);
+  return near === undefined ? undefined : canonicalOf(near, "type") ?? near;
+}
+
+function enYakin(ad: string, adaylar: string[], lang: Lang): string | undefined {
   let en: string | undefined;
   let enUzaklik = Infinity;
-  const a = ad.toLocaleLowerCase("tr");
+  const a = toLower(ad, lang);
   for (const c of adaylar) {
-    const u = uzaklik(a, c.toLocaleLowerCase("tr"));
+    const u = uzaklik(a, toLower(c, lang));
     if (u < enUzaklik) { enUzaklik = u; en = c; }
   }
   return enUzaklik <= 3 ? en : undefined;

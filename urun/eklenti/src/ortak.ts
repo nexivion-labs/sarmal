@@ -7,7 +7,7 @@
 import * as vscode from "vscode";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { siniflamaYukle, siniflamaOrtuMerge, siniflamaNormalize } from "../../cekirdek/src/siniflama.ts";
+import { siniflamaYukle, siniflamaOrtuMerge, siniflamaNormalize, canonicalOverlay, OVERLAY_FILES } from "../../cekirdek/src/siniflama.ts";
 import type { Siniflama, SiniflamaOrtu } from "../../cekirdek/src/siniflama.ts";
 import { GOMULU_KAYIT, GOMULU_REHBER } from "./gomulu-kanon.ts";
 import { varlikDosyasiBul } from "./kanon-kesif.ts";
@@ -99,7 +99,7 @@ export function snfBul(doc: KimlikliBelge): Siniflama | undefined {
     // yukarı yürüdüğü için Sarmal deposunun kendi kökü dışında çalışan HERKES
     // eski koşulda uyarı alıyordu ve doğan her yeni proje ilk gününde bu
     // işaretle karşılanıyordu, oysa hiçbirinin tip sistemi eksik değildi.
-    if (yukariAra(doc, path.join("oz", "siniflama", "ortu.json"), false)) tabanKanonaDusuldu(doc.uri.fsPath);
+    if (overlayPath(doc)) tabanKanonaDusuldu(doc.uri.fsPath);
     else tabanKanonBulundu();
     taban = GOMULU_SNF;   // U4/YUZ-3: dış projede gömülü kanona düş (kör kalma)
   } else {
@@ -121,10 +121,19 @@ export function snfBul(doc: KimlikliBelge): Siniflama | undefined {
   // enum'lar (Beceri.yığın vb.) additive genişler → Founder'ın gördüğü canlı kırmızı
   // (geçersiz-enum) gider. KARDEŞ GERİ-DÜŞÜŞ YOK (false): STR-3 kırmızı çizgisi —
   // _KapaliUrun örtüsü _Sarmal görünümüne sızmamalı. Örtüsüz varlık = taban (doğru).
-  const örtüYol = yukariAra(doc, path.join("oz", "siniflama", "ortu.json"), false);
+  const örtüYol = overlayPath(doc);
   if (!örtüYol) return taban;
   const örtü = jsonYukle(örtüYol) as SiniflamaOrtu | undefined;
-  return örtü ? siniflamaOrtuMerge(taban, örtü) : taban;
+  return örtü ? siniflamaOrtuMerge(taban, canonicalOverlay(örtü)) : taban;
+}
+
+/** Projenin örtü dosyası, Türkçe ya da İngilizce adıyla. / The overlay file of the project, by its Turkish or English name. */
+function overlayPath(doc: KimlikliBelge): string | undefined {
+  for (const file of OVERLAY_FILES) {
+    const found = yukariAra(doc, path.join(...file.split("/")), false);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 /**

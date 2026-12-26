@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import type { Dugum } from "./sozdizim.ts";
 import { degerMetni } from "./yolcoz.ts";
 import { programHaritasi, sozlesmeBul } from "./sef.ts";
+import { canonicalOf } from "./vocabulary.ts";
 
 export type AlanTip = "metin" | "sayı" | "liste";
 
@@ -36,7 +37,8 @@ export interface Ihlal {
  * token[0] = tip; kalanlarda `zorunlu` · `a|b|c` (enum) · `lo..hi` (aralık) taranır, gerisi prose.
  */
 export function alanSemasi(spec: string): AlanSema {
-  const parcalar = spec.split("·").map((s) => s.trim()).filter(Boolean);
+  // "text · required" ile "metin · zorunlu" aynı sözleşmedir. / Both spellings are one contract.
+  const parcalar = spec.split("·").map((s) => s.trim()).filter(Boolean).map((s) => canonicalOf(s, "contract") ?? s);
   const tipHam = parcalar[0] ?? "metin";
   const tip: AlanTip = tipHam === "sayı" ? "sayı" : tipHam === "liste" ? "liste" : "metin";
   const sema: AlanSema = { tip, zorunlu: false };

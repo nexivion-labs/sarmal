@@ -25,7 +25,7 @@ import { appendFileSync, mkdirSync, watch } from "node:fs";
 import { join } from "node:path";
 import { dogrula } from "./dogrulayici.ts";
 import { siniflamaYukle } from "./siniflama.ts";
-import { programlariYukle, DURUNCA_KALIPLARI } from "./denetci.ts";
+import { programlariYukle, canonicalStopCondition, DURUNCA_KALIPLARI } from "./denetci.ts";
 import { dagKur, dagTanilari, durumTutarlilikTanilari, type Dag } from "./dag.ts";
 import { sefDonguKomutu, type EtmenÇağır } from "./dongu.ts";
 import { fileURLToPath } from "node:url";
@@ -112,7 +112,7 @@ export function duruncaDegerlendir(
   dag: Dag,
 ): boolean | undefined {
   if (!ifade) return undefined;
-  const m = ifade.trim();
+  const m = canonicalStopCondition(ifade);   // iki dil aynı koşuldur / both languages are one condition
   if (!DURUNCA_KALIPLARI.some((r) => r.test(m))) return undefined;
   const karneEs = m.match(/^karne\.(hata|uyari|uyarı)\s*(==|<=|<)\s*(\d+)$/u);
   if (karneEs) {

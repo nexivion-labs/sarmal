@@ -7,6 +7,7 @@
 
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
+import { canonicalOf, wordFor } from "./vocabulary.ts";
 
 // KÖKEN ALANI (MDR-A06 tasarım kararı): `ne` insan-görünür tanımdır ve iç karar
 // numarası taşımaz — hover, tamamlama ve panel bu alanı basar. Tanımın hangi
@@ -183,6 +184,35 @@ export function siniflamaYukle(yol: string): Siniflama {
 //   tek noktadan (dogrulayici:210 ortakEnum+sema.enum merge) akar → merged snf ile
 //   girer, dogrulayici DOKUNULMAZ.
 
+/** Örtü dosyasının iki dildeki yeri. / Where the overlay file lives, in both languages. */
+export const OVERLAY_FILES: readonly string[] = ["oz/siniflama/ortu.json", wordFor("oz/siniflama/ortu.json", "birthPath", "en")];
+const OVERLAY_SOURCE = new WeakMap<object, string>();
+
+/** Örtünün okunduğu dosya; bilinmiyorsa Türkçe adı. / The file an overlay was read from, else the Turkish name. */
+export function overlayFile(overlay: object | undefined): string {
+  return (overlay && OVERLAY_SOURCE.get(overlay)) ?? OVERLAY_FILES[0]!;
+}
+
+type OverlayFile = SiniflamaOrtu & { schemas?: SiniflamaOrtu["semalar"] };
+
+/**
+ * İngilizce anahtarlı örtüyü (`schemas` · `Skill` · `stack`) asıl adlara çevirir; Türkçe örtü olduğu gibi döner.
+ * Turns an overlay with English keys into canonical names; a Turkish overlay comes back as it is.
+ */
+export function canonicalOverlay(file: OverlayFile): SiniflamaOrtu {
+  if (!file?.schemas) return file;
+  const semalar: NonNullable<SiniflamaOrtu["semalar"]> = {};
+  for (const [name, body] of [...Object.entries(file.semalar ?? {}), ...Object.entries(file.schemas)]) {
+    const type = canonicalOf(name, "type") ?? name, values = { ...(semalar[type]?.enum ?? {}) };
+    for (const [fieldName, list] of Object.entries(body?.enum ?? {})) {
+      const field = canonicalOf(fieldName, "field") ?? fieldName;
+      values[field] = [...(values[field] ?? []), ...list.map((v) => canonicalOf(v, "value", field, type) ?? v)];
+    }
+    semalar[type] = { ...semalar[type], ...body, ...(body?.enum && { enum: values }) };
+  }
+  return { semalar };
+}
+
 /** Örtü dosyası şekli — yalnız enum-genişletme (semalar.<tip>.enum.<alan>). */
 export interface SiniflamaOrtu {
   semalar?: Record<string, { enum?: Record<string, string[]> }>;
@@ -317,8 +347,13 @@ export function siniflamaOrtuYukle(dizin: string): SiniflamaOrtu | undefined {
   const zincir: SiniflamaOrtu[] = [];
   let d = resolve(dizin);
   for (let seviye = 0; seviye < 12; seviye++) {
-    const yol = join(d, "oz", "siniflama", "ortu.json");
-    if (existsSync(yol)) zincir.push(JSON.parse(readFileSync(yol, "utf8")) as SiniflamaOrtu);
+    for (const file of OVERLAY_FILES) {
+      const yol = join(d, file);
+      if (!existsSync(yol)) continue;
+      const overlay = canonicalOverlay(JSON.parse(readFileSync(yol, "utf8")) as OverlayFile);
+      OVERLAY_SOURCE.set(overlay, file);
+      zincir.push(overlay);
+    }
     const ust = dirname(d);
     if (ust === d) break;   // dosya-sistemi kökü
     d = ust;

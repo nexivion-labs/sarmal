@@ -29,6 +29,7 @@ import { join, dirname, resolve, isAbsolute } from "node:path";
 import { belirtecle } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import type { Deger, Dugum, DugumTuru, Program } from "./sozdizim.ts";
+import { canonicalOf, wordFor, writtenForm, type Lang } from "./vocabulary.ts";
 
 /** Bir kod'un TANIMI: kod: parametresinin (ya da Tip/Kural adının) konumu. */
 export interface Tanim {
@@ -268,7 +269,8 @@ export function dosyayiTara(metin: string, sarMi = true): DosyaKaydi {
     // Konum AD'a hizalanır (düğüm konumu "Tip"/"Kural" sözcüğünü gösterebilir);
     // F12/⇧F12 vurgusu böylece tam sözcenin üstüne düşer.
     if (n.tur === "tipTanım" || n.tur === "kuralTanım") {
-      const adIdx = (satirlar[n.satir - 1] ?? "").indexOf(n.ad, n.sutun - 1);
+      // Konum dosyadaki yazımdan bulunur. / The position comes from the word in the file.
+      const adIdx = (satirlar[n.satir - 1] ?? "").indexOf(writtenForm(n), n.sutun - 1);
       tanimlar.push({ kod: n.ad, tip: n.tur, satir: n.satir, sutun: adIdx >= 0 ? adIdx + 1 : n.sutun });
     }
     // Kardeş ad: değeri Ctrl+T ad-aramasını besler (A03) — tanımla birlikte taşınır.
@@ -358,6 +360,16 @@ export const DOSYA_MUHRU_KUMESI: ReadonlyMap<string, MuhurTuru> = new Map<string
   ["SONRA", "sonra"],
 ]);
 
+/** Etiketin davranışı; İngilizce etiket (`ARCHIVE`) Türkçe eşiyle aynıdır. / What a label does; an English label equals its Turkish twin. */
+export function sealKind(label: string): MuhurTuru | undefined {
+  return DOSYA_MUHRU_KUMESI.get(canonicalOf(label, "fileSeal") ?? label);
+}
+
+/** Bir dilin mühür etiketleri, bildirim sırasıyla. / The seal labels of one language, in declared order. */
+export function sealLabels(lang: Lang): string[] {
+  return [...DOSYA_MUHRU_KUMESI.keys()].map((label) => wordFor(label, "fileSeal", lang));
+}
+
 /** Mühür biçimi — dosya adının BAŞINDA `@`, büyük ASCII etiket ve `@_`. */
 export const DOSYA_MUHRU_BICIMI = /^@([A-Z]+)@_/;
 
@@ -373,7 +385,7 @@ function yolunDosyaAdi(yol: string): string {
 /** TEK ÇÖZÜCÜ: yolun dosya adı kapalı kümeden geçerli bir mühür taşıyorsa onu döndürür. */
 export function dosyaMuhru(yol: string): DosyaMuhru | undefined {
   const m = DOSYA_MUHRU_BICIMI.exec(yolunDosyaAdi(yol));
-  const tur = m ? DOSYA_MUHRU_KUMESI.get(m[1]) : undefined;
+  const tur = m ? sealKind(m[1]) : undefined;
   return m && tur ? { etiket: m[1], tur } : undefined;
 }
 
@@ -473,7 +485,7 @@ export function okunmazMuhurlu(yol: string): boolean {
 export function klasorAdiKusuru(ad: string): DosyaAdiKusuru | undefined {
   const m = DOSYA_MUHRU_BICIMI.exec(ad);
   if (m) {
-    if (!DOSYA_MUHRU_KUMESI.has(m[1])) return { kusur: "bilinmeyen-etiket", etiket: m[1] };
+    if (!sealKind(m[1])) return { kusur: "bilinmeyen-etiket", etiket: m[1] };
     return /\p{Lu}/u.test(ad.slice(m[0].length)) ? { kusur: "mühür-sonrası-büyük-harf", etiket: m[1] } : undefined;
   }
   return ad.startsWith("@") || /@\p{Lu}+@/u.test(ad) ? { kusur: "bozuk-biçim" } : undefined;
@@ -496,15 +508,24 @@ export function dosyaAdiKusuru(yol: string): DosyaAdiKusuru | undefined {
   const ad = yolunDosyaAdi(yol);
   const m = DOSYA_MUHRU_BICIMI.exec(ad);
   if (m) {
-    if (!DOSYA_MUHRU_KUMESI.has(m[1])) return { kusur: "bilinmeyen-etiket", etiket: m[1] };
+    if (!sealKind(m[1])) return { kusur: "bilinmeyen-etiket", etiket: m[1] };
     return /\p{Lu}/u.test(ad.slice(m[0].length)) ? { kusur: "mühür-sonrası-büyük-harf", etiket: m[1] } : undefined;
   }
   if (ad.startsWith("@")) return { kusur: "bozuk-biçim" };
   return /\p{Lu}/u.test(ad) ? { kusur: "büyük-harf" } : undefined;
 }
 
-/** Eğitim mührünün etiketi — ders dünyası deseni onu kümeden okur, elle yazmaz. */
-const EGITIM_ETIKETI = [...DOSYA_MUHRU_KUMESI].find(([, tur]) => tur === "eğitim")![0];
+/** Eğitim mührünün iki dildeki etiketi — ders dünyası deseni onu kümeden okur, elle yazmaz.
+ *  The training label in both languages; the pattern reads it from the set. */
+const EGITIM_ETIKETI = `(?:${[...DOSYA_MUHRU_KUMESI].filter(([, tur]) => tur === "eğitim")
+  .flatMap(([label]) => [label, wordFor(label, "fileSeal", "en")]).join("|")})`;
+
+/** Ders rafları: Türkçe ve İngilizce klasör adı. Kitaplık `ogreti/` ya da `learning/` adını taşır.
+ *  Teaching shelves: Turkish and English folder name. The library is called `ogreti/` or `learning/`. */
+const TEACHING_SHELVES: Readonly<Record<string, string>> = { arsiv: "archive", ornek: "example", fikstur: "fixture", sablon: "template" };
+const teachingPath = (...shelves: string[]): string =>
+  `(?:ogreti\\/(?:[^/]+\\/)*(?:${shelves.join("|")})|learning\\/(?:[^/]+\\/)*(?:${shelves.map((s) => TEACHING_SHELVES[s]).join("|")}))`;
+const ALL_SHELVES = teachingPath(...Object.keys(TEACHING_SHELVES));
 
 /** OGR-5 · DERS DÜNYASI — öğreti kitaplığının ALTINDAKİ ders rafları (arşiv ·
  *  örnek · fikstür · şablon), hangi derinlikte olurlarsa olsunlar. Gerekçe
@@ -515,7 +536,7 @@ const EGITIM_ETIKETI = [...DOSYA_MUHRU_KUMESI].find(([, tur]) => tur === "eğiti
  *  mührü (`@EGITIM@_`) taşıyan dosya da, nerede yaşarsa yaşasın, ders dünyasıdır
  *  (MIM-3.4 · KPS-MHR-A01); etiket elle yazılmaz, mühür kümesinden okunur. */
 export const DERS_DUNYASI = new RegExp(
-  String.raw`(^|\/)ogreti\/(?:[^/]+\/)*(?:arsiv|ornek|fikstur|sablon)(\/|$)` +
+  String.raw`(^|\/)${ALL_SHELVES}(\/|$)` +
   // KPS-MHR-A01 · MIM-3.4: eğitim mührü taşıyan dosya da ders dünyasıdır (OGR-5).
   // KPS-MHR-A02: aynı mührü taşıyan KLASÖRÜN bütün içeriği de ders dünyasıdır.
   `|(^|\/)@${EGITIM_ETIKETI}@_[^/]*(\\/|$)`,
@@ -534,7 +555,7 @@ export const URETILMIS_GOVDE = /(^|\/)(?:node_modules|dist|dist-sinama)(\/|$)/;
  *  dışındadır; içindeki Proje kök sayılmaz. Dal yalnız klasörü yakalar (adı
  *  eğik çizgi izler), dolayısıyla eğitim mühürlü dosyanın mevcut davranışı değişmez. */
 export const INDEKS_DISI = new RegExp(
-  String.raw`(^|\/)(?:ogreti\/(?:[^/]+\/)*(?:arsiv|ornek|fikstur|sablon)|node_modules|dist|dist-sinama)(\/|$)` +
+  String.raw`(^|\/)(?:${ALL_SHELVES}|node_modules|dist|dist-sinama)(\/|$)` +
   String.raw`|(^|\/)@` + EGITIM_ETIKETI + String.raw`@_[^/]*\/`,
 );
 
@@ -548,8 +569,8 @@ export const INDEKS_DISI = new RegExp(
  *  Örnek rafı bilerek dışarıdadır: OGR-5 öğretim malzemesinin karneye girmemesini
  *  ister fakat DOĞRULANMASINI zorunlu kılar, dolayısıyla örnek korpusu
  *  ayrıştırılmaya devam eder ve tanılarını almaya devam eder. */
-export const AYRISTIRILMAZ_SENTETIK =
-  /(^|\/)(?:ogreti\/(?:[^/]+\/)*(?:arsiv|fikstur|sablon)|sinama\/(?:[^/]+\/)*fikstur)(\/|$)/;
+export const AYRISTIRILMAZ_SENTETIK = new RegExp(
+  String.raw`(^|\/)(?:${teachingPath("arsiv", "fikstur", "sablon")}|sinama\/(?:[^/]+\/)*fikstur)(\/|$)`);
 
 /** İndekslenen dosya uzantıları (YUZ-3.2 ④): .sar TAM (tanım+atıf), .md/.ts yalnız ATIF. */
 export const INDEKS_DOSYASI = /\.(sar|md|ts)$/;
@@ -565,6 +586,9 @@ export const INDEKS_DOSYASI = /\.(sar|md|ts)$/;
 const BOLGE_ROZETLERI: Record<string, string> = {
   arsiv: "🗄️ arşiv", ornek: "🎓 örnek dünyası", fikstur: "🧪 fikstür", sablon: "📋 şablon",
 };
+
+/** En dıştaki ders rafı; rozet onun adını taşır. / The outermost teaching shelf; the badge carries its name. */
+const TEACHING_BADGE = new RegExp(String.raw`(?:^|\/)(?:ogreti\/(?:[^/]+\/)*?(${Object.keys(TEACHING_SHELVES).join("|")})|learning\/(?:[^/]+\/)*?(${Object.values(TEACHING_SHELVES).join("|")}))(?:\/|$)`);
 
 /** Dosyadan yukarı yürüyüp varlık girişini (MIM-3: *_anadizin.sar · *_main.sar · eski ana.sar) arar;
  *  bulunca varlık adını döndürür (sarmal_anadizin.sar → "sarmal"). Saf değil (disk okur)
@@ -1231,8 +1255,9 @@ export function adAlanliTanimlar(kod: string, kaynakDosya: string): Tanim[] {
 export function bolgeEtiketi(dosya: string, varlikAdiBul: (yol: string) => string | undefined = varlikAdi): string {
   // KPS-IND-A01: rozet de kendi evine demirlidir — kullanıcının kökü altındaki
   // `sablon/` bir ders rafı değildir ve varlık adıyla etiketlenir (YUZ-3.1).
-  const m = dosya.match(/(^|\/)ogreti\/(?:[^/]+\/)*?(arsiv|ornek|fikstur|sablon)(\/|$)/);
-  if (m) return BOLGE_ROZETLERI[m[2]] ?? m[2];
+  const m = TEACHING_BADGE.exec(dosya);
+  const shelf = m?.[1] ?? Object.keys(TEACHING_SHELVES).find((s) => TEACHING_SHELVES[s] === m?.[2]);
+  if (shelf) return BOLGE_ROZETLERI[shelf];
   const ad = varlikAdiBul(dosya);
   return ad ? `🧭 ${ad}` : "🧭 köksüz";
 }

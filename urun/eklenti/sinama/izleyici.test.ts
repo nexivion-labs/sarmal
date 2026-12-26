@@ -57,6 +57,11 @@ test("süzgeç: tarama globu dışlama LİSTESİNDEN TÜRETİLİR — kapsam tek
     assert.equal(sarGurultuMu(`${raf}/kurumsal/plan.sar`), false, `kullanıcı ${raf}/`);
     assert.equal(sarGurultuMu(`is/${raf}/plan.sar`), false, `kullanıcı is/${raf}/`);
   }
+  // İngilizce projede kitaplık `learning/` adını taşır; hüküm aynıdır. / The library is `learning/` in an English project.
+  for (const shelf of ["archive", "example", "fixture", "template"]) {
+    assert.equal(sarGurultuMu(`learning/${shelf}/file.sar`), true, shelf);
+    assert.equal(sarGurultuMu(`${shelf}/file.sar`), false, `kullanıcı ${shelf}/`);
+  }
 });
 
 test("hat: iz yolu tam-tur kuyruğuna GİRMEZ — meşgul panel turunda bile başlangıç ≤1sn (RED-2 IZLE-A03)", (t) => {

@@ -63,6 +63,8 @@ const MAP_KEYS = new Map(Object.entries(DATA.mapKeys).map(([field, table]) => [f
 const VALUES = new Map(Object.entries(DATA.values).map(([field, table]) => [field,
   // `kapsam` bir seçicidir: genel ve tümü yanında tip ya da aile adı da taşır. / `scope` also takes a type or a family name.
   field === "kapsam" ? pair(table, DATA.types, DATA.values["aile"]!) : pair(table)]));
+// `içerir` tip adı taşır (Tip Kutu( içerir: [ Adım ] )). / `contains` holds type names.
+VALUES.set("içerir", TYPES);
 const SCOPES = new Map(Object.entries(DATA.valueScope).map(([field, types]) => [field, new Set(types)]));
 
 const BY_ROLE: Readonly<Record<Exclude<WordRole, "value" | "mapKey">, WordPair>> = {

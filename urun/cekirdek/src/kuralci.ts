@@ -20,6 +20,7 @@ import type { Siniflama } from "./siniflama.ts";
 import type { Tani } from "./tani.ts";
 import { eskiTani, yeniTani } from "./tani-metinleri.ts";
 import { YENI_TANI_INDEKS } from "./tani-sicili.ts";
+import { toLower } from "./vocabulary.ts";
 
 /** YAS-2.3 katman değerleri — kuralı KİM zorlar beyanı.
  *  YEDEK küme: kuralDenetle koşum başına kanondan türetir (BKM-BUG-A03/M5 —
@@ -593,8 +594,8 @@ const ve3 = (a: Uc, b: Uc): Uc => (a === false || b === false ? false : a === "b
 const veya3 = (a: Uc, b: Uc): Uc => (a === true || b === true ? true : a === "belirsiz" || b === "belirsiz" ? "belirsiz" : false);
 const degil3 = (a: Uc): Uc => (a === "belirsiz" ? "belirsiz" : !a);
 
-const DOGRU = new Set(["evet", "doğru", "var", "açık", "true"]);
-const YANLIS = new Set(["hayır", "yanlış", "yok", "kapalı", "false"]);
+const DOGRU = new Set(["evet", "doğru", "var", "açık", "true", "yes", "on", "open", "present"]);
+const YANLIS = new Set(["hayır", "yanlış", "yok", "kapalı", "false", "no", "off", "closed", "absent"]);
 
 /** Düğümün alanını (parametre∪özellik) çözer; nokta-yolun SON parçası alan adıdır.
  *  doğuş-rehberi turu: son parça `uzunluk` ise TÜRETİLMİŞ özellik — bir önceki parçanın
@@ -625,9 +626,10 @@ function boolCoz(v: Deger, d: Dugum, args?: Map<string, Deger>): Uc {
     const r = alanCoz(d, v.metin ?? "");
     if (r.tur === "yok") return false;   // presence: alan yok = false
     if (r.tur === "var") return true;
-    const s = r.v.toLocaleLowerCase("tr");
-    if (DOGRU.has(s)) return true;
-    if (YANLIS.has(s)) return false;
+    // Değer iki dilin küçük harf kuralıyla okunur. / The value is read with the lower case of both languages.
+    const s = [toLower(r.v, "tr"), toLower(r.v, "en")];
+    if (s.some((w) => DOGRU.has(w))) return true;
+    if (s.some((w) => YANLIS.has(w))) return false;
     return true; // değerli alan mevcut = truthy
   }
   if (v.tur === "sayı") return Number(v.metin) !== 0;

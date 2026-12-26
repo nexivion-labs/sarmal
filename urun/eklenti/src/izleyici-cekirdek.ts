@@ -60,7 +60,8 @@ const DISLANAN_KUME: ReadonlySet<string> = new Set(DISLANAN_ADLAR);
  *  rafları, hangi derinlikte olurlarsa olsunlar. Çekirdekteki `DERS_DUNYASI`
  *  deseninin eklenti ikizidir; iki yüz aynı olguda aynı hükmü verir (YUZ-3.1).
  *  Ayraç hem `/` hem `\` olabilir, çünkü ölçüm Windows yollarında da koşar. */
-export const DERS_RAFI = /(^|[\\/])ogreti[\\/](?:[^\\/]+[\\/])*(?:arsiv|ornek|fikstur|sablon)([\\/]|$)/;
+// İngilizce proje kitaplığı `learning/` adıyla açar. / An English project calls the library `learning/`.
+export const DERS_RAFI = /(^|[\\/])(?:ogreti[\\/](?:[^\\/]+[\\/])*(?:arsiv|ornek|fikstur|sablon)|learning[\\/](?:[^\\/]+[\\/])*(?:archive|example|fixture|template))([\\/]|$)/;
 
 /** Sınama fikstürü — bir sınama rafının ALTINDAKİ fikstür klasörü sentetik
  *  malzemedir ve tam .sar taramasına girmez. Çekirdeğin `AYRISTIRILMAZ_SENTETIK`
