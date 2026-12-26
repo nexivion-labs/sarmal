@@ -3,6 +3,7 @@
 //   Sunucu stdio JSON-RPC olduğundan alt-süreçle sınanır (import yan-etkili:
 //   stdin dinleyicisi test sürecini asılı bırakır — spawn temiz sınır).
 // ═══════════════════════════════════════════════════════════════════════════
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

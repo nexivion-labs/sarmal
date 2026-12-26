@@ -13,6 +13,7 @@
 //   Koşum: cd cekirdek && npm test
 // ═══════════════════════════════════════════════════════════════════════════
 
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";

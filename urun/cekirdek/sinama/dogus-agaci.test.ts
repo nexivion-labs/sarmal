@@ -16,6 +16,7 @@
 //   çatısında şablon, arşiv, fikstür ve örnek adlı kitaplıkların altında yaşayan
 //   projeler görünür kalır ve kusurları kendi adresleriyle bildirilir.
 // ═══════════════════════════════════════════════════════════════════════════
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";

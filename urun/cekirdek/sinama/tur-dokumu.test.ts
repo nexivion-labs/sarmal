@@ -22,6 +22,7 @@
 //      ikisi özet satırına katlanır. Fikstür dört bulgunun altına düşerse bu
 //      dosyadaki nöbetlerin hepsi anlamsızlaşır.
 // ═══════════════════════════════════════════════════════════════════════════
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";

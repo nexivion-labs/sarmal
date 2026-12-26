@@ -16,12 +16,17 @@
 //   yüzeyi ile kanon ayrışmıştı. Bu sözlük o ayrışmayı kapatır ve tanım yerine
 //   kanonun özetini artı kaynağını taşır — hüküm yalnız kaynağında yaşar.
 //
-//   Kanonik = TR (Türkçe-öncelik); disk hep TR → drift yok, çıktı hedef dile.
+//   Kanonik = TR (Türkçe-öncelik). Dosya iki dilde de yazılabilir: cümle okuyanın, adlar dosyanın
+//   dilindedir (IKD-DIL-A05). / A file may be written in both languages: the sentence follows the
+//   reader, the names follow the file.
 //   İlk etap diller: tr, en (az/ar yapısı hazır — Founder doldurur). SIFIR bağımlılık (STR-3.1).
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { nameAsInFile } from "./message-names.ts";
+import { readerLanguage } from "./reader-language.ts";
+import { canonicalOf, wordFor, type Lang } from "./vocabulary.ts";
 
 // Eklenti gömülü sözlüğü `dilSozlugunuBagla` ile bağladığı için bu yol o
 // çalışma zamanında hiç kurulmamalıdır. CLI/MCP disk yolunu yalnız ilk gerçek
@@ -56,6 +61,9 @@ export interface DilSozlugu {
    * taşır. Tamamlama ve imza yardımı İngilizce dilde bu haneyi gösterir.
    */
   semaAlani?: Record<string, Record<string, string>>;
+  keywords?: Record<string, Record<string, string>>;
+  docTags?: Record<string, Record<string, string>>;
+  diagnosticIds?: Record<string, Record<string, string>>;
   /** `parametre` ve `deger` içinde kanon şemasında yaşamayan sözcükler ve kökenleri. / Words no canon schema lists, with their origin. */
   beyondCanon?: { parametre: Record<string, "engine" | "observed">; deger: Record<string, Record<string, "engine" | "observed">> };
 }
@@ -96,27 +104,37 @@ export type DuzYaziBolumu =
  * enum değeri) düz sözcük olarak değil `⟦…⟧` jetonuyla taşır ve jetonu okuma
  * yüzü çözer:
  *
- *   `kaynak` — jeton dosyada yazılan Türkçe adı anar. Eklentinin ipucu balonu,
- *              tamamlaması ve tanılar bu kiple okur, çünkü dosya her dilde Türkçe
- *              görünür ve kullanıcı balonda okuduğu adı dosyada bulabilmelidir.
- *   `ceviri` — jeton sözlüğün karşılığını basar (`Step`, `dependsOn:`). MCP
- *              öğretim yüzü (karşılama kartı, dil bağlamı) 2026-10-16 tarihinde
- *              MGZ-A11 ile `kaynak` kipine geçmiştir; bugün hiçbir ürün yüzeyi bu
- *              kiple okumaz. Kip, varsayılan değer olarak ve ölçerin ayar
- *              nöbeti için yaşar.
+ *   `kaynak` — jeton Türkçe adı anar; Türkçe dosyayı anlatan yüz bu kiple okur.
+ *   `ceviri` — jeton İngilizce adı anar (`Step`, `dependsOn:`); İngilizce dosyayı
+ *              anlatan yüz bu kiple okur.
+ *
+ * Kip yerine dosyanın dili de verilebilir: `tr` kaynak, `en` ceviri demektir. Adlar
+ * dosyayı, cümle okuyanı izler (IKD-DIL-A05).
+ * Instead of a mode the language of the FILE may be given: the names follow the file,
+ * the sentence follows the reader.
  *
  * Jeton biçimleri: `⟦Adım⟧` ad · `⟦a:Adım⟧` ya da `⟦A:Adım⟧` belirsiz tanımlıkla
  * ad (tanımlık okunan ada göre seçilir: "an Adım" ama "a Step") · `⟦Adım|s⟧`
  * çoğul ("Adım nodes" ama "Steps") · `⟦durum=revize⟧` alan kapsamlı enum değeri.
  */
-export type AdKipi = "kaynak" | "ceviri";
+export type AdKipi = "kaynak" | "ceviri" | Lang;
 
 const AD_JETONU = /⟦(?:([aA]):)?([^⟧|=]+)(?:=([^⟧|]+))?(\|s)?⟧/gu;
 const UNLU_BASI = /^[AEIOUİÖÜaeiouıöü]/u;
 
 function jetonKarsiligi(ad: string, dil: CiktiDili): string {
   const s = dilSozlugu();
-  return s.widget[ad]?.[dil] ?? s.kenar[ad]?.[dil] ?? s.parametre[ad]?.[dil] ?? ad;
+  // Anahtar sözcük, belge etiketi ve tanı kimliği de jeton olabilir. / Keywords, document tags and diagnostic ids may be tokens too.
+  for (const table of [s.widget, s.kenar, s.parametre, s.keywords, s.docTags, s.diagnosticIds]) {
+    const word = table?.[ad]?.[dil];
+    if (word !== undefined) return word;
+  }
+  return ad;
+}
+
+/** Alanın değeri ya da dile ait harita anahtarı (`kişiler=hitap`). / A value of the field or a map key the language owns. */
+function valueTokenWord(field: string, value: string, lang: CiktiDili): string {
+  return canonicalOf(value, "value", field) ? wordFor(value, "value", lang, field) : wordFor(value, "mapKey", lang, field);
 }
 
 function ingilizceCogul(ad: string): string {
@@ -127,10 +145,12 @@ function ingilizceCogul(ad: string): string {
 /** Bir düzyazıdaki ad jetonlarını seçilen kiple çözer; jetonsuz metin olduğu gibi döner. */
 export function adJetonlariniCoz(metin: string, dil: CiktiDili, kip: AdKipi): string {
   if (!metin.includes("⟦")) return metin;
+  const turkish = kip === "kaynak" || kip === "tr";
   return metin.replace(AD_JETONU, (_jeton, tanimlik: string | undefined, ad: string, deger: string | undefined, cogul: string | undefined) => {
     let yuz: string;
-    if (deger !== undefined) yuz = kip === "kaynak" ? deger : sozlukDegeri(ad, deger, dil);
-    else if (kip === "kaynak") yuz = cogul ? `${ad} nodes` : ad;
+    if (deger !== undefined) yuz = turkish ? deger : valueTokenWord(ad, deger, dil);
+    else if (canonicalOf(ad, "diagnostic") === ad) yuz = jetonKarsiligi(ad, dil);   // kimlik okuyanı izler / an id follows the reader
+    else if (turkish) yuz = cogul ? `${ad} nodes` : ad;
     else yuz = cogul ? ingilizceCogul(jetonKarsiligi(ad, dil)) : jetonKarsiligi(ad, dil);
     if (!tanimlik) return yuz;
     const unlu = UNLU_BASI.test(yuz);
@@ -146,7 +166,9 @@ export function sozlukDuzYazisi(
   dil: CiktiDili,
   kip: AdKipi = "ceviri",
 ): string {
-  if (dil === "tr") return turkce;
+  // Türkçe okur İngilizce dosyada İngilizce adları görür; kip adı verilmişse kanonun metni aynen döner.
+  // A Turkish reader sees the English names of an English file; with a mode name the canon text comes back unchanged.
+  if (dil === "tr") return kip === "en" ? nameAsInFile(turkce, "tr", "en") : turkce;
   const hane = dilSozlugu()[bolum]?.[anahtar]?.[dil];
   return hane === undefined ? turkce : adJetonlariniCoz(hane, dil, kip);
 }
@@ -264,23 +286,19 @@ export function dilHanesi<T>(haneler: DilHaneleri<T>, dil: CiktiDili = "tr"): T 
   return haneler[dil];
 }
 
-/**
- * Sunucu ve komut yüzlerinin tek yayın-dili kaynağı. MCP sürecinde VS Code
- * bağlamı bulunmadığı için dil yalnız bu ortam değişkeninden okunur; işletim
- * sistemi yereli ya da başka bir örtük kaynak ikinci karar kapısı kurmaz.
- */
+/** Dili zorlayan ortam değişkeni; öteki kaynaklar ve sıraları reader-language.ts içindedir. / Forces the language; the other sources live there. */
 export const CIKTI_DILI_ORTAM_DEGISKENI = "SARMAL_DIL";
 
 /**
- * `SARMAL_DIL=tr|en`; boş ya da henüz yayımlanmayan bir değer kanonik Türkçe
- * haneye düşer. Çağıranın çevre demeti verebilmesi sınamayı süreç-mutasyonsuz
- * ve determinist tutar.
+ * Okuyanın dili: `SARMAL_DIL`, eklentinin yazdığı seçim, VS Code'un görüntü dili, sonra Türkçe (reader-language.ts).
+ * Projesini ya da dil seçeneğini bilen yüz `readerLanguage` işlevini kendisi çağırır. Boş, `auto` ve bilinmeyen değer
+ * "devam et" demektir; ortamı veren sınama ev klasörünü okumaz.
+ * The language of the reader. A surface that knows its project or a language argument calls `readerLanguage` itself.
  */
 export function etkinCiktiDili(
   cevre: Readonly<Record<string, string | undefined>> = process.env,
 ): CiktiDili {
-  const aday = cevre[CIKTI_DILI_ORTAM_DEGISKENI]?.trim().toLocaleLowerCase("tr");
-  return CIKTI_DILLERI.includes(aday as CiktiDili) ? aday as CiktiDili : "tr";
+  return readerLanguage({ environment: cevre });
 }
 
 // ── birleşik çeviri ──────────────────────────────────────────────────────────

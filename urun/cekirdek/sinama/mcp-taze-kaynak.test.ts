@@ -11,6 +11,7 @@
 //   kanıttır: canlı bir sunucu süreci altında kaynak değiştirilir ve BİR SONRAKİ
 //   araç çağrısının yeni şemayı döndürdüğü gösterilir.
 // ═══════════════════════════════════════════════════════════════════════════
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

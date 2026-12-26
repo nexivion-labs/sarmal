@@ -1,6 +1,7 @@
 // ogret.test.ts — 🚪 DVR-A01 karşılama kartı güvenceleri (OGR-2.2 · DIL-4).
 //   Kartın çekirdek iddiası kendi kendini kanıtlar: minimal örnek diske yazılır,
 //   şema + yapısal mutabakat denetiminden ⛔0 geçer — kart yalan söyleyemez.
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";

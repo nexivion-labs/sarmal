@@ -13,6 +13,7 @@
 //     - salt okunur kip, dizin kilidi, gövde sınırı, doğrulayıcı arayüzü;
 //     - Node kabuğu gövdeyi okumadan önce kimliği denetler.
 // ═══════════════════════════════════════════════════════════════════════════
+import "./turkish-reader.ts";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, request as httpIstegi } from "node:http";

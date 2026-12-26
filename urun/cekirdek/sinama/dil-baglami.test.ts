@@ -6,6 +6,7 @@
 //   tip eklendiğinde bu test elle güncelleme istemez (tek-kaynak kanıtı).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

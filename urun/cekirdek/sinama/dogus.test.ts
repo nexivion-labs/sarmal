@@ -7,6 +7,7 @@
 //   güvenle ASCII kısaltmaya indirir.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";

@@ -295,6 +295,6 @@ test("BKM-OLG-A11: README iki dilde, blok şablonu, teknoloji becerisi, sınıfl
   assert.match(oku("ogreti/ogrenme/teknoloji_becerisi.sar"), /Teknoloji kaçışı yalnız doğuş anına aittir/u);
   assert.match(oku("ogreti/ogrenme/teknoloji_becerisi.sar"), /anlatır: \[ "katmansız-teknoloji", "yersiz-teknoloji-kaçışı"/u);
   assert.match(oku("oz/siniflama/kayit.json"), /yalnız doğuş anında, projede henüz hiçbir Teknoloji ve Takım yokken geçici `teknolojiBağımsız` beyanıyla kurulur/u);
-  assert.match(oku("oz/ceviri/dil-sozlugu.json"), /only at the moment of birth, while the project has not yet declared any Technology or Team/u);
+  assert.match(oku("oz/ceviri/dil-sozlugu.json"), /only at the moment of birth, while the project has not yet declared any ⟦Teknoloji⟧ or ⟦Takım⟧/u);
   assert.match(oku("urun/cekirdek/src/mcp.ts"), /`teknolojiBağımsız` kaçışı yalnız doğuş anında, projede henüz hiçbir Teknoloji ve Takım yokken Kuruluş Katmanında meşrudur ve geçicidir/u);
 });

@@ -15,6 +15,7 @@
 //   artık yalnız sınanan tanının düzeyini taşır. Kullanıcının planını doğrudan
 //   Kitaplık ilan ettiği DIŞ-PROJE fikstürü meşru bir düzeni sınar ve korunur.
 // ═══════════════════════════════════════════════════════════════════════════
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";

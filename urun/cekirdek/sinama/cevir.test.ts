@@ -4,8 +4,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { cevir, zorunluKenarIngilizcesi } from "../src/cevir.ts";
-import { ingilizceYuzKusurlari } from "../src/ingilizce-yuz.ts";
+import { adJetonlariniCoz, cevir, etkinCiktiDili, sozlukDuzYazisi, zorunluKenarIngilizcesi } from "../src/cevir.ts";
+import { nameAsInFile } from "../src/message-names.ts";
+import { foreignWords } from "../src/mixed-language.ts";
 
 test("① i18n: Ekran → Screen (keyword TR→EN)", () => {
   assert.equal(cevir("Ekran").i18n?.diller.en, "Screen");
@@ -60,15 +61,13 @@ test("katalog dışı dokuz zorunluKenar tanısının İngilizce yüzü dosyadak
     for (const kural of kurallar) {
       kimlikler.add(kural.tanı);
       const metin = zorunluKenarIngilizcesi(tip, "KOD-ORNEK", kural.grup, ne);
-      // Founder hükmü 2026-10-10: dosya her dilde Türkçe görünür ve İngilizce tanı
-      // dosyadaki adı anar. Eski nöbet Türkçe harfi kusur sayıyordu; bugün kusur,
-      // dosyada bulunmayan bir ad karşılığı ya da cümlede kalan Türkçe düzyazıdır.
+      // Türkçe dosyada tanı Türkçe adı anar; aynı cümle İngilizce dosyaya bağlanınca hiç Türkçe sözcük kalmaz (IKD-DIL-A05).
+      // In a Turkish file the names are Turkish; attached to an English file no Turkish word is left.
       assert.ok(metin.mesaj.startsWith(`${tip} "KOD-ORNEK"`), `${kural.tanı}: mesaj tipi dosyadaki adıyla anmıyor: ${metin.mesaj}`);
       for (const ad of kural.grup) {
         assert.ok(metin.oneri.includes(`\`${ad}:\``), `${kural.tanı}: öneri "${ad}" adını dosyadaki biçimiyle anmıyor: ${metin.oneri}`);
       }
-      assert.deepEqual(ingilizceYuzKusurlari(`${metin.mesaj}\n${metin.oneri}`), [],
-        `${kural.tanı}: İngilizce yüzde Türkçe düzyazı ya da dosyada bulunmayan bir ad karşılığı var`);
+      assert.deepEqual(foreignWords(nameAsInFile(`${metin.mesaj}\n${metin.oneri}`, "en", "en"), "en"), [], `${kural.tanı}: Türkçe sözcük kaldı`);
       assert.match(metin.mesaj, /\bis missing\b/u);
       assert.match(metin.oneri, /\bAdd at least one\b/u);
     }
@@ -107,4 +106,24 @@ test("④ dördüncü sözlük ötekileri gölgelemez: tasarım kavramı hâlâ 
   const c = cevir("kapsayıcı");
   assert.ok(c.stack, "tasarım sözlüğü kapandı — dördüncü katman ötekilerin önüne geçmiş olabilir");
   assert.equal(c.sarmal, undefined, "tasarım kavramı yanlışlıkla Sarmal kavramı sayılmış");
+});
+
+// ── iki dil (IKD-DIL-A05) / two languages ─────────────────────────────────────
+
+test("dictionary prose: the token follows the file, in both sentences", () => {
+  const text = "⟦A:Adım⟧ has ⟦durum=revize⟧, ⟦kişiler=hitap⟧ and `⟦çağır⟧`; ⟦Katman|s⟧.";
+  assert.equal(adJetonlariniCoz(text, "en", "tr"), "An Adım has revize, hitap and `çağır`; Katman nodes.");
+  assert.equal(adJetonlariniCoz(text, "en", "en"), "A Step has superseded, displayName and `call`; Layers.");
+  assert.equal(adJetonlariniCoz(text, "en", "kaynak"), adJetonlariniCoz(text, "en", "tr"));
+  assert.equal(sozlukDuzYazisi("widgetNe", "Adım", "Katmanın `bağımlı:` kenarı", "tr", "en"), "Layer'ın `dependsOn:` kenarı");
+  assert.equal(sozlukDuzYazisi("widgetNe", "Adım", "Katmanın `bağımlı:` kenarı", "tr", "tr"), "Katmanın `bağımlı:` kenarı");
+});
+
+test("reader: the order of the sources, with an environment of our own", () => {
+  const vscode = (userLocale: string): string => JSON.stringify({ userLocale });
+  assert.equal(etkinCiktiDili({}), "tr");
+  assert.equal(etkinCiktiDili({ VSCODE_NLS_CONFIG: vscode("en") }), "en");
+  assert.equal(etkinCiktiDili({ VSCODE_NLS_CONFIG: vscode("tr") }), "tr");
+  assert.equal(etkinCiktiDili({ SARMAL_DIL: "tr", VSCODE_NLS_CONFIG: vscode("en") }), "tr");
+  for (const SARMAL_DIL of ["auto", "", undefined]) assert.equal(etkinCiktiDili({ SARMAL_DIL, VSCODE_NLS_CONFIG: vscode("en") }), "en", `SARMAL_DIL=${SARMAL_DIL} means continue`);
 });

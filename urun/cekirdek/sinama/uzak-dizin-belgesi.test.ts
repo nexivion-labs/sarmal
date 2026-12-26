@@ -10,6 +10,7 @@
 //     - belgelerin "kodla doğrulandı" diye andığı dosyalar ve adlar yerindedir.
 //   Bilinen bir ayrışma `todo` olarak durur; belge düzelince sınama geçer.
 // ═══════════════════════════════════════════════════════════════════════════
+import "./turkish-reader.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
