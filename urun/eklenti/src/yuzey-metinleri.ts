@@ -215,7 +215,7 @@ export const YUZEY_BOS_DURUM = {
       "There is nothing to show on the map yet. The roadmap shows the plan of every " +
         "entity in your workspace as a chain of Phases, Blocks, Layers and Steps; " +
         "an entity declares itself with a root file whose name ends in _main.sar. " +
-        "Run `sarmal dogus` in an empty folder or open the root file of an " +
+        "Run `sarmal new .` in an empty folder or open the root file of an " +
         "existing project; the map fills in the moment the declaration is written.",
     );
   },
@@ -1096,7 +1096,7 @@ export const TABAN_KANON_METINLERI = {
       "Broken reference, disk reconciliation and dependency graph diagnostics are not produced for this root, so an empty panel does not mean the tree is clean.");
     const cozum = yuzeyMetni(
       "Eklentiyi yeniden kurmak kanon kopyasını geri getirir; çalışma alanında bir Sarmal kanon kökü varsa Sarmal: Kanon İşaretçisini Yaz komutu da denetimi geri açar. Komut satırındaki sarmal denetle komutu ise tam hükmü her durumda verir.",
-      "Reinstalling the extension restores the canon copy, and if the workspace holds a Sarmal canon root, Sarmal: Write Canon Pointer also brings the check back. The sarmal denetle command on the command line gives the full verdict in every case.");
+      "Reinstalling the extension restores the canon copy, and if the workspace holds a Sarmal canon root, Sarmal: Write Canon Pointer also brings the check back. The sarmal check command on the command line gives the full verdict in every case.");
     return [baslik, sonuc, cozum].join("\n");
   },
   /**
@@ -1127,10 +1127,10 @@ export const TABAN_KANON_METINLERI = {
     const cozum = cogul
       ? yuzeyMetni(
         "Hatalar Sarmal Performans çıktı kanalına da yazıldı. Komut satırındaki sarmal denetle komutu her kökte hatanın tamamını gösterir; hatalar giderildiğinde bir sonraki denetim turu bu işareti kendiliğinden kaldırır.",
-        "The errors were also written to the Sarmal Performance output channel. The sarmal denetle command on the command line shows the complete error for each of these roots, and once the errors are fixed the next check run removes this indicator by itself.")
+        "The errors were also written to the Sarmal Performance output channel. The sarmal check command on the command line shows the complete error for each of these roots, and once the errors are fixed the next check run removes this indicator by itself.")
       : yuzeyMetni(
         "Hata Sarmal Performans çıktı kanalına da yazıldı. Komut satırındaki sarmal denetle komutu aynı kökte hatanın tamamını gösterir; hata giderildiğinde bir sonraki denetim turu bu işareti kendiliğinden kaldırır.",
-        "The error was also written to the Sarmal Performance output channel. The sarmal denetle command on the command line shows the complete error for the same root, and once the error is fixed the next check run removes this indicator by itself.");
+        "The error was also written to the Sarmal Performance output channel. The sarmal check command on the command line shows the complete error for the same root, and once the error is fixed the next check run removes this indicator by itself.");
     return [baslik, ...(sonucuAtla ? [] : [sonuc]), cozum].join("\n");
   },
   /**

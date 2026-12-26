@@ -857,13 +857,13 @@ test("MGZ-A04: çöküş ipucu iki dilde aynı bilgiyi taşır ve emoji taşıma
   const modul = kanonModulu(vscode);
   const kayit = [{ kok: "/proje/bozuk", hata: "Unexpected token" }];
   const emoji = /\p{Extended_Pictographic}/u;
-  for (const [dil, sebep] of [["tr", /hata/], ["en", /error/]] as const) {
+  for (const [dil, sebep, komut] of [["tr", /hata/, /sarmal denetle/], ["en", /error/, /sarmal check/]] as const) {
     modul.yuzeyDiliniAyarla(dil);
     const ipucu = modul.TABAN_KANON_METINLERI.coktuIpucu(kayit);
     assert.ok(ipucu.includes("/proje/bozuk"), `${dil}: ipucu kökü anmıyor`);
     assert.ok(ipucu.includes("Unexpected token"), `${dil}: ipucu hatanın iletisini taşımıyor`);
     assert.match(ipucu, sebep, `${dil}: ipucu sebebi söylemiyor`);
-    assert.match(ipucu, /sarmal denetle/, `${dil}: ipucu komut satırı yolunu söylemiyor`);
+    assert.match(ipucu, komut, `${dil}: ipucu komut satırı yolunu söylemiyor`);
     assert.doesNotMatch(ipucu, emoji, `${dil}: ipucu emoji taşıyor`);
   }
   modul.yuzeyDiliniAyarla("tr");

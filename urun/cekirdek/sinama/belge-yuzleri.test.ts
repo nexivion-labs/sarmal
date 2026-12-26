@@ -58,7 +58,8 @@ test("Tutorial, How-To ve Explanation yüzleri sınıf sözleşmelerini karşıl
     if (hedef.amac === "Tutorial") {
       assert.ok(icerik.includes("SARMAL:ADIM-ZINCIRI:CALISTIRILABILIR"), hedef.yol);
       assert.match(icerik, /1\. .+\n2\. .+\n3\. /, hedef.yol);
-      assert.ok(icerik.includes("sarmal denetle"), hedef.yol);
+      // Tanıtımın düz adlı sayfası İngilizcedir ve komutu İngilizce adıyla söyler. / The plain walkthrough page is English and so is its command.
+      assert.ok(icerik.includes(/medya\/rehber\/[^.]+\.md$/u.test(hedef.yol) ? "sarmal check" : "sarmal denetle"), hedef.yol);
     }
     if (hedef.amac === "How-To") assert.ok(icerik.includes("SARMAL:GOREV:TAM"), hedef.yol);
     if (hedef.amac === "Explanation") assert.doesNotMatch(icerik, /```(?:sh|bash|sarmal|ts|js|typescript)/i, hedef.yol);

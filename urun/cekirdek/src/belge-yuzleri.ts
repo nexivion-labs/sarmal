@@ -670,19 +670,19 @@ function guideLanguage(): string {
   return `<!-- SARMAL:ADIM-ZINCIRI:CALISTIRILABILIR -->
 ## Your first working chain
 
-1. Create the file \`my_project_main.sar\` and copy the root file example from the \`sarmal ogret\` card into it.
+1. Create the file \`my_project_main.sar\` and copy the root file example from the \`sarmal teach\` card into it.
 2. Create \`work/plan/phase/1_first_release.sar\` and copy the strict chain from the same card; every Phase lives in its own numbered file in the phase folder.
-3. Run \`sarmal denetle .\` from the root.
+3. Run \`sarmal check .\` from the root.
 4. If there is a diagnostic, apply its suggestion to the source and run the same command again.
 
-The \`sarmal ogret\` example is a card you can run: the chain Phase → Block → Layer → Sublayer → Step in it is parsed and checked. In strict mode no level is skipped.`;
+The \`sarmal teach\` example is a card you can run: the chain Phase → Block → Layer → Sublayer → Step in it is parsed and checked. In strict mode no level is skipped.`;
 }
 
 function guideChecks(o: BelgeOlgulari): string {
   return `<!-- SARMAL:GOREV:TAM -->
 ## Task: close a diagnostic in the right place
 
-1. Run \`sarmal denetle .\` in the root of the workspace.
+1. Run \`sarmal check .\` in the root of the workspace.
 2. Open errors and warnings in Problems, links to later work in Reminders, and measurements in Observations.
 3. Follow the source line and the suggestion of the diagnostic and correct the \`.sar\` source.
 4. Run the same command again and see that the diagnostic is gone.
@@ -695,7 +695,7 @@ function guideReading(): string {
 ## Task: turn a source file into a page for people
 
 1. Choose a valid \`.sar\` source file.
-2. Run \`sarmal belge source.sar --yaz output.md\`.
+2. Run \`sarmal document source.sar --write output.md\`.
 3. Read the output: it carries the nodes and the document blocks of the source.
 4. Run the command again without changing the source and see that the output stays the same.
 
@@ -706,9 +706,9 @@ function guideLearning(): string {
   return `<!-- SARMAL:ADIM-ZINCIRI:CALISTIRILABILIR -->
 ## Run the learning chain
 
-1. Run \`sarmal ogret\` in the terminal.
+1. Run \`sarmal teach\` in the terminal.
 2. Copy the two files on the card to the places it names.
-3. Check the example with \`sarmal denetle .\`.
+3. Check the example with \`sarmal check .\`.
 4. If a diagnostic points to a Skill, read that Skill on the learning shelf and check again.
 
 The welcome card is built from the taxonomy, the cone fields and the required edges; Turkish and English use the same source.`;
@@ -721,7 +721,7 @@ function guideFormatting(): string {
 1. Save the \`.sar\` file you want to format.
 2. Run “Format Document” in the editor; an agent with tools reaches the same formatter through the MCP tool \`bicimle\`.
 3. Check the syntax of a single file with \`sarmal file.sar\`.
-4. Run \`sarmal denetle .\` from the root and see that formatting did not change the meaning of the graph.
+4. Run \`sarmal check .\` from the root and see that formatting did not change the meaning of the graph.
 
 The formatter decides nothing about content; it only applies the shape defined in DIL-2. Strict plans keep the order Phase → Block → Layer → Sublayer → Step.`;
 }
@@ -731,9 +731,9 @@ function guideNavigation(): string {
 ## Task: go to the definition of an id and see its impact
 
 1. Choose the id you are looking for.
-2. Find its definition and its references with \`sarmal gezin ID .\`.
-3. Read what it affects with \`sarmal etki ID .\`.
-4. After a change, run \`sarmal denetle .\` and see that no reference is broken.
+2. Find its definition and its references with \`sarmal find ID .\`.
+3. Read what it affects with \`sarmal impact ID .\`.
+4. After a change, run \`sarmal check .\` and see that no reference is broken.
 
 Navigation rests on the graph of resolved ids, not on file names. The backbone of the plan is Phase → Block → Layer → Sublayer → Step; a delivery goes Step → produces → Fruit → file.`;
 }

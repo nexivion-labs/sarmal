@@ -9,7 +9,7 @@ Sarmal checks your plan while you write. This page shows where each kind of find
 <!-- SARMAL:GOREV:TAM -->
 ## Task: close a diagnostic in the right place
 
-1. Run `sarmal denetle .` in the root of the workspace.
+1. Run `sarmal check .` in the root of the workspace.
 2. Open errors and warnings in Problems, links to later work in Reminders, and measurements in Observations.
 3. Follow the source line and the suggestion of the diagnostic and correct the `.sar` source.
 4. Run the same command again and see that the diagnostic is gone.

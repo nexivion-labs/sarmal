@@ -34,6 +34,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dogusYaz } from "../../cekirdek/src/dogus.ts";
+import { COMMAND_ALIASES, FLAG_ALIASES } from "../../cekirdek/src/command-texts.ts";
 import { foreignWords } from "../../cekirdek/src/mixed-language.ts";
 import { adJetonlariniCoz, sozlukDuzYazisi } from "../../cekirdek/src/cevir.ts";
 import { wordFor, wordTable } from "../../cekirdek/src/vocabulary.ts";
@@ -427,6 +428,16 @@ test("IKD-EDT-A03 ④ her tanıtım sayfasının iki dili vardır ve düz adlıs
     assert.match(body(turkish), /[ğışİ]/u, `${turkish} Türkçe değil`);
     assert.equal((body(page).match(/^\d\. /gmu) ?? []).length, (body(turkish).match(/^\d\. /gmu) ?? []).length, `${page} adım sayısı ayrıştı`);
   }
+});
+
+test("IKD-EDT-A03 ④ İngilizce metin komutu İngilizce adıyla söyler / English texts call a command by its English name", () => {
+  const pages = readdirSync(join(EKLENTI_KOKU, "medya", "rehber")).filter((f) => f.endsWith(".md") && !f.endsWith(".nls.tr.md")).map((f) => join("medya", "rehber", f));
+  const texts = [...katalogIngilizceHaneleri(), ...[...pages, "package.nls.json", "README.en.md"].map((f) => ({ yer: f, metin: readFileSync(join(EKLENTI_KOKU, f), "utf8") }))];
+  const turkish = new Set(Object.values(COMMAND_ALIASES)), known = new Set(Object.keys(COMMAND_ALIASES));
+  const fold = (name: string): string => name.replace(/[ışğ]/gu, (c) => ({ "ı": "i", "ş": "s", "ğ": "g" })[c]!);
+  const commands = texts.flatMap(({ yer, metin }) => [...metin.matchAll(/\bsarmal ([\p{L}-]+)([^`\n]*)/gu)].map((m) => ({ yer, name: m[1]!, flags: m[2]!.match(/--[\p{L}-]+/gu) ?? [] })));
+  assert.ok(commands.filter((c) => known.has(c.name)).length > 8, "hiç komut okunmadı / no command was read");
+  assert.deepEqual(commands.filter((c) => turkish.has(fold(c.name)) || c.flags.some((f) => Object.values(FLAG_ALIASES).includes(f))).map((c) => `${c.yer}: sarmal ${c.name} ${c.flags.join(" ")}`), []);
 });
 
 test("IKD-EDT-A03 ④ editörün okuduğu sözlük düzyazısı iki ad diliyle de çözülür / the dictionary prose of the editor", () => {
