@@ -1160,11 +1160,12 @@ test("EKLEME NOKTASI: geribildirim yüzeyi (takdir) AYNI doğrulamadan geçer �
   // ikinci bir kopyasını ölçtü. Kopyanın doğrulamasız kalması, karar yazımında
   // kapatılan bozma zincirinin geribildirim yüzeyinde açık kalması demektir.
   // Nöbet kaynak şeklini ölçer: takdir.ts doğrulamayı TEK evden (onay-cekirdek)
-  // alır ve ekleme, denetim "doğru" demeden çağrılamaz.
+  // alır ve ekleme, denetim "doğru" demeden çağrılamaz. Beklenen sözcük dosyadaki
+  // yazımdır (IKD-EDT-A06): Türkçe dosyada "tamamlandı", İngilizce dosyada "done".
   const kaynak = readFileSync(fileURLToPath(new URL("../src/takdir.ts", import.meta.url)), "utf8");
   assert.ok(kaynak.includes('import { eklemeNoktasiDenetimi } from "./onay-cekirdek.ts"'),
     "takdir doğrulamayı ortak evden almıyor; kör aritmetik kopyası korumasız");
-  const ekleBlogu = /const denetim = eklemeNoktasiDenetimi\([\s\S]{0,160}?"tamamlandı"[\s\S]{0,80}?\);[\s\S]{0,700}?duzenleme\.insert\(/.exec(kaynak);
+  const ekleBlogu = /const denetim = eklemeNoktasiDenetimi\([\s\S]{0,160}?n\.durumWritten[\s\S]{0,80}?\);[\s\S]{0,700}?duzenleme\.insert\(/.exec(kaynak);
   assert.ok(ekleBlogu, "takdir'in ekleme yolu doğrulamadan geçmiyor; tırnaklı tamamlandı değeri dosyayı bozar");
   assert.ok(/if \(denetim\.tur !== "doğru"\)[\s\S]{0,400}?return;/.test(ekleBlogu[0]),
     "doğrulama var ama sonucu yazımı DURDURMUYOR; denetim süs olmuş");

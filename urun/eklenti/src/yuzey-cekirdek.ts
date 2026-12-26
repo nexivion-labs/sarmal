@@ -1124,6 +1124,8 @@ export function hatirlaticiKapatmaAraligi(
   kaynak: string,
   alan: { readonly satir: number; readonly sutun: number; readonly metin: string; readonly written?: string } | undefined,
   degerDegistir: (satirMetni: string, sutun: number, uzunluk: number, yeni: string) => string | null,
+  // Dosyanın dilindeki kapalı değer; çağıran projenin dilini de bilir. / The closed value in the language of the file; the caller also knows the project.
+  closedWord: string = wordFor(HATIRLATICI_KAPALI_DEGERI, "value", sourceLanguage(kaynak, "tr"), "durum"),
 ): HatirlaticiKapatmasi {
   if (!alan) return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.durumAlaniYok };
   if (alan.metin === HATIRLATICI_KAPALI_DEGERI) return { tur: "zaten-kapalı" };
@@ -1149,8 +1151,7 @@ export function hatirlaticiKapatmaAraligi(
   if (!tirnakli && gorulen !== yazilan) {
     return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.konumBayat(yazilan, gorulen) };
   }
-  const kapali = wordFor(HATIRLATICI_KAPALI_DEGERI, "value", sourceLanguage(kaynak, "tr"), "durum");   // dosyanın dili / the file's language
-  const yeniSatir = degerDegistir(eskiSatir, alan.sutun, yazilan.length, kapali);
+  const yeniSatir = degerDegistir(eskiSatir, alan.sutun, yazilan.length, closedWord);
   if (yeniSatir === null) {
     return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.degerSiniriYok };
   }

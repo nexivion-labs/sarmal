@@ -2172,6 +2172,10 @@ export const TAKDIR_METINLERI = {
     `Geribildirim yazılamadı — ${kod} satırındaki ekleme noktası doğrulanamadı (beklenen "tamamlandı", bulunan "${bulunan}"). Dosya bozulmasın diye yazım durdu; değeri elle işleyebilirsin.`,
     `Feedback could not be written because the insertion point on ${kod} was not verified (expected "done", found "${bulunan}"). Writing stopped to protect the file; you can apply the value manually.`,
   ),
+  yazilamadi: (kod: string): string => yuzeyMetni(
+    `Geribildirim yazılamadı — ${kod}. Dosya değişmedi.`,
+    `Feedback for ${kod} could not be written. The file was not changed.`,
+  ),
   islendi: (emoji: string, kod: string): string => yuzeyMetni(`${emoji} Geribildirim kadroya işlendi — ${kod}`, `${emoji} Feedback recorded for the team — ${kod}`),
   get bekliyorSus(): string { return yuzeyMetni("  ❤️  geribildirimini bekliyor", "  ❤️  awaiting your feedback"); },
   get bosDavetIpucu(): string { return yuzeyMetni("💓 Bu adım tamamlandı — üstündeki lense tıklayın: 🙏 teşekkür · ❤️ takdir · 🏅 onur · 💡 öneri", "💓 This Step is complete — select the lens above: 🙏 thanks · ❤️ appreciation · 🏅 honor · 💡 suggestion"); },

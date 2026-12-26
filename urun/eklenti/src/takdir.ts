@@ -21,6 +21,11 @@ import { TARAMA_DISLAMA_GLOB } from "./izleyici-cekirdek.ts";   // KPS-IND-A01: 
 import { programAl } from "./onbellek.ts";           // EKL-F9-A06: paylaşımlı AST önbelleği
 import { nabizAbone, geciktir } from "./nabiz.ts";   // EKL-F9-A07/A08: tek kalp + tek geciktirici
 import { degerBicimle, satirdaDegerDegistir } from "../../cekirdek/src/deger-yaz.ts";
+import { belirtecle } from "../../cekirdek/src/belirtec.ts";
+import { ayristir } from "../../cekirdek/src/ayristirici.ts";
+import { projectLanguage } from "../../cekirdek/src/project-language.ts";
+import { wordFor, writtenForm, type Lang } from "../../cekirdek/src/vocabulary.ts";
+import { documentLanguage } from "./document-language.ts";
 import type { Dugum } from "../../cekirdek/src/sozdizim.ts";
 // VIT-POSTA-A02 devamı: ekleme noktası doğrulaması karar yazımıyla AYNI evden
 // gelir. Bağımsız denetim aynı kör aritmetiğin (sütun − 1 + uzunluk) bu dosyada
@@ -44,6 +49,7 @@ interface GeribildirimNoktasi {
   kanallar: KanalNotu[];         // dolu olanlar
   durumSatir: number;            // `tamamlandı` sonu — ekleme noktası
   durumSutun: number;
+  durumWritten: string;          // `tamamlandı` değerinin dosyadaki yazımı / the value as written in the file
 }
 
 function noktalariTopla(doc: vscode.TextDocument): GeribildirimNoktasi[] {
@@ -62,7 +68,7 @@ function noktalariTopla(doc: vscode.TextDocument): GeribildirimNoktasi[] {
           if (p?.deger.metin !== undefined) kanallar.push({
             param: k.param, emoji: k.emoji, deger: p.deger.metin,
             degerSatir: p.deger.satir - 1, degerSutun: p.deger.sutun - 1,
-            degerUzunluk: p.deger.metin.length,
+            degerUzunluk: writtenForm(p.deger).length,
           });
         }
         noktalar.push({
@@ -70,7 +76,8 @@ function noktalariTopla(doc: vscode.TextDocument): GeribildirimNoktasi[] {
           kod: (d.parametreler.find((x) => x.ad === "kod") ?? d.ozellikler.find((x) => x.ad === "kod"))?.deger.metin ?? "?",
           kanallar,
           durumSatir: durum.deger.satir - 1,
-          durumSutun: durum.deger.sutun - 1 + "tamamlandı".length,
+          durumSutun: durum.deger.sutun - 1 + writtenForm(durum.deger).length,
+          durumWritten: writtenForm(durum.deger),
         });
       }
     }
@@ -78,6 +85,38 @@ function noktalariTopla(doc: vscode.TextDocument): GeribildirimNoktasi[] {
   };
   for (const b of bildirimler) gez(b);
   return noktalar;
+}
+
+/** Düzenlenen metin hâlâ ayrıştırılıyor mu? / Does the text still parse after the edit? */
+function parsesAfter(doc: vscode.TextDocument, line: number, newLine: string): boolean {
+  const lines = doc.getText().split("\n");
+  lines[line] = newLine;
+  try { ayristir(belirtecle(lines.join("\n"))); return true; }
+  catch { return false; }
+}
+
+/** Hasat dosyasının metni, projenin dilinde. / The text of the harvest file, in the language of the project. */
+export function harvestText(records: readonly { kanal: string; emoji: string; kod: string; not: string; dosya: string }[], relativePath: string, day: string, lang: Lang): string {
+  const word = (w: string, role: "type" | "field" | "value", field?: string): string => wordFor(w, role, lang, field);
+  const body = records.map((k, i) =>
+    `${word("Bellek", "type")}( ${word("kod", "field")}: GBK-${String(i + 1).padStart(3, "0")}, ${word("tür", "field")}: ${word("kullanıcı", "value", "tür")},\n` +
+    `        ${word("ne", "field")}: "${k.emoji} [${word(k.kanal, "field")}] ${k.not.replace(/"/g, "'")} — ${lang === "tr" ? "hedef" : "target"}: ${k.kod} (${k.dosya})" )`,
+  ).join("\n\n");
+  const [title, ...lines] = lang === "tr"
+    ? ["GERİBİLDİRİM HASADI (STR-4 · ÜRETİLEN dosya)",
+      `sarmal.geribildirimHasadi komutu yazar (son hasat: ${day}) — elle`,
+      "DÜZENLENMEZ, kaynak notlar Adım parametrelerinde yaşar."]
+    : ["FEEDBACK HARVEST (STR-4 · GENERATED file)",
+      `Written by the command sarmal.geribildirimHasadi (last harvest: ${day}).`,
+      "Do not edit it by hand; the source notes live in the fields of the Steps."];
+  return `// ═══════════════════════════════════════════════════════════════════════════
+// ${relativePath} — 🌾 ${title}
+//
+${lines.map((l) => `//   ${l}`).join("\n")}
+// ═══════════════════════════════════════════════════════════════════════════
+
+${body}
+`;
 }
 
 export function takdirKaydi(baglam: vscode.ExtensionContext): void {
@@ -110,25 +149,30 @@ export function takdirKaydi(baglam: vscode.ExtensionContext): void {
     // EKL-F9-A09: yazım quote-güvenli TEK yardımcıdan (deger-yaz) — ad-hoc temizlik bitti.
     const mevcut = n.kanallar.find((k) => k.param === param);
     const duzenleme = new vscode.WorkspaceEdit();
+    const failed = (): void => { void vscode.window.showErrorMessage(TAKDIR_METINLERI.yazilamadi(n.kod)); };
     if (mevcut?.degerSatir !== undefined) {
       const eskiSatir = doc.lineAt(mevcut.degerSatir).text;
       const yeniSatir = satirdaDegerDegistir(eskiSatir, mevcut.degerSutun! + 1, mevcut.degerUzunluk!, metin);
-      if (yeniSatir === null) return;   // fail-safe: konum bayat — dosyayı bozma
+      // fail-safe: konum bayat — dosyayı bozma / stale position: leave the file alone
+      if (yeniSatir === null || !parsesAfter(doc, mevcut.degerSatir, yeniSatir)) { failed(); return; }
       duzenleme.replace(doc.uri,
         new vscode.Range(mevcut.degerSatir, 0, mevcut.degerSatir, eskiSatir.length), yeniSatir);
     } else {
       // Ekleme noktası kanıtlanmadan yazılmaz: noktanın hemen önünde "tamamlandı"
       // değerinin kendisi durmalı ve satır NFC olmalıdır. Uymayan noktaya yazmak
       // dosyayı sessizce bozar; fail-safe yukarıdaki bayat-konum korumasının ikizidir.
-      const denetim = eklemeNoktasiDenetimi(doc.lineAt(n.durumSatir).text, "tamamlandı", n.durumSutun);
+      const denetim = eklemeNoktasiDenetimi(doc.lineAt(n.durumSatir).text, n.durumWritten, n.durumSutun);
       if (denetim.tur !== "doğru") {
         vscode.window.showWarningMessage(TAKDIR_METINLERI.eklemeNoktasi(n.kod, denetim.bulunan));
         return;
       }
-      duzenleme.insert(doc.uri, new vscode.Position(n.durumSatir, n.durumSutun),
-        `, ${param}: ${degerBicimle(metin)}`);
+      // Alan adı dosyanın dilinde yazılır; not kullanıcının cümlesidir. / The field name follows the file; the note is the sentence of the user.
+      const addition = `, ${wordFor(param, "field", documentLanguage(doc))}: ${degerBicimle(metin)}`;
+      const line = doc.lineAt(n.durumSatir).text;
+      if (!parsesAfter(doc, n.durumSatir, line.slice(0, n.durumSutun) + addition + line.slice(n.durumSutun))) { failed(); return; }
+      duzenleme.insert(doc.uri, new vscode.Position(n.durumSatir, n.durumSutun), addition);
     }
-    await vscode.workspace.applyEdit(duzenleme);
+    if (!await vscode.workspace.applyEdit(duzenleme)) { failed(); return; }
     await doc.save();
     vscode.window.showInformationMessage(TAKDIR_METINLERI.islendi(emoji, n.kod));
     degisti.fire(); susle();
@@ -171,14 +215,14 @@ export function takdirKaydi(baglam: vscode.ExtensionContext): void {
   const susle = (): void => {
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document.languageId !== "sarmal" || editor.document.uri.scheme !== "file") return;
-    const noktalar = noktalariTopla(editor.document);
+    const noktalar = noktalariTopla(editor.document), lang = documentLanguage(editor.document);
     const dolular = noktalar
       .filter((n) => n.kanallar.length)
       .map((n) => ({
         range: editor.document.lineAt(n.durumSatir).range,   // Adım başlığı değil, DURUM satırı (Founder 2026-07-09)
         renderOptions: { after: { contentText: "  " + n.kanallar.map((k) => k.emoji).join("") } },
         hoverMessage: new vscode.MarkdownString(
-          n.kanallar.map((k) => `${k.emoji} **${k.param}:** ${k.deger}`).join("\n\n")),
+          n.kanallar.map((k) => `${k.emoji} **${wordFor(k.param, "field", lang)}:** ${k.deger}`).join("\n\n")),
       }));
     editor.setDecorations(doluSusu, dolular);
     davetAraliklar = noktalar
@@ -272,19 +316,7 @@ export function takdirKaydi(baglam: vscode.ExtensionContext): void {
       return;
     }
     const gun = new Date().toISOString().slice(0, 10);
-    const gov = kayitlar.map((k, i) =>
-      `Bellek( kod: GBK-${String(i + 1).padStart(3, "0")}, tür: kullanıcı,\n` +
-      `        ne: "${k.emoji} [${k.kanal}] ${k.not.replace(/"/g, "'")} — hedef: ${k.kod} (${k.dosya})" )`
-    ).join("\n\n");
-    const icerik = `// ═══════════════════════════════════════════════════════════════════════════
-// ${hedef.goreli} — 🌾 GERİBİLDİRİM HASADI (STR-4 · ÜRETİLEN dosya)
-//
-//   sarmal.geribildirimHasadi komutu yazar (son hasat: ${gun}) — elle
-//   DÜZENLENMEZ, kaynak notlar Adım parametrelerinde yaşar.
-// ═══════════════════════════════════════════════════════════════════════════
-
-${gov}
-`;
+    const icerik = harvestText(kayitlar, hedef.goreli, gun, projectLanguage(dirname(hedef.dosya)));
     await vscode.workspace.fs.writeFile(vscode.Uri.file(hedef.dosya), Buffer.from(icerik, "utf8"));
     vscode.window.showInformationMessage(TAKDIR_METINLERI.hasat(kayitlar.length, hedef.goreli));
   };

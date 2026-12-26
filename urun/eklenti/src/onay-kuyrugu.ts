@@ -46,6 +46,7 @@ import {
 // ⏸️ Karar yazımı belge biçimlemez: yazıcının kendi kaydetmesi süresince
 // biçimlendirici YALNIZ o belge için askıya alınır (ölçülmüş Kusur 1).
 import { bicimAskisi } from "./bicimlendir.ts";
+import { documentLanguage } from "./document-language.ts";
 // 📬 VIT-POSTA-A01: kapı listesini üreten TEK göz. Kapsam süzgeci de burada tek
 // evrendedir — eskiden bu dosyada tarama globunun yanında ELLE yazılmış ikinci
 // bir düzenli ifade yaşıyordu ve ikisi ayrışmıştı (RED-2 dersi).
@@ -276,6 +277,7 @@ export function onayKuyruguKaydi(
     let geriYukleme: readonly { satir: number; metin: string }[] | undefined;
     return {
       kirliMi: () => doc.isDirty,
+      language: () => documentLanguage(doc),
       async catismaSor(kod: string): Promise<CatismaSecimi> {
         const secim = await vscode.window.showWarningMessage(
           kirliBelgeSorusu(kod, dosyaAdi), { modal: true },

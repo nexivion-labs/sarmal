@@ -14,6 +14,7 @@ import { ONAY_CEKIRDEK_METINLERI } from "./yuzey-metinleri.ts";
 
 import type { Dugum } from "../../cekirdek/src/sozdizim.ts";
 import { degerBicimle } from "../../cekirdek/src/deger-yaz.ts";
+import { wordFor, writtenForm, type Lang } from "../../cekirdek/src/vocabulary.ts";
 
 /**
  * Founder onayını anan kabul cümlesinin imzası.
@@ -28,7 +29,8 @@ import { degerBicimle } from "../../cekirdek/src/deger-yaz.ts";
  * kabul cümlesinin gösterileceğini seçer. Bir cümlenin gösterilmemesi kapıyı
  * düşürmez; kapının varlığı mekanik beyanın kendisidir.
  */
-export const ONAY_DESENI = /founder[^"]{0,40}onay/iu;
+// İngilizce yazılmış ölçüt de tanınır. / A criterion written in English is recognised too.
+export const ONAY_DESENI = /founder[^"]{0,40}(?:onay|approv)/iu;
 
 /** Mekanik kapı beyanının alan adı — tek yerde yaşar, iki yüzey onu okur. */
 export const BEKLER_ALANI = "onayBekler";
@@ -47,6 +49,8 @@ export interface BeklerKaydi {
   readonly degerSatir: number;   // değerin satırı (0-tabanlı)
   readonly degerSutun: number;   // değerin sütunu (0-tabanlı)
   readonly metin: string;        // ayrıştırılmış değer (şema enum'u: "founder")
+  readonly nameWritten?: string;   // alan adının dosyadaki yazımı / field name as written (needsApproval)
+  readonly valueWritten?: string;  // değerin dosyadaki yazımı / value as written
 }
 
 /** Bir kapının karar bağlamı — pencere Adım satırını örttüğü için amaç ve ölçüt burada taşınır. */
@@ -64,6 +68,8 @@ export interface OnayKapisi {
    * uyuşmuyorsa yazım yapılmaz — tahmine yazmak dosyayı sessizce bozar.
    */
   durumMetin: string;
+  /** `durum` değerinin DOSYADAKİ yazımı; yoksa `durumMetin` ile aynıdır. / The status value as written in the file; same as `durumMetin` when missing. */
+  durumWritten?: string;
   /**
    * Kapı MEKANİK alanla beyan edilmişse o alanın ayrıştırıcı kaydı; kapı yalnız
    * kabul cümlesinden tanınmışsa yoktur. Founder hükmü (2026-08-29) bu alanın
@@ -127,8 +133,9 @@ export function onayKapilariTopla(bildirimler: readonly Dugum[]): OnayKapisi[] {
             ? (olcut.metin!.length > 160 ? olcut.metin!.slice(0, 160) + "…" : olcut.metin!)
             : ONAY_CEKIRDEK_METINLERI.mekanikOlcut,
           durumSatir: durum.deger.satir - 1,
-          durumSutun: durum.deger.sutun - 1 + (durum.deger.metin?.length ?? 0),
+          durumSutun: durum.deger.sutun - 1 + writtenForm(durum.deger).length,
           durumMetin: durum.deger.metin ?? "",
+          ...(durum.deger.written === undefined ? {} : { durumWritten: durum.deger.written }),
           bekler: beklerAlani && beklerAlani.deger.metin !== undefined
             ? {
                 satir: beklerAlani.satir - 1,
@@ -136,6 +143,8 @@ export function onayKapilariTopla(bildirimler: readonly Dugum[]): OnayKapisi[] {
                 degerSatir: beklerAlani.deger.satir - 1,
                 degerSutun: beklerAlani.deger.sutun - 1,
                 metin: beklerAlani.deger.metin,
+                ...(beklerAlani.written === undefined ? {} : { nameWritten: beklerAlani.written }),
+                ...(beklerAlani.deger.written === undefined ? {} : { valueWritten: beklerAlani.deger.written }),
               }
             : undefined,
         });
@@ -261,7 +270,7 @@ export type EklemeDenetimi =
 export function eklemeNoktasiniDogrula(
   satirMetni: string | undefined, kapi: OnayKapisi,
 ): EklemeDenetimi {
-  return eklemeNoktasiDenetimi(satirMetni, kapi.durumMetin, kapi.durumSutun);
+  return eklemeNoktasiDenetimi(satirMetni, kapi.durumWritten ?? kapi.durumMetin, kapi.durumSutun);
 }
 
 /**
@@ -346,18 +355,20 @@ export function beklerSilmeAraligi(
   satirMetni: string | undefined, bekler: BeklerKaydi | undefined,
 ): BeklerSilmesi {
   if (!bekler) return { tur: "yok" };
+  // Aralık dosyadaki sözcüklerle ölçülür. / The range is measured with the words of the file.
+  const name = bekler.nameWritten ?? BEKLER_ALANI, value = bekler.valueWritten ?? bekler.metin;
   const bek = (bulunan: string): BeklerSilmesi =>
-    ({ tur: "doğrulanamadı", beklenen: `${BEKLER_ALANI}: ${bekler.metin}`, bulunan });
+    ({ tur: "doğrulanamadı", beklenen: `${name}: ${value}`, bulunan });
 
   // Çok satıra yayılmış alan bu katmanın iddiası değildir; tek satır kanıtlanır.
   if (bekler.satir !== bekler.degerSatir) return bek(ONAY_CEKIRDEK_METINLERI.cokSatirliAlan);
   if (satirMetni === undefined) return bek(ONAY_CEKIRDEK_METINLERI.satirYok);
   if (satirMetni.normalize("NFC") !== satirMetni) return bek(ONAY_CEKIRDEK_METINLERI.nfcUyusmazligi);
-  if (!bekler.metin) return bek("");
+  if (!value) return bek("");
 
   // ① Alan adı kayıtlı sütunda birebir durmalı.
-  const adSonu = bekler.adSutun + BEKLER_ALANI.length;
-  if (satirMetni.slice(bekler.adSutun, adSonu) !== BEKLER_ALANI) {
+  const adSonu = bekler.adSutun + name.length;
+  if (satirMetni.slice(bekler.adSutun, adSonu) !== name) {
     return bek(satirMetni.slice(bekler.adSutun, adSonu));
   }
   // ② Ad ile değer arasında yalnız iki nokta ve boşluk olmalı.
@@ -365,15 +376,15 @@ export function beklerSilmeAraligi(
   if (!/^[ \t]*:[ \t]*$/.test(ara)) return bek(ara);
 
   // ③ Değerin HAM biçimi kaynaktan okunur; bitiş hesaplanmaz, sınanır.
-  const tirnakli = `"${bekler.metin}"`;
+  const tirnakli = `"${value}"`;
   let degerSonu: number;
   if (satirMetni.startsWith(tirnakli, bekler.degerSutun)) {
     degerSonu = bekler.degerSutun + tirnakli.length;
   } else if (
-    satirMetni.startsWith(bekler.metin, bekler.degerSutun)
-    && !AD_ICI.test(satirMetni[bekler.degerSutun + bekler.metin.length] ?? "")
+    satirMetni.startsWith(value, bekler.degerSutun)
+    && !AD_ICI.test(satirMetni[bekler.degerSutun + value.length] ?? "")
   ) {
-    degerSonu = bekler.degerSutun + bekler.metin.length;
+    degerSonu = bekler.degerSutun + value.length;
   } else {
     return bek(satirMetni.slice(bekler.degerSutun, bekler.degerSutun + tirnakli.length));
   }
@@ -1101,6 +1112,8 @@ export interface YazimKabugu {
    * bırakırdı.
    */
   ekle(kapi: OnayKapisi, ek: string, silme?: SatirAraligi): Promise<boolean>;
+  /** Dosyanın yazıldığı dil; verilmezse Türkçe. / The language of the file; Turkish when missing. */
+  language?(): Lang;
   /** Belgeyi diske indirir; başarısız kayıtta yanlış döner. */
   kaydet(): Promise<boolean>;
   /** Kaydetme başarısızsa bellekteki düzenlemeyi güvenle geri alır. */
@@ -1117,8 +1130,8 @@ export function onayKaydiMetni(damga: string, gun: string, not: string): string 
 }
 
 /** Adım satırına eklenen ek — motorun kendi değer biçimlendirmesiyle. */
-export function onayEkiMetni(kayit: string): string {
-  return `, onay: ${degerBicimle(kayit)}`;
+export function onayEkiMetni(kayit: string, lang: Lang = "tr"): string {
+  return `, ${wordFor("onay", "field", lang)}: ${degerBicimle(kayit)}`;
 }
 
 /**
@@ -1197,7 +1210,9 @@ export async function kararIsle(
       };
     }
 
-    const kayit = onayKaydiMetni(istek.damga, istek.gun, istek.not);
+    // Damga dosyanın dilinde yazılır; kullanıcının notu çevrilmez. / The stamp is written in the language of the file; the note of the user is not translated.
+    const lang = kabuk.language?.() ?? "tr";
+    const kayit = onayKaydiMetni(wordFor(istek.damga, "approval", lang), istek.gun, istek.not);
     // ⑥ Tek düzenleme; reddedilen söz de açık hatadır.
     //
     //    İKİ İŞLEM BİRBİRİNE DEĞEBİLİR. `onayBekler` alanı `durum` alanının hemen
@@ -1216,7 +1231,7 @@ export async function kararIsle(
     let uygulandi: boolean;
     try {
       uygulandi = await kabuk.ekle(
-        yazimKapisi, onayEkiMetni(kayit), silme.tur === "aralık" ? silme.aralik : undefined);
+        yazimKapisi, onayEkiMetni(kayit, lang), silme.tur === "aralık" ? silme.aralik : undefined);
     }
     catch (e) { return { tur: "uygulanamadı", kod, neden: hataMetni(e) }; }
     if (!uygulandi) return { tur: "uygulanamadı", kod, neden: "reddedildi" };

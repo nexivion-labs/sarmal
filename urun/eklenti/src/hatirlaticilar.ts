@@ -25,7 +25,7 @@ import {
   panelRozeti,
   // ✅ KYN-YUZ-A03: ateşlemiş hatırlatıcının kapatılması — karar SAF çekirdekte
   hatirlaticiKapatilabilir, hatirlaticiDurumAlani, hatirlaticiKapatmaAraligi, hatirlaticiGeriAlmaAraligi,
-  HATIRLATICI_GERI_ALMA_MS,
+  HATIRLATICI_GERI_ALMA_MS, HATIRLATICI_KAPALI_DEGERI,
   BAGLAM_HATIRLATICI, BAGLAM_HATIRLATICI_ATESLEDI,
 } from "./yuzey-cekirdek.ts";
 import {
@@ -38,6 +38,8 @@ import { belirtecle } from "../../cekirdek/src/belirtec.ts";
 import { adaGoreSay, type ProjePayi } from "./kapsam-sayaci.ts";
 import { ayristir } from "../../cekirdek/src/ayristirici.ts";
 import { satirdaDegerDegistir } from "../../cekirdek/src/deger-yaz.ts";
+import { wordFor } from "../../cekirdek/src/vocabulary.ts";
+import { documentLanguage } from "./document-language.ts";
 
 import { projeSatiriIkonu, satirIkonu, type YuzDurumu } from "./ortak.ts";
 import { eksenSvgVaryanti, type SatirSimgesi } from "./simge-cizelgesi.ts";
@@ -324,7 +326,8 @@ export class Hatirlaticilar implements vscode.TreeDataProvider<PanelOge> {
         HATIRLATICI_KAPATMA_METINLERI.basarisiz(g.satirKodu, HATIRLATICI_KAPATMA_METINLERI.ayristirilamadi));
       return false;
     }
-    const sonuc = hatirlaticiKapatmaAraligi(kaynak, alan, satirdaDegerDegistir);
+    const sonuc = hatirlaticiKapatmaAraligi(kaynak, alan, satirdaDegerDegistir,
+      wordFor(HATIRLATICI_KAPALI_DEGERI, "value", documentLanguage(doc), "durum"));   // dosyanın dilinde / in the language of the file
     if (sonuc.tur === "zaten-kapalı") {
       void vscode.window.setStatusBarMessage(HATIRLATICI_KAPATMA_METINLERI.zatenKapali(g.satirKodu), 4000);
       return false;
