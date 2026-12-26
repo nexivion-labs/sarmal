@@ -644,7 +644,7 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
 
         Adım( kod: BKM-DNT-A19, ad: "Klasik Görünümün Düğüm Başına Ağırlığı", durum: beklemede, öncelik: p2, bağımlı: [],
           referans: [ BKM-DNT-A18 ],
-          ne: "🪶 Mini Grafın klasik görünümü gerçek planda düğüm başına yaklaşık 1 KB HTML üretmektedir. 2026-10-25 tarihinde 36 düğümlük yeni bir Faz klasik görünümü 292 KB'tan 332 KB'a çıkarmış ve 300 KB'lık ölçek nöbetini kırmıştır; Founder nöbetin sınırını gerekçesiyle 400 KB'a çıkarmış ve görünümün hafifletilmesini bu Adıma bağlamıştır. Varsayılan ağaç görünümü aynı planda 167 KB'tır." ) {
+          ne: "🪶 Mini Grafın klasik görünümü gerçek planda düğüm başına yaklaşık 1 KB HTML üretmektedir. 2026-10-25 tarihinde 36 düğümlük yeni bir Faz klasik görünümü 292 KB'tan 332 KB'a çıkarmış ve 300 KB'lık ölçek nöbetini kırmıştır; Founder nöbetin sınırını gerekçesiyle 400 KB'a çıkarmış ve görünümün hafifletilmesini bu Adıma bağlamıştır. Varsayılan ağaç görünümü aynı planda 167 KB'tır. 2026-12-26 tarihinde Lansman Mevsimi kapanınca bitmiş işler tek satıra inmiş ve klasik görünüm 181 KB'a düşmüştür; düğüm başına ağırlık ise değişmediği için boyut, plan büyüdükçe yeniden artar." ) {
           görev: [
             "Klasik görünümün HTML'inde düğüm başına hangi parçanın ne kadar yer tuttuğunu ölç ve en ağır üç parçayı kayda geçir.",
             "Görünümün görsel sonucunu değiştirmeden düğüm başına ağırlığı azalt; tekrar eden biçim bilgisi ortak sınıfa ya da tek tanıma taşınır.",
