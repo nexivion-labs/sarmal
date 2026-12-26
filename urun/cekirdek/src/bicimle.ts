@@ -206,37 +206,42 @@ export function girintiYapiFarklari(kaynak: string): GirintiFarki[] {
 //    (-->| |<--) ve // yorumlar DOKUNULMAZ. İdempotent: ikinci koşu aynı çıktı.
 const PARAM_SATIRI = /^(\s*)([\p{L}_][\p{L}\p{N}_]*):\s+(\S.*)$/u;
 
+/**
+ * Değerleri tek sütunda başlaması gereken satır grupları (en az iki satır). Dönüştürücü de aynı kuralı
+ * okur (translate-text.ts), böylece biçimli bir dosya çeviriden sonra da biçimli kalır.
+ * Groups of lines whose values start in one column (two lines at least). The converter reads the same rule,
+ * so a formatted file is still formatted after a translation.
+ */
+export function valueColumnGroups(lines: readonly string[], keep: readonly boolean[]): { row: number; name: number }[][] {
+  const groups: { row: number; name: number }[][] = [];
+  let group: { row: number; name: number }[] = [];
+  let indent = -1;
+  const close = (): void => {
+    if (group.length >= 2) groups.push(group);
+    group = [];
+    indent = -1;
+  };
+  lines.forEach((s, row) => {
+    // Değer içi ya da belge satırı (birinci geçişin işareti) grubu keser.
+    const m = keep[row] ? null : s.match(PARAM_SATIRI);
+    if (!m || s.trimStart().startsWith("//") || s.includes('"""')) { close(); return; }
+    if (indent !== -1 && indent !== m[1].length) close();
+    indent = m[1].length;
+    group.push({ row, name: m[2].length });
+  });
+  close();
+  return groups;
+}
+
 function ikiNoktaHizala(satirlar: string[], koru: boolean[]): string[] {
   const out = [...satirlar];
-  let grup: number[] = [];
-  let grupGirinti = -1;
-
-  const uygula = (): void => {
-    if (grup.length >= 2) {
-      const enUzun = Math.max(...grup.map((i) => out[i].match(PARAM_SATIRI)![2].length));
-      for (const i of grup) {
-        const m = out[i].match(PARAM_SATIRI)!;
-        out[i] = m[1] + m[2] + ":" + " ".repeat(enUzun - m[2].length + 1) + m[3];
-      }
-    }
-    grup = [];
-    grupGirinti = -1;
-  };
-
-  for (let i = 0; i < out.length; i++) {
-    const s = out[i];
-    // Değer içi ya da belge satırı (birinci geçişin işareti) grubu keser.
-    if (koru[i]) { uygula(); continue; }
-    const m = s.match(PARAM_SATIRI);
-    if (m && !s.trimStart().startsWith("//") && !s.includes('"""')) {
-      if (grupGirinti !== -1 && grupGirinti !== m[1].length) uygula();
-      grupGirinti = m[1].length;
-      grup.push(i);
-    } else {
-      uygula();
+  for (const grup of valueColumnGroups(satirlar, koru)) {
+    const enUzun = Math.max(...grup.map((g) => g.name));
+    for (const { row } of grup) {
+      const m = out[row].match(PARAM_SATIRI)!;
+      out[row] = m[1] + m[2] + ":" + " ".repeat(enUzun - m[2].length + 1) + m[3];
     }
   }
-  uygula();
   return out;
 }
 
