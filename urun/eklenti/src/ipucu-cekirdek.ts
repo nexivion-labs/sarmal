@@ -2,6 +2,8 @@
 
 import { kararMetniIpucuEki } from "./yuzey-metinleri.ts";
 import { MADDE_KUYRUGU } from "../../cekirdek/src/kimlik.ts";
+import { canonicalOf } from "../../cekirdek/src/vocabulary.ts";
+import { spellings } from "./file-words.ts";
 import type { DugumTuru } from "../../cekirdek/src/sozdizim.ts";
 // ipucu-cekirdek.ts — 💡 İpucu SAF çekirdeği (NTK-A01 kapanış kalemi)
 //
@@ -49,8 +51,15 @@ export function ipucuKodBicimliMi(kelime: string): boolean {
 //   yerine adını gösteriyordu. Eşleme tek yerde durur ve iki yol da ondan okur.
 const TANIM_TIPLERI: Readonly<Partial<Record<DugumTuru, string>>> = { kuralTanım: "Kural", tipTanım: "Tip" };
 
+// Alan ve tip adları iki dilde yazılabilir; desenler sözlükten kurulur, kayda asıl ad girer.
+// Field and type names are read in both languages; the record keeps the canonical name.
+const NE_ALANI = new RegExp(String.raw`\b${spellings("field", ["ne"])}:\s*"([^"]*)"`, "u");
+const KARAR_ALANI = new RegExp(String.raw`\b${spellings("field", ["karar"])}:\s*"([^"]*)"`, "u");
+// \b Türkçe harfte çalışmaz (ö kelime-dışı sayılır) — harf-öncesi lookbehind kullanılır
+const OZET_ALANI = new RegExp(String.raw`(?<![\p{L}\p{N}_])${spellings("field", ["özet"])}:\s*"([^"]*)"`, "u");
+
 const KOD_TANIMI = new RegExp(
-  String.raw`(?:(?<anahtar>${Object.values(TANIM_TIPLERI).join("|")})\s+)?(?<ad>[\p{L}][\p{L}\p{N}_]*)\(\s*(?:[^)]*?\s)?kod:\s*(?<kod>[\p{Lu}][\p{Lu}\p{N}-]*${MADDE_KUYRUGU})`, "u");
+  String.raw`(?:(?<anahtar>${spellings("keyword", Object.values(TANIM_TIPLERI))})\s+)?(?<ad>[\p{L}][\p{L}\p{N}_]*)\(\s*(?:[^)]*?\s)?${spellings("field", ["kod"])}:\s*(?<kod>[\p{Lu}][\p{Lu}\p{N}-]*${MADDE_KUYRUGU})`, "u");
 
 /** Bir .sar metnindeki `kod: X` bildirimlerini satır satır tarar (ilk kazanan — dedup çağırandadır). */
 export function kodTanimlariTara(metin: string): KodTanimi[] {
@@ -59,10 +68,11 @@ export function kodTanimlariTara(metin: string): KodTanimi[] {
   for (let i = 0; i < satirlar.length; i++) {
     const es = KOD_TANIMI.exec(satirlar[i]);
     if (!es?.groups) continue;
-    const tip = es.groups.anahtar ?? es.groups.ad;
-    let ne = /\bne:\s*"([^"]*)"/u.exec(satirlar[i])?.[1] ?? "";
+    const yazilan = es.groups.anahtar ?? es.groups.ad;
+    const tip = canonicalOf(yazilan, es.groups.anahtar ? "keyword" : "type") ?? yazilan;
+    let ne = NE_ALANI.exec(satirlar[i])?.[1] ?? "";
     for (let j = i + 1; !ne && j < Math.min(i + 8, satirlar.length); j++)
-      ne = /\bne:\s*"([^"]*)"/u.exec(satirlar[j])?.[1] ?? "";
+      ne = NE_ALANI.exec(satirlar[j])?.[1] ?? "";
     // NTK-A01: Karar düğümünün HÜKMÜ de yakalanır — ipucu penceresi hükmü dosya açmadan gösterir.
     // NTK-A09: ÖZET de yakalanır — özet taşıyan kararın ipucusu ÖNCE özeti gösterir
     // (bağlamsız-okunur tek paragraf; ham hüküm tarihçe olarak altta kalır).
@@ -70,9 +80,8 @@ export function kodTanimlariTara(metin: string): KodTanimi[] {
     let ozet: string | undefined;
     if (tip === "Karar") {
       for (let j = i; j < Math.min(i + 16, satirlar.length); j++) {
-        if (!hukum) hukum = /\bkarar:\s*"([^"]*)"/u.exec(satirlar[j])?.[1];
-        // \b Türkçe harfte çalışmaz (ö kelime-dışı sayılır) — harf-öncesi lookbehind kullanılır
-        if (!ozet) ozet = /(?<![\p{L}\p{N}_])özet:\s*"([^"]*)"/u.exec(satirlar[j])?.[1];
+        if (!hukum) hukum = KARAR_ALANI.exec(satirlar[j])?.[1];
+        if (!ozet) ozet = OZET_ALANI.exec(satirlar[j])?.[1];
         if (hukum && ozet) break;
       }
     }
