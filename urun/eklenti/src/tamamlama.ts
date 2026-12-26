@@ -31,6 +31,7 @@ import {
 import {
   TAMAMLAMA_METINLERI,
   TAMAMLAMA_ORTAK_PARAMETRELERI,
+  documentIdDetail,
   enumDegeriDetayi,
   emojiEsdegerDetayi,
   emojiIpucuSatiri,
@@ -64,7 +65,7 @@ export function tamamlamaSaglayici(dil: () => CiktiDili): vscode.CompletionItemP
 
       // `--> ` sonrası: belgedeki KOD'ları öner (akış hedefi — DIL-1.4)
       const satirOnu = doc.lineAt(pos.line).text.slice(0, pos.character);
-      if (/-->\s*[\p{L}\p{N}-]*$/u.test(satirOnu)) return kodOnerileri(doc);
+      if (/-->\s*[\p{L}\p{N}-]*$/u.test(satirOnu)) return kodOnerileri(doc, ses);
 
       const once = doc.getText(new vscode.Range(new vscode.Position(0, 0), pos));
       const cozulen = kapsamCoz(once);
@@ -220,14 +221,14 @@ const ORTAK_PARAM_ADLARI = [
 const KOD_ALANI = new RegExp(String.raw`\b${spellings("field", ["kod"])}:\s*([\p{Lu}][\p{Lu}\p{N}-]*)`, "gu");
 
 /** Belgedeki tüm `kod: X` bildirimlerini akış hedefi olarak önerir (DIL-1.4). */
-function kodOnerileri(doc: vscode.TextDocument): vscode.CompletionItem[] {
+function kodOnerileri(doc: vscode.TextDocument, ses: Voice): vscode.CompletionItem[] {
   const kodlar = new Set<string>();
   for (const es of doc.getText().matchAll(KOD_ALANI)) {
     kodlar.add(es[1]);
   }
   return [...kodlar].sort().map((k) => {
     const it = new vscode.CompletionItem(k, vscode.CompletionItemKind.Reference);
-    it.detail = TAMAMLAMA_METINLERI.belgeKodu;
+    it.detail = documentIdDetail(ses.file);
     return it;
   });
 }
@@ -381,7 +382,7 @@ function paramOnerileri(
     if (items.some((x) => x.label === wordFor(ad, "field", ses.file))) continue;   // şema önerisi öncelikli
     const it = kur(ad, vscode.CompletionItemKind.Field, "1_");
     const satir = ingilizce ? fieldRow(ad) : undefined;
-    const uzun = TAMAMLAMA_ORTAK_PARAMETRELERI[ad]();
+    const uzun = TAMAMLAMA_ORTAK_PARAMETRELERI[ad](ses.file);
     it.detail = satir ?? (turkishOnly(ses) ? uzun : namesInLanguage(uzun, ses.file, ad));
     if (satir) it.documentation = new vscode.MarkdownString(fieldPanel(ad, ad, undefined, "", [], ses.file));
     emojiEsdegerIsle(it, ad, emojiYuz, `${emojiKarsiligi(ad)}: `, !!satir);

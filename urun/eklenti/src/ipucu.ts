@@ -33,7 +33,7 @@ import {
   type CiktiDili,
 } from "../../cekirdek/src/cevir.ts";
 import {
-  IPUCU_BELGE_METINLERI, IPUCU_SOZCE_METINLERI,
+  IPUCU_BELGE_METINLERI, IPUCU_SOZCE_METINLERI, documentOpenHover, flowArrowHover,
   anahtarIpucu, bolumEtiketiIpucu, emojiBolumAdi, emojiIpucuSatiri,
   emojiYazimiIpucu, ipucuAnahtarMetni, ipucuBolumMetni, ipucuIsareti, ipucuIslecMetni,
   ipucuParamMetni, kenarIpucu, parametreIpucu, tipIpucuMetni,
@@ -199,7 +199,7 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
       // ── DIL-2 sınır imleri — DIL-1.4 akış okundan ÖNCE denetlenir (karışmasın) ──
       const acilis = doc.getWordRangeAtPosition(pos, /-->\|/);
       if (acilis) {
-        return baloncuk(named(IPUCU_BELGE_METINLERI.acilis, ses), acilis);
+        return baloncuk(named(documentOpenHover(ses.file), ses), acilis);
       }
       const kapanis = doc.getWordRangeAtPosition(pos, /\|<--/);
       if (kapanis) {
@@ -216,8 +216,8 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
         if (tag) {
           const ad = /<\/?([\p{L}\p{N}_-]+)/u.exec(doc.getText(tag))?.[1] ?? "";
           // Etiket yazarın metnidir; yazıldığı dilde kalır. / The tag is the author's text and stays as written.
-          const aciklama = ipucuBolumMetni(ad) ?? ipucuBolumMetni(canonicalTag(ad));
-          return baloncuk(named(bolumEtiketiIpucu("\u0001", aciklama), ses).replaceAll("\u0001", ad), tag);
+          const aciklama = ipucuBolumMetni(ad, ses.file) ?? ipucuBolumMetni(canonicalTag(ad), ses.file);
+          return baloncuk(named(bolumEtiketiIpucu("\u0001", aciklama, ses.file), ses).replaceAll("\u0001", ad), tag);
         }
         return undefined;
       }
@@ -248,7 +248,7 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
                 const tip = snf.widgetTipleri.find((t) => t.ad === cozum.ad);
                 return tip ? sozlukDuzYazisi("widgetNe", tip.ad, tip.ne, etkinDil, adKipi) : undefined;
               })()
-              : cozum.bolum === "parametre" ? ipucuParamMetni(cozum.ad)
+              : cozum.bolum === "parametre" ? ipucuParamMetni(cozum.ad, ses.file)
               : undefined;
             const rol = cozum.bolum === "kademe" ? "type" : cozum.bolum === "parametre" ? "field" : "value";
             return baloncuk(named(emojiYazimiIpucu(
@@ -328,7 +328,7 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
           // doğuş-rehberi turu (CUE `*` ödüncü): kanon varsayılanları hover'da GÖRÜNÜR —
           // yazılmayan alan hangi değere düşüyor, geliştirici tipin üstünde okur.
           const vars = snf.semalar?.[tip.ad]?.varsayilan;
-          const varsEk = vars && Object.keys(vars).length ? varsayilanlarIpucu(vars) : "";
+          const varsEk = vars && Object.keys(vars).length ? varsayilanlarIpucu(vars, turkishOnly(ses) ? undefined : ses.file) : "";
           return baloncuk(named(
             tipIpucuMetni(
               kelime,
@@ -337,6 +337,7 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
               zengin,
               simge,
               etkinDil,
+              ses.file,
             ) + varsEk + emojiSatiri(tip.ad), ses),
             aralik,
           );
@@ -350,7 +351,7 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
           ), ses, kenar.ad), aralik);
         }
 
-        const anahtarMetni = alanMi ? undefined : ipucuAnahtarMetni(asil);
+        const anahtarMetni = alanMi ? undefined : ipucuAnahtarMetni(asil, ses.file);
         if (anahtarMetni) return baloncuk(named(anahtarIpucu(kelime, anahtarMetni, emojiSatiri(asil)), ses), aralik);
         if (rolBelli && sozcuk.role === "keyword") return baloncuk(wordHover(kelime, asil, etkinDil), aralik);
         // EKL-F9-A10: yetki hover'ı KANONDAN beslenir (yetkiSozlugu tek kaynak) —
@@ -359,11 +360,9 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
         if (asil === "yetki" && snf.yetkiSozlugu) {
           const kademeler = Object.entries(snf.yetkiSozlugu)
             .map(([k, v]) => `- \`${k}\` — ${sozlukDuzYazisi("yetkiNe", k, v, etkinDil, adKipi)}`).join("\n");
-          const metin = yetkiIpucu(ipucuParamMetni("yetki") ?? "", kademeler);
-          // Katalog alanın adını kendi yazar; balonda dosyadaki yazım durur. / The catalogue spells the name itself; the hover shows the file's spelling.
-          return baloncuk(turkishOnly(ses) ? metin : named(metin, ses, "yetki").replace(/\*\*[^*]+\*\*/u, () => `**${kelime}**`), aralik);
+          return baloncuk(named(yetkiIpucu(ipucuParamMetni("yetki", ses.file) ?? "", kademeler, kelime), ses, "yetki"), aralik);
         }
-        const parametreMetni = ipucuParamMetni(asil);
+        const parametreMetni = ipucuParamMetni(asil, ses.file);
         if (parametreMetni) return baloncuk(named(parametreIpucu(
           kelime, parametreMetni, emojiSatiri(asil),
         ), ses, asil), aralik);
@@ -373,19 +372,19 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
       // ── kelime-dışı sözceler: --> · #anahtar · işleçler (DIL-1.3/1.4) ──────────
       const ok = doc.getWordRangeAtPosition(pos, /-->/);
       if (ok) {
-        return baloncuk(named(IPUCU_SOZCE_METINLERI.akisOku, ses), ok);
+        return baloncuk(named(flowArrowHover(ses.file), ses), ok);
       }
 
       const i18n = doc.getWordRangeAtPosition(pos, /#[\p{L}_][\p{L}\p{N}_]*(\.[\p{L}_][\p{L}\p{N}_]*)*/u);
       if (i18n) {
         const anahtar = doc.getText(i18n);
-        return baloncuk(named(IPUCU_SOZCE_METINLERI.i18n(anahtar), ses), i18n);
+        return baloncuk(named(IPUCU_SOZCE_METINLERI.i18n(anahtar, ses.file), ses), i18n);
       }
 
       const islec = doc.getWordRangeAtPosition(pos, /==|!=|<=|>=|(?<=\s)[-+*/%<>](?=\s)/);
       if (islec) {
         const im = doc.getText(islec);
-        const islecMetni = ipucuIslecMetni(im);
+        const islecMetni = ipucuIslecMetni(im, ses.file);
         if (islecMetni) return baloncuk(named(IPUCU_SOZCE_METINLERI.islec(im, islecMetni), ses), islec);
       }
 

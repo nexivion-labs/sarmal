@@ -2765,9 +2765,9 @@ export function flowArrowHover(names?: Lang): string {
 
 export const IPUCU_SOZCE_METINLERI = {
   get akisOku(): string { return flowArrowHover(); },
-  i18n: (anahtar: string): string => yuzeyMetni(
+  i18n: (anahtar: string, names?: Lang): string => yuzeyMetni(
     `${ipucuIsareti("dil")}**\`${anahtar}\`** — i18n sözlük anahtarı\n\nMetin buraya YAZILMAZ; anahtar, \`dil:\` ile ilan edilen sözlükten çözülür. Kanonik içerik Türkçe önceliklidir ve çeviri deterministiktir.`,
-    `${ipucuIsareti("dil")}**\`${anahtar}\`** — key of a translation dictionary\n\nThe text is NOT written here; the key is looked up in the dictionary declared with \`${fieldName("dil")}:\`. The same key always gives the same translation.`,
+    `${ipucuIsareti("dil")}**\`${anahtar}\`** — key of a translation dictionary\n\nThe text is NOT written here; the key is looked up in the dictionary declared with \`${fieldName("dil", names)}:\`. The same key always gives the same translation.`,
   ),
   islec: (im: string, aciklama: string): string => yuzeyMetni(
     `${ipucuIsareti("islec")}**\`${im}\`** — ifade işleci\n\n${aciklama}`,

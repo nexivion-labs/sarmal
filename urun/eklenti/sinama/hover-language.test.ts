@@ -86,8 +86,19 @@ test("hover: Türkçe okuyanın Türkçe dosyası eskisi gibidir", async () => {
 
 test("hover: İngilizce okuyanın Türkçe dosyasında kod aralıkları Türkçe kalır", async () => {
   const doc = open('Adım( kod: ADM-BIR, durum: beklemede, uygular: [ X ], otorite: anayasa )');
-  assert.match(await hover(doc, 0, 21, "en"), /\*\*durum\*\* — parameter\n\nCurrent state\.\n\nValues: `beklemede` · `geliştirmede`/u);
+  assert.match(await hover(doc, 0, 21, "en"), /\*\*durum\*\* — field\n\nCurrent state\.\n\nValues: `beklemede` · `geliştirmede`/u);
   assert.match(await hover(doc, 0, 55, "en"), /`anayasa` › `politika` › `tercih`/u);
+});
+
+test("hover: İngilizce cümle Türkçe dosyada Türkçe, İngilizce dosyada İngilizce ad anar", async () => {
+  // Cümle kataloğundan gelen ad da dosyanın dilindedir. / A name inside the sentence of the catalogue follows the file too.
+  const turkish = open('Adım( kod: ADM-BIR, durum: beklemede, boyutlar: "x", gerekçe: "y" )\n--> ADM-IKI'), english = open(`Step( id: STP-ONE, status: pending, dimensions: "x", rationale: "y" )\n--> STP-TWO`);
+  assert.match(await hover(turkish, 0, 1, "en"), /\bAdım\b/u);
+  assert.doesNotMatch(await hover(turkish, 0, 1, "en"), /\bStep\b/u);
+  assert.match(await hover(turkish, 0, 40, "en"), /weights of the Değerlendirme:/u);
+  assert.match(await hover(english, 0, 38, "en"), /weights of the Eval:/u);
+  assert.match(await hover(turkish, 1, 1, "en"), /short for `besler: ID`/u);
+  assert.match(await hover(english, 1, 1, "en"), /short for `feeds: ID`/u);
 });
 
 test("kod aralığı: alan, değer, koşul ve sözleşme sözcüğü çevrilir; kullanıcının adı ve dizgisi kalır", () => {

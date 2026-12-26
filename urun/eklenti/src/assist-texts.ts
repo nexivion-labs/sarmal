@@ -29,7 +29,7 @@ const turkishName = (canonical: string): string => `Türkçesi: \`${canonical}\`
 export function fieldHover(written: string, canonical: string, values: readonly string[], reader: Lang, file: Lang): string {
   const list = values.length ? `\n\n${reader === "tr" ? "Değerleri" : "Values"}: ${valueList(canonical, values, file)}` : "";
   const text = reader === "tr" ? turkishName(canonical) : `${upperFirst(FIELD_SUMMARY[canonical] ?? "a field of the project")}.`;
-  return `${ipucuIsareti("beceri")}**${written}** — ${reader === "tr" ? "parametre" : "parameter"}\n\n${text}${list}`;
+  return `${ipucuIsareti("beceri")}**${written}** — ${reader === "tr" ? "parametre" : "field"}\n\n${text}${list}`;
 }
 
 /** Bir değerin balonu: anlamı ve alanın öteki değerleri. / Hover of a value: its meaning and the other values of the field. */
@@ -68,7 +68,7 @@ export function fieldPanel(raw: string, canonical: string, type: string | undefi
   const need = badge === "★" ? " · required" : badge === "◇" ? " · one of a required group" : badge === "·" ? " · optional" : "";
   const owner = type ? ` — field of \`${wordFor(type, "type", file)}\`${need}` : " — field";
   const schema = schemaFieldLabel(raw, canonical, "en", file), detail = /\((.*)\)$/su.exec(schema)?.[1];
-  const long = ipucuParamMetni(canonical);
+  const long = ipucuParamMetni(canonical, file);
   return `**${wordFor(canonical, "field", file)}**${owner}\n\n` +
     (long ? namesInLanguage(long, file, canonical) : `${upperFirst(FIELD_SUMMARY[canonical] ?? canonical)}.`) +
     (detail && !values.length ? `\n\n${upperFirst(detail)}.` : "") +
