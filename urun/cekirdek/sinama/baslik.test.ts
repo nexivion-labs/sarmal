@@ -63,3 +63,19 @@ test("tarihRozetiKisa: satırda gün ve ay durur, yıl yalnız farklıysa yazıl
   assert.equal(tarihRozetiKisa("2026-08", 2026), "Ağustos");
   assert.equal(tarihRozetiKisa("2027-01", 2026), "Ocak 2027");
 });
+
+test("İngilizce dosyadaki ad Türkçe kurala uğramaz / a name in an English file is not changed by the Turkish rule", () => {
+  assert.equal(yuzeyAdi("Invoice list", "SCR-1", "en"), "Invoice List");
+  assert.equal(yuzeyAdi("API gateway for iPhone", "SCR-1", "en"), "API Gateway for iPhone");
+  assert.equal(yuzeyAdi("real-time updates and alerts", "SCR-1", "en"), "Real-time Updates and Alerts");
+  assert.equal(yuzeyAdi("invoice-shop", "PRJ-1", "en"), "Invoice Shop");
+  assert.equal(yuzeyAdi(undefined, "STP-A01", "en"), "STP-A01");
+  // Dosya İngilizceye çevrilse de adı kullanıcı Türkçe yazmıştır. / The name stays the author's Turkish text after a translation.
+  assert.equal(yuzeyAdi("ilk ödeme ve onay", "ADM-1", "en"), "İlk Ödeme ve Onay");
+});
+
+test("tarihRozetiKisa okuyanın dilinde kısa ay yazar / the short date has a short month in the reader's language", () => {
+  assert.equal(tarihRozetiKisa("2026-07-31", 2026, "en"), "31 Jul");
+  assert.equal(tarihRozetiKisa("2025-09-02", 2026, "en"), "2 Sep 2025");
+  assert.equal(tarihRozetiKisa("2026-12", 2026, "en"), "Dec");
+});

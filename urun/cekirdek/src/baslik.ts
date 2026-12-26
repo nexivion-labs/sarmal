@@ -17,6 +17,8 @@
 //   her dönüşüm yerel duyarlı biçimiyle ("tr") yapılır.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import type { Lang } from "./vocabulary.ts";
+
 /** Başlıkta küçük kalan bağlaç ve edatlar — Türkçe yazım kuralı: başlıkta her
  *  sözcüğün ilk harfi büyük yazılır, FAKAT bağlaçlar ile edatlar küçük kalır.
  *  Bir istisna: bağlaç başlığın İLK sözcüğüyse büyük yazılır. */
@@ -61,7 +63,8 @@ function sozcukBaslik(sozcuk: string): string {
  *        `"kimlik ve zemin"` → `"Kimlik ve Zemin"`,
  *        `"v1 omurga göçü"` → `"V1 Omurga Göçü"`.
  */
-export function baslikDuzeni(ad: string): string {
+export function baslikDuzeni(ad: string, lang: Lang = "tr"): string {
+  if (lang === "en") return englishTitle(ad);
   const duz = ad.replace(AYRAC, " ").replace(/\s+/g, " ").trim();
   if (!duz) return ad;
   const sozcukler = duz.split(" ");
@@ -72,6 +75,32 @@ export function baslikDuzeni(ad: string): string {
       return sozcukBaslik(s);
     })
     .join(" ");
+}
+
+/** Başlıkta küçük kalan İngilizce sözcükler. / English words that stay small in a title. */
+const SMALL_WORDS = new Set([
+  "a", "an", "the", "and", "or", "nor", "but", "of", "to", "in", "on", "at", "by", "for", "from", "with", "as", "is", "vs", "via", "per",
+]);
+const TURKISH_LETTER = /[çğışöüÇĞİŞÖÜ]/;
+
+/**
+ * İngilizce yazılmış dosyadaki adın başlığı: yazılan büyük harf korunur ("API Gateway"), yalnız küçük harfle
+ * başlayan sözcük büyür. Ad Türkçe harf taşıyorsa baştaki "i" yine "İ" olur, çünkü adı kullanıcı yazmıştır.
+ * The title of a name in an English file: written capitals stay ("API Gateway"), only words that start small
+ * grow. A name with Turkish letters keeps the Turkish "İ", because the name is the author's own text.
+ */
+function englishTitle(ad: string): string {
+  const trimmed = ad.trim().replace(/\s+/g, " ");
+  // Boşluksuz ad kimlik yazımıdır (nexivion-labs); boşluklu adda tire sözcüğün parçasıdır (real-time).
+  // A name without a space is an identifier; with spaces the hyphen belongs to the word.
+  const words = (/\s/.test(trimmed) ? trimmed.replace(/_+/g, " ") : trimmed.replace(AYRAC, " ")).trim().split(/\s+/);
+  if (!words[0]) return ad;
+  const upper = (letter: string): string => (TURKISH_LETTER.test(ad) ? buyukTr(letter) : letter.toUpperCase());
+  return words.map((word, i) => {
+    if (/\p{Lu}/u.test(word) || (i > 0 && SMALL_WORDS.has(word))) return word;   // API · iPhone
+    if (i > 0 && TURKISH_LETTER.test(ad) && KUCUK_KALANLAR.has(word)) return word;
+    return word.replace(/\p{L}/u, upper);
+  }).join(" ");
 }
 
 /** Ad başlık düzeninde mi? Tanı bu yüklemi kullanır; dönüşüm sonucu kendisiyle
@@ -89,9 +118,12 @@ export function baslikDuzenindeMi(ad: string): boolean {
  * ada uygulanır; bütün yüzeyler adı bu tek kapıdan alır (Founder turu
  * 2026-08-27 · bulgu ①: `baslikDuzeni(ad ?? kod)` kodu da başlık düzenine
  * sokuyordu).
+ *
+ * `lang` adın yazıldığı dosyanın dilidir; Türkçe kural İngilizce adı bozar ("Invoice" → "İnvoice").
+ * `lang` is the language of the file that carries the name; the Turkish rule breaks an English name.
  */
-export function yuzeyAdi(ad: string | undefined, kod: string): string {
-  return ad ? baslikDuzeni(ad) : kod;
+export function yuzeyAdi(ad: string | undefined, kod: string, lang: Lang = "tr"): string {
+  return ad ? baslikDuzeni(ad, lang) : kod;
 }
 
 /** `hedefTarih` alanından yüzeyde gösterilecek kısa tarih rozeti üretir.
@@ -102,6 +134,9 @@ const AYLAR = [
   "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
   "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ];
+
+/** Satır dardır: ay üç harfle yazılır ("2 Sep"), yoksa sayaç kırpılır. / The row is narrow, so the month has three letters. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 
@@ -124,16 +159,17 @@ export function tarihRozeti(hedefTarih: string | undefined): string {
  *  farklıysa yazılır ve gün adı hiç yazılmaz — ikisi de satırı uzatır ve ağaç
  *  görünümünde uzun satır sayacı kırptırır. Tam tarih hover'da yaşar; yüzey
  *  kısalığı bilgiyi silmez, yerini değiştirir. */
-export function tarihRozetiKisa(hedefTarih: string | undefined, buYil?: number): string {
+export function tarihRozetiKisa(hedefTarih: string | undefined, buYil?: number, lang: Lang = "tr"): string {
   if (!hedefTarih) return "";
   const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(hedefTarih.trim());
   if (!m) return "";
   const yil = Number(m[1]); const ay = Number(m[2]);
   if (ay < 1 || ay > 12) return "";
+  const month = (lang === "en" ? MONTHS : AYLAR)[ay - 1]!;   // okuyanın dili / the language of the reader
   const simdi = buYil ?? new Date().getFullYear();
   const yilEki = yil === simdi ? "" : ` ${yil}`;
-  if (m[3] === undefined) return `${AYLAR[ay - 1]}${yilEki}`;
+  if (m[3] === undefined) return `${month}${yilEki}`;
   const gun = Number(m[3]);
-  if (gun < 1 || gun > 31) return `${AYLAR[ay - 1]}${yilEki}`;
-  return `${gun} ${AYLAR[ay - 1]}${yilEki}`;
+  if (gun < 1 || gun > 31) return `${month}${yilEki}`;
+  return `${gun} ${month}${yilEki}`;
 }
