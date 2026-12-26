@@ -44,24 +44,23 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
       AltKatman( kod: ALT-GEL-PRF-MOTOR, departman: kodlama, ad: "Tek Okuma",
         ne: "☘️ Bir turda her dosyanın ve her kökün bir kez okunması" ) {
 
-        Adım( kod: PRF-PK-A03, ad: "Bir Turda Her Dosyanın Bir Kez Okunması", durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PNL-A14, PRF-MK-A06 ],
+        Adım( kod: PRF-PK-A03, ad: "Bir Turda Her Dosyanın Bir Kez Okunması", durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PNL-A14, PRF-MK-A06, PRF-PK-A02 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, YUZ-3.1, HTR-EKLENTI-DAR-KAPSAM-BAYAT-PANEL ],
           üretir: [ KOD-DENETIM, KOD-KIMLIK, KOD-DENETCI, KOD-EKL-EKLENTI ],
-          ne: "⚡ Denetim turu aynı dosyaları ve aynı kökleri birden çok kez okumaktadır. 2026-12-26 tarihinde çatıda alınan profilde turun yüzde 43'ü kimlik indeksinin kurulmasına gitmiştir: indeks her kök için ayrı kurulmakta, kardeş projelerin kodlarını çözen yol aynı işi bir kez daha yapmaktadır." ) {
+          ne: "⚡ Denetim turu aynı dosyaları ve aynı kökleri birden çok kez okumaktadır. PRF-PK-A02 bu okumalardan yalnız birini kaldırmıştır: motor plan metinlerini artık turdan alır. Kimlik indeksi ve belge denetimleri aynı dosyaları yine kendileri okur. 2026-12-26 tarihinde o işten sonra sayılan başlangıç turunda bu deponun 137 plan dosyası 228, 59 belge dosyası 289 kez okunmuş, çatıda ise 817 plan dosyası 3066 kez okunmuş ve 20 kökün indeksi 42 kez kurulmuştur. Aynı gün çatıda alınan profilde turun yüzde 43'ü bu indekse gitmiştir: indeks her kök için ayrı kurulmakta, kardeş projelerin kodlarını çözen yol aynı işi bir kez daha yapmaktadır." ) {
           görev: [
             "Önce tabanı ölç: bir ısınma turundan sonra çatıda ve bu depoda üç turun süresini, okunan dosya sayısını ve kurulan indeks sayısını kaydet.",
-            "Turun okuduğu dosya metinlerini, ayrıştırılmış programları ve kök indekslerini tur boyunca yaşayan tek bir yerde tut; kardeş projelerin kodlarını çözen yol da indeksi oradan alsın.",
-            "Eklenti kendi turunda ayrıştırdığı program haritasını motora versin; harita verilmediğinde motor dosyaları bugünkü gibi kendisi okusun.",
-            "Eski yol ile yeni yolun bulgularını kimlik, düzey, dosya, konum, ileti, öneri ve köken bakımından karşılaştıran bir nöbet yaz."
+            "Turun okuduğu dosya metinlerini, ayrıştırılmış programları ve kök indekslerini tur boyunca yaşayan tek bir yerde tut; kardeş projelerin kodlarını çözen yol ile belge denetimleri de oradan alsın.",
+            "PRF-PK-A02'nin eşitlik nöbetini bu yola da uygula: eski yol ile yeni yolun bulguları kimlik, düzey, dosya, konum, ileti, öneri ve köken bakımından karşılaştırılsın."
           ]
           kabul: [
             "Bir turda aynı dosya ikinci kez okunmaz ve aynı kök ikinci kez indekslenmez; bunu sayaç ölçen bir nöbet gösterir.",
             "Yeni yolun bulguları eski yolunkiyle birebirdir; nöbet bir bulgu eksildiğinde ve bir bulgu eklendiğinde kırmızıya döner.",
-            "Program haritası verilmediğinde eski davranış birebir korunur.",
+            "Turun metinleri verilmediğinde eski davranış birebir korunur.",
             "Üç turun medyanı tabanın altındadır; iki sayı da kayıttadır.",
             "Çekirdek ve eklenti süitleri yeşildir ve sınama sayısı düşmemiştir."
           ]
-          sınır: "Denetimin kapsadığı dosya evreni ve komut satırının davranışı değişmez. Panel için bulguları eksilten ayrı bir motor kipi yazılmaz."
+          sınır: "Denetimin kapsadığı dosya evreni ve komut satırının davranışı değişmez. Panel kipinin atladığı denetimlerin listesi genişlemez."
         }
       }
     }
@@ -123,7 +122,7 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12 ],
           ne: "🔍 Hız işlerinin tek kapanış ölçümü. OZK-12'nin sayıları birlikte okunur ve Founder yazarken takılma olup olmadığını kendi penceresinde görür." ) {
           görev: [
-            "PRF-PK-A03 ile PRF-IS-A02'nin nöbetlerini, işi yazmamış bağımsız bir denetçi yeniden koştursun ve bozma denemelerini yinelesin.",
+            "PRF-PK-A02, PRF-PK-A03 ve PRF-IS-A02'nin nöbetlerini, işi yazmamış bağımsız bir denetçi yeniden koştursun ve bozma denemelerini yinelesin.",
             "Founder'ın penceresinde üç değeri üçer kez oku: denetim turunun süresi, tur sırasındaki en uzun blok ve kaydetmeden panelin yenilenmesine geçen süre.",
             "Founder yol haritası açıkken bir plan dosyasına yazsın ve takılma olup olmadığını söylesin."
           ]
