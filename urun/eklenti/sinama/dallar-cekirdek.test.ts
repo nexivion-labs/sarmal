@@ -24,8 +24,9 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { belirtecle } from "../../cekirdek/src/belirtec.ts";
 import { ayristir } from "../../cekirdek/src/ayristirici.ts";
+import type { Dugum } from "../../cekirdek/src/sozdizim.ts";
 import { girintiYapiFarklari } from "../../cekirdek/src/bicimle.ts";
-import { dalIzgarasi, satirDizesi, GENISLIK, ORTA, SON, NBSP, type Izgara } from "../src/dallar-cekirdek.ts";
+import { dalIzgarasi, satirDizesi, continuationColumns, GENISLIK, ORTA, SON, NBSP, type Izgara } from "../src/dallar-cekirdek.ts";
 
 /** Izgaranın dal glifleri (├/└) satır → sütun olarak; dikey │ çizgileri ayrı ölçülmez. */
 function dallar(g: Izgara): Record<number, number[]> {
@@ -152,6 +153,42 @@ test("A06 blokAraliklari ve aktifBlok: imleç en içteki plan bloğunu bulur", a
   assert.equal(aktifBlok(b, 5)?.ad, "Blok", "Raf plan bloğu değildir: üstteki Blok seçilmeli");
   assert.equal(aktifBlok(b, 8)?.ad, "Faz", "kapanış satırı bloğa dâhildir");
   assert.equal(aktifBlok(b, 99), undefined);
+});
+
+/** Yalnız çizgisi olan düğüm çiftleri: ebeveyn ve çocuğu. / Every parent with one of its children. */
+function pairs(kaynak: string): { parent: Dugum; child: Dugum }[] {
+  const out: { parent: Dugum; child: Dugum }[] = [];
+  const walk = (parent: Dugum): void => { for (const child of parent.cocuklar) { out.push({ parent, child }); walk(child); } };
+  ayristir(belirtecle(kaynak)).bildirimler.forEach(walk);
+  return out;
+}
+
+// HTR-PLAN-DOSYASINDA-BAGLILIK-CIZGISI-VE-GEC-BOYAMA: 2026-12-26 onarımından önce kırmızıydı (ebeveyn ile ilk çocuk arası boştu).
+test("⑥ deponun en büyük planında her çizgi çocuğun hizasındadır ve ebeveynin altından çocuğa kadar kesilmez", () => {
+  const kaynak = readFileSync(fileURLToPath(new URL("../../../is/plan/faz/5_eylul_lansman.sar", import.meta.url)), "utf8");
+  const satirlar = kaynak.split("\n"), ekran = cizim(kaynak);
+  const hatalar: string[] = [];
+  const hepsi = pairs(kaynak);
+  assert.ok(hepsi.length > 500, "plan beklenenden küçük; ölçü boşa döner");
+  for (const { parent, child } of hepsi) {
+    const sutun = child.sutun - 1 - GENISLIK;                      // çizgi, çocuğun iki sütun solundadır
+    if (![ORTA, SON].includes(ekran.get(child.satir - 1)?.[sutun] ?? "")) hatalar.push(`${child.satir}: dal ${sutun}. sütunda değil`);
+    for (let s = parent.satir; s < child.satir - 1; s++) {
+      const metin = satirlar[s]!, yazi = metin.trim() === "" ? Infinity : metin.length - metin.trimStart().length;
+      if (yazi > sutun && !["│", ORTA].includes(ekran.get(s)?.[sutun] ?? "")) hatalar.push(`${s + 1}: çizgi ${sutun}. sütunda kopuk`);
+    }
+  }
+  assert.deepEqual(hatalar.slice(0, 10), []);
+});
+
+test("⑦ kısa ve az girintili bir satırın sağına çizgi düşmez", () => {
+  const kaynak = 'Faz( kod: F ) {\n  Blok( kod: B ) {\n    Adım( kod: A )\n//\n    Adım( kod: C )\n  }\n}';
+  assert.equal(cizim(kaynak).get(3), undefined);
+});
+
+test("⑧ kıvrılan satırın altında │ ve ├ sürer, ╰ sürmez; yazının altına çizgi inmez", () => {
+  assert.deepEqual(continuationColumns(new Map([[0, "│"], [2, "├"], [4, "└"]]), 6), [0, 2]);
+  assert.deepEqual(continuationColumns(new Map([[0, "│"], [2, "│"]]), 2), [0]);
 });
 
 test("⑨ kapanış etiketi türü ve kodu iki dilde de okur; içteki haritanın anahtarı ve dizgi kod sayılmaz", async () => {

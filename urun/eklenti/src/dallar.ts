@@ -12,18 +12,18 @@
 //     • kapanış `}`'ine hayalet etiket: ‹ Blok BLK-X (kaynak kirlenmez)
 //   Kutu-glifler mutlak-konumla girintinin ÜZERİNE biner → metin kaymaz.
 //
-//   KAPANIŞ ETİKETİ DİLDEN BAĞIMSIZDIR (KOD-INGILIZCE-YUZ · Founder hükmü 2026-10-10).
-//   Etiket dosyadaki bir tipi adlandırır ve o tipin dosyadaki adını, yani
-//   açılış satırında yazan Türkçe sözcüğü taşır. İngilizce pencerede `‹ Block`
-//   basmak dosyada bulunmayan bir adı öğretirdi; bu yüzden etiket her dilde
-//   aynıdır ve dil değişikliği kılavuzları yeniden çizdirmez.
+//   KAPANIŞ ETİKETİ DOSYANIN YAZDIĞI ADI TAŞIR (KOD-INGILIZCE-YUZ · IKD-EDT-A01).
+//   Türkçe dosyada `‹ Blok BLK-X`, İngilizce dosyada `‹ Block BLK-X` görünür;
+//   arayüzün dili etiketi değiştirmez, bu yüzden dil değişikliği kılavuzları
+//   yeniden çizdirmez.
 //
-//   KESİNTİ SINIRLARI (VIT-K78-A04 · dürüst belgeleme 2026-07-11):
-//   dalIzgarasi() (dallar-cekirdek.ts) kardeşler arasına ARALIKSIZ │ koyar — yorum/belge satırları dahil;
-//   muafiyet-kaynaklı dal-çizgisi kesintisi YOKTUR. Kalan iki kesinti VS Code
-//   API sınırıdır ve dekorasyonla ÇÖZÜLEMEZ (dekorasyon belge satırına bağlanır,
-//   görsel satıra değil): ① CodeLens sanal-satırı çizgiyi görsel olarak böler;
-//   ② word-wrap devam satırı glifsiz kalır. Kesintisiz bütün görünüm Yol
+//   KESİNTİ SINIRLARI (VIT-K78-A04 · 2026-07-11 · IKD-EDT-A01 2026-12-26):
+//   dalIzgarasi() (dallar-cekirdek.ts) ebeveynden son çocuğa ARALIKSIZ │ koyar — yorum/belge satırları dahil;
+//   muafiyet-kaynaklı dal-çizgisi kesintisi YOKTUR. Kıvrılan uzun satırın alt
+//   ekran satırları da çizgi taşır: glif yalnız ilk ekran satırına düştüğü için
+//   oradaki çizgiyi bütün satırı kaplayan bir zemin verir (wrapped rows get
+//   their line from a whole-line background). Kalan tek kesinti CodeLens sanal
+//   satırıdır; dekorasyon oraya ulaşamaz. Kesintisiz bütün görünüm Yol
 //   Haritası paneli + koni kartında yaşar (Founder kararı 2026-07-10: yüzey =
 //   panel+kart; editör-içi kart yolları KAPALI). belgeSatirlari() muafiyeti
 //   ARTIK HİÇBİR boyamaya uygulanmıyor (Founder 2026-07-12 süreklilik kararı —
@@ -33,7 +33,7 @@
 import * as vscode from "vscode";
 import { programAl } from "./onbellek.ts";   // EKL-F9-A06: paylaşımlı AST önbelleği
 import type { Program } from "../../cekirdek/src/sozdizim.ts";
-import { dalIzgarasi, satirDizesi, blokAraliklari } from "./dallar-cekirdek.ts";   // KPS-SIR-A02: sütun yapı derinliğinden
+import { dalIzgarasi, satirDizesi, blokAraliklari, continuationColumns } from "./dallar-cekirdek.ts";   // KPS-SIR-A02: sütun yapı derinliğinden
 
 // Tek taban tür — glif/renk/konum her aralıkta ayrıca (renderOptions) verilir.
 const glifTuru = vscode.window.createTextEditorDecorationType({});
@@ -88,7 +88,9 @@ function etiketleriTara(doc: vscode.TextDocument): vscode.DecorationOptions[] {
         contentText: `  ‹ ${b.ad}${b.kod ? " " + b.kod : ""}`,
         // İnce stilde etiket daha da soluk: kılavuz çizgisini bastırmasın.
         color: ince ? "rgba(150,150,150,0.32)" : "rgba(150,150,150,0.5)", fontStyle: "italic",
-      } },
+      },
+      // Açık temada aynı gri beyaza karışıyordu; kod okunabilsin. / On a light theme this grey melted into the white.
+      light: { after: { color: ince ? "rgba(90,90,90,0.55)" : "rgba(90,90,90,0.75)" } } },
     });
   }
   return etiketler;
@@ -101,21 +103,69 @@ function etiketleriTara(doc: vscode.TextDocument): vscode.DecorationOptions[] {
 const CIZGI_RENGI = "rgba(206,166,102,0.9)";        // koyu tema: sıcak altın (Flutter gibi temiz)
 const CIZGI_RENGI_ACIK = "rgba(138,96,38,0.9)";     // açık tema: koyu bronz — beyaz zeminde kaybolmaz (RF-T1-A02)
 
-/** Belgeyi çözümle → satır-içi kılavuz dizeleri (Flutter tekniği) + etiketler. */
+// ── Kıvrılan satırların çizgisi / the line beside wrapped rows ──────────────
+//   Sütun başına bir tür: zemin, satırın bütün ekran satırlarında bir piksellik dikey çizgi çizer. `ch` editörün
+//   kendi harf genişliğidir; çizgi glifin tam üstüne düşer (glif, kenar payı yüzünden bir piksel soldadır). Kısa ve boş
+//   satırlar da aynı zemini alır, yoksa çizginin parlaklığı satırdan satıra değişirdi.
+//   One type per column: its background draws a one pixel line on every screen row of the line. `ch` is the letter
+//   width of the editor, so the line falls exactly on the glyph (which sits one pixel left because of its margin). Short
+//   and empty lines get it too, otherwise the line would change its brightness from row to row.
+const wrapLines = new Map<number, vscode.TextEditorDecorationType>();
+function wrapLineType(column: number): vscode.TextEditorDecorationType {
+  let type = wrapLines.get(column);
+  if (!type) {
+    const line = (color: string): string =>
+      `transparent; background-image: linear-gradient(${color}, ${color}); background-repeat: no-repeat; ` +
+      `background-size: 1px 100%; background-position: calc(${column + 0.5}ch - 1.5px) 0`;
+    type = vscode.window.createTextEditorDecorationType({
+      isWholeLine: true, backgroundColor: line(CIZGI_RENGI), light: { backgroundColor: line(CIZGI_RENGI_ACIK) },
+    });
+    wrapLines.set(column, type);
+  }
+  return type;
+}
+
+/** Art arda gelen satırları tek aralıkta toplar; binlerce satırlık planda VS Code'a birkaç yüz aralık gider.
+ *  Joins consecutive rows into one range, so a plan with thousands of lines sends a few hundred ranges. */
+function lineSpans(rows: number[]): vscode.Range[] {
+  const spans: { from: number; to: number }[] = [];
+  for (const row of rows.sort((a, b) => a - b)) {
+    const last = spans.at(-1);
+    if (last && last.to === row - 1) last.to = row; else spans.push({ from: row, to: row });
+  }
+  return spans.map(({ from, to }) => new vscode.Range(from, 0, to, 0));
+}
+
+/** Kıvrılan satır girintisiz akıyorsa ya da harf aralığı değişmişse çizgi yazıya değerdi; o zaman çizilmez.
+ *  Without a wrapping indent, or with extra letter spacing, the line would touch the text; then it is not drawn. */
+function wrapLinesFit(doc: vscode.TextDocument): boolean {
+  const editor = vscode.workspace.getConfiguration("editor", doc);
+  return editor.get<string>("wrappingIndent") !== "none" && !editor.get<number>("letterSpacing");
+}
+
+/** Belgeyi çözümle → satır-içi kılavuz dizeleri (Flutter tekniği) + etiketler.
+ *  Söz dizimi kırıksa tanımsız döner: önceki çizim kalır. / Undefined when the file does not parse: the last drawing stays. */
 export function dallariHesapla(doc: vscode.TextDocument): {
   glifler: vscode.DecorationOptions[];
   etiketler: vscode.DecorationOptions[];
-} {
+  wrapped: Map<number, vscode.Range[]>;
+} | undefined {
   const program: Program | undefined = programAl(doc);   // EKL-F9-A06: tek parse
-  if (!program) return { glifler: [], etiketler: [] };    // söz-dizim hatası: önceki çizim kalsın
+  if (!program) return undefined;
 
   const g = dalIzgarasi(program);
 
   const glifler: vscode.DecorationOptions[] = [];
+  const rows = new Map<number, number[]>();
+  const fits = wrapLinesFit(doc);
   for (const [satır, sr] of g) {
     // KPS-SIR-A02: dize saf çekirdekte kurulur; az girintili düğümün dalı metnin
     // önündeki son sütuna sıkıştırılır (sınırı dallar-cekirdek.ts belgesindedir).
     const info = doc.lineAt(satır);
+    if (fits) for (const column of continuationColumns(sr, info.firstNonWhitespaceCharacterIndex)) {
+      const list = rows.get(column);
+      if (list) list.push(satır); else rows.set(column, [satır]);
+    }
     const sonuc = satirDizesi(sr, info.firstNonWhitespaceCharacterIndex, info.range.end.character);
     if (!sonuc) continue;
     const { capa: çapa, dize } = sonuc;
@@ -134,7 +184,19 @@ export function dallariHesapla(doc: vscode.TextDocument): {
       },
     });
   }
-  return { glifler, etiketler: etiketleriTara(doc) };
+  const wrapped = new Map([...rows].map(([column, list]) => [column, lineSpans(list)] as const));
+  return { glifler, etiketler: etiketleriTara(doc), wrapped };
+}
+
+// Her etiket artık kendi kodunu taşır ve VS Code her ayrı metin için bir stil kuralı kurar. Büyük planda yüzlerce kural
+// ilk boyayı geciktirirdi; bu yüzden yalnız görünen satırların ve iki ekran çevresinin etiketi basılır.
+// Every label now carries its own id, and VS Code makes one style rule per distinct text. Hundreds of rules would delay
+// the first paint of a big plan, so only the labels near the visible rows are drawn.
+const labels = new WeakMap<vscode.TextEditor, vscode.DecorationOptions[]>();
+function paintLabels(editor: vscode.TextEditor, all = labels.get(editor) ?? []): void {
+  labels.set(editor, all);
+  const near = editor.visibleRanges?.map((r) => ({ from: r.start.line - 2 * (r.end.line - r.start.line + 1), to: r.end.line + 2 * (r.end.line - r.start.line + 1) }));
+  editor.setDecorations(etiketTuru, near?.length ? all.filter((l) => near.some((n) => l.range.start.line >= n.from && l.range.start.line <= n.to)) : all);
 }
 
 /** Etkin editöre dalları çizer. */
@@ -143,30 +205,39 @@ export function dallariCiz(editor: vscode.TextEditor | undefined): void {
   const açık = vscode.workspace.getConfiguration("sarmal").get<boolean>("agacCizgileri") !== false;
   if (!açık) {
     editor.setDecorations(glifTuru, []);
-    editor.setDecorations(etiketTuru, []);
+    paintLabels(editor, []);
+    for (const type of wrapLines.values()) editor.setDecorations(type, []);
     return;
   }
-  const { glifler, etiketler } = dallariHesapla(editor.document);
+  const drawing = dallariHesapla(editor.document);
+  if (!drawing) return;
+  const { glifler, etiketler, wrapped } = drawing;
   // Ağaç çizgileri (├─ ╰ │) her stilde çizilir (Founder 2026-10-21: "çizgiler yine
   // kaybolmuş"); tül derinlik stilinde girinti.ts yalnız zemini boyar, çizgiyi bu dosya verir.
   editor.setDecorations(glifTuru, glifler);
-  editor.setDecorations(etiketTuru, etiketler);
+  paintLabels(editor, etiketler);
+  for (const column of wrapped.keys()) wrapLineType(column);
+  for (const [column, type] of wrapLines) editor.setDecorations(type, wrapped.get(column) ?? []);
 }
 
 /** Etkinleştirme: editör/belge/ayar değişimlerine bağlanır. Çizim dilden
  *  bağımsız olduğu için yalnız kılavuz ayarı yeniden çizdirir (KOD-INGILIZCE-YUZ). */
 export function dallarKaydi(context: vscode.ExtensionContext): void {
-  dallariCiz(vscode.window.activeTextEditor);
+  const paintAll = (): void => dallariCiz(vscode.window.activeTextEditor);
+  paintAll();
+  const scrolling = new Map<vscode.TextEditor, ReturnType<typeof setTimeout>>();
   context.subscriptions.push(
     vscode.window.onDidChangeActiveTextEditor(dallariCiz),
-    vscode.workspace.onDidChangeTextDocument((e) => {
-      const aktif = vscode.window.activeTextEditor;
-      if (aktif && e.document === aktif.document) dallariCiz(aktif);
+    vscode.window.onDidChangeTextEditorVisibleRanges((e) => {
+      if (!labels.has(e.textEditor)) return;
+      clearTimeout(scrolling.get(e.textEditor));
+      scrolling.set(e.textEditor, setTimeout(() => paintLabels(e.textEditor), 60));
     }),
+    vscode.workspace.onDidChangeTextDocument((e) => { if (e.document === vscode.window.activeTextEditor?.document) paintAll(); }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("sarmal.agacCizgileri") || e.affectsConfiguration("sarmal.girintiRenkleri"))
-        dallariCiz(vscode.window.activeTextEditor);
+      if (e.affectsConfiguration("sarmal.agacCizgileri") || e.affectsConfiguration("sarmal.girintiRenkleri")
+        || e.affectsConfiguration("editor.wrappingIndent") || e.affectsConfiguration("editor.letterSpacing")) paintAll();
     }),
-    { dispose: () => { glifTuru.dispose(); etiketTuru.dispose(); } },
+    { dispose: () => { scrolling.forEach((t) => clearTimeout(t)); scrolling.clear(); glifTuru.dispose(); etiketTuru.dispose(); wrapLines.forEach((t) => t.dispose()); wrapLines.clear(); } },
   );
 }

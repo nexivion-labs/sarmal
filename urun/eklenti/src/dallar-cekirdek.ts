@@ -48,8 +48,15 @@ function çocuklar(d: Dugum, derinlik: number): Kardeş[] {
 
 /** Kardeş grubunu ızgaraya döşe: ├/└ dallar + aralarında sürekli │.
  *  Bağlaç sütunu = (derinlik − 1) × GENISLIK; kökler (derinlik 0) işaretlenmez,
- *  yalnız içlerine inilir. */
-function döşe(g: Izgara, kardeşler: Kardeş[]): void {
+ *  yalnız içlerine inilir.
+ *  Çizgi ebeveynin hemen altından başlar: eskiden ebeveyn ile ilk çocuk arasındaki satırlar (ne:, belge bloğu, boş
+ *  satır) çizgisiz kalıyor ve dal havada başlıyordu (HTR-PLAN-DOSYASINDA-BAGLILIK-CIZGISI-VE-GEC-BOYAMA).
+ *  The line starts right under the parent; before, the rows between a parent and its first child had none, so the
+ *  branch began in the air. */
+function döşe(g: Izgara, kardeşler: Kardeş[], parentRow?: number): void {
+  const first = kardeşler[0];
+  if (first && parentRow !== undefined)
+    for (let row = parentRow + 1; row < first.satır; row++) koy(g, row, (first.derinlik - 1) * GENISLIK, "│");
   kardeşler.forEach((n, i) => {
     const son = i === kardeşler.length - 1;
     const bs = (n.derinlik - 1) * GENISLIK;   // bağlaç sütunu — girintiden değil yapıdan
@@ -57,7 +64,7 @@ function döşe(g: Izgara, kardeşler: Kardeş[]): void {
       koy(g, n.satır, bs, son ? "└" : "├", true);              // dal (│ üstüne ezer)
       if (!son) for (let ℓ = n.satır + 1; ℓ < kardeşler[i + 1].satır; ℓ++) koy(g, ℓ, bs, "│");
     }
-    if (n.dugum) döşe(g, çocuklar(n.dugum, n.derinlik + 1));
+    if (n.dugum) döşe(g, çocuklar(n.dugum, n.derinlik + 1), n.satır);
   });
 }
 
@@ -98,6 +105,7 @@ export function satirDizesi(sr: ReadonlyMap<number, string>, ilkYazi: number, sa
   const chars: string[] = new Array(Math.max(...sutunlar) + GENISLIK).fill(NBSP);
   for (const [sutun, glif] of sr) {
     if (glif === "│") {
+      if (metinVar && sutun >= ilkYazi) continue;            // çizgi yazının sağına düşemez / never right of the text
       if (chars[sutun] === NBSP) chars[sutun] = V;
       else if (chars[sutun] === SON) chars[sutun] = ORTA;   // dikey + köşe = ├
     }
@@ -121,6 +129,13 @@ export function satirDizesi(sr: ReadonlyMap<number, string>, ilkYazi: number, sa
   // Çapa: ilk kılavuz sütunu (kısa satırda 0). before oraya basılır, metni itmez.
   const capa = satirSonu < dolu ? 0 : dolu;
   return { capa, dize: chars.slice(capa).join("") };
+}
+
+/** Uzun bir satır ekranda kıvrılınca altındaki ekran satırlarında da süren dikey çizgilerin sütunları: │ ve ├ iner,
+ *  ╰ inmez; yazının altında kalan sütun çizilmez.
+ *  Columns whose vertical line goes on below a wrapped line: │ and ├ do, ╰ does not; none under the text. */
+export function continuationColumns(row: ReadonlyMap<number, string>, textStart: number): number[] {
+  return [...row].filter(([column, glyph]) => glyph !== "└" && column < textStart).map(([column]) => column).sort((a, b) => a - b);
 }
 
 // ── Blok aralıkları: kapanış etiketi ve aktif blok boyası için ortak tarama ──
