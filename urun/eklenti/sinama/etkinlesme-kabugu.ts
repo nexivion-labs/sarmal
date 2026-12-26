@@ -308,6 +308,38 @@ class CodeAction {
   command?: unknown;
   constructor(title: string, kind?: unknown) { this.title = title; this.kind = kind; }
 }
+/** Renkli sözcük: satır, sütun, uzunluk ve türün adı. / A coloured word: line, column, length and token name. */
+export interface ColoredWord { line: number; column: number; length: number; type: string }
+class SemanticTokensLegend {
+  readonly tokenTypes: string[];
+  constructor(tokenTypes: string[]) { this.tokenTypes = tokenTypes; }
+}
+class SemanticTokensBuilder {
+  private readonly words: ColoredWord[] = [];
+  private readonly legend: SemanticTokensLegend;
+  constructor(legend: SemanticTokensLegend) { this.legend = legend; }
+  push(line: number, column: number, length: number, type: number): void {
+    this.words.push({ line, column, length, type: this.legend.tokenTypes[type] ?? "?" });
+  }
+  build(): { words: ColoredWord[] } { return { words: this.words }; }
+}
+class DocumentSymbol {
+  children: DocumentSymbol[] = [];
+  readonly name: string;
+  readonly detail: string;
+  readonly kind: number;
+  readonly range: Range;
+  readonly selectionRange: Range;
+  constructor(name: string, detail: string, kind: number, range: Range, selectionRange: Range) {
+    if (!range.contains(selectionRange)) throw new Error("selectionRange must be contained in fullRange");   // VS Code'un kendi kuralı
+    this.name = name; this.detail = detail; this.kind = kind; this.range = range; this.selectionRange = selectionRange;
+  }
+}
+class CodeLens {
+  readonly range: Range;
+  readonly command?: { title: string; command: string };
+  constructor(range: Range, command?: { title: string; command: string }) { this.range = range; this.command = command; }
+}
 class FileDecoration {
   badge?: string;
   tooltip?: string;
@@ -346,9 +378,10 @@ class SahteBelge {
   readonly isClosed = false;
   readonly isDirty: boolean;
   readonly eol = 1;
-  readonly version = 1;
+  readonly version: number;
   private readonly metin: string;
-  constructor(fsPath: string, metin: string, kirli = false) {
+  constructor(fsPath: string, metin: string, kirli = false, version = 1) {
+    this.version = version;
     this.uri = Uri.file(fsPath);
     this.metin = metin;
     this.isDirty = kirli;
@@ -469,6 +502,12 @@ export interface KabukKaydi {
   readonly hoverSaglayicilari: Array<{ provideHover(d: unknown, p: unknown, t?: unknown): unknown }>;
   readonly kodEylemSaglayicilari: Array<{ provideCodeActions(d: unknown, r: unknown, b: unknown, t?: unknown): unknown }>;
   readonly dosyaSusleyicileri: Array<{ provideFileDecoration(u: unknown, t?: unknown): unknown }>;
+  /** Renk, anahat ve satır üstü düğme sağlayıcıları. / Colour, outline and lens providers (IKD-EDT-A01). */
+  readonly colorProviders: Array<{ provideDocumentSemanticTokens(d: unknown): { words: ColoredWord[] } | null }>;
+  readonly symbolProviders: Array<{ provideDocumentSymbols(d: unknown): DocumentSymbol[] | undefined }>;
+  readonly lensProviders: Array<{ provideCodeLenses(d: unknown): unknown }>;
+  /** Etkin editörün yanında görünen dosyaların dekorları: dosya → tür → dekorlar. / Decorations of the other visible editors. */
+  readonly otherDecorations: Map<string, Map<string, readonly unknown[]>>;
 }
 
 /** Kurulmuş bir dosya sistemi izleyicisi ve üç olay yayıcısı. */
@@ -510,6 +549,13 @@ export interface EtkinlesmeSecenegi {
    * (`isDirty`); verilmeyen belge diskteki metniyle açıktır ve temizdir.
    */
   readonly acikBelgeler?: readonly { readonly yol: string; readonly metin?: string }[];
+  /**
+   * VS Code renkleri dosya göründükten kısa süre sonra kendisi ister; sahte de öyle yapar. Süre ms'dir, `false`
+   * hiç istemez. / VS Code asks for the colours itself shortly after a file appears; so does the fake.
+   */
+  readonly colorRequest?: number | false;
+  /** Etkin editörün yanında görünen dosyalar. / Files visible beside the active editor. */
+  readonly otherVisibleFiles?: readonly string[];
 }
 
 /** Etkinleşmiş eklenti ve onu çevreleyen kabuk. */
@@ -599,6 +645,7 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     kanallar: new Map(), komutlar: new Map(), komutCagrilari: [], dosyaAramasi: 0,
     dekorTurleri: new Map(), dekorlar: new Map(), gorunumKayitlari: [], izleyiciler: [],
     hoverSaglayicilari: [], kodEylemSaglayicilari: [], dosyaSusleyicileri: [],
+    colorProviders: [], symbolProviders: [], lensProviders: [], otherDecorations: new Map(),
   };
   const ayarOlayi = new EventEmitter<{ affectsConfiguration(b: string): boolean }>();
   const durum = { guvenilir: secenek.guvenilir ?? true };
@@ -611,6 +658,21 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     ? new SahteEditor(new SahteBelge(secenek.etkinDosya, readFileSync(secenek.etkinDosya, "utf8")), dekorKaydet)
     : undefined;
   const editorOlayi = new EventEmitter<unknown>();
+  const visibleEditors = new EventEmitter<unknown>();
+  const otherEditors = (secenek.otherVisibleFiles ?? []).map((yol) => {
+    const own = new Map<string, readonly unknown[]>();
+    kayit.otherDecorations.set(yol, own);
+    return new SahteEditor(new SahteBelge(yol, readFileSync(yol, "utf8")), (tur, dekorlar) => { own.set(tur.key ?? "", [...dekorlar]); });
+  });
+  const askColors = (): void => {
+    if (secenek.colorRequest === false) return;
+    setTimeout(() => {
+      for (const editor of [...otherEditors, ...(etkinEditor ? [etkinEditor] : [])]) {
+        if (editor.document.languageId !== "sarmal") continue;
+        for (const p of kayit.colorProviders) { try { p.provideDocumentSemanticTokens(editor.document); } catch { /* "busy" */ } }
+      }
+    }, secenek.colorRequest ?? 5);
+  };
   const belgeOlayi = new EventEmitter<unknown>();
   const klasorOlayi = new EventEmitter<unknown>();
   const acikBelgeler: SahteBelge[] = (secenek.acikBelgeler ?? []).map((b) =>
@@ -623,7 +685,7 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
 
   const window = adAlani({
     get activeTextEditor() { return etkinEditor; },
-    get visibleTextEditors() { return etkinEditor ? [etkinEditor] : []; },
+    get visibleTextEditors() { return [...otherEditors, ...(etkinEditor ? [etkinEditor] : [])]; },
     activeColorTheme: { kind: 2 },
     showInformationMessage: iletiKaydet(kayit.bilgiler),
     showWarningMessage: iletiKaydet(kayit.uyarilar),
@@ -674,7 +736,7 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     },
     onDidChangeActiveTextEditor: editorOlayi.event,
     onDidChangeTextEditorSelection: bosOlay(),
-    onDidChangeVisibleTextEditors: bosOlay(),
+    onDidChangeVisibleTextEditors: visibleEditors.event,
     onDidChangeTextEditorVisibleRanges: bosOlay(),
     onDidChangeActiveColorTheme: bosOlay(),
   });
@@ -763,6 +825,9 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     onDidChangeDiagnostics: bosOlay(),
     registerHoverProvider: (_secici: unknown, s: KabukKaydi["hoverSaglayicilari"][number]) => { kayit.hoverSaglayicilari.push(s); return new Disposable(); },
     registerCodeActionsProvider: (_secici: unknown, s: KabukKaydi["kodEylemSaglayicilari"][number]) => { kayit.kodEylemSaglayicilari.push(s); return new Disposable(); },
+    registerDocumentSemanticTokensProvider: (_s: unknown, p: KabukKaydi["colorProviders"][number]) => { kayit.colorProviders.push(p); askColors(); return new Disposable(); },
+    registerDocumentSymbolProvider: (_s: unknown, p: KabukKaydi["symbolProviders"][number]) => { kayit.symbolProviders.push(p); return new Disposable(); },
+    registerCodeLensProvider: (_s: unknown, p: KabukKaydi["lensProviders"][number]) => { kayit.lensProviders.push(p); return new Disposable(); },
   });
 
   const commands = adAlani({
@@ -783,6 +848,8 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
   const vscode = adAlani({
     Uri, Range, Position, Selection, Diagnostic, DiagnosticSeverity, DiagnosticRelatedInformation, Location,
     EventEmitter, Disposable, ThemeColor, ThemeIcon, MarkdownString, TreeItem, RelativePattern, Hover, FileDecoration, CodeAction, WorkspaceEdit,
+    SemanticTokensLegend, SemanticTokensBuilder, DocumentSymbol, CodeLens,
+    SymbolKind: { Module: 1, Namespace: 2, Package: 3, Class: 4, Field: 7, Interface: 10, Function: 11, Object: 18 },
     OverviewRulerLane: { Left: 1, Center: 2, Right: 4, Full: 7 },
     CodeActionKind: { QuickFix: { value: "quickfix" }, RefactorRewrite: { value: "refactor.rewrite" } },
     StatusBarAlignment: { Left: 1, Right: 2 },
@@ -808,12 +875,17 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
   const editorDegistir = (yol: string): void => {
     const belge = acikBelgeler.find((b) => b.uri.fsPath === yol) ?? new SahteBelge(yol, readFileSync(yol, "utf8"));
     etkinEditor = new SahteEditor(belge, dekorKaydet);
+    visibleEditors.fire([etkinEditor]);   // VS Code'daki sıra: önce görünenler, sonra etkin editör
     editorOlayi.fire(etkinEditor);
+    askColors();
   };
   /** 🎯 PNL-A26: dosyayı editörde kaydetmeden düzenler: açık belge kirli metinle değişir ve düzenleme olayı ateşlenir. */
   const belgeDuzenle = (yol: string, metin: string): void => {
-    const belge = new SahteBelge(yol, metin, true);
     const i = acikBelgeler.findIndex((b) => b.uri.fsPath === yol);
+    // Her düzenleme sürümü artırır, VS Code'daki gibi; yoksa ağaç önbelleği eski metni verirdi.
+    // Every edit raises the version, as in VS Code; otherwise the tree cache would answer with the old text.
+    const before = acikBelgeler[i] ?? (etkinEditor?.document.uri.fsPath === yol ? etkinEditor.document : undefined);
+    const belge = new SahteBelge(yol, metin, true, (before?.version ?? 0) + 1);
     if (i >= 0) acikBelgeler[i] = belge; else acikBelgeler.push(belge);
     if (etkinEditor?.document.uri.fsPath === yol) etkinEditor = new SahteEditor(belge, dekorKaydet);
     belgeOlayi.fire({ document: belge, contentChanges: [], reason: undefined });

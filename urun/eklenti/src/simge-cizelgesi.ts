@@ -37,6 +37,7 @@ import {
   adimDurumu, durumTuret, adimDurumlariTopla, kapsayiciEvre,
   ADIM_YASAM_DURUMLARI, type AdimDurumu, type KapsayiciEvre,
 } from "../../cekirdek/src/durum.ts";
+import { writtenForm } from "../../cekirdek/src/vocabulary.ts";
 import { programAl } from "./onbellek.ts";
 
 /**
@@ -444,15 +445,23 @@ export function eksenEvresi(d: Dugum): KapsayiciEvre {
   return "bekliyor";
 }
 
+/**
+ * Simge harfle yazılmış adın önüne konur; emoji yazımı zaten bir simgedir. Ad iki dilde de olabilir.
+ * The icon goes before a name written in letters, in either language; an emoji spelling already is an icon.
+ */
+function iconWord(x: { ad: string; written?: string }, text: string | undefined, start: number): string | undefined {
+  const word = writtenForm(x);
+  return /^\p{L}/u.test(word) && text?.slice(start, start + word.length) === word ? word : undefined;
+}
+
 const EKSEN_KUMESI: ReadonlySet<string> = new Set<string>(EKSEN_TIPLERI);
 
 /**
  * Belgedeki eksen bildirimlerinin dekorasyon kararlarını toplar. Program
  * paylaşılan önbellekten gelir (bu işlev parse ETMEZ); bozuk/geçici belgede
  * önbellek undefined verir ve o kare dekorsuzdur — editör akışı kesilmez.
- * Belirteçleyici emoji eşadını kanonik ada çevirir (🍃 → Adım); o satır ZATEN
- * bir simge taşıdığı için ham kaynak dilimi tip adıyla birebir değilse karar
- * verilmez (ham kaynak dilimi tip adıyla birebir olmalıdır). `tipler` kapısı
+ * Tablo asıl adla aranır, yer ise dosyadaki yazımla ölçülür (`Adım` ya da `Step`).
+ * Emoji yazımlı satır (🍃) ZATEN bir simge taşıdığı için karar almaz. `tipler` kapısı
  * yalnız nöbetin mutasyon kanıtı içindir; üretimde daima çizelge kümesidir.
  */
 export function eksenDekorKararlari(
@@ -467,9 +476,10 @@ export function eksenDekorKararlari(
     if (d.tur === "widget" && tipler.has(d.ad)) {
       const satir = d.satir - 1;
       const baslangic = d.sutun - 1;
-      if (satirlar[satir]?.slice(baslangic, baslangic + d.ad.length) === d.ad) {
+      const word = iconWord(d, satirlar[satir], baslangic);
+      if (word) {
         kararlar.push({
-          satir, baslangic, bitis: baslangic + d.ad.length,
+          satir, baslangic, bitis: baslangic + word.length,
           tip: d.ad as EksenTipi, evre: eksenEvresi(d),
         });
       }
@@ -520,8 +530,12 @@ export function eksenDekorKaydi(
 
   const boya = (editor: vscode.TextEditor): void => {
     if (editor.document.languageId !== "sarmal") return;
+    // Yarım kalmış bir satır simgeleri silmesin: ağaç yoksa eldeki çizim kalır.
+    // A half-typed line must not wipe the icons: without a tree the last drawing stays.
+    const program = programAl(editor.document);
+    if (!program) return;
     const dekor: vscode.DecorationOptions[] = eksenDekorKararlari(
-      editor.document.getText(), programAl(editor.document),
+      editor.document.getText(), program,
     ).map((k) => {
       const cift = simgeUri(k.tip, k.evre);
       return {
@@ -616,10 +630,9 @@ export interface ParametreDekorKarari {
 /**
  * Görünür aralıktaki parametre satırlarının dekor kararlarını toplar. Program
  * paylaşılan önbellekten gelir (bu işlev ayrıştırmaz). Bir parametre ancak
- * satırın İLK sözcüğüyse karar alır (satır başı), ham kaynak dilimi adla
- * birebirse karar alır (dizgi ya da yorum içindeki ad AST'de parametre
- * değildir; emoji eşadlı yazım ham dilimde tutmaz) ve ancak çizelgede varsa
- * karar alır. `cizelge` parametresi yalnız nöbetin mutasyon kanıtı içindir.
+ * satırın İLK sözcüğüyse karar alır (satır başı), dosyada harfle yazılmışsa
+ * karar alır (`görev` ya da `task`; dizgi ya da yorum içindeki ad AST'de
+ * parametre değildir) ve ancak çizelgede varsa karar alır. `cizelge` parametresi yalnız nöbetin mutasyon kanıtı içindir.
  */
 export function parametreDekorKararlari(
   program: Program | undefined,
@@ -632,17 +645,16 @@ export function parametreDekorKararlari(
   const kararlar: ParametreDekorKarari[] = [];
   const gorulen = new Set<number>();
 
-  const paramBak = (p: { ad: string; satir: number; sutun: number; deger: Dugum["parametreler"][number]["deger"] }): void => {
+  const paramBak = (p: { ad: string; written?: string; satir: number; sutun: number; deger: Dugum["parametreler"][number]["deger"] }): void => {
     const simge = Object.hasOwn(cizelge, p.ad) ? cizelge[p.ad] : undefined;
     const satir = p.satir - 1;
     if (simge !== undefined && !gorulen.has(satir) && gorunur(satir)) {
       const metin = satirOku(satir);
       const baslangic = p.sutun - 1;
-      if (metin !== undefined
-        && metin.slice(0, baslangic).trim() === ""
-        && metin.slice(baslangic, baslangic + p.ad.length) === p.ad) {
+      const word = iconWord(p, metin, baslangic);
+      if (word && metin!.slice(0, baslangic).trim() === "") {
         gorulen.add(satir);
-        kararlar.push({ satir, baslangic, bitis: baslangic + p.ad.length, parametre: p.ad, simge });
+        kararlar.push({ satir, baslangic, bitis: baslangic + word.length, parametre: p.ad, simge });
       }
     }
     degerGez(p.deger);
@@ -721,8 +733,10 @@ export function parametreDekorKaydi(
       editor.visibleRanges.map((r) => ({ bas: r.start.line, son: r.end.line })),
       belge.lineCount,
     );
+    const program = programAl(belge);
+    if (!program) return;   // eldeki çizim kalır / the last drawing stays
     const kararlar = parametreDekorKararlari(
-      programAl(belge),
+      program,
       (n) => (n >= 0 && n < belge.lineCount ? belge.lineAt(n).text : undefined),
       araliklar,
     );

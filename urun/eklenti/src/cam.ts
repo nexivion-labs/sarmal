@@ -19,6 +19,7 @@
 import * as vscode from "vscode";
 import { geciktir } from "./nabiz.ts";   // EKL-F9-A07: tuş vuruşu başına tek hesap
 import { GOMULU_KAYIT } from "./gomulu-kanon.ts";
+import { wordFor } from "../../cekirdek/src/vocabulary.ts";
 
 const PALET = (GOMULU_KAYIT as {
   renkPaleti?: {
@@ -60,9 +61,10 @@ const TIP_DESENI = /(?<![\p{L}\p{N}_])([\p{Lu}][\p{L}\p{N}]*)\s*\(/gu;
 /** Anahtar kelime: satır başında ya da '('/','' sonrasında küçük-harfli ad + ':'
  *  (dizgi içleri elenir — anahtarlar yalnız bu üç konumda meşrudur). */
 const ANAHTAR_DESENI = /(^\s*|\(\s*|,\s*)([\p{Ll}][\p{L}\p{N}_]*)(?=\s*:)/gu;
-/** Meyve yolu: `dosya:` parametresinin dizgi değeri (ürün 🍎 — Kod widget'ının
+const FILE_WORDS = (["tr", "en"] as const).map((lang) => wordFor("dosya", "field", lang)).join("|");
+/** Meyve yolu: `dosya:` ya da `file:` parametresinin dizgi değeri (ürün 🍎 — Kod widget'ının
  *  disk izi). Kapsül tırnaklarıyla birlikte sarar (tek görsel birim). */
-const MEYVE_DESENI = /dosya\s*:\s*("[^"]+")/gu;
+const MEYVE_DESENI = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${FILE_WORDS})\\s*:\\s*("[^"]+")`, "gu");
 
 export function camBoya(editor: vscode.TextEditor | undefined): void {
   if (!editor || editor.document.languageId !== "sarmal") return;

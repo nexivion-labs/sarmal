@@ -153,3 +153,12 @@ test("A06 blokAraliklari ve aktifBlok: imleç en içteki plan bloğunu bulur", a
   assert.equal(aktifBlok(b, 8)?.ad, "Faz", "kapanış satırı bloğa dâhildir");
   assert.equal(aktifBlok(b, 99), undefined);
 });
+
+test("⑨ kapanış etiketi türü ve kodu iki dilde de okur; içteki haritanın anahtarı ve dizgi kod sayılmaz", async () => {
+  const { blokAraliklari, aktifBlok } = await import("../src/dallar-cekirdek.ts");
+  const oku = (...satirlar: string[]) => blokAraliklari(satirlar).filter((b) => b.ad).map((b) => `${b.ad} ${b.kod}`);
+  assert.deepEqual(oku("Blok( kod: BLK-X, ad: \"kod: YOK\" ) {", "}"), ["Blok BLK-X"]);
+  assert.deepEqual(oku("Block(", "  id:     BLK-X,", "  terms: { id: NO },", "  what: \"x\" ) {", "}"), ["Block BLK-X"]);
+  assert.deepEqual(oku("Katman( ad: \"x\", terimler: { kod: YOK } ) {", "}"), ["Katman "]);
+  assert.equal(aktifBlok(blokAraliklari(["Step( id: S ) {", "  x", "}"]), 1)?.type, "Adım");
+});

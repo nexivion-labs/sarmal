@@ -12,6 +12,7 @@
 import * as vscode from "vscode";
 import { programAl } from "./onbellek.ts";   // EKL-F9-A06: paylaşımlı AST önbelleği
 import type { Dugum, Deger } from "../../cekirdek/src/sozdizim.ts";
+import { writtenForm } from "../../cekirdek/src/vocabulary.ts";
 import { snfBul } from "./ortak.ts";
 
 // Ağaç omurgası — TİP'e göre (kök koyu → yaprak yeşil).
@@ -89,6 +90,16 @@ export function renkSaglayici(): vscode.DocumentSemanticTokensProvider {
       const bildirimler: Dugum[] | undefined = programAl(doc)?.bildirimler;   // EKL-F9-A06: tek parse
       if (!bildirimler) return null;
 
+      // Uzunluk dosyadaki yazımdan ölçülür: `bağımlı` 7, `dependsOn` 9 harftir.
+      // Lengths come from the word in the file, never from the canonical name.
+      const lines = doc.getText().split("\n");
+      const rest = (x: { satir: number; sutun: number }): string => (lines[x.satir - 1] ?? "").slice(x.sutun - 1);
+      const nameLength = (x: { ad: string; written?: string; satir: number; sutun: number }): number =>
+        rest(x).startsWith("-->") ? 3 : writtenForm(x).length + (rest(x).startsWith("@") ? 1 : 0);
+      // `@mühür:…` değeri tırnaksızdır ve konumu `@` işaretidir; dizgi rengi almaz.
+      // The value of `@seal:…` has no quotes and sits at the `@`; it gets no string colour.
+      const stringLength = (v: Deger): number => /^(?:""".*?"""|"(?:\\.|[^"\\])*")/u.exec(rest(v))?.[0].length ?? 0;
+
       const tokenlar: Array<{ s: number; c: number; u: number; t: number }> = [];
       const ekle = (satir: number, sutun: number, uzunluk: number, idx: number): void => {
         if (idx >= 0 && uzunluk > 0) tokenlar.push({ s: satir - 1, c: sutun - 1, u: uzunluk, t: idx });
@@ -106,20 +117,20 @@ export function renkSaglayici(): vscode.DocumentSemanticTokensProvider {
         // Çok satırlı dizgi ATLANIR, çünkü bir anlamsal token satır sınırını aşamaz;
         // o hâl TextMate kapsamında kalır ve tema onu boyar.
         if (v.tur === "metin" && v.metin !== undefined && !v.metin.includes("\n"))
-          ekle(v.satir, v.sutun, v.metin.length + 2, TOKEN_LISTE.indexOf("sarmalDizgi"));   // +2: açan ve kapayan tırnak
-        else if (v.tur === "kod" && v.metin) ekle(v.satir, v.sutun, v.metin.length, kodDizini(v.metin));
+          ekle(v.satir, v.sutun, stringLength(v), TOKEN_LISTE.indexOf("sarmalDizgi"));   // +2: açan ve kapayan tırnak
+        else if (v.tur === "kod" && v.metin) ekle(v.satir, v.sutun, writtenForm(v).length, kodDizini(v.metin));
         else if (v.tur === "widget" && v.dugum) gez(v.dugum);
         else if (v.tur === "liste") for (const o of v.ogeler ?? []) degerTokenla(o);
-        else if (v.tur === "harita") for (const c of v.ciftler ?? []) { ekle(c.satir, c.sutun, c.ad.length, PARAM); degerTokenla(c.deger); }
+        else if (v.tur === "harita") for (const c of v.ciftler ?? []) { ekle(c.satir, c.sutun, nameLength(c), PARAM); degerTokenla(c.deger); }
       };
 
       const gez = (d: Dugum): void => {
         if (d.tur === "widget") {
           const tip = AGAC_TOKEN[d.ad] ?? (aile.has(d.ad) ? AILE_TOKEN[aile.get(d.ad)!] : undefined);
-          if (tip) ekle(d.satir, d.sutun, d.ad.length, TOKEN_LISTE.indexOf(tip));
+          if (tip) ekle(d.satir, d.sutun, writtenForm(d).length, TOKEN_LISTE.indexOf(tip));
         }
-        for (const p of d.parametreler) { ekle(p.satir, p.sutun, p.ad.length, KENAR_ALANLARI.has(p.ad) ? KENAR : PARAM); degerTokenla(p.deger); }
-        for (const o of d.ozellikler) { ekle(o.satir, o.sutun, o.ad.length, KENAR_ALANLARI.has(o.ad) ? KENAR : PARAM); degerTokenla(o.deger); }
+        for (const p of d.parametreler) { ekle(p.satir, p.sutun, nameLength(p), KENAR_ALANLARI.has(p.ad) ? KENAR : PARAM); degerTokenla(p.deger); }
+        for (const o of d.ozellikler) { ekle(o.satir, o.sutun, nameLength(o), KENAR_ALANLARI.has(o.ad) ? KENAR : PARAM); degerTokenla(o.deger); }
         for (const c of d.cocuklar) gez(c);
       };
       for (const b of bildirimler) gez(b);

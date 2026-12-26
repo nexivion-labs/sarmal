@@ -14,6 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import type { Program, Dugum } from "../../cekirdek/src/sozdizim.ts";
+import { canonicalOf, wordFor } from "../../cekirdek/src/vocabulary.ts";
 
 /** Seviye başına sütun (.sar girintisi = 2 boşluk). */
 export const GENISLIK = 2;
@@ -126,14 +127,18 @@ export function satirDizesi(sr: ReadonlyMap<number, string>, ilkYazi: number, sa
 //   Hafif sözcüksel tarama (dal ızgarasından bağımsız): `Ad(...) { ... }` gövdelerinin
 //   açılış ve kapanış satırlarını (0-tabanlı) verir. Saftır; vscode'suz sınanır.
 
-export interface BlokAraligi { ad: string; kod: string; acan: number; kapanan: number; }
+/** `ad` dosyadaki yazımdır (`Blok` ya da `Block`), `type` asıl addır. / `ad` is the word in the file, `type` the canonical name. */
+export interface BlokAraligi { ad: string; type: string; kod: string; acan: number; kapanan: number; }
+
+const ID_WORDS: ReadonlySet<string> = new Set((["tr", "en"] as const).map((lang) => wordFor("kod", "field", lang)));
+interface Call { ad: string; kod: string; depth: number }
 
 /** Satır listesinden iç içe blok aralıklarını çıkarır; kapanış sırasıyla döner (içten dışa). */
 export function blokAraliklari(satirlar: readonly string[]): BlokAraligi[] {
   const sonuc: BlokAraligi[] = [];
-  const yigin: { ad: string; kod: string; acan: number }[] = [];
-  const cagri: { ad: string; ham: string }[] = [];
-  let belge = false, uclu = false, sonKap: { ad: string; ham: string } | undefined;
+  const yigin: { ad: string; type: string; kod: string; acan: number }[] = [];
+  const cagri: Call[] = [];
+  let belge = false, uclu = false, sonKap: Call | undefined;
 
   for (let s = 0; s < satirlar.length; s++) {
     const m = satirlar[s];
@@ -151,16 +156,21 @@ export function blokAraliklari(satirlar: readonly string[]): BlokAraligi[] {
       if (ab >= 0) { ad = m.slice(ab, i); ab = -1; }
       // Yeni çağrı açılınca bayat sonKap temizlenir: `raflar: {` MAP bloğu önceki
       // `Raf(...)` adını almasın.
-      if (k === "(") { cagri.push({ ad, ham: "" }); ad = ""; sonKap = undefined; }
+      if (k === "(") { cagri.push({ ad, kod: "", depth: yigin.length }); ad = ""; sonKap = undefined; }
       else if (k === ")") { sonKap = cagri.pop(); }
       else if (k === "{") {
         const sh = sonKap; sonKap = undefined;
-        yigin.push({ ad: sh?.ad ?? "", kod: sh ? /kod:\s*([^,\s)]+)/.exec(sh.ham)?.[1] ?? "" : "", acan: s });
+        yigin.push({ ad: sh?.ad ?? "", type: sh ? canonicalOf(sh.ad, "type") ?? sh.ad : "", kod: sh?.kod ?? "", acan: s });
       } else if (k === "}") {
         const b = yigin.pop();
         if (b) sonuc.push({ ...b, kapanan: s });
       }
-      if (cagri.length && k !== "(") cagri[cagri.length - 1].ham += k;
+      // Kod, çağrının kendi `kod:` ya da `id:` alanından okunur; içteki haritanın anahtarı sayılmaz.
+      // The id is read from the call's own `kod:` or `id:` field, never from a key of a map inside it.
+      const call = cagri.at(-1);
+      if (k === ":" && call && !call.kod && call.depth === yigin.length && ID_WORDS.has(ad))
+        call.kod = /^\s*"?([^\s,)"]+)/u.exec(m.slice(i + 1))?.[1] ?? "";
+      if (k !== " ") ad = "";
       i++;
     }
     if (ab >= 0) ad = m.slice(ab);
@@ -176,7 +186,7 @@ export const AKTIF_BLOK_TURLERI: ReadonlySet<string> = new Set(["Faz", "Blok", "
 export function aktifBlok(bloklar: readonly BlokAraligi[], satir: number): BlokAraligi | undefined {
   let en: BlokAraligi | undefined;
   for (const b of bloklar) {
-    if (!AKTIF_BLOK_TURLERI.has(b.ad) || satir < b.acan || satir > b.kapanan) continue;
+    if (!AKTIF_BLOK_TURLERI.has(b.type) || satir < b.acan || satir > b.kapanan) continue;
     if (!en || b.acan >= en.acan) en = b;   // en geç açılan = en içteki
   }
   return en;
