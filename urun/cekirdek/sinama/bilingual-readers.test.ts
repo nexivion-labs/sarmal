@@ -18,7 +18,7 @@ import { denetimKos } from "../src/denetim.ts";
 import { dogrula, ilkKarakterBicimi } from "../src/dogrulayici.ts";
 import { dogusYaz } from "../src/dogus.ts";
 import * as K from "../src/kimlik.ts";
-import { ifadeDegerlendir, kurallariCikar } from "../src/kuralci.ts";
+import { ifadeDegerlendir, ciftCatismasi, kuralImzasi, kurallariCikar } from "../src/kuralci.ts";
 import { duruncaDegerlendir } from "../src/makro-dongu.ts";
 import { overlayFile, siniflamaOrtuMerge, siniflamaOrtuYukle, siniflamaYukle } from "../src/siniflama.ts";
 import { alanSemasi } from "../src/sozlesme.ts";
@@ -221,6 +221,39 @@ test("no Turkish casing on an English name: item becomes Item, and the nearest t
   const near = (source: string): string => advice(source, "bilinmeyen-tip");
   assert.match(near('Stpe( id: A, name: "x" )'), /Adım|Step/, "tanı metni bağlanınca Step yazar / the message layer prints Step");
   assert.match(near('Adm( kod: A, ad: "x" )'), /Adım/);
+});
+
+// ── şekil nöbeti / shape guard ──────────────────────────────────────────────
+
+test("a document mark inside a sentence or a comment opens no document block", () => {
+  const source = [
+    'Reminder( id: HTR-1, status: open, what: "the mark -->| opens a block", why: "y" )',
+    "// a comment with -->| in it",
+    'Reminder( id:   HTR-2,', '  status:    open,', '    what: "x" )',
+    "-->|", "  ## Purpose", "    text", "|<--", 'Blok( kod: BLK-A, ad: "A", ne: """', "  a", "  b", '""" ) { }', "",
+  ].join("\n");
+  for (const text of [source, source.replaceAll("\n", "\r\n")]) assert.deepEqual(ids(text).filter((id) => /drift/.test(id)), []);
+});
+
+// ── görünen adlar / visible names ───────────────────────────────────────────
+
+test("a rule message shows the condition as the file spells it; the seal of the rule stays the same", () => {
+  const source = 'Kural a( kod: R-A, ne: "x", otorite: politika, katman: yapısal, kapsam: Adım, koşul: adım.sıra > 5 ve adım.durum == tamamlandı )\nKural b( kod: R-B, ne: "x", otorite: politika, katman: yapısal, kapsam: Adım, koşul: adım.sıra < 3 )';
+  const [a, b] = kurallariCikar(parse(source)), [c, d] = kurallariCikar(parse(english(source)));
+  assert.match(ciftCatismasi(a!, b!)!.mesaj, /adım\.sıra > 5\) ve \(adım\.durum == tamamlandı/);
+  assert.match(ciftCatismasi(c!, d!)!.mesaj, /step\.order > 5\) and \(step\.status == done/);
+  assert.deepEqual([kuralImzasi(c!), kuralImzasi(d!)], [kuralImzasi(a!), kuralImzasi(b!)]);
+});
+
+test("gezin names types, fields and values as the file of the definition spells them", () => {
+  const source = 'Blok( kod: BLK-A, ad: "A" ) { Adım( kod: ADM-1, ad: "Bir", durum: geliştirmede, bağımlı: [ ADM-2 ], görev: "x" ) Adım( kod: ADM-2, ad: "İki", durum: beklemede ) }';
+  const report = (text: string, dil: "tr" | "en"): string => { const index = new K.KimlikIndeksi(); index.dosyaGuncelle("a.sar", text); return K.gezinRaporu(index, "ADM-1", () => text, () => "", undefined, dil); };
+  assert.match(report(source, "tr"), /\[Adım · Bir\][^]*Blok BLK-A[^]*durum: geliştirmede[^]*→ ADM-2 \[bağımlı\]/);
+  const en = report(english(source), "en");
+  assert.match(en, /\[Step · Bir\][^]*Block BLK-A[^]*status: in-progress[^]*→ ADM-2 \[dependsOn\]/);
+  assert.doesNotMatch(en, /Adım|Blok|durum|geliştirmede|bağımlı/);
+  // Yeniden tanımlanan yerleşik tipin konumu dosyadaki sözcüktür. / The position of a redefined built-in type is the word in the file.
+  assert.equal(K.dosyayiTara("Type Card( id: X )").tanimlar[0]!.sutun, 6);
 });
 
 // ── bütün / the whole ───────────────────────────────────────────────────────

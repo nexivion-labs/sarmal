@@ -412,6 +412,13 @@ function gorunurlukSozlesmesiDenetle(d: Dugum, b: Baglam): void {
   }
 }
 
+/** Aynı satırda kapanan tırnaklı metin ile satır yorumu. / Quoted text that closes on its line, and a line comment. */
+const TEXT_ON_LINE = /"(?:\\.|[^"\\])*"|\/\/.*$/g;
+/** Satır bir belge bloğu açıyor mu? `///` belge satırıdır ve bugünkü gibi olduğu gibi okunur.
+ *  Does the line open a document block? A `///` line is document text and is read as it is, like today. */
+const opensDocument = (line: string): boolean =>
+  (line.trimStart().startsWith("///") ? line : line.replace(TEXT_ON_LINE, "")).includes("-->|");
+
 /** Kaynaktaki belge bloklarını (açılış imi ile ayna kapanış imi arası) çıkarır. */
 function belgeBolgeleri(kaynak: string): Array<{ satir: number; icerik: string[] }> {
   const out: Array<{ satir: number; icerik: string[] }> = [];
@@ -420,7 +427,9 @@ function belgeBolgeleri(kaynak: string): Array<{ satir: number; icerik: string[]
   for (let i = 0; i < satirlar.length; i++) {
     const s = satirlar[i];
     if (!acik) {
-      if (s.includes("-->|")) acik = { satir: i + 1, icerik: [] };
+      // Tırnak ya da yorum içindeki im metindir ve blok açmaz; yoksa ardından gelen alanlar belge sanılırdı.
+      // A mark inside quotes or a comment is text and opens nothing; the fields after it are not a document.
+      if (opensDocument(s)) acik = { satir: i + 1, icerik: [] };
       continue;
     }
     if (s.includes("|<--")) { out.push(acik); acik = undefined; continue; }

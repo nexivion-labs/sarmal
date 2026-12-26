@@ -29,7 +29,7 @@ import { join, dirname, resolve, isAbsolute } from "node:path";
 import { belirtecle } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import type { Deger, Dugum, DugumTuru, Program } from "./sozdizim.ts";
-import { canonicalOf, wordFor, writtenForm, type Lang } from "./vocabulary.ts";
+import { canonicalOf, valueTable, wordFor, writtenForm, type Lang } from "./vocabulary.ts";
 
 /** Bir kod'un TANIMI: kod: parametresinin (ya da Tip/Kural adının) konumu. */
 export interface Tanim {
@@ -68,6 +68,9 @@ export interface DosyaKaydi {
   adaylar: { metin: string; satir: number; sutun: number }[];
   giden: GidenKenar[];
 }
+
+/** Kaydın okunduğu dosyanın dili; kayıt yapısı değişmez. / Language of the scanned file; the record itself stays as it is. */
+const RECORD_LANGUAGE = new WeakMap<DosyaKaydi, Lang>();
 
 // Kod deseni: BÜYÜK-harf/rakam parçaları '-' ile ≥2 parça (EKL-F11-A01 · DIL-1.2).
 // Tek parça ("TAM", "YOK") ve harfsiz eşleşme (tarih: 2026-07-11) kod SAYILMAZ.
@@ -244,9 +247,9 @@ export function dosyayiTara(metin: string, sarMi = true): DosyaKaydi {
   }
 
   // ── AST katmanı: tanımlar + yapısal atıflar (küçük-harfli adlar dahil) ──
-  let bildirimler: Dugum[] | undefined;
+  let bildirimler: Dugum[] | undefined, language: Lang | undefined;
   if (sarMi) {
-    try { bildirimler = ayristir(belirtecle(metin)).bildirimler; }
+    try { ({ bildirimler, language } = ayristir(belirtecle(metin))); }
     catch { bildirimler = undefined; } // kırık dosya: metin katmanı yeter
   }
 
@@ -299,7 +302,9 @@ export function dosyayiTara(metin: string, sarMi = true): DosyaKaydi {
   };
   bildirimler?.forEach(dugumGez);
 
-  return { tanimlar, adaylar: [...adaylar.values()], giden };
+  const record: DosyaKaydi = { tanimlar, adaylar: [...adaylar.values()], giden };
+  if (language) RECORD_LANGUAGE.set(record, language);
+  return record;
 }
 
 /** Sorgu süzgeci — tüketici varlık sınırını buradan çizer (MIM-1.1 deseni). */
@@ -1307,6 +1312,15 @@ export class KimlikIndeksi {
     return this.dosyalar.size;
   }
 
+  /** Bir dosyanın dili; bilinmiyorsa bütün dosyaların çoğunluğu. / Language of a file, else the majority of all files. */
+  language(dosya?: string): Lang {
+    const record = dosya === undefined ? undefined : this.dosyalar.get(dosya), own = record && RECORD_LANGUAGE.get(record);
+    if (own) return own;
+    let en = 0, tr = 0;
+    for (const r of this.dosyalar.values()) { const l = RECORD_LANGUAGE.get(r); if (l === "en") en++; else if (l === "tr") tr++; }
+    return en > tr ? "en" : "tr";
+  }
+
   /** Bir kod'un tanım(lar)ı — yinelenen tanım ayrı drift türü, liste döner. */
   tanimlar(kod: string, suzgec?: DosyaSuzgeci): Tanim[] {
     const sonuc: Tanim[] = [];
@@ -1663,6 +1677,11 @@ const ROZET_INGILIZCE: Readonly<Record<string, string>> = {
 export function gezinRaporu(indeks: KimlikIndeksi, kod: string, dosyaOku?: (dosya: string) => string | undefined, rozetTr: (dosya: string) => string = bolgeEtiketi, tarananDizin?: string, dil: "tr" | "en" = "tr"): string {
   // MGZ-A11: `dil` yalnız düzyazıyı seçer; kodlar, tipler, alan adları ve yollar dosyadaki gibidir.
   const y = (tr: string, en: string): string => (dil === "en" ? en : tr);
+  // Ad, tanımın dosyasında yazdığı gibidir; tek dosyası olmayan cümle çoğunluğun dilini alır.
+  // A name is spelled as in the file of the definition; a sentence without one file takes the majority.
+  const typeName = (tip: string, file?: string): string => wordFor(tip, "type", indeks.language(file));
+  const main = indeks.language(), KOD = main === "en" ? "ID" : "KOD";
+  const words = { type: wordFor("Tip", "keyword", main), rule: wordFor("Kural", "keyword", main), id: wordFor("kod", "field", main), call: wordFor("çağır", "keyword", main) };
   const rozet = (dosya: string): string => {
     const r = rozetTr(dosya);
     return dil === "en" ? (ROZET_INGILIZCE[r] ?? r) : r;
@@ -1685,41 +1704,41 @@ export function gezinRaporu(indeks: KimlikIndeksi, kod: string, dosyaOku?: (dosy
   // durumlu cevabının dersi burada da geçerlidir. KOD biçimli sorgunun bütün
   // cümleleri aynen kalır.
   const kodBicimli = kodBicimliMi(kod);
-  const YAPISAL_KATMAN = y("gezin böyle bir adı yalnız .sar dosyalarının yapısal katmanında, yani Tip ve Kural adlarında, kod değerlerinde ve çağır satırlarında arar",
-    "gezin looks for such a name only in the structural layer of .sar files, that is in Tip and Kural names, kod values and çağır lines");
+  const YAPISAL_KATMAN = y(`gezin böyle bir adı yalnız .sar dosyalarının yapısal katmanında, yani ${words.type} ve ${words.rule} adlarında, ${words.id} değerlerinde ve ${words.call} satırlarında arar`,
+    `gezin looks for such a name only in the structural layer of .sar files, that is in ${words.type} and ${words.rule} names, ${words.id} values and ${words.call} lines`);
   if (!tanimlar.length && !atiflar.length) {
     if (!kodBicimli) {
       return y(`✖ '${kod}' bulunamadı (${indeks.dosyaSayisi()} dosya tarandı), fakat bu, adın hiçbir yerde geçmediği anlamına gelmez. ` +
         `Ad KOD biçiminde değildir ve ${YAPISAL_KATMAN}; .md ile .ts dosyalarında ve .sar içindeki metin ile yorumlarda geçip geçmediği ÖLÇÜLMEDİ. ` +
         "Bir kod sembolü arıyorsan dil sunucusunu ya da metin aramasını kullan.",
       `✖ '${kod}' was not found (${indeks.dosyaSayisi()} files scanned), but this does not mean the name occurs nowhere. ` +
-        `The name is not in KOD form and ${YAPISAL_KATMAN}; whether it occurs in .md and .ts files or in text and comments inside .sar files was NOT MEASURED. ` +
+        `The name is not in ${KOD} form and ${YAPISAL_KATMAN}; whether it occurs in .md and .ts files or in text and comments inside .sar files was NOT MEASURED. ` +
         "If you are looking for a code symbol, use the language server or a text search.");
     }
     return y(`✖ '${kod}' hiçbir yerde geçmiyor (${indeks.dosyaSayisi()} dosya tarandı) — kod doğru yazıldı mı?`,
-      `✖ '${kod}' occurs nowhere (${indeks.dosyaSayisi()} files scanned) — is the KOD spelled correctly?`);
+      `✖ '${kod}' occurs nowhere (${indeks.dosyaSayisi()} files scanned) — is the ${KOD} spelled correctly?`);
   }
   const satir = (x: { dosya: string; satir: number; sutun: number }): string =>
     `  ${x.dosya}:${x.satir}:${x.sutun}`;
   const bolumler: string[] = [y(`── 🗂️ ${kod} (${indeks.dosyaSayisi()} dosya tarandı) ──`, `── 🗂️ ${kod} (${indeks.dosyaSayisi()} files scanned) ──`)];
   if (!kodBicimli) {
     bolumler.push(y(`KAPSAM: '${kod}' KOD biçiminde değil ve ${YAPISAL_KATMAN}; .md ile .ts dosyalarındaki ve .sar içindeki metin ile yorumlardaki geçişler taranmadı. Aşağıdaki yokluk cümleleri yalnız bu katman için geçerlidir.`,
-      `SCOPE: '${kod}' is not in KOD form and ${YAPISAL_KATMAN}; occurrences in .md and .ts files and in text and comments inside .sar files were not scanned. The absence statements below hold only for this layer.`));
+      `SCOPE: '${kod}' is not in ${KOD} form and ${YAPISAL_KATMAN}; occurrences in .md and .ts files and in text and comments inside .sar files were not scanned. The absence statements below hold only for this layer.`));
   }
   // KPN-A01: her tanım bölge/varlık rozetiyle etiketlenir — RAF-PLAN gibi standart
   // kodlarda hangi kapının gerçek olduğu (varlık · şablon · örnek) tek bakışta okunur.
   bolumler.push(tanimlar.length
     ? y(`TANIM (${tanimlar.length}):\n`, `DEFINITION (${tanimlar.length}):\n`) +
-      tanimlar.map((t) => `${satir(t)}  [${t.tip}${t.ad ? ` · ${t.ad}` : ""}] · ${rozet(t.dosya)}`).join("\n")
+      tanimlar.map((t) => `${satir(t)}  [${typeName(t.tip, t.dosya)}${t.ad ? ` · ${t.ad}` : ""}] · ${rozet(t.dosya)}`).join("\n")
     // Ad alanlı kodda "tanım yok" demek yanlış bir hükümdür: ölçüm yapılamamış
     // olabilir. Araç hangisi olduğunu söyler (ORK-4 · KPS-ADA-A01).
     : adAlanli.cozulemedi
       ? y(`TANIM: çözülemedi — ${adAlanli.cozulemedi}.`, `DEFINITION: could not be resolved — ${adAlanli.cozulemedi}.`)
       : kodBicimli
         ? y("TANIM: yok — bu kod hiçbir yerde ilan edilmemiş (kırık atıf olabilir).",
-          "DEFINITION: none — this KOD is declared nowhere (it may be a broken reference).")
+          `DEFINITION: none — this ${KOD} is declared nowhere (it may be a broken reference).`)
         : y("TANIM: .sar yapısal katmanında yok; ad KOD biçiminde olmadığı için öteki dosyalardaki tanımı ÖLÇÜLMEDİ.",
-          "DEFINITION: not in the .sar structural layer; because the name is not in KOD form, its definition in other files was NOT MEASURED."));
+          `DEFINITION: not in the .sar structural layer; because the name is not in ${KOD} form, its definition in other files was NOT MEASURED.`));
   // KPS-KOD-A01 · ORK-4: aynı kod birden çok KARDEŞ Projede ilanlıysa araç
   // sessizce ilkini seçmez — her Projenin tanımı kendi kartıyla gösterilir ve
   // hangisinin kastedildiği `PRJ::KOD` yazımıyla SORULUR. Ders dünyası kopyaları
@@ -1730,7 +1749,7 @@ export function gezinRaporu(indeks: KimlikIndeksi, kod: string, dosyaOku?: (dosy
   if (cokProjeli) {
     const { yerel } = adAlaniAyir(kod);
     bolumler.push(y(`🔀 '${yerel}' ${kardesProjeler.length} kardeş Projede birden ilanlı (beklenen durum: şablondan doğan projeler aynı kodu taşır). Hangisini kastettiğini ad alanıyla söyle (ORK-4):\n`,
-      `🔀 '${yerel}' is declared in ${kardesProjeler.length} sibling Proje roots at once (an expected state: projects born from a template carry the same KOD). Say which one you mean with its namespace (ORK-4):\n`) +
+      `🔀 '${yerel}' is declared in ${kardesProjeler.length} sibling ${typeName("Proje")} roots at once (an expected state: projects born from a template carry the same ${KOD}). Say which one you mean with its namespace (ORK-4):\n`) +
       kardesProjeler.map((p) => `  ${p}${AD_ALANI_AYRACI}${yerel}`).join("\n"));
   }
   // NTK-A06 · BAĞLAM KARTI: üst zincir + kardeşler + çocuklar + koni özeti — ajan,
@@ -1749,14 +1768,16 @@ export function gezinRaporu(indeks: KimlikIndeksi, kod: string, dosyaOku?: (dosy
       // ağacında görünmez; kart onu grafın çatı çevrimiyle aynı kaynaktan okur.
       catiBaginiKartaEkle(b, tanim, () => (catiBaglari ??= indekstenCatiBaglari(indeks, dosyaOku)));
       const adres = (x: BaglamDugumu): string =>
-        `${x.tip}${x.kod ? ` ${x.kod}` : ""}${x.ad ? ` (${x.ad})` : ""}`;
+        `${typeName(x.tip, tanim.dosya)}${x.kod ? ` ${x.kod}` : ""}${x.ad ? ` (${x.ad})` : ""}`;
       const kart: string[] = [];
       if (b.zincir.length) kart.push(y("  üst zincir: ", "  parent chain: ") + b.zincir.map(adres).join(" › "));
       if (b.kardesler.length) kart.push(y(`  kardeşler (${b.kardesler.length}): `, `  siblings (${b.kardesler.length}): `) + b.kardesler.map(adres).join(" · "));
       if (b.cocuklar.length) kart.push(y(`  çocuklar (${b.cocuklar.length}): `, `  children (${b.cocuklar.length}): `) + b.cocuklar.map(adres).join(" · "));
       // Alan adı dosyadaki addır; yalnız motorun kurduğu sayım sözcüğü çevrilir.
-      for (const [a, v] of b.alanlar) {
-        kart.push(`  ${a}: ${dil === "en" ? v.replace(/^(\d+) ölçüt$/u, "$1 criteria").replace(/^(\d+) öge$/u, "$1 items") : v}`);
+      const lang = indeks.language(tanim.dosya);
+      for (const [a, value] of b.alanlar) {
+        const v = valueTable(a) ? wordFor(value, "value", lang, a) : value;
+        kart.push(`  ${wordFor(a, "field", lang)}: ${dil === "en" ? v.replace(/^(\d+) ölçüt$/u, "$1 criteria").replace(/^(\d+) öge$/u, "$1 items") : v}`);
       }
       const proje = cokProjeli ? projeler[tanimlar.indexOf(tanim)] : undefined;
       // KPS-SIR-A02: tanıma başka projeden ad alanıyla verilen atıflar kartta da
@@ -1789,10 +1810,10 @@ export function gezinRaporu(indeks: KimlikIndeksi, kod: string, dosyaOku?: (dosy
   // GİDEN (bu düğümün beyan ettiği çıkış kenarları) — forward-binding görünür olur.
   if (giden.length) {
     bolumler.push(y(`GİDEN — çıkış kenarları (${giden.length}):\n`, `OUTGOING — exit edges (${giden.length}):\n`) +
-      giden.map((g) => `  → ${g.hedef} [${g.kenar}]  (${g.dosya}:${g.satir}:${g.sutun})`).join("\n"));
+      giden.map((g) => `  → ${g.hedef} [${wordFor(g.kenar, "field", indeks.language(g.dosya))}]  (${g.dosya}:${g.satir}:${g.sutun})`).join("\n"));
   }
   if (tanimlar.length > 1) bolumler.push(y("⚠️ Birden çok tanım — rozetlere bak: 📋 şablon ile 🎓 örnek kopyası ders malzemesidir, sapma değildir; farklı 🧭 varlık ise varlık sınırıdır (her varlık kendi eş kodunu taşıyabilir); AYNI varlıkta çift tanım gerçek yinelenen-kod drifti olabilir (denetle ile doğrula).",
-    "⚠️ More than one definition — look at the badges: a 📋 template or 🎓 example copy is teaching material, not drift; a different 🧭 entity is an entity boundary (each entity may carry its own twin KOD); a double definition in the SAME entity may be real yinelenen-kod drift (verify with denetle)."));
+    `⚠️ More than one definition — look at the badges: a 📋 template or 🎓 example copy is teaching material, not drift; a different 🧭 entity is an entity boundary (each entity may carry its own twin ${KOD}); a double definition in the SAME entity may be real ${wordFor("yinelenen-kod", "diagnostic", "en")} drift (verify with denetle).`));
   return bolumler.join("\n\n");
 }
 

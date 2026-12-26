@@ -20,7 +20,7 @@ import type { Siniflama } from "./siniflama.ts";
 import type { Tani } from "./tani.ts";
 import { eskiTani, yeniTani } from "./tani-metinleri.ts";
 import { YENI_TANI_INDEKS } from "./tani-sicili.ts";
-import { toLower } from "./vocabulary.ts";
+import { toLower, wordFor, writtenForm, type Lang } from "./vocabulary.ts";
 
 /** YAS-2.3 katman değerleri — kuralı KİM zorlar beyanı.
  *  YEDEK küme: kuralDenetle koşum başına kanondan türetir (BKM-BUG-A03/M5 —
@@ -99,6 +99,8 @@ export interface KuralBilgi {
   /** RF-T6-A04: ÖzelKural dizin-hedefi ("eklenti/") — hedef dışındaki dosyada
    *  yapısal/eşik değerlendirme ATLANIR (kapsam farkı = tip farkı, vitrin tanımı). */
   hedef?: string;
+  /** Kuralın yazıldığı dosyanın dili; koşul mesajda bu dille yazılır. / Language of the file, for the condition in messages. */
+  language?: Lang;
 }
 
 /** Eşik defteri girdisi — bir kuralda/değerlendirmede geçen sayısal eşik. */
@@ -119,9 +121,10 @@ function kodOf(d: Dugum): string {
   return paramVeyaOzellik(d, "kod")?.metin ?? d.ad;
 }
 
-function kuralOku(d: Dugum): KuralBilgi {
+function kuralOku(d: Dugum, language: Lang | undefined): KuralBilgi {
   return {
     d,
+    ...(language && { language }),
     kod: kodOf(d),
     katman: paramVeyaOzellik(d, "katman")?.metin,
     otorite: paramVeyaOzellik(d, "otorite")?.metin,
@@ -146,7 +149,7 @@ function topla(program: Program): Toplam {
     else if (v.tur === "harita") for (const c of v.ciftler ?? []) gezDeger(c.deger);
   };
   const gez = (d: Dugum): void => {
-    if (d.tur === "kuralTanım") t.kurallar.push(kuralOku(d));
+    if (d.tur === "kuralTanım") t.kurallar.push(kuralOku(d, program.language));
     if (d.tur === "widget") {
       t.widgetlar.push(d);
       if (d.ad === "Değerlendirme") t.degerlendirmeler.push(d);
@@ -156,7 +159,7 @@ function topla(program: Program): Toplam {
       // GenelKural → kapsam varsayılanı "genel" (çalışma alanının tamamı);
       // ÖzelKural → hedef: dizinine iner (yapisalDegerlendir dosya-süzgeci).
       if (d.ad === "GenelKural" || d.ad === "ÖzelKural") {
-        const k = kuralOku(d);
+        const k = kuralOku(d, program.language);
         // Her ikisi de kapsam-varsayılanı "genel" alır: GenelKural çalışma alanının
         // TAMAMINI, ÖzelKural yalnız hedef: dizinini (yapisalDegerlendir dosya-süzgeci)
         // — tip farkı = KAPSAM farkı. Varsayılan olmadan koşullu ÖzelKural ölü kalırdı
@@ -361,6 +364,34 @@ function degerYaz(v: Deger): string {
   }
 }
 
+/** Kuralın koşulu, dosyasında yazdığı gibi; Türkçe dosyada `degerYaz` ile aynıdır.
+ *  The condition as its file spells it; the same as `degerYaz` in a Turkish file. */
+function conditionText(rule: KuralBilgi): string {
+  return rule.language === "en" ? degerYaz(spelledAsWritten(rule.kosul!)) : degerYaz(rule.kosul!);
+}
+
+/** Alan yolu, kuralın dosyasında yazdığı gibi. / A field path as the file of the rule spells it. */
+function pathText(rule: KuralBilgi, path: string): string {
+  const find = (v: Deger | undefined): string | undefined => {
+    if (!v) return undefined;
+    return v.metin === path ? writtenForm(v) : find(v.sol) ?? find(v.sag);
+  };
+  return rule.language === "en" ? find(rule.kosul) ?? path : path;
+}
+
+/** Değerin İngilizce yazımlı kopyası; yalnız mesaj içindir, imzaya girmez. / A copy with the written words, for messages only. */
+function spelledAsWritten(v: Deger): Deger {
+  return {
+    ...v,
+    ...(v.metin !== undefined && { metin: writtenForm(v) }),
+    ...(v.islem !== undefined && { islem: wordFor(v.islem, "keyword", "en") }),
+    ...(v.sol && { sol: spelledAsWritten(v.sol) }), ...(v.sag && { sag: spelledAsWritten(v.sag) }),
+    ...(v.ogeler && { ogeler: v.ogeler.map(spelledAsWritten) }),
+    ...(v.ciftler && { ciftler: v.ciftler.map((c) => ({ ...c, ad: writtenForm(c), deger: spelledAsWritten(c.deger) })) }),
+    ...(v.dugum && { dugum: { ...v.dugum, ad: writtenForm(v.dugum) } }),
+  };
+}
+
 /** Kuralın kanonik imzası — aynı-KOD çelişkisi + ebedi mühür bunun üstünden. */
 export function kuralImzasi(k: KuralBilgi): string {
   const alan = (ad: string): string => {
@@ -477,7 +508,7 @@ export function ciftCatismasi(a: KuralBilgi, b: KuralBilgi): Tani | undefined {
     if (esitOtorite) {
       if (aralikBos(aralikKesis(aa, bb))) {
         return eskiTani("kural-çatışması", "hata",
-          { kod: a.kod, öteki: b.kod, yol, koşul: degerYaz(a.kosul), ötekiKoşul: degerYaz(b.kosul), kusur: "çelişki" },
+          { kod: a.kod, öteki: b.kod, yol: pathText(b, yol), koşul: conditionText(a), ötekiKoşul: conditionText(b), kusur: "çelişki" },
           { satir: b.d.satir, sutun: b.d.sutun });
       }
       continue;
@@ -489,9 +520,9 @@ export function ciftCatismasi(a: KuralBilgi, b: KuralBilgi): Tani | undefined {
     if (!aralikAltKume(altAralik, üstAralik)) {
       return eskiTani("kural-çatışması", "hata",
         {
-          alt: alt.kod, altOtorite: alt.otorite ?? "tercih", altKoşul: degerYaz(alt.kosul!),
-          üst: üst.kod, üstOtorite: üst.otorite, üstKoşul: degerYaz(üst.kosul!),
-          yol, kusur: "daraltmıyor",
+          alt: alt.kod, altOtorite: alt.otorite ?? "tercih", altKoşul: conditionText(alt),
+          üst: üst.kod, üstOtorite: üst.otorite, üstKoşul: conditionText(üst),
+          yol: pathText(alt, yol), kusur: "daraltmıyor",
         },
         { satir: alt.d.satir, sutun: alt.d.sutun });
     }
@@ -564,8 +595,8 @@ export function birlesimCatismaTanilari(
               if (kusur) {
                 out.push({ dosya, tani: eskiTani("birleşim-çatışması", "hata",
                   {
-                    kimlik: kodP, kod: a.kod, öteki: b.kod, yol, kusur,
-                    koşul: degerYaz(a.kosul!), ötekiKoşul: degerYaz(b.kosul!), ...daraltma,
+                    kimlik: kodP, kod: a.kod, öteki: b.kod, yol: pathText(a, yol), kusur,
+                    koşul: conditionText(a), ötekiKoşul: conditionText(b), ...daraltma,
                   },
                   { satir: node.satir, sutun: node.sutun }) });
               }
@@ -777,7 +808,7 @@ function yapisalDegerlendir(kurallar: KuralBilgi[], widgetlar: Dugum[], snf: Sin
       if (sonuc !== "belirsiz") degerlendirildi = true;
       if (sonuc === false) {
         out.push(eskiTani("kural-ihlali", duzey,
-          { ad: d.ad, kimlik: kodOf(d), ihlal: ihlalMetni, kod: k.kod, koşul: degerYaz(k.kosul) },
+          { ad: d.ad, kimlik: kodOf(d), ihlal: ihlalMetni, kod: k.kod, koşul: conditionText(k) },
           { satir: d.satir, sutun: d.sutun }));
       }
     }
