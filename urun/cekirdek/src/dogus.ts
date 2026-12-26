@@ -555,7 +555,7 @@ export function dogusRaporu(s: DogusSonuc, hedef: string, dil: CiktiDili = "tr")
       t(`⏳ Kuruluş Katmanındaki ${field("teknolojiBağımsız")} satırı GEÇİCİDİR: yalnız projede henüz hiçbir Teknoloji ve Takım yokken meşrudur.`,
         `⏳ The \`${field("teknolojiBağımsız")}\` line in the foundation ${type("Katman")} is TEMPORARY: it is only for the start, while the project has no ${type("Teknoloji")} and no ${type("Takım")} yet.`),
       t(`   İlk Teknoloji ya da Takım ilan edilince motor onu yersiz-teknoloji-kaçışı uyarısıyla bildirir; kuruluş Adımı kapanmadan satır silinir ve Katman ${field("takım")}: kenarıyla bağlanır. Yeni Katmanlara kaçış kopyalanmaz; işin türü AltKatmanın ${field("departman")}: alanında yazılır.`,
-        `   As soon as the first ${type("Teknoloji")} or ${type("Takım")} is declared, the audit reports it (\`${wordFor("yersiz-teknoloji-kaçışı", "diagnostic", "en")}\`). Delete the line before the foundation ${type("Adım")} is finished and tie the ${type("Katman")} to its ${type("Takım")} with \`${field("takım")}\`. Do not copy it into new layers; the kind of work belongs in the \`${field("departman")}\` field of the ${type("AltKatman")}.`));
+        `   As soon as the first ${type("Teknoloji")} or ${type("Takım")} is declared, the check reports it (\`${wordFor("yersiz-teknoloji-kaçışı", "diagnostic", "en")}\`). Delete the line before the foundation ${type("Adım")} is finished and tie the ${type("Katman")} to its ${type("Takım")} with \`${field("takım")}\`. Do not copy it into new layers; the kind of work belongs in the \`${field("departman")}\` field of the ${type("AltKatman")}.`));
   }
   if (s.yazilan.length) {
     const exceptions = yokSaymaIstisnaSatirlari().join(" · ");

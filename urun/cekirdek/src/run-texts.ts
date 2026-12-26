@@ -60,7 +60,7 @@ export function runTexts(lang: Lang = etkinCiktiDili()) {
       debate: (message: string) => y(`SZL-MÜZAKERE ihlali: ${message}`, `Violation of SZL-MÜZAKERE: ${message}`),
       producer: (message: string) => y(`sözleşme ihlali (üretici): ${message}`, `contract violation (producer): ${message}`),
       noProof: y("sahte-yeşil: denetçi davranışsal kanıt sunmadı ya da kanıt üretilen bir dosyayı göstermiyor (file:line ∈ üretilenDosyalar şart) — VARLIK≠DOĞRULUK",
-        "no proof: the auditor showed no evidence of behaviour, or the evidence does not point at a produced file (file:line) — that something exists does not prove that it works"),
+        "no proof: the auditor showed no evidence of behavior, or the evidence does not point at a produced file (file:line) — that something exists does not prove that it works"),
       auditorProduced: y("RBAC: denetçi çıktısı 'üretilenDosyalar' taşıyamaz — denetçi üretmez", "RBAC: an auditor must not hand in produced files"),
       serious: (category: string | undefined, message: string) => y(`🛡️ CİDDİ (${category}): ${message}`, `🛡️ SERIOUS (${category}): ${message}`),
       lastCheck: (message: string) => y(`✅ AŞ-10 son kontrol: ${message}`, `✅ Stage 10, last check: ${message}`),
@@ -81,7 +81,7 @@ export function runTexts(lang: Lang = etkinCiktiDili()) {
       `\n${mark} DECISION: ${decision(value)} · acceptance: ${acceptance === undefined ? "—" : ACCEPTANCE_EN[acceptance] ?? acceptance} · seal: ${seal} · ${count(rounds, "round")}`),
     postponed: (list: readonly string[]) => y(`⏭️  ertelenen (sahiplenmek için Hatırlatıcıya geçer): ${list.join(" · ")}`, `⏭️  postponed (write a reminder for each): ${list.join(" · ")}`),
     demoHook: (stage: string, what: string) => y(`${stage}-hook çalıştı (demo · ${what})`, `the hook ran (demo · ${what})`),
-    demoNoProof: y("davranışsal test/kanıt yok (taslak.ts:1)", "no test and no evidence of behaviour (taslak.ts:1)"),
+    demoNoProof: y("davranışsal test/kanıt yok (taslak.ts:1)", "no test and no evidence of behavior (taslak.ts:1)"),
 
     // ── sef-akis · sef-paralel / run-chain · run-parallel
     chainEmpty: y("✖ sef-akis: en az bir Adım KOD'u gerekir.", "✖ run-chain needs the id of at least one step."),

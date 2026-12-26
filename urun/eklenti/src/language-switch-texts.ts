@@ -117,7 +117,7 @@ const EN_FAILED: Partial<Record<Trouble, string>> = {
 
 const en: SwitchTexts = {
   question: (project) => `Show the Sarmal files of "${project}" in English?`,
-  detail: (n) => `${n} .sar file${n === 1 ? " is" : "s are"} written in Turkish. Sarmal will rewrite only its own words, for example Adım becomes Step and sınır becomes boundary. Your sentences, codes, comments and layout stay the same. You can switch back at any time.`,
+  detail: (n) => `${n} .sar file${n === 1 ? " is" : "s are"} written in Turkish. Sarmal will rewrite only its own words, for example Adım becomes Step and sınır becomes boundary. Your sentences, ids, comments and layout stay the same. You can switch back at any time.`,
   detailGit: "Git will keep storing the files in Turkish. Your history stays clean and people who use Turkish see no change.",
   detailNoGit: "This folder is not in a Git repository, so the files themselves change. Sarmal keeps a copy of the originals for 30 days.",
   detailNotStored: "Git does not store these files, so the files themselves change. Sarmal keeps a copy of the originals for 30 days.",

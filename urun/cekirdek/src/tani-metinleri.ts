@@ -1267,7 +1267,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   "projesiz-faz": {
     mesaj: (p) => `Faz "${a(p, "kimlik")}" cannot be resolved to any Proje root: ${a(p, "sebep") === "ayrışık" ? "more than one Proje code covers its file at the same depth, so the link was not made because it is not unique" : "its file does not live under any Proje root and the Faz is not written inside a Proje body either"}. Whose time slice it is cannot be read from the graph (MIM-1.2).`,
-    oneri: (p) => `Move the plan file under the Proje root it belongs to, or write the Faz inside the Proje body; in an ambiguous root remove one of the two entry declarations. Example: \`<project-root>/is/plan/faz/1_first.sar\` containing \`Faz( kod: ${a(p, "kimlik")}, … )\` with a single \`<project>_anadizin.sar\` entry at the root.`,
+    oneri: (p) => `Move the plan file under the Proje root it belongs to, or write the Faz inside the Proje body; in an ambiguous root remove one of the two root declarations. Example: \`<project-root>/is/plan/faz/1_first.sar\` containing \`Faz( kod: ${a(p, "kimlik")}, … )\` with a single \`<project>_anadizin.sar\` entry at the root.`,
   },
   // ── Phase order and Blok structure (MIM-1.2 · MIM-1.3 · MIM-1.6 · KPS-SIR-A01) ──
   "ters-faz-bağımlılığı": {
@@ -2403,7 +2403,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     mesaj: (p) => {
       switch (a(p, "kusur")) {
         case "giriş-ayrıştırılamıyor":
-          return `The entry file (${a(p, "dosya")}) is marked intentionally invalid and CANNOT BE PARSED, so it cannot be audited; the entry file is the project's source of truth and cannot remain broken.`;
+          return `The root file (${a(p, "dosya")}) is marked intentionally invalid and CANNOT BE PARSED, so it cannot be audited; the root file is the project's source of truth and cannot remain broken.`;
         case "ad-kuralı":
           return `'${a(p, "yol")}' violates the naming rule — it must use lowercase ASCII with no spaces, diacritics or uppercase letters, and underscores as separators.`;
         case "girişsiz-dizin":
@@ -2411,15 +2411,15 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
           // bayrağını anar; çeviri nöbeti artık cümlenin NE İDDİA ETTİĞİNİ ölçer,
           // dolayısıyla bu daldan kap iddiasına dönmek kapıdan geçemez.
           if (b(p, "disBeyan") && a(p, "hedef", "dizin") === "dizin") {
-            return `'${a(p, "dizin")}' is a directory, whereas \`--main\` expects the entry declaration itself, that is a single FILE path, so with a non-file path the read never began.`;
+            return `'${a(p, "dizin")}' is a directory, whereas \`--main\` expects the root file itself, that is a single FILE path, so with a non-file path the read never began.`;
           }
           switch (a(p, "hedef", "dizin")) {
             case "dosya":
-              return `'${a(p, "dizin")}' is a file rather than a directory; a project audit looks for the entry file inside a directory, so with a non-directory path the search never began.`;
+              return `'${a(p, "dizin")}' is a file rather than a directory; a project audit looks for the root file inside a directory, so with a non-directory path the search never began.`;
             case "yok":
-              return `'${a(p, "dizin")}' was not found on disk, so the audit stopped: it cannot look for an entry file inside a path that does not exist.`;
+              return `'${a(p, "dizin")}' was not found on disk, so the audit stopped: it cannot look for a root file inside a path that does not exist.`;
             default:
-              return `The directory '${a(p, "dizin")}' has no entry file — every project begins with one. The expected name is \`<project>_anadizin.sar\`; the legacy \`ana.sar\` is also recognized.`;
+              return `The directory '${a(p, "dizin")}' has no root file — every project begins with one. The expected name is \`<project>_anadizin.sar\`; the legacy \`ana.sar\` is also recognized.`;
           }
         default:
           return `The node "${a(p, "ad")}" (${a(p, "kimlik")}) violates a rule: ${a(p, "ihlal", `Kural "${a(p, "kod")}" was violated`)} [Kural: ${a(p, "kod")}]`;
@@ -2428,18 +2428,18 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: (p) => {
       switch (a(p, "kusur")) {
         case "giriş-ayrıştırılamıyor":
-          return "Correct the entry file's syntax or remove its intentionally-invalid pragma; that exemption is for fixtures, not entry files.";
+          return "Correct the root file's syntax or remove its intentionally-invalid pragma; that exemption is for fixtures, not root files.";
         case "ad-kuralı":
           return `Rename '${a(p, "ad")}' to '${a(p, "onerilen")}'.`;
         case "girişsiz-dizin":
           if (b(p, "disBeyan")) {
             switch (a(p, "hedef", "dizin")) {
               case "dizin":
-                return "`--main` expects a FILE, not a directory: give the entry declaration's own path (`--main <project>_anadizin.sar`). To run over a directory, omit the flag entirely; the audit then finds the entry file inside the directory itself.";
+                return "`--main` expects a FILE, not a directory: give the root file's own path (`--main <project>_anadizin.sar`). To run over a directory, omit the flag entirely; the audit then finds the root file inside the directory itself.";
               case "yok":
-                return "The path you gave to `--main` is not on disk: correct the spelling or drop the flag. Without the flag the audit looks for the entry file inside the directory by pattern (`<project>_anadizin.sar`).";
+                return "The path you gave to `--main` is not on disk: correct the spelling or drop the flag. Without the flag the audit looks for the root file inside the directory by pattern (`<project>_anadizin.sar`).";
               default:
-                return "The file you gave to `--main` is not an entry declaration; make sure it carries the hierarchy, shelf and technology declarations, or drop the flag.";
+                return "The file you gave to `--main` is not a root file; make sure it carries the hierarchy, shelf and technology declarations, or drop the flag.";
             }
           }
           switch (a(p, "hedef", "dizin")) {
@@ -2448,7 +2448,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
             case "yok":
               return "Correct the path or supply an existing project directory; the audit can only run over a directory that is present on disk.";
             default:
-              return "Do not write the entry file by hand; let the project be created. In an empty directory, `sarmal new <directory>` or the `dogus` tool of the MCP server sets up the entry file, the first plan and the status record together. If this directory lies inside a project, run the audit on the root directory of that project.";
+              return "Do not write the root file by hand; let the project be created. In an empty directory, `sarmal new <directory>` or the `dogus` tool of the MCP server sets up the root file, the first plan and the status record together. If this directory lies inside a project, run the audit on the root directory of that project.";
           }
         default:
           return `The koşul of the Kural does not hold on this node: ${a(p, "koşul")}.`;
@@ -2629,7 +2629,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     },
   },
   "beyansız-yapı": {
-    mesaj: (p) => `'${a(p, "ad")}/' exists on disk but is not declared in ${a(p, "giriş")} — every created directory must be declared in the entry file, because undeclared structure drifts away from the plan over time.`,
+    mesaj: (p) => `'${a(p, "ad")}/' exists on disk but is not declared in ${a(p, "giriş")} — every created directory must be declared in the root file, because undeclared structure drifts away from the plan over time.`,
     oneri: (p) => `Add this to ${a(p, "giriş")}: Kitaplık( kod: KTP-…, yol: "${a(p, "ad")}/", ne: "…" ) — or remove the directory.`,
   },
   "ilansız-gövde": {
@@ -2666,10 +2666,10 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "bildirilmemiş-dosya": {
     mesaj: (p) => `'${a(p, "yol")}' exists on disk but is not declared in the root file; it is an orphan ${diskEn(p, "tür")}.`,
-    oneri: () => "Declare it in the entry file; if it is a standard toolchain trace such as config, scaffold or generated output, declare it under its owning technology with `ayakizi:`; if it is not part of the backbone, move it outside or remove it.",
+    oneri: () => "Declare it in the root file; if it is a standard toolchain trace such as config, scaffold or generated output, declare it under its owning technology with `ayakizi:`; if it is not part of the backbone, move it outside or remove it.",
   },
   "doğuş-eksik": {
-    mesaj: (p) => `Plan node "${a(p, "plan")}" exists, but the project's founding skeleton is not visible in this file — there is neither a çağır bridge to an entry file nor a Teknoloji/Takım binding, so the plan may be written against a project whose foundation has not been laid.`,
+    mesaj: (p) => `Plan node "${a(p, "plan")}" exists, but the project's founding skeleton is not visible in this file — there is neither a çağır bridge to a root file nor a Teknoloji/Takım binding, so the plan may be written against a project whose foundation has not been laid.`,
     oneri: () => "First declare `<project>_anadizin.sar` together with a Teknoloji or Takım (template: `sarmal start`) and bind each Katman of the plan to the Takım that runs it with `takım:`, or without a Takım to one Teknoloji with `kullanır:`; in a project with a root file, audit the whole with `sarmal check <directory>`.",
   },
   "doğuş-sırası": {

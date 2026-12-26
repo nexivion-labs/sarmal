@@ -94,7 +94,7 @@
   "command.translateProjectFiles": "Proje Dosyalarını Çevir",
   "command.stopTranslatingProject": "Bu Projede Çeviriyi Kapat",
   "command.dressWorkspace": "Çalışma Alanını Giydir (renk/dekor kanonu)",
-  "command.openApprovals": "Onaylar panelini aç (Founder kararını bekleyen kapılar)",
+  "command.openApprovals": "Onayları aç (Founder kararını bekleyen kapılar)",
   "command.approve": "Onayla — karar Onaylar panelinde verilir",
   "command.approveWithNote": "Şerhle onayla — karar Onaylar panelinde verilir",
   "command.reject": "Reddet — karar Onaylar panelinde verilir",

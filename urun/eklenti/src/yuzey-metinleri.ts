@@ -553,10 +553,10 @@ export function ozetSatiriAciklamasi(taniKodu: string, adet: number): string {
 /** Özet satırının ipucu metni — özetin neyi gizlemediğini açıkça söyler. */
 export function ozetSatiriIpucu(taniKodu: string, adet: number): string {
   return yuzeyMetni(
-    `**${taniBasligi(taniKodu)}**\n\n` +
+    `${taniBasligi(taniKodu)}\n\n` +
       `Aynı kökten gelen ${adet} kayıt "${taniKodu}" kimliği altında toplandı. ` +
       "Hiçbiri elenmedi; satırı açtığında hepsini tek tek görürsün.",
-    `**${taniBasligi(taniKodu)}**\n\n` +
+    `${taniBasligi(taniKodu)}\n\n` +
       `${adet} ${adet === 1 ? "record" : "records"} from the same root are grouped under "${diagnosticName(taniKodu)}". ` +
       "None were removed; expand the row to see each one.",
   );
@@ -972,7 +972,7 @@ export function panoKumeMetni(baslik: string, bloklar: readonly string[]): strin
  * yalnız ne yapıldığını söyler.
  */
 export function panoyaKopyalaBasligi(): string {
-  return yuzeyMetni("Satırı panoya kopyala", "Copy row to clipboard");
+  return yuzeyMetni("Satırı panoya kopyala", "Copy Row to Clipboard");
 }
 
 /** Kopyalama başarıyla bittiğinde durum çubuğunda bir süre duran cümle. */
@@ -1545,7 +1545,7 @@ export function etkinKararAdi(): string {
 /** Onaylar panelini açan komutun kullanıcıya görünen adı. */
 export function onayPaneliniAcBasligi(): string {
   return yuzeyMetni(
-    "Onaylar panelini aç (Founder kararını bekleyen kapılar)",
+    "Onayları aç (Founder kararını bekleyen kapılar)",
     "Open Approvals (gates awaiting the Founder's decision)",
   );
 }
@@ -1608,7 +1608,7 @@ export function kararKimlikCakismasi(kod: string, adet: number, dosyaAdi: string
 /** `applyEdit` reddedildi ya da bir sözle patladı. */
 export function kararUygulanamadi(kod: string, neden: string): string {
   return yuzeyMetni(
-    `Karar İŞLENEMEDİ — ${kod}: düzenleme uygulanamadı (${neden}). Dosya bu sırada değişmiş olabilir. Kapı Onaylar panelinde duruyor; yeniden dene.`,
+    `Karar İŞLENEMEDİ — ${kod}: düzenleme uygulanamadı (${neden}). Dosya bu sırada değişmiş olabilir. Kapı Makinist sekmesindeki Onaylar grubunda duruyor; yeniden dene.`,
     `Decision COULD NOT BE APPLIED — ${kod}: the edit failed (${neden}). The file may have changed meanwhile. The gate remains in Approvals; try again.`,
   );
 }
@@ -1616,7 +1616,7 @@ export function kararUygulanamadi(kod: string, neden: string): string {
 /** `doc.save()` doğru dönmedi. Başarı bildirilmez; kapı listede kalır. */
 export function kararKaydedilemedi(kod: string, neden: string, geriAlindi: boolean): string {
   return yuzeyMetni(
-    `Karar DİSKE YAZILAMADI — ${kod}: kaydetme başarısız oldu (${neden}). ${geriAlindi ? "Bellekteki ek geri alındı, dosyan karar öncesindeki hâlinde. " : "Bellekteki ek geri ALINAMADI; dosyayı aç ve durum satırını gözle kontrol et. "}Kapı Onaylar panelinde kararını beklemeye devam ediyor.`,
+    `Karar DİSKE YAZILAMADI — ${kod}: kaydetme başarısız oldu (${neden}). ${geriAlindi ? "Bellekteki ek geri alındı, dosyan karar öncesindeki hâlinde. " : "Bellekteki ek geri ALINAMADI; dosyayı aç ve durum satırını gözle kontrol et. "}Kapı Makinist sekmesindeki Onaylar grubunda kararını beklemeye devam ediyor.`,
     `Decision NOT WRITTEN TO DISK — ${kod}: save failed (${neden}). ${geriAlindi ? "The in-memory addition was reverted and the file is back to its pre-decision state. " : "The in-memory addition COULD NOT be reverted; open the file and inspect the status row. "}The gate remains in Approvals.`,
   );
 }
@@ -1704,7 +1704,7 @@ export function kararBasarili(kod: string, damga: string): string {
 /** Gerekçe kutusu Escape ile kapatıldı — sessizlik yasaktır, durum çubuğunda söylenir. */
 export function kararIptalEdildi(kod: string): string {
   return yuzeyMetni(
-    `${kod} için karar verilmedi — kapı Onaylar panelinde duruyor.`,
+    `${kod} için karar verilmedi — kapı Makinist sekmesindeki Onaylar grubunda duruyor.`,
     `No decision was made for ${kod}; the gate remains in Approvals.`,
   );
 }
@@ -1765,7 +1765,7 @@ export function gerekceArtik(): string {
  */
 export function kararArgumaniGecersiz(kod: string): string {
   return yuzeyMetni(
-    `${kod} için karar yazılmadı: komut geçersiz türde bir argüman aldı. Kararı Onaylar panelinden ver.`,
+    `${kod} için karar yazılmadı: komut geçersiz türde bir argüman aldı. Kararı Makinist sekmesindeki Onaylar grubundan ver.`,
     `No decision was written for ${kod}: the command received an argument of an invalid type. Make the decision in Approvals.`,
   );
 }
@@ -1777,7 +1777,7 @@ export function kararArgumaniGecersiz(kod: string): string {
  */
 export function commentsEmekli(): string {
   return yuzeyMetni(
-    "Karar artık Onaylar panelinde veriliyor: kapı satırını aç ve altındaki karar satırlarından birini seç. Açıklamalar panelindeki eski karar yüzeyi emekliye ayrıldı.",
+    "Karar artık Makinist sekmesindeki Onaylar grubunda veriliyor: kapı satırını aç ve altındaki karar satırlarından birini seç. Açıklamalar panelindeki eski karar yüzeyi emekliye ayrıldı.",
     "Decisions are now made in Approvals: expand the gate row and choose a decision below it. The former decision surface in Comments has been retired.",
   );
 }
@@ -1787,11 +1787,11 @@ export const ONAY_YUZEY_METINLERI = {
   // `before` ekinde çizilir (simge-cizelgesi.ts SATIR_SONU_NOTLARI · VIT-KIMLIK-A07).
   get bekliyorSus(): string { return yuzeyMetni("Founder onayını bekliyor", "awaiting Founder approval"); },
   hover: (kod: string, olcut: string): string => yuzeyMetni(
-    `**${kod}** Founder onayını bekliyor — üstündeki lense tıklayın, bu kapı Onaylar panelinde seçili gelir; kararınızı orada Onayla, Şerhle onayla ya da Reddet satırlarından verirsiniz.\n\n**Onay isteyen ölçüt:**\n> ${olcut}`,
+    `**${kod}** Founder onayını bekliyor — üstündeki lense tıklayın, bu kapı Makinist sekmesindeki Onaylar grubunda seçili gelir; kararınızı orada Onayla, Şerhle onayla ya da Reddet satırlarından verirsiniz.\n\n**Onay isteyen ölçüt:**\n> ${olcut}`,
     `**${kod}** is awaiting Founder approval. Select the lens above to reveal this gate in Approvals, then choose Approve, Approve with note, or Reject.\n\n**Criterion requiring approval:**\n> ${olcut}`,
   ),
-  lensBasligi: (kod: string): string => yuzeyMetni(`${kod} — Founder onayı bekliyor · Onaylar panelinde aç`, `${kod} — awaiting Founder approval · open in Approvals`),
-  get lensIpucu(): string { return yuzeyMetni("Bu kapı Onaylar panelinde seçili gelir ve satırı açılır; kararınızı orada verirsiniz (Onayla · Şerhle onayla · Reddet) ve kayıt Adım'a onay: olarak işlenir", "This gate is selected and expanded in Approvals. Decide there (Approve · Approve with note · Reject); the record is written to the Step in its approval field."); },
+  lensBasligi: (kod: string): string => yuzeyMetni(`${kod} — Founder onayı bekliyor · Makinist sekmesinde aç`, `${kod} — awaiting Founder approval · open in Approvals`),
+  get lensIpucu(): string { return yuzeyMetni("Bu kapı Makinist sekmesindeki Onaylar grubunda seçili gelir ve satırı açılır; kararınızı orada verirsiniz (Onayla · Şerhle onayla · Reddet) ve kayıt Adım'a onay: olarak işlenir", "This gate is selected and expanded in Approvals. Decide there (Approve · Approve with note · Reject); the record is written to the Step in its approval field."); },
   paneldeBulunamadi: (kod: string): string => yuzeyMetni(`${kod} panelde bulunamadı — kuyruk henüz tazelenmemiş olabilir. Onaylar açıldı; kapı bir sonraki tazelemede görünür.`, `${kod} was not found in the panel; the queue may not have refreshed yet. Approvals was opened and the gate will appear on the next refresh.`),
   kararDosyasiOkunamiyor: (dosya: string): string => yuzeyMetni(`Karar işlenemedi — "${dosya}" okunamıyor. Dosya taşınmış ya da silinmiş olabilir.`, `The decision could not be applied because "${dosya}" cannot be read. The file may have been moved or deleted.`),
   kapiDosyasiOkunamiyor: (dosya: string): string => yuzeyMetni(`Kapı açılamadı — "${dosya}" okunamıyor. Dosya taşınmış ya da silinmiş olabilir; panel bir sonraki tazelemede düzelir.`, `The gate could not be opened because "${dosya}" cannot be read. The file may have been moved or deleted; the panel will correct itself on the next refresh.`),
@@ -3175,7 +3175,7 @@ export const PANEL_METINLERI = {
   get miniGrafBasligi(): string { return yuzeyMetni("Mini Graf", "Mini Graph"); },
   get kardesBaglantisi(): string { return yuzeyMetni("Koşular paneli kardeş eklentide", "The runs panel is in a separate extension"); },
   get koniKarti(): string { return yuzeyMetni("Koni kartını aç", "Open the cone card"); },
-  get satiriKopyala(): string { return yuzeyMetni("Satırı kopyala", "Copy row"); },
+  get satiriKopyala(): string { return yuzeyMetni("Satırı kopyala", "Copy Row"); },
   get hatirlaticiKapat(): string {
     return yuzeyMetni(
       "Dosyaya yazar: hatırlatıcının durumu tamamlandı olur",

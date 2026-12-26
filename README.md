@@ -81,7 +81,7 @@ The first step says that it is done, but there is no file `src/bookings.ts`. The
 You write the file and you write down the decision. Now the engine notices something else: the folder `src/` is on the disk, but the root file of the project does not know it.
 
 ```text
-✖ src/ [undeclared-structure] 'src/' exists on disk but is not declared in booking_main.sar — …
+✖ src/ [undeclared-structure] 'src/' exists on disk but is not declared in booking_main.sar — every created directory must be declared in the root file, because undeclared structure drifts away from the plan over time.
    ↳ Add this to booking_main.sar: Library( id: LIB-…, path: "src/", what: "…" ) — or remove the directory.
 ```
 

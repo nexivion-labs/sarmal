@@ -72,7 +72,7 @@ Klasör ilan edilince karne temizdir: yirmi bir düğüm, üç Adım, sıfır ha
 
 Aynı plan editörde de yaşar: Yol Haritası ağacı, Mini Graf ve Sinyaller sekmesi aynı kaynağı okur, dosya kaydedildiği anda tanı düşer.
 
-![Visual Studio Code içinde Sarmal: solda Yol Haritası ve Mini Graf, ortada renklendirilmiş plan dosyası, altta Sorunlar paneli](urun/eklenti/medya/ekran/editor.png)
+![Örneğin planı Visual Studio Code'da: simgeler ve çizgiler kademeleri gösterir, iki hata da kendi satırında işaretlidir](urun/eklenti/medya/ekran/editor.png)
 
 ## Çalışma ağacı
 

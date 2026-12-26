@@ -4,7 +4,7 @@ Write your project's plan, structure and rules in `.sar` files. Sarmal checks th
 
 Sarmal is an open-source language for declaring a software project's folder structure, plan and rules. It does not generate code; it keeps the why and the order of the code from getting lost. You declare the architecture and the work. The engine compares the declaration with the disk on every save and shows any drift as a diagnostic that explains the cause and the fix. The plan stops being a slide deck and becomes the one living, checked source of truth for the project, for you and for your AI agents alike.
 
-![Visual Studio Code with Sarmal: Roadmap and Mini Graph on the left, a highlighted plan file in the middle, the Problems panel at the bottom](https://github.com/nexivion-labs/sarmal/raw/HEAD/urun/eklenti/medya/ekran/editor.png)
+![A plan in Visual Studio Code: icons and lines show the levels, and both errors are marked in their lines](https://github.com/nexivion-labs/sarmal/raw/HEAD/urun/eklenti/medya/ekran/editor-en.png)
 
 ## Getting started
 

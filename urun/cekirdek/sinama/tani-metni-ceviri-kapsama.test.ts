@@ -863,8 +863,8 @@ test("anlatım bütünlüğü nöbetinin iki istisnası dar tutulur", () => {
 const KAP_IDDIASI: readonly RegExp[] = [
   /dizininde giriş dosyası yok/u,
   /içinde giriş dosyası yok/u,
-  /has no entry file/u,
-  /no entry file inside/u,
+  /has no root file/u,
+  /no root file inside/u,
 ];
 
 test("BKM-DNT-A13: ölçülmüş dosya · yok · bayrak-dizin dallarında hiçbir dil KAP İDDİASI kurmaz", () => {
@@ -900,7 +900,7 @@ test("BKM-DNT-A13: varsayılan dal (gerçekten girişsiz DİZİN) kap iddiasın�
   const tr = ONCEKI_TANI_METINLERI["kural-ihlali"]?.mesaj(baglam) ?? "";
   const en = ONCEKI_TANI_METINLERI_EN["kural-ihlali"]?.mesaj(baglam) ?? "";
   assert.match(tr, /dizininde giriş dosyası yok/u, "gerçek girişsiz dizinde Türkçe cümle iddiayı kurmalı");
-  assert.match(en, /has no entry file/u, "gerçek girişsiz dizinde İngilizce cümle iddiayı kurmalı");
+  assert.match(en, /has no root file/u, "gerçek girişsiz dizinde İngilizce cümle iddiayı kurmalı");
 });
 
 test("BKM-DNT-A13: `--ana` dalında iki dilin önerisi de BAYRAĞI anar", () => {

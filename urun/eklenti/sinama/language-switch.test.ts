@@ -140,7 +140,7 @@ test("one question per project: the exact texts, both kinds of folder, and the a
   await s.start();
   assert.equal(shown.length, 1);
   assert.deepEqual(shown[0], {
-    text: `Show the Sarmal files of "p" in English? 2 .sar files are written in Turkish. Sarmal will rewrite only its own words, for example Adım becomes Step and sınır becomes boundary. Your sentences, codes, comments and layout stay the same. You can switch back at any time. This folder is not in a Git repository, so the files themselves change. Sarmal keeps a copy of the originals for 30 days.`,
+    text: `Show the Sarmal files of "p" in English? 2 .sar files are written in Turkish. Sarmal will rewrite only its own words, for example Adım becomes Step and sınır becomes boundary. Your sentences, ids, comments and layout stay the same. You can switch back at any time. This folder is not in a Git repository, so the files themselves change. Sarmal keeps a copy of the originals for 30 days.`,
     modal: false, detail: undefined, buttons: ["Translate this project", "Keep them in Turkish"],
   });
   assert.equal(read(root, "is/plan.sar"), PLAN);

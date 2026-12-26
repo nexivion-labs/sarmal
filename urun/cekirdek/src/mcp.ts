@@ -472,7 +472,7 @@ const DOGUS_OMURGASI_TR = [
   "🌱 ① <varlık>_anadizin.sar (KÖK; eski adı ana.sar) — Proje ya da ÇalışmaAlanı, kullanılan Teknoloji ve Takım ORADA ilan edilir; teknolojisi ilan edilmemiş yüzey DOĞMAZ",
   "⚖️ ② Yasa/Anayasa — planı sınırlayan üst hüküm katmanıdır; plan onun altında yazılır",
   "🔩 ③ Mekanizma — kesişen altyapı (yönetişim · RBAC · telemetri · denetim izi) BİR KEZ ilan edilir; plan Adımları ona REFERANS verir, içine kopyalamaz. Yasa'nın küçük kardeşi, Plan'ın abisidir — DAĞITMAK YASAKTIR. Modüller arası sıra bağımlı-DAG, aktivasyon faz etiketiyle",
-  "📋 ④ Plan — Faz(ZAMAN 🌀) → Blok(İŞ 🪵) → Katman(TEKNOLOJİ 🌿, Takım bağlı) → Adım(AKIŞ 🍃) (dört eksen · TAM-ZİNCİR zorunlu: her Blok bir zaman halkasına, her Adım bir Katman'a bağlanır; ters sarma yasaktır). Katman zeminini önce `takım:` ile onu yürüten Takıma, Takım yoksa `kullanır:` ile tek bir Teknolojiye bağlar; işin türü (karar, süreç, inceleme) zeminde değil AltKatmanın `departman:` alanında yazılır. `teknolojiBağımsız` kaçışı yalnız doğuş anında, projede henüz hiçbir Teknoloji ve Takım yokken Kuruluş Katmanında meşrudur ve geçicidir: zemin ilan edilince kuruluş Adımı kapanmadan silinir, aksi hâlde `yersiz-teknoloji-kaçışı` uyarısı doğar. Zaman bağı nazik rejimdedir: tarih GÜÇLÜ TAVSİYEDİR — hedefTarih verirsen (\"YYYY-AA-GG\" ya da ay hassasiyetiyle \"YYYY-AA\") vade nöbeti rötarı takip eder; vermezsen Faz yine açılır, motor yalnız hatırlatır (iş akışı kesilmez; erteleme meşru). Faz dosyası düzeni (MIM-1.2): her Faz is/plan/faz/ altında sıra önekli kendi dosyasında (1_dogus.sar, 2_surum.sar, …) yaşar, Faz ilanı dosyanın tepesinde durur ve Blok Faza YALNIZ Faz gövdesine sarılarak bağlanır; `mevsim:` alanı ve Faz'ın `çağır` listesi Blok bağı olarak emeklidir; Fazsız Blok için kaçış yoktur, önceliklendirme bekleyen iş de bir Faza bağlanır; aynı Projenin Fazları tarih ve dosya önekinin doğal sayı sırasıyla tek zincirdir, önceki Faz kapanmadan sonraki Fazda iş başlamaz. Blok kimliği TEKİL ve Blok yaşadığı Fazın gövdesindedir; Adım mekanizmalara `bağımlı:` verir. İhtiyaçları Gereksinim olarak İLAN et ve Adımlar ona bağlansın; böylece hangi Adımın hangi ihtiyacı karşıladığı İZLENEBİLİR kalır",
+  "📋 ④ Plan — Faz(ZAMAN 🌀) → Blok(İŞ 🪵) → Katman(TEKNOLOJİ 🌿, Takım bağlı) → Adım(AKIŞ 🍃) (dört eksen · TAM-ZİNCİR zorunlu: her Blok bir zaman halkasına, her Adım bir Katman'a bağlanır; ters sarma yasaktır). Katman zeminini önce `takım:` ile onu yürüten Takıma, Takım yoksa `kullanır:` ile tek bir Teknolojiye bağlar; işin türü (karar, süreç, inceleme) zeminde değil AltKatmanın `departman:` alanında yazılır. `teknolojiBağımsız` kaçışı yalnız doğuş anında, projede henüz hiçbir Teknoloji ve Takım yokken Kuruluş Katmanında meşrudur ve geçicidir: zemin ilan edilince kuruluş Adımı kapanmadan silinir, aksi hâlde `yersiz-teknoloji-kaçışı` uyarısı doğar. Zaman bağı nazik rejimdedir: tarih GÜÇLÜ TAVSİYEDİR — hedefTarih verirsen (\"YYYY-AA-GG\" ya da ay hassasiyetiyle \"YYYY-AA\") tarihi geçtiği hâlde açık Adımı kalan Fazı motor bildirir; tarih verilmezse Faz yine açılır (iş akışı kesilmez; erteleme meşru). Faz dosyası düzeni (MIM-1.2): her Faz is/plan/faz/ altında sıra önekli kendi dosyasında (1_dogus.sar, 2_surum.sar, …) yaşar, Faz ilanı dosyanın tepesinde durur ve Blok Faza YALNIZ Faz gövdesine sarılarak bağlanır; `mevsim:` alanı ve Faz'ın `çağır` listesi Blok bağı olarak emeklidir; Fazsız Blok için kaçış yoktur, önceliklendirme bekleyen iş de bir Faza bağlanır; aynı Projenin Fazları tarih ve dosya önekinin doğal sayı sırasıyla tek zincirdir, önceki Faz kapanmadan sonraki Fazda iş başlamaz. Blok kimliği TEKİL ve Blok yaşadığı Fazın gövdesindedir; Adım mekanizmalara `bağımlı:` verir. İhtiyaçları Gereksinim olarak İLAN et ve Adımlar ona bağlansın; böylece hangi Adımın hangi ihtiyacı karşıladığı İZLENEBİLİR kalır",
   "🎯 ⑤ Her Adım KONİ taşır — görev·kabul·üretir·bağımlı·referans·sınır (bekçi: konisiz-adım)",
   "🌉 ⑥ KAVUŞUM · SÖZLEŞME ÖNCE (contract-first) — farklı Takım'a bağlı Adımlar ORTAK Sözleşme köprüsüyle kavuşur, köprüsüz paralel koşulamaz (bekçi: kavuşumsuz-paralellik — F2); Adım üretir Ekran · Ekran çağırır Uç · Uç bağlanır Sözleşme (bekçi: öksüz-düğme·kavuşumsuz-ekran)",
   "🍎 ⑦ ÜRETİM-YERİ — üretilebilir artefakt (Ekran·Uç·Tablo·Servis·Kimlik) `dosya:` ile KODUNUN düşeceği yeri beyan eder; yoksa ağaçtan türetilir — üreten taraf klasör uydurmaz",
@@ -480,13 +480,13 @@ const DOGUS_OMURGASI_TR = [
 // MGZ-A11: omurganın İngilizce hanesi aynı yedi halkayı aynı sırayla taşır ve
 // dosyadaki adları (tip, alan, tanı kimliği) aynen anar.
 const DOGUS_OMURGASI_EN = [
-  "🌱 ① ⟦<varlık>_anadizin.sar~<name>_main.sar⟧ (the ROOT) — the ⟦Proje⟧ or ⟦ÇalışmaAlanı⟧, the ⟦Teknoloji⟧ in use and the ⟦Takım⟧ are declared THERE; a surface whose technology is undeclared is NOT BORN",
+  "🌱 ① ⟦<varlık>_anadizin.sar~<name>_main.sar⟧ (the ROOT) — the ⟦Proje⟧ or ⟦ÇalışmaAlanı⟧, the ⟦Teknoloji⟧ in use and the ⟦Takım⟧ are declared THERE; no surface is written before its technology is declared",
   "⚖️ ② ⟦Yasa⟧/⟦Anayasa⟧ — the upper ruling layer that bounds the plan; the plan is written beneath it",
-  "🔩 ③ ⟦Mekanizma⟧ — cross-cutting infrastructure (oversight · RBAC · telemetry · audit trail) is declared ONCE; plan ⟦Adım|s⟧ REFERENCE it and never copy it inside. It is the younger sibling of ⟦Yasa⟧ and the elder sibling of the plan — SCATTERING IT IS FORBIDDEN. Order between modules is the ⟦bağımlı⟧ DAG; activation is by ⟦Faz⟧ label",
-  "📋 ④ Plan — ⟦Faz⟧(TIME 🌀) → ⟦Blok⟧(WORK 🪵) → ⟦Katman⟧(TECHNOLOGY 🌿, bound to ⟦a:Takım⟧) → ⟦Adım⟧(FLOW 🍃) (four axes · the FULL CHAIN is mandatory: every ⟦Blok⟧ binds to a time ring and every ⟦Adım⟧ to ⟦a:Katman⟧; reverse wrapping is forbidden). ⟦A:Katman⟧ binds its ground first with `⟦takım⟧:` to the ⟦Takım⟧ that runs it, or, when there is no ⟦Takım⟧, with `⟦kullanır⟧:` to a single ⟦Teknoloji⟧; the kind of work (decision, process, review) is written not in the ground but in the ⟦AltKatman⟧'s `⟦departman⟧:` field. The `⟦teknolojiBağımsız⟧` escape is legitimate only at the moment of birth, in the founding ⟦Katman⟧ while the project has no ⟦Teknoloji⟧ and no ⟦Takım⟧ yet, and it is temporary: once the ground is declared it is deleted before the founding ⟦Adım⟧ closes, otherwise the `misplaced-technology-escape` warning appears. The time binding is in gentle mode: a date is STRONGLY RECOMMENDED — if you give `⟦hedefTarih⟧` (\"YYYY-MM-DD\" or, at month precision, \"YYYY-MM\") the deadline guard tracks delay; if you do not, the ⟦Faz⟧ still opens and the engine only reminds you (the flow is not cut; deferral is legitimate). ⟦Faz⟧ file layout (MIM-1.2): every ⟦Faz⟧ lives in its own prefix-numbered file under ⟦is/plan/faz/~work/plan/phase/⟧ (⟦1_dogus.sar~1_foundation.sar⟧, ⟦2_surum.sar~2_release.sar⟧, …), the ⟦Faz⟧ declaration stands at the top of the file and ⟦a:Blok⟧ binds to ⟦a:Faz⟧ ONLY by being wrapped in the ⟦Faz⟧ body; the `⟦mevsim⟧:` field and the ⟦Faz⟧ `⟦çağır~call⟧` list are retired as ⟦Blok⟧ bindings; there is no escape for ⟦a:Blok⟧ without ⟦a:Faz⟧, and work awaiting prioritisation is bound to ⟦a:Faz⟧ as well; the ⟦Faz|s⟧ of one ⟦Proje⟧ form a single chain in the natural number order of their dates and file prefixes, and no work starts in a later ⟦Faz⟧ before the earlier one closes. The `⟦kod⟧` of ⟦a:Blok⟧ is UNIQUE and the ⟦Blok⟧ lives in the body of its ⟦Faz⟧; ⟦a:Adım⟧ gives `⟦bağımlı⟧:` to mechanisms. DECLARE needs as ⟦Gereksinim|s⟧ and bind the ⟦Adım|s⟧ to them, so that which ⟦Adım⟧ satisfies which need stays TRACEABLE",
+  "🔩 ③ ⟦Mekanizma⟧ — cross-cutting infrastructure (oversight · RBAC · telemetry · audit trail) is declared ONCE; plan ⟦Adım|s⟧ REFERENCE it and never copy it inside. It comes after the ⟦Yasa⟧ and before the plan, and it is never spread over several places. The order between mechanisms follows from `⟦bağımlı⟧`",
+  "📋 ④ Plan — ⟦Faz⟧(TIME 🌀) → ⟦Blok⟧(WORK 🪵) → ⟦Katman⟧(TECHNOLOGY 🌿, bound to ⟦a:Takım⟧) → ⟦AltKatman⟧(DEPARTMENT ☘️) → ⟦Adım⟧(FLOW 🍃) (in strict mode the FULL CHAIN is required: every ⟦Blok⟧ lives in ⟦a:Faz⟧ and every ⟦Adım⟧ in ⟦a:AltKatman⟧). ⟦A:Katman⟧ binds its ground first with `⟦takım⟧:` to the ⟦Takım⟧ that runs it, or, when there is no ⟦Takım⟧, with `⟦kullanır⟧:` to a single ⟦Teknoloji⟧; the kind of work (decision, process, review) is written not in the ground but in the ⟦AltKatman⟧'s `⟦departman⟧:` field. The `⟦teknolojiBağımsız⟧` escape is legitimate only at the start of a project, in the founding ⟦Katman⟧ while the project has no ⟦Teknoloji⟧ and no ⟦Takım⟧ yet, and it is temporary: once the ground is declared it is deleted before the founding ⟦Adım⟧ closes, otherwise the `misplaced-technology-escape` warning appears. A date is STRONGLY RECOMMENDED — if you give `⟦hedefTarih⟧` (\"YYYY-MM-DD\" or, at month precision, \"YYYY-MM\") the engine reports ⟦a:Faz⟧ whose date has passed while ⟦Adım|s⟧ are still open; if you do not, the ⟦Faz⟧ still opens and no work is stopped. ⟦Faz⟧ file layout (MIM-1.2): every ⟦Faz⟧ lives in its own prefix-numbered file under ⟦is/plan/faz/~work/plan/phase/⟧ (⟦1_dogus.sar~1_foundation.sar⟧, ⟦2_surum.sar~2_release.sar⟧, …), the ⟦Faz⟧ declaration stands at the top of the file and ⟦a:Blok⟧ binds to ⟦a:Faz⟧ ONLY by being wrapped in the ⟦Faz⟧ body; the `⟦mevsim⟧:` field and the ⟦Faz⟧ `⟦çağır~call⟧` list are retired as ⟦Blok⟧ bindings; there is no escape for ⟦a:Blok⟧ without ⟦a:Faz⟧, and work awaiting prioritisation is bound to ⟦a:Faz⟧ as well; the ⟦Faz|s⟧ of one ⟦Proje⟧ form a single chain in the natural number order of their dates and file prefixes, and no work starts in a later ⟦Faz⟧ before the earlier one closes. The `⟦kod⟧` of ⟦a:Blok⟧ is UNIQUE and the ⟦Blok⟧ lives in the body of its ⟦Faz⟧; ⟦a:Adım⟧ gives `⟦bağımlı⟧:` to mechanisms. DECLARE needs as ⟦Gereksinim|s⟧ and bind the ⟦Adım|s⟧ to them, so that which ⟦Adım⟧ satisfies which need stays TRACEABLE",
   "🎯 ⑤ Every ⟦Adım⟧ carries a CONE — ⟦görev⟧·⟦kabul⟧·⟦üretir⟧·⟦bağımlı⟧·⟦referans⟧·⟦sınır⟧ (guard: step-without-cone)",
   "🌉 ⑥ MEETING POINT · CONTRACT FIRST — ⟦Adım|s⟧ bound to different ⟦Takım|s⟧ meet through a SHARED ⟦Sözleşme⟧ bridge and cannot run in parallel without one (guard: parallel-without-meeting-point — F2); ⟦a:Adım⟧ `⟦üretir⟧` ⟦a:Ekran⟧ · ⟦a:Ekran⟧ `⟦çağırır⟧` ⟦a:Uç⟧ · ⟦a:Uç⟧ binds to ⟦a:Sözleşme⟧ (guards: orphan-button · screen-without-meeting-point)",
-  "🍎 ⑦ PRODUCTION PLACE — a producible artefact (⟦Ekran⟧·⟦Uç⟧·⟦Tablo⟧·⟦Servis⟧·identity) declares with `⟦dosya⟧:` where its CODE will land; otherwise the place is derived from the tree — the producer does not invent folders",
+  "🍎 ⑦ PRODUCTION PLACE — everything that becomes code (⟦Ekran⟧·⟦Uç⟧·⟦Tablo⟧·⟦Servis⟧·identity) declares with `⟦dosya⟧:` where its CODE will land; otherwise the place is derived from the tree — never invent folders",
 ];
 
 // Şablonlar artık sablon/*.sar dosyalarında yaşar (tek kaynak) → sablon.ts okur.
@@ -647,13 +647,13 @@ const templateKinds = (): string[] => sablonTurleri().map((t) => templateKind(t,
 function baslaAraci(turHam?: string): { metin: string; isError: boolean } {
   const tur = turHam === undefined ? undefined : canonicalTemplateKind(turHam);
   const omurga = y("🌳 DOĞUŞ OMURGASI (üstteki abi alttakini DOĞURUR, alttaki ona bağımlıdır):\n",
-    "🌳 BIRTH BACKBONE (each elder GIVES BIRTH to the one below it, and the one below depends on it):\n") +
+    "🌳 THE ORDER OF A PROJECT (every level prepares the next one, and the next one depends on it):\n") +
     DOGUS_OMURGASI_TR.map((tr, i) => "  " + y(tr, DOGUS_OMURGASI_EN[i]!)).join("\n");
   if (!tur) {
     return {
       metin: [
         y("🌱 SARMAL DOĞUŞ REHBERİ — yazmadan ÖNCE oku; motor yalnız denetlemez, yönlendirir de.",
-          "🌱 Sarmal BIRTH GUIDE — read it BEFORE you write; the engine does not only check, it also guides."),
+          "🌱 Sarmal PROJECT GUIDE — read it BEFORE you write; the engine does not only check, it also guides."),
         "",
         // BKM-DNT-A16: rehber ile karşılama kartı AYNI anlatıyı taşır (tek üretici,
         // YUZ-1.2). Bu araç boş bir dizinde de koştuğu için doğuş anının öğretisi
@@ -749,28 +749,28 @@ function iskeletAraci(dizin: string, uret: boolean): { metin: string; isError: b
   if (tur === "yok") {
     return {
       metin: y(`✖ '${dizin}' yolu diskte bulunamadı; iskelet, var olmayan bir yolun içinde giriş dosyası arayamadığı için durdu. Yolu düzelt ya da o kökü önce doğur: dogus { hedef: "${dizin}", tur: "proje" }.`,
-        `✖ The path '${dizin}' was not found on disk; iskelet stopped because it cannot look for an entry file inside a path that does not exist. Correct the path or give birth to that root first: dogus { hedef: "${dizin}", tur: "project" }.`),
+        `✖ The path '${dizin}' was not found on disk; iskelet stopped because it cannot look for a root file inside a path that does not exist. Correct the path or create that root first: dogus { hedef: "${dizin}", tur: "project" }.`),
       isError: true,
     };
   }
   if (tur === "dosya") {
     return {
       metin: y(`✖ '${dizin}' bir dosyadır, dizin değildir; iskelet ise ilanı bir DİZİNİN içindeki giriş dosyasından okur ve verilen yol dizin olmadığı için arama hiç başlayamadı. İskeleti dosyanın bulunduğu dizine koş: iskelet { dizin: "${dirname(dizin)}" }.`,
-        `✖ '${dizin}' is a file, not a directory; iskelet reads the declaration from the entry file inside a DIRECTORY, and because the given path is not a directory the search never started. Run iskelet on the file's directory: iskelet { dizin: "${dirname(dizin)}" }.`),
+        `✖ '${dizin}' is a file, not a directory; iskelet reads the declaration from the root file inside a DIRECTORY, and because the given path is not a directory the search never started. Run iskelet on the file's directory: iskelet { dizin: "${dirname(dizin)}" }.`),
       isError: true,
     };
   }
   const anaAdi = anadizinBul(dizin);
   if (!anaAdi || !existsSync(anaAdi)) {
     return { metin: y(`✖ '${dizin}' dizininde giriş dosyası yok (ana-yok) — önce giriş ilanını yaz (başla { tür }), sonra iskelet.`,
-      `✖ The directory '${dizin}' has no entry file — write the entry declaration first (basla { tur }), then iskelet.`), isError: true };
+      `✖ The directory '${dizin}' has no root file — write it first (basla { tur }), then iskelet.`), isError: true };
   }
   let program;
   try {
     program = ayristir(belirtecle(readFileSync(anaAdi, "utf8")));
   } catch (e) {
     return { metin: y(`✖ Giriş dosyası ayrıştırılamadı (${anaAdi}): ${(e as Error).message} — söz-dizimi düzelt, sonra iskelet.`,
-      `✖ The entry file could not be parsed (${anaAdi}): ${(e as Error).message} — fix the syntax, then iskelet.`), isError: true };
+      `✖ The root file could not be parsed (${anaAdi}): ${(e as Error).message} — fix the syntax, then iskelet.`), isError: true };
   }
   const etkinSnf = siniflamaOrtuMerge(guncelSnf(), siniflamaOrtuYukle(dizin));
   const plan = iskeletPlani(program, etkinSnf);

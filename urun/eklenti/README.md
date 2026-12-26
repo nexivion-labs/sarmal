@@ -7,7 +7,7 @@ Bu eklenti, Sarmal dilini Visual Studio Code içinde eksiksiz bir dil deneyimine
 
 Editörün yan yüzeyleri planı görünür kılar. Yol Haritası paneli fazları, blokları ve adımları durumlarıyla listeler; Mini Graf bağımlılık iskeletini çizer; Onaylar paneli karar bekleyen kapıları toplar; Hatırlatıcılar ve Gözlemler panelleri motorun nöbetlerini insan diliyle aktarır. Durum çubuğu bu yüzeylerin sayaçlarını taşır ve tip sistemi kaydı bulunamadığında gömülü taban kanonla çalışıldığını açıkça söyler; hiçbir düşüş sessiz değildir.
 
-![Visual Studio Code içinde Sarmal: solda Yol Haritası ve Mini Graf, ortada renklendirilmiş plan dosyası, altta Sorunlar paneli](https://github.com/nexivion-labs/sarmal/raw/HEAD/urun/eklenti/medya/ekran/editor.png)
+![Örneğin planı Visual Studio Code'da: simgeler ve çizgiler kademeleri gösterir, iki hata da kendi satırında işaretlidir](https://github.com/nexivion-labs/sarmal/raw/HEAD/urun/eklenti/medya/ekran/editor.png)
 
 Renk konusunda ilkemiz nettir: eklenti size hiçbir renk dayatmaz. Dilbilgisi yerleşik kapsam adları ürettiği için kurulum anında sizin kendi temanız Sarmal kaynağını boyar. Kanonun kendi paletini isteyenler için Sarmal Koyu ve Sarmal Açık temaları pakette hazırdır ve tema seçicisinden tek tıkla gelir; Kuzey Yıldızı ürün simgesi teması da aynı ailenin parçasıdır.
 

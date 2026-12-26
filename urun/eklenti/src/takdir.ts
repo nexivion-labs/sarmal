@@ -107,8 +107,8 @@ export function harvestText(records: readonly { kanal: string; emoji: string; ko
     ? ["GERİBİLDİRİM HASADI (STR-4 · ÜRETİLEN dosya)",
       `sarmal.geribildirimHasadi komutu yazar (son hasat: ${day}) — elle`,
       "DÜZENLENMEZ, kaynak notlar Adım parametrelerinde yaşar."]
-    : ["FEEDBACK HARVEST (STR-4 · GENERATED file)",
-      `Written by the command sarmal.geribildirimHasadi (last harvest: ${day}).`,
+    : ["COLLECTED FEEDBACK (GENERATED file)",
+      `Written by the command sarmal.geribildirimHasadi (last collected: ${day}).`,
       "Do not edit it by hand; the source notes live in the fields of the Steps."];
   return `// ═══════════════════════════════════════════════════════════════════════════
 // ${relativePath} — 🌾 ${title}
