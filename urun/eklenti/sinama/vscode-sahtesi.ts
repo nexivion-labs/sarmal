@@ -173,7 +173,7 @@ export class Hover {
 // çağırır; sınıflar yalnız sağlayıcının yazdığı alanları taşır.
 export const CompletionItemKind = {
   Text: 0, Method: 1, Function: 2, Field: 4, Variable: 5, Class: 6, Property: 9, Value: 11,
-  Keyword: 13, Reference: 17, EnumMember: 19,
+  Keyword: 13, Snippet: 14, Reference: 17, EnumMember: 19,
 } as const;
 export class SnippetString {
   readonly value: string;
@@ -187,8 +187,19 @@ export class CompletionItem {
   insertText?: string | SnippetString;
   sortText?: string;
   filterText?: string;
+  range?: Range;
   preselect?: boolean;
   constructor(label: string, kind?: number) { this.label = label; this.kind = kind; }
+}
+// Hızlı düzeltme (IKD-EDT-A02): eylemin başlığı, türü ve düzenlemesi saklanır. / Quick fix: title, kind and edit are kept.
+export const CodeActionKind = { QuickFix: { value: "quickfix" }, RefactorRewrite: { value: "refactor.rewrite" } } as const;
+export class CodeAction {
+  edit?: WorkspaceEdit;
+  diagnostics?: unknown[];
+  isPreferred?: boolean;
+  readonly title: string;
+  readonly kind?: { value: string };
+  constructor(title: string, kind?: { value: string }) { this.title = title; this.kind = kind; }
 }
 export class ParameterInformation {
   readonly label: string;
@@ -280,6 +291,9 @@ export class SahteBelge {
   constructor(fsPath: string, metin: string) { this.uri = Uri.file(fsPath); this.metin = metin; }
   get fileName(): string { return this.uri.fsPath; }
   get lineCount(): number { return this.metin.split("\n").length; }
+  offsetAt(konum: Position): number {
+    return this.metin.split("\n").slice(0, konum.line).reduce((n, s) => n + s.length + 1, 0) + konum.character;
+  }
   /** Aralık verilirse yalnız onun metni döner (VS Code `getText(range)` anlamı). */
   getText(aralik?: Range): string {
     if (!aralik) return this.metin;

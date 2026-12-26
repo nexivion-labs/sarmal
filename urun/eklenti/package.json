@@ -99,12 +99,6 @@
         }
       }
     ],
-    "snippets": [
-      {
-        "language": "sarmal",
-        "path": "./snippets/sarmal.code-snippets"
-      }
-    ],
     "semanticTokenTypes": [
       {
         "id": "sarmalBahce",

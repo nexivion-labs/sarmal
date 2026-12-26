@@ -631,6 +631,7 @@ const MUAF_TAVANI: ReadonlyArray<readonly [string, number, string]> = [
   ["src/duzeltme.ts", 1, "terfi eden becerinin dosyaya yazılan niyet cümlesi: kaynak anlatımı (YUZ-4.2 birinci muafiyet)"],
   // Node 24, yıldız karakterini resimsi sayar; Node 22 saymaz. Rozet şema alanının zorunlu işaretidir ve yüzeye yeni bir emoji koymaz.
   ["src/tamamlama.ts", 2, "tamamlama ayrıntısındaki zorunlu alan rozeti yıldız karakteridir; sayım Node sürümüne göre sıfır ya da ikidir"],
+  ["src/snippets.ts", 4, "kalıp açıklamalarının tip emojisi: snippets/sarmal.code-snippets dosyasından aynen taşındı, Türkçe metin değişmedi (IKD-EDT-A02)"],
 ];
 
 /** BORÇ TAVANI — emoji taşıyan kullanıcı yüzeyleri ve ölçülmüş sayıları. Tavan

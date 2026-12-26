@@ -69,6 +69,7 @@
 import "./dil-kur.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { SNIPPETS } from "../src/snippets.ts";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -546,7 +547,7 @@ const MANIFEST_ENVANTERI: Readonly<Record<string, Sinif>> = {
  *  değil içerik kaymasıdır ve bu Adımın kapsamı dışında ayrı borç olarak
  *  raporlanmıştır. Nöbet sayıyı sabitler; kayma onarıldığında da yeşil kalır. */
 const PARCACIK_ENVANTERI: Readonly<Record<string, Sinif>> = {
-  Blok: "yazım", Faz: "yazım", Katman: "yazım", Adım: "yazım",
+  blok: "yazım", faz: "yazım", katman: "yazım", adım: "yazım",
 };
 
 const dizinOku = (u: string): string[] => readdirSync(fileURLToPath(new URL(u, import.meta.url)));
@@ -587,18 +588,15 @@ test("MANİFEST: package.json'un doğrudan dizeleri ve karşılama rehberinin sa
 });
 
 test("PARÇACIK: tamamlama listesine düşen parçacık metinlerinde emoji yalnız envanterdeki kalemlerdedir", () => {
-  const dosyalar = dizinOku("../snippets/").filter((f) => f.endsWith(".code-snippets"));
-  assert.ok(dosyalar.length > 0, "parçacık dosyası bulunamadı; tarama boş küme üstünde koşuyor");
+  // Kalıplar bildirimden sağlayıcıya taşındı (IKD-EDT-A02); envanter Türkçe metni sayar, İngilizce metin emoji taşımaz.
   const bulunan: string[] = [];
   let toplam = 0;
-  for (const f of dosyalar) {
-    const parcaciklar = JSON.parse(oku(`../snippets/${f}`)) as Record<string, { prefix?: string | string[]; description?: string }>;
-    for (const [ad, p] of Object.entries(parcaciklar)) {
-      toplam++;
-      if (EMOJI_SUNUMU.test([p.prefix ?? ""].flat().join(" "))) bulunan.push(`${ad}.prefix`);
-      if (EMOJI_SUNUMU.test(p.description ?? "")) bulunan.push(ad);
-    }
+  for (const p of SNIPPETS.tr) {
+    toplam++;
+    if (EMOJI_SUNUMU.test(p.prefix)) bulunan.push(`${p.prefix}.prefix`);
+    if (EMOJI_SUNUMU.test(p.description.tr)) bulunan.push(p.prefix);
   }
+  for (const p of SNIPPETS.en) assert.ok(!EMOJI_SUNUMU.test(`${p.prefix} ${p.description.en}`), `${p.prefix} kalıbının İngilizce metninde emoji var`);
   assert.ok(toplam > 5, `parçacık sayısı beklenmedik biçimde küçük (${toplam})`);
   assert.deepEqual(bulunan.sort(), Object.keys(PARCACIK_ENVANTERI).sort(),
     "Parçacık metinlerinde emoji taşıyan kalem kümesi envanterden ayrıştı — yeni bir emoji girdiyse " +

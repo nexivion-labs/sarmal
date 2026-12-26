@@ -59,6 +59,7 @@ const { ipucuSaglayici } = await import("../src/ipucu.ts");
 const { tamamlamaSaglayici } = await import("../src/tamamlama.ts");
 const { imzaSaglayici } = await import("../src/imza.ts");
 const yuzey = await import("../src/yuzey-metinleri.ts");
+const { ROW_LIMIT } = await import("../src/vocabulary-guide.ts");
 
 const BUGUN = "2026-10-10";
 const acik: EtkinEklenti[] = [];
@@ -385,10 +386,10 @@ async function semaYuzu(dil: "tr" | "en"): Promise<{ oneriler: SemaOneri[]; imza
     const oneriler: SemaOneri[] = [];
     const imzalar = new Map<string, string[]>();
     for (const [tip, sema] of Object.entries(SEMA.semalar ?? {})) {
-      const satir = `${tip}( `;
-      writeFileSync(yol, satir, "utf8");
-      const belge = belgeKoy(yol, satir);
-      const konum = new Position(0, satir.length);
+      const satir = `${tip}( `, metin = `Adım( kod: ADM-ILK )\n${satir}`;   // ilk satır dosyanın Türkçe olduğunu söyler (IKD-EDT-A02)
+      writeFileSync(yol, metin, "utf8");
+      const belge = belgeKoy(yol, metin);
+      const konum = new Position(1, satir.length);
       const ogeler = (await tamamlama.provideCompletionItems(belge as never, konum as never, undefined as never, undefined as never)) as
         Array<{ label: string; detail?: string }> | undefined ?? [];
       const hamlar: Array<[string, string]> = [
@@ -400,7 +401,7 @@ async function semaYuzu(dil: "tr" | "en"): Promise<{ oneriler: SemaOneri[]; imza
       for (const [ham, rozet] of hamlar) {
         if (gorulen.has(alanAdi(ham))) continue;
         gorulen.add(alanAdi(ham));
-        const oge = ogeler.find((o) => o.label === alanAdi(ham) && (o.detail ?? "").startsWith(`${rozet} ${tip} `));
+        const oge = ogeler.find((o) => o.label === alanAdi(ham) && (dil === "en" || (o.detail ?? "").startsWith(`${rozet} ${tip} `)));
         oneriler.push({ tip, ham, rozet, etiket: oge?.label, ayrinti: oge?.detail });
       }
       const yardim = (await imza.provideSignatureHelp(belge as never, konum as never, undefined as never, undefined as never)) as
@@ -420,7 +421,8 @@ test("İngilizce yüz ⑤ İngilizce tamamlama Türkçe alan adını önerir ve 
   const kusurlu: string[] = [];
   for (const o of oneriler) {
     if (o.etiket !== alanAdi(o.ham)) { kusurlu.push(`${o.tip}.${alanAdi(o.ham)}: öneri yok ya da etiket dosyadaki ad değil (${o.etiket})`); continue; }
-    if (!tarifKismi(o.ayrinti)?.startsWith(`${o.rozet} ${o.tip} schema — ${alanAdi(o.ham)}`)) kusurlu.push(`${o.tip}.${o.etiket}: ayrıntı İngilizce çerçeve taşımıyor: ${o.ayrinti}`);
+    // Satır kısadır ve kesilmez; uzun tarif yan pencerededir (IKD-EDT-A02 · completion satırı).
+    if (!o.ayrinti || o.ayrinti.length + o.etiket.length + 2 > ROW_LIMIT) kusurlu.push(`${o.tip}.${o.etiket}: satır boş ya da sığmıyor: ${o.ayrinti}`);
     const k = ingilizceYuzKusurlari(o.ayrinti ?? "", [o.tip, o.etiket]);
     if (k.length) kusurlu.push(`${o.tip}.${o.etiket} [${k.map((x) => `${x.tur}=${x.sozce}`).join(", ")}] ${o.ayrinti}`);
   }
@@ -488,7 +490,7 @@ const yazilanAdlar = (o: YazilanOneri): string[] =>
   [o.etiket, ...(o.yazilan.replace(/\$\{\d+:[^}]*\}/gu, " ").match(/[\p{L}_][\p{L}\p{N}_]*/gu) ?? [])];
 
 const SATIRLAR: ReadonlyArray<readonly [string, string]> = [
-  ["boş satır başı", ""],
+  ["boş satır başı", "Adım( kod: ADM-ILK )\n"],   // boş dosyanın dili okuyanındır; bu nöbet Türkçe dosyayı ölçer (IKD-EDT-A02)
   ["gövde içinde satır başı", "Faz( kod: FAZ-ORNEK ) {\n  "],
   ["Adım parantezi", "Adım( "],
   ["Katman parantezi", "Katman( kod: KAT-ORNEK, "],
@@ -510,7 +512,7 @@ test("İngilizce yüz ⑥ satır başındaki tip önerisi ve parantezdeki alan i
   assert.deepEqual(kusurlu, [], "öneri dosyaya kanonda bulunmayan bir İngilizce ad yazıyor");
 
   // Satır başında kanonun her tipi kendi Türkçe adıyla önerilir ve o adı yazar.
-  const tipler = await yazilanOneriler("en", "");
+  const tipler = await yazilanOneriler("en", "Adım( kod: ADM-ILK )\n");
   for (const t of SEMA.widgetTipleri) {
     const o = tipler.find((x) => x.etiket === t.ad);
     assert.ok(o, `${t.ad} tipi satır başında önerilmiyor`);
