@@ -232,14 +232,6 @@ process.env[CIKTI_DILI_ORTAM_DEGISKENI] = LANG;
 const PROJECT_LANG: Lang = projectLanguage(commandFolder(), "tr");
 const T = commandTexts(LANG, PROJECT_LANG);
 
-/**
- * Son argümanı dil olan bir üreticiyi çağırır. Üç üretici (dogusYaz, prizmaMd, beceriKartiBul) dili eşzamanlı
- * dallarda alır; tür denetimi o dallar birleşene dek burada susar. Birleşmeden sonra doğrudan çağrıya döner.
- * Calls a producer whose last argument is the language. Three of them get that argument in parallel branches;
- * the type check is silent here until those are merged, then these become plain calls again.
- */
-const inReaderLanguage = <A extends unknown[], R>(produce: (...a: A) => R, ...given: unknown[]): R => produce(...(given as A));
-
 if (langIdx >= 0 && langArgument !== "tr" && langArgument !== "en") {
   console.error(T.badLanguage(langArgument));
   process.exit(1);
@@ -670,7 +662,7 @@ if (yol === "yansıt" || yol === "yansit") {
   }
   try {
     const kaynak = readFileSync(dosya, "utf8");
-    const çıktı = yüz === "md" ? inReaderLanguage(prizmaMd, kaynak, LANG) : yansıt(kaynak, yüz);
+    const çıktı = yüz === "md" ? prizmaMd(kaynak, LANG) : yansıt(kaynak, yüz);
     if (hedef) { writeFileSync(hedef, çıktı, "utf8"); console.log(T.faceWritten(yüz.toUpperCase(), hedef)); }
     else process.stdout.write(çıktı);
     process.exit(0);
@@ -822,7 +814,7 @@ if (yol === "ogret") {
   const konu = args[1] && !args[1].startsWith("--") ? args[1] : undefined;
   if (konu) {
     const { beceriKartiBul } = await import("./beceri-karti.ts");
-    const kart = inReaderLanguage(beceriKartiBul, konu, undefined, LANG);
+    const kart = beceriKartiBul(konu, undefined, LANG);
     console.log(kart.metin);
     process.exit(kart.isError ? 1 : 0);
   }
