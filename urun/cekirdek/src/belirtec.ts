@@ -40,6 +40,8 @@ export interface Belirtec {
   deger: string;
   satir: number;   // 1-tabanlı
   sutun: number;   // 1-tabanlı
+  /** Emoji ya da `@seal`: `deger` asıl addır, bu alan dosyadaki yazımdır. / Emoji or `@seal`: `deger` is canonical, this is the word in the file. */
+  written?: string;
 }
 
 /** Söz dizimi ihlali — iki okuma haneli, konumlu (satır:sütun). */
@@ -47,6 +49,9 @@ export class SozDizimHatasi extends Error {
   satir: number;
   sutun: number;
   ingilizceMesaj: string;
+  /** Hatadan önce okunan belirteçler ve sayılan dil oyları (file-language.ts). / Tokens read and language votes counted before the error. */
+  tokens?: Belirtec[];
+  votes?: { tr: number; en: number };
   constructor(mesaj: string, satir: number, sutun: number, ingilizceMesaj: string) {
     super(mesaj);
     this.name = "SözDizimHatası";
@@ -112,12 +117,20 @@ export function belirtecle(kaynak: string): Belirtec[] {
 }
 
 function belirtecleHesapla(kaynak: string): Belirtec[] {
+  const belirtecler: Belirtec[] = [];
+  try { return belirtecOku(kaynak, belirtecler); }
+  catch (error) {
+    if (error instanceof SozDizimHatasi) error.tokens = belirtecler;
+    throw error;
+  }
+}
+
+function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
   // ⚠️ TÜRKÇE-KARAKTER GÜVENLİĞİ (DIL-1): kaynağı NFC'ye normalize et. macOS
   // dosyaları / bazı editörler ş·ğ·ö·ü·ç·İ'yi NFD (taban + birleşen) saklar;
   // NFD "Sözleşme" ≠ NFC "Sözleşme" string-eşitlikte → sahte bilinmeyen-tip.
   // Tüm boru hattı tek biçimde (NFC) çalışsın diye giriş sınırında düzeltilir.
   kaynak = kaynak.normalize("NFC");
-  const belirtecler: Belirtec[] = [];
   let i = 0;
   let satir = 1;
   let sutun = 1;
@@ -270,7 +283,7 @@ function belirtecleHesapla(kaynak: string): Belirtec[] {
       ilerle(); // @
       let ad = "";
       while (i < kaynak.length && AD_IC.test(kaynak[i])) { ad += kaynak[i]; ilerle(); }
-      if (ad !== "mühür") {
+      if (ad !== "mühür" && ad !== "seal") {
         throw new SozDizimHatasi(
           `"@" sonrası yalnız "mühür" gelir (örn. @mühür:3f2a…), "${ad}" bulundu; mühür bir referansı içeriğine sabitler.`,
           bsSatir, bsSutun,
@@ -292,7 +305,7 @@ function belirtecleHesapla(kaynak: string): Belirtec[] {
           'The hash after "@mühür:" is empty — run the check; the mühür-kırık suggestion reports the current hash.',
         );
       }
-      belirtecler.push({ tur: "mühür", deger: hash, satir: bsSatir, sutun: bsSutun });
+      belirtecler.push({ tur: "mühür", deger: hash, ...(ad === "seal" ? { written: ad } : {}), satir: bsSatir, sutun: bsSutun });
       continue;
     }
 
@@ -365,7 +378,7 @@ function belirtecleHesapla(kaynak: string): Belirtec[] {
     // bugüne dek zaten söz dizimi hatasıydı).
     const emoji = emojiEsle(kaynak, i);
     if (emoji) {
-      belirtecler.push({ tur: "ad", deger: emoji.ad, satir: bsSatir, sutun: bsSutun });
+      belirtecler.push({ tur: "ad", deger: emoji.ad, written: emoji.sozce, satir: bsSatir, sutun: bsSutun });
       ilerle(emoji.sozce.length);
       continue;
     }
