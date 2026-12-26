@@ -46,7 +46,9 @@ import {
 // ⏸️ Karar yazımı belge biçimlemez: yazıcının kendi kaydetmesi süresince
 // biçimlendirici YALNIZ o belge için askıya alınır (ölçülmüş Kusur 1).
 import { bicimAskisi } from "./bicimlendir.ts";
+import { dilAyariDegistiMi } from "./dil.ts";
 import { documentLanguage } from "./document-language.ts";
+import { translationIsSettling } from "./project-translation.ts";
 // 📬 VIT-POSTA-A01: kapı listesini üreten TEK göz. Kapsam süzgeci de burada tek
 // evrendedir — eskiden bu dosyada tarama globunun yanında ELLE yazılmış ikinci
 // bir düzenli ifade yaşıyordu ve ikisi ayrışmıştı (RED-2 dersi).
@@ -508,7 +510,9 @@ export function onayKuyruguKaydi(
   // sessiz kaldı). Değişen dosya açılıp tazelenir; silinen dosyanın kapıları düşer.
   const izleyici = vscode.workspace.createFileSystemWatcher("**/*.sar");
   const diskTazele = async (uri: vscode.Uri): Promise<void> => {
-    if (kapsamDisi(uri)) return;
+    // Dil değişimi yüzlerce dosya yazar; kapıları ardından gelen tek denetim turu getirir.
+    // A language switch writes hundreds of files; the one audit round after it brings the gates.
+    if (kapsamDisi(uri) || translationIsSettling()) return;
     try {
       olcum.acilanBelge += 1; olcum.olaydanAcilanBelge += 1; olcum.diskAcilanBelge += 1;   // disk olayı: YALNIZ o dosya
       tazele(await vscode.workspace.openTextDocument(uri));
@@ -534,8 +538,9 @@ export function onayKuyruguKaydi(
   // Simge ile kelime satır sonundaki BOŞ aralığa oturur; ipucu ayrı ve süssüz
   // bir dekorla bütün satırda kalır ve nabız atışında el değiştirmez.
   const sari = rozetRenkleri().terfi;
-  const davetDolu = vscode.window.createTextEditorDecorationType(satirSonuSecenekleri(
+  const doluKur = (): vscode.TextEditorDecorationType => vscode.window.createTextEditorDecorationType(satirSonuSecenekleri(
     vscode, baglam.extensionUri, "onayBekliyor", "parlak", { metin: ONAY_YUZEY_METINLERI.bekliyorSus, renk: sari }));
+  let davetDolu = doluKur();
   const davetBos = vscode.window.createTextEditorDecorationType(satirSonuSecenekleri(
     vscode, baglam.extensionUri, "onayBekliyor", "sonuk"));
   const davetIpucu = vscode.window.createTextEditorDecorationType({});
@@ -733,7 +738,13 @@ export function onayKuyruguKaydi(
     kutu, iz,
     izleyici,
     gecikmeliTazele,
-    davetKalbi, davetDolu, davetBos, davetIpucu, degisti,
+    davetKalbi, { dispose: () => davetDolu.dispose() }, davetBos, davetIpucu, degisti,
+    // Kelime dekorun içinde durur; dil değişince dekor yeni dilde yeniden kurulur. / The word lives in the decoration, so a new language needs a new one.
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!dilAyariDegistiMi(e)) return;
+      davetDolu.dispose(); davetDolu = doluKur();
+      susle(); degisti.fire();
+    }),
     // Ana tanı hattı görüntüsünü tazeleyince kuyruk yeniden yerleşir. Onay yüzeyi
     // kendi tam turunu KURMAZ. (PRF-TA-A03: susuş bildirimi diye bir olay yoktur.)
     anaGoruntuDegisti(() => { void tumunuTara().then(() => { susle(); degisti.fire(); }); }),

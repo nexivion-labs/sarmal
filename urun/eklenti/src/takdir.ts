@@ -25,6 +25,7 @@ import { belirtecle } from "../../cekirdek/src/belirtec.ts";
 import { ayristir } from "../../cekirdek/src/ayristirici.ts";
 import { projectLanguage } from "../../cekirdek/src/project-language.ts";
 import { wordFor, writtenForm, type Lang } from "../../cekirdek/src/vocabulary.ts";
+import { dilAyariDegistiMi } from "./dil.ts";
 import { documentLanguage } from "./document-language.ts";
 import type { Dugum } from "../../cekirdek/src/sozdizim.ts";
 // VIT-POSTA-A02 devamı: ekleme noktası doğrulaması karar yazımıyla AYNI evden
@@ -196,9 +197,10 @@ export function takdirKaydi(baglam: vscode.ExtensionContext): void {
   const doluSusu = vscode.window.createTextEditorDecorationType({
     after: { color: kalp },
   });
-  const davetDolu = vscode.window.createTextEditorDecorationType({
+  const doluKur = (): vscode.TextEditorDecorationType => vscode.window.createTextEditorDecorationType({
     after: { contentText: TAKDIR_METINLERI.bekliyorSus, color: kalp },
   });
+  let davetDolu = doluKur();
   const davetBos = vscode.window.createTextEditorDecorationType({
     after: { contentText: "  🤍", color: `${kalp}55` },
   });
@@ -337,7 +339,14 @@ export function takdirKaydi(baglam: vscode.ExtensionContext): void {
     }),
     davetKalbi, susleGecikmeli,
     { dispose: () => { for (const t of acikKutular.values()) t.dispose(); acikKutular.clear(); } },
-    doluSusu, davetDolu, davetBos, degisti,
+    doluSusu, { dispose: () => davetDolu.dispose() }, davetBos, degisti,
+    // Kelime dekorun içinde durur; dil değişince dekor yeni dilde yeniden kurulur. / The word lives in the decoration, so a new language needs a new one.
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!dilAyariDegistiMi(e)) return;
+      davetDolu.dispose(); davetDolu = doluKur();
+      kutu.options = { placeHolder: TAKDIR_METINLERI.yerTutucu, prompt: TAKDIR_METINLERI.istem };
+      susle(); degisti.fire();
+    }),
   );
   susle();
 }

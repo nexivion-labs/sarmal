@@ -4,7 +4,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { kabukSifirla, kabuk } from "./kabuk-kur.ts";
 import { languages, window } from "./vscode-sahtesi.ts";
-import { closeEditors, openDocument, refuse } from "./editor-simulation.ts";
+import { closeEditors, configurationChanged, openDocument, refuse } from "./editor-simulation.ts";
 import { ayristir } from "../../cekirdek/src/ayristirici.ts";
 import { belirtecle } from "../../cekirdek/src/belirtec.ts";
 import { findSourceLanguage } from "../../cekirdek/src/file-language.ts";
@@ -12,6 +12,7 @@ import { translateText } from "../../cekirdek/src/translate-text.ts";
 import { onayKapilariTopla, kararIsle, UcusDefteri, adimOnayDegeri, adimBeklerDegeri, type YazimKabugu } from "../src/onay-cekirdek.ts";
 import { ATESLEMIS_TANI } from "../src/yuzey-cekirdek.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
+import { yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
 
 let lens: { provideCodeLenses(d: unknown): { command: { arguments: unknown[] } }[] } | undefined;
 (languages as Record<string, unknown>)["registerCodeLensProvider"] = (_: unknown, p: typeof lens) => { lens = p; return { dispose() {} }; };
@@ -103,6 +104,20 @@ test("existing feedback is replaced in both languages", async () => {
     assert.equal(doc.getText(), source.replace("eski not", "yeni not"));
     closeEditors();
   }
+});
+
+test("the waiting note at the end of the line changes its language with the setting", async () => {
+  const w = window as unknown as Record<string, unknown>, notes: string[] = [];
+  w["createTextEditorDecorationType"] = (o: { after?: { contentText?: string } }) => { if (/[a-zç]/u.test(o.after?.contentText ?? "")) notes.push(o.after!.contentText!.trim()); return { key: "x", dispose() {} }; };
+  openDocument(FILE, { text: DONE, show: true });
+  const context = { subscriptions: [] as { dispose(): unknown }[] };
+  contexts.push(context);
+  takdirKaydi(context as never);
+  try {
+    yuzeyDiliniAyarla("en");
+    configurationChanged.fire({ affectsConfiguration: (k: string) => k === "sarmal.dil" });
+    assert.deepEqual(notes.map((n) => n.replace(/^\P{L}+/u, "")), ["geribildirimini bekliyor", "awaiting your feedback"]);
+  } finally { yuzeyDiliniAyarla("tr"); }
 });
 
 test("a refused feedback edit leaves the file alone and says so", async () => {
