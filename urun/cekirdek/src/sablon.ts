@@ -11,6 +11,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { CiktiDili } from "./cevir.ts";
+import { translateText } from "./translate-text.ts";
+import { toLower } from "./vocabulary.ts";
 
 const SABLON_KOK = fileURLToPath(new URL("../../../ogreti/sablon/", import.meta.url));
 
@@ -22,44 +24,49 @@ interface SablonKimlik {
 }
 
 /**
- * MGZ-A11 · İngilizce yüzün tek ilkesi: başlık ve bekçi notunun İngilizce hanesi.
- * Şablonun kendisi (.sar dosyası) her dilde aynı Türkçe kaynaktır; yalnız onu
- * tanıtan düzyazı çevrilir ve dosyadaki adları (tip, alan, tanı kimliği) aynen anar.
+ * Şablonun İngilizce hâli (IKD-DIL-A06): tür adı, elle yazılmış dosyası, başlığı ve bekçi notu.
+ * Dosyalar bilerek `.sar.txt` adını taşır: bu depo Türkçedir ve `.sar` adlı bir dosyayı git süzgeci ile dil geçişi
+ * çevirirdi; panel de şablondaki örnek ajanı gerçek sanırdı.
+ * The English side of a template: the name of its kind, its hand-written file, its title and the note about the audit.
+ * The files are named `.sar.txt` on purpose: this repository is Turkish, so the git filter and the language switch would
+ * convert a `.sar` file, and the panel would take the sample agent for a real one.
  */
-const SABLON_INGILIZCE: Record<string, { baslik: string; bekci: string }> = {
-  "proje": {
-    baslik: "🌱 Proje BIRTH — <varlık>_anadizin.sar (the ROOT). ONE application. Technology first, then the plan with its axes.",
-    bekci: "ana-yok (the entry file is required) · konisiz-adım (an Adım in geliştirmede must carry a cone). ⚖️ If there will later be several apps or shared auth → choose `çalışmaalanı` (the garden)." },
-  "çalışmaalanı": {
-    baslik: "🏡 ÇalışmaAlanı (GARDEN) BIRTH — a multi-application setup on a single identity base. Every Uygulama carries its own Teknoloji and binds to the shared base and identity with çağır.",
-    bekci: "ana-yok · rafsız-anadizin · anadizin-plan-karışması. The long-term shape (the garden) decides the container — today's single app goes INSIDE it as an Uygulama." },
-  "blok": {
-    baslik: "🪵 Blok BIRTH — the plan body: Faz(time) → Blok(work) → Katman(technology, bound to a Takım; the technology escape only at the moment of birth) → Adım; a Blok lives only in a Faz body, the Faz is mandatory and every Faz is in its own prefix-numbered file under is/plan/faz/ (MIM-1.2); the mevsim field and the çağır list do not form a Blok binding.",
-    bekci: "konisiz-adım — an Adım in durum: geliştirmede must carry a cone (görev·kabul·bağımlı)." },
-  "adım": {
-    baslik: "🎯 Adım BIRTH — CONE-filled (a bare Adım is blind drift; the player guesses).",
-    bekci: "konisiz-adım — once it moves to durum: geliştirmede the cone is REQUIRED (görev/kabul/üretir/bağımlı/referans)." },
-  "sözleşme": {
-    baslik: "📜 Sözleşme BIRTH — the MEETING POINT (contract-first). Ekran and Uç derive from it.",
-    bekci: "sözleşmesiz-uç — every Uç must bind to a Sözleşme. Write the Sözleşme FIRST." },
-  "arkayüz": {
-    baslik: "🔌 BACKEND BIRTH (`arkayüz`) — the backend leg: the Uç IMPLEMENTS the contract and declares its production place.",
-    bekci: "sözleşmesiz-uç (Uç→Sözleşme) · production place (dosya: where the code lands — the artefact declares its own place)." },
-  "ekran": {
-    baslik: "🖼️ Ekran BIRTH — the Sözleşme comes FIRST; the Ekran and the Uç derive from that contract.",
-    bekci: "öksüz-düğme · kavuşumsuz-ekran · sözleşmesiz-uç. Write the Sözleşme FIRST (contract-first)." },
-  "beceri": {
-    baslik: "🎓 Beceri BIRTH — a capability promoted from a lesson (a Yetenek plus stack Beceri pair).",
-    bekci: "eksik-alan — a Beceri has 9 required fields: kod·sağlar·yığın·ne·neZaman·kurallar·örnek·antiDesen·uygular. ≤300 lines; an Adım binds it with kullanır:." },
-  "etmen": {
-    baslik: "🤖 Etmen BIRTH — 7 required fields (identity + capability + isolated memory + constitution).",
-    bekci: "eksik-alan — an Etmen has 7 required fields: kod·tür·uzmanlık·yetki·bellek·ne·uygular. tür∈{apex,yönetici,uzman}." },
-  "mekanizma": {
-    baslik: "🔩 Mekanizma BIRTH — cross-cutting infrastructure is declared ONCE; an Adım takes a REFERENCE and does NOT CONTAIN it.",
-    bekci: "faz is a free label · order between modules is the bağımlı DAG · if an Adım CONTAINS the mechanism, the single-declaration rule is broken." },
-  "döngü": {
-    baslik: "🔁 Döngü BIRTH — the home of repeating work: it turns with its tetik and STOPS on durunca or turLimiti.",
-    bekci: "eksik-alan — durunca and/or turLimiti is REQUIRED (a loop without an exit cannot be written); the runner stops a no-progress loop early; every turn is written to the trace." },
+interface EnglishTemplate extends SablonKimlik { kind: string }
+
+const ENGLISH_TEMPLATES: Readonly<Record<string, EnglishTemplate>> = {
+  "proje": { kind: "project", dosya: "en/project.sar.txt",
+    baslik: "🌱 NEW PROJECT — <name>_main.sar (the ROOT file). ONE application. The technology comes first, then the plan.",
+    bekci: "every project needs a root file · step-without-cone (a step that is in-progress needs its full context). ⚖️ If several apps or a shared sign-in will come later, choose `workspace` (the garden)." },
+  "çalışmaalanı": { kind: "workspace", dosya: "en/workspace.sar.txt",
+    baslik: "🏡 NEW WORKSPACE (the garden) — several applications on one shared sign-in. Every App has its own technology and uses the shared base through call.",
+    bekci: "every workspace needs a root file · root-without-shelves · plan-in-root-file. The long-term shape (the garden) decides the container; the single app of today goes INSIDE it as an App." },
+  "blok": { kind: "block", dosya: "en/block.sar.txt",
+    baslik: "🪵 NEW BLOCK — the body of a plan: Phase (time) → Block (work) → Layer (technology, tied to a Team) → Step. A block lives only in the body of a phase, and every phase has its own numbered file under work/plan/phase/.",
+    bekci: "step-without-cone — a step with status: in-progress needs its full context (task · acceptance · dependsOn)." },
+  "adım": { kind: "step", dosya: "en/step.sar.txt",
+    baslik: "🎯 NEW STEP — with its full context (a bare step makes whoever does it guess).",
+    bekci: "step-without-cone — once the status is in-progress, the context is REQUIRED (task · acceptance · produces · dependsOn · references)." },
+  "sözleşme": { kind: "contract", dosya: "en/contract.sar.txt",
+    baslik: "📜 NEW CONTRACT — the MEETING POINT (contract first). The Screen and the Endpoint follow from it.",
+    bekci: "every Endpoint must name a Contract. Write the contract FIRST." },
+  "arkayüz": { kind: "backend", dosya: "en/backend.sar.txt",
+    baslik: "🔌 NEW BACKEND PART — the Endpoint IMPLEMENTS the contract and says where its code lives.",
+    bekci: "every Endpoint must name a Contract · `file` says where the code will be written." },
+  "ekran": { kind: "screen", dosya: "en/screen.sar.txt",
+    baslik: "🖼️ NEW SCREEN — the CONTRACT comes first; the Screen and the Endpoint follow from it.",
+    bekci: "orphan-button · screen-without-meeting-point · every Endpoint must name a Contract. Write the contract FIRST." },
+  "beceri": { kind: "skill", dosya: "en/skill.sar.txt",
+    baslik: "🎓 NEW SKILL — a lesson that became something the system can do again (a Capability and a Skill for one stack).",
+    bekci: "missing-field — a Skill has 9 required fields: id · provides · stack · what · when · rules · example · antiPattern · applies. At most 300 lines; a step declares it with `uses`." },
+  "etmen": { kind: "agent", dosya: "en/agent.sar.txt",
+    baslik: "🤖 NEW AGENT — 7 required fields (identity, capability, separate memory, constitution).",
+    bekci: "missing-field — an Agent has 7 required fields: id · kind · expertise · access · memory · what · applies. kind ∈ {apex, manager, specialist}." },
+  "mekanizma": { kind: "mechanism", dosya: "en/mechanism.sar.txt",
+    baslik: "🔩 NEW MECHANISM — shared infrastructure is declared ONCE; a step REFERS to it and does NOT CONTAIN it.",
+    bekci: "`phase` is a free label here · the order between modules follows from `dependsOn` · a step that CONTAINS a mechanism breaks the single declaration." },
+  "döngü": { kind: "loop", dosya: "en/loop.sar.txt",
+    baslik: "🔁 NEW LOOP — the home of work that repeats: its trigger starts it, stopWhen or maxRounds STOPS it.",
+    bekci: "missing-field — stopWhen, maxRounds or both are REQUIRED (a loop without an exit cannot be written); the runner ends a loop that makes no progress, and every round is recorded." },
 };
 
 // Doğuş sırasına göre (MIM-4 omurgası): kök → sözleşme → yüzey/arkayüz → etmen/mekanizma.
@@ -99,9 +106,9 @@ const SABLONLAR: Record<string, SablonKimlik> = {
     bekci: "eksik-alan — durunca ve/veya turLimiti ŞART (çıkışsız döngü yazılamaz); koşucu ilerlemesiz-döngüyü erken durdurur; her tur trace'e yazılır." },
 };
 
-/** Şablon türleri (doğuş sırasında). */
-export function sablonTurleri(): string[] {
-  return Object.keys(SABLONLAR);
+/** Şablon türleri (doğuş sırasında), istenen dilde. / The kinds of templates in birth order, in the given language. */
+export function sablonTurleri(dil: CiktiDili = "tr"): string[] {
+  return dil === "en" ? Object.values(ENGLISH_TEMPLATES).map((t) => t.kind) : Object.keys(SABLONLAR);
 }
 
 /**
@@ -150,58 +157,70 @@ export function mimariDiyalog(dil: CiktiDili = "tr"): string {
   ].join("\n");
 }
 
-/** MGZ-A11: mimari diyaloğun İngilizce hanesi — aynı sorular aynı sırayla, dosyadaki adlarla. */
+/** Mimari diyaloğun İngilizcesi: aynı sorular aynı sırada, yalnız İngilizce adlarla. / The architecture dialogue in English: the same questions in the same order. */
 const MIMARI_DIYALOG_EN: readonly string[] = [
-  "🏛️ ARCHITECTURE DIALOGUE (EVRE-0 · BEFORE writing, once — the CONTAINER is born first):",
-  "   YOU are the architect; the machine follows whatever you write. Choose the CONTAINER FIRST, THEN fill it in.",
+  "🏛️ ARCHITECTURE DIALOGUE (once, BEFORE you write anything; the CONTAINER comes first):",
+  "   YOU are the architect, and the engine follows whatever you write. Choose the CONTAINER FIRST, THEN fill it.",
   "",
-  "   ⓪ 🧭 CONTAINER TYPE — is this ONE application or a multi-application GARDEN? (the entity axis ·",
-  "      canon: siniflama { tip: \"ÇalışmaAlanı\" | \"Uygulama\" | \"Proje\" }):",
-  "        • 🌱 Proje        = one app, one tree (small work) — auth lives inside it.",
-  "        • 🌳 Uygulama     = one app; it lives INSIDE a ÇalışmaAlanı (a tree in the garden).",
-  "        • 🏡 ÇalışmaAlanı = the GARDEN: one base · ONE AUTH · shared law; many Uygulama nodes in parallel INSIDE it",
-  "          (each app carries its own Teknoloji — a DIFFERENT stack is allowed; all bind to the shared base and identity with çağır).",
-  "      ⚖️ DECISION RULE: \"will ANOTHER app or technology come later? shared auth?\" → if YES, choose",
-  "      ÇalışmaAlanı and put today's app INSIDE it as an Uygulama. ⚠️ The LONG-TERM SHAPE decides the container —",
-  "      NOT today's single delivery (lesson of 2026-07-14: a single-app target must not COLLAPSE the whole architecture).",
-  "      Template: basla { tur: \"proje\" | \"çalışmaalanı\" }. If you are not sure, ASK siniflama (do not invent).",
+  "   ⓪ 🧭 WHICH CONTAINER? One application, or a GARDEN with several?",
+  "      (the definitions: siniflama { tip: \"Workspace\" | \"App\" | \"Project\" }):",
+  "        • 🌱 Project   = one app, one tree (small work); it has its own sign-in.",
+  "        • 🌳 App       = one app that lives INSIDE a Workspace (a tree in the garden).",
+  "        • 🏡 Workspace = the GARDEN: one base · ONE SIGN-IN · shared rules; many apps grow side by side in it",
+  "          (every app has its own technology, a DIFFERENT stack is fine; all of them use the shared base through call).",
+  "      ⚖️ HOW TO DECIDE: will ANOTHER app or technology join later? Is a shared sign-in needed? If YES, choose the",
+  "      Workspace and put the app of today INSIDE it as an App. ⚠️ The LONG-TERM SHAPE decides, NOT the one delivery",
+  "      of today: a goal of a single app must not bring down the whole architecture later.",
+  "      Template: basla { tur: \"project\" | \"workspace\" }. If you are not sure, ASK siniflama; do not guess.",
   "",
-  "   AFTER choosing the container:",
-  "   ① 🌀 WHAT ARE THE Faz NODES? — growth periods; they build the time axis.",
-  "   ② 🔑 WHERE IS THE SINGLE-AUTH BASE? — in a multi-app setup identity lives at ONE point (taban/kimlik · SZL-AUTH);",
-  "      every application binds with `çağır` (the garden pattern is first-class in the engine: ÇalışmaAlanı).",
-  "   ③ 🌿 TECHNOLOGY → FOLDER architecture? — which folders does the technology give birth to (Kitaplık/Raf + yol:)?",
-  "   ④ 🎨 DESIGN SYSTEM — if the project has a FRONTEND this question cannot be skipped. The design system is declared",
-  "      ONCE and every screen binds to it; a system built after the screens are written forces every written screen",
-  "      to be reworked. Its declaration is the `Tema` node and it carries the role NAMES (renkler · tipografi · boşluk",
-  "      · yuvarlaklık); colour and size VALUES are not written into the .sar file, they live in the technology file of the",
-  "      `dosya:` declaration. The system itself is a piece of work: let the first Adım of the frontend Blok produce the",
-  "      Tema (üretir: [ TEM-… ]) and let the screen Adım nodes depend on it — if that Adım is missing from the plan the",
-  "      system is forgotten and every screen invents its own colour.",
-  "      Design ELEMENTS go into the plan too: reusable parts are declared with `Bileşen`, motion with",
-  "      `Canlandırma` and the icon set with `İkon` nodes, and the screens refer to them.",
-  "      Do not invent the concept's name; ask the `kavram` tool and write it into the cone by its canonical path.",
+  "   When the container is chosen:",
+  "   ① 🌀 WHICH PHASES are there? They are the periods of growth, and they build the time axis.",
+  "   ② 🔑 WHERE does the ONE SIGN-IN live? With several apps, identity lives at ONE place (base/identity · CTR-AUTH),",
+  "      and every app connects to it with `call`.",
+  "   ③ 🌿 TECHNOLOGY → FOLDERS: which folders does the technology bring (Library and Shelf, each with a path)?",
+  "   ④ 🎨 DESIGN SYSTEM: with a FRONTEND this question cannot be skipped. The design system is declared ONCE and every",
+  "      screen uses it; if it comes after the screens, every finished screen has to be touched again. It is declared as",
+  "      a `Theme`, which carries the NAMES of the roles (colors · typography · spacing · radius). The VALUES of colors",
+  "      and sizes are not written into the .sar file; they live in the file of the technology that `file` points to.",
+  "      The system is a piece of work of its own: let the first Step of the frontend Block produce the Theme",
+  "      (produces: [ THM-… ]) and let the steps of the screens depend on it. Without that step in the plan the system is",
+  "      forgotten, and every screen invents its own colors.",
+  "      The parts of the design go into the plan as well: reusable parts as `Component`, motion as `Animation`, the set",
+  "      of icons as `Icon`, and the screens refer to them. Do not invent names for concepts: ask the tool `kavram` and",
+  "      write the path it gives you.",
   "",
-  "⚠️ GOLDEN RULE: the anadizin draws the ARCHITECTURE (Kitaplık/Raf/yol = the folder tree). The plan",
-  "   (Faz→Blok→Katman→Adım) is NOT EMBEDDED in the anadizin — it lives in a SEPARATE .sar under is/plan/",
-  "   (guard: anadizin-plan-karışması). A Blok is a VERTICAL SLICE: front + back + security TOGETHER,",
-  "   not a silo; the Blok MAKES THEM MEET (guards: silo-blok · kavuşumsuz-paralellik).",
+  "⚠️ THE GOLDEN RULE: the root file draws the ARCHITECTURE (Library, Shelf, path = the folder tree). The plan",
+  "   (Phase → Block → Layer → Step) does NOT go into it; it lives in SEPARATE .sar files under work/plan/",
+  "   (the audit checks this: plan-in-root-file). A Block is a VERTICAL SLICE: frontend, backend and security TOGETHER,",
+  "   not a silo; the block is where they MEET (silo-block · parallel-without-meeting-point).",
 ];
 
+/** İstenen türün anahtarı: iki dilin tür adını da tanır. / The key of a kind; the names of both languages are accepted. */
+function templateKey(tur: string): string | undefined {
+  const turkish = tur.toLocaleLowerCase("tr");
+  if (Object.hasOwn(SABLONLAR, turkish)) return turkish;
+  const english = toLower(tur, "en");
+  return Object.keys(ENGLISH_TEMPLATES).find((k) => ENGLISH_TEMPLATES[k].kind === english);
+}
+
 /**
- * Bir tür için başlık + şablon metni + bekçi notu döner (tek kaynak: sablon/*.sar).
+ * Bir tür için başlık + şablon metni + bekçi notu döner (tek kaynak: sablon/*.sar, İngilizcesi sablon/en/*.sar.txt).
  * Bilinmeyen tür → undefined. Dosya okunamazsa fırlatmaz, açıklayıcı metin döner.
+ * Kurulumun çalışma kopyası öteki dile çevrilmiş olsa bile şablon istenen dilde çıkar; doğru dildeki dosya hiç değişmez.
+ * The template comes out in the requested language even when the working copy of the installation was converted to the
+ * other one; a file that is already in the right language is returned as it is.
  */
 export function sablonMetni(tur: string, dil: CiktiDili = "tr"): { baslik: string; sablon: string; bekci: string } | undefined {
-  const anahtar = tur.toLocaleLowerCase("tr");
-  const k = SABLONLAR[anahtar];
-  if (!k) return undefined;
+  const anahtar = templateKey(tur);
+  if (anahtar === undefined) return undefined;
+  const k = dil === "en" ? ENGLISH_TEMPLATES[anahtar] : SABLONLAR[anahtar];
   let sablon: string;
   try {
-    sablon = readFileSync(SABLON_KOK + k.dosya, "utf8").trimEnd();
+    sablon = translateText(readFileSync(SABLON_KOK + k.dosya, "utf8"), dil).text.trimEnd();
   } catch (e) {
-    sablon = `// ✖ Şablon dosyası okunamadı (${k.dosya}): ${(e as Error).message}`;
+    sablon = dil === "en"
+      ? `// ✖ The template file could not be read (${k.dosya}): ${(e as Error).message}`
+      : `// ✖ Şablon dosyası okunamadı (${k.dosya}): ${(e as Error).message}`;
   }
-  const en = dil === "en" ? SABLON_INGILIZCE[anahtar] : undefined;
-  return { baslik: en?.baslik ?? k.baslik, sablon, bekci: en?.bekci ?? k.bekci };
+  return { baslik: k.baslik, sablon, bekci: k.bekci };
 }

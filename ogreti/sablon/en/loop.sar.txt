@@ -1,0 +1,15 @@
+// 🔁 LOOP TEMPLATE — the home of work that repeats (with a guarantee that it ends).
+//    The audit checks (`missing-field`): a loop cannot be written WITHOUT stopWhen, maxRounds or both;
+//    a loop without an exit is refused at the door. trigger ∈ {condition, manual, event, schedule}.
+//    The runner also stops a loop that MAKES NO PROGRESS: two identical rounds end it early.
+//    To run it: sarmal run-loop <ID> [folder] (for event and schedule add --watch [--interval ms]).
+//    Every round is written to .sarmal/trace; there is no loop without a record.
+
+Loop( id: LOP-X, name: "<short-name>",
+      trigger: condition,                  // condition: repeats UNTIL stopWhen is true (true from the start: zero rounds)
+                                           // manual: starts at once · event: when a .sar file changes · schedule: at an interval
+      runs: [ STP-X ],                     // the chain of steps that runs in every round (one round = produce → audit → repair)
+      stopWhen: "check.errors == 0",       // understood today: check.errors == 0 · check.warnings <= N · status(ID) == done
+      maxRounds: 5,                        // the absolute limit: it stops here even if stopWhen never becomes true
+      what: "<WHAT this loop repeats and WHY: write the intent>",
+      boundary: "<what it does NOT touch: budget per round, protected files>" )

@@ -1,0 +1,14 @@
+// 📜 CONTRACT TEMPLATE — the MEETING POINT (contract first).
+//    Frontend and backend agree FIRST, in writing; both the screen and the endpoint follow FROM HERE.
+//    Neither side changes unless the contract changes, which is the strongest protection against drift.
+//    The audit checks: every endpoint must name a contract.
+
+Contract( id: CTR-Example, version: "1.0",
+          what: "<what this contract settles, in one sentence>",
+          request: "<the fields that are sent, for example email + password>",
+          response: "<the fields that come back and the error codes, for example token · errors: 401, 429>" )
+
+// How it is used (in OTHER files):
+//   Screen   → Form( applies: CTR-Example )        // the frontend HONORS the contract
+//   Endpoint → Endpoint( contract: CTR-Example )   // the backend IMPLEMENTS the contract
+//   A contract shared by several apps → `call CTR-Example`

@@ -1,0 +1,32 @@
+// 🎓 SKILL TEMPLATE — something the system has learned and can do again.
+//    How a skill is born: a lesson first goes into a Memory record; a lesson that proves useful again and
+//    again is PROMOTED to a skill (the engine reminds you with `skill-promotion`). A skill has at most 300 lines.
+//    The CONSUMER declares the link: a step says `uses: SKL-…`; the skill keeps NO list of tasks.
+//    The audit checks (`missing-field`) 9 required fields: id · provides · stack · what · when · rules · example · antiPattern · applies.
+
+// ① CAPABILITY — what can be done, independent of the stack (the graph's answer to "who provides this?")
+Capability( id: CAP-Example ) {
+  what: "<what can be done, independent of the stack, in one sentence>"
+}
+
+// ② SKILL — that capability in ONE concrete stack (another stack = another skill)
+-->|
+  ## Purpose
+  <which lesson this skill comes from, and what it makes repeatable>
+  ## Scope
+  <which situations it covers · what it does NOT cover>
+  ## Outcome
+  <what a step that uses this skill gets right>
+|<--
+Skill( id: SKL-Example,
+       provides: CAP-Example,
+       stack: universal,                    // flutter · react · fastapi · universal
+       what: "<WHAT this skill does, in one sentence>",
+       when: "<the situation in which it applies>",
+       rules: [ "<a firm rule to follow 1>", "<rule 2>" ],
+       example: "<a concrete example: a small piece that can be copied>",
+       antiPattern: "<do NOT do this: the most common mistake>",
+       applies: CON-X )
+
+// The step that uses it (in ANOTHER file) declares:
+//   Step( id: STP-X, ..., uses: SKL-Example, status: in-progress )

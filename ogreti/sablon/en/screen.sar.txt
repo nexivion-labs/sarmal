@@ -1,0 +1,54 @@
+// 🖼️ SCREEN TEMPLATE — CONTRACT FIRST. The contract comes first; the screen and the endpoint follow from it.
+//    Three trees (plan · surface · backend) MEET in one contract.
+//    The audit checks: a button that leads nowhere (`orphan-button`: calls or navigatesTo) · a screen that no
+//    step produces (`screen-without-meeting-point`) · a screen without a theme (`screen-without-theme`) · a text
+//    without a style (`text-without-scale`) · a color written as a value (`raw-color`) · an endpoint without a contract.
+//
+// ❓ QUESTIONS THAT GUIDE YOU (answer them and leave no gaps; a question without an answer is a guess later):
+//    1. PURPOSE: WHAT does this screen do, what does the user get from it? → write it in the task of the step.
+//    2. STATES: what do empty / loading / filled / error look like? → task and acceptance, point by point.
+//    3. DATA: which fields are shown or collected, and which State do they use? → contract and dataKey.
+//    4. MEETING POINT: which step produces it (references), which endpoint does it call (calls)? → connect the edges.
+//    5. THEME: which design system? Which typography role does each text have (heading1..4 · body · label)?
+//       → theme: THM-… and a style for every Text. Write ROLES, not values.
+//    6. MOCKUP: if there is a Figma or HTML mockup, do NOT summarize it. Declare a Mockup node and refer to it: references: [ MOK-… ].
+//    7. BOUNDARY: what is NOT the job of this screen? → write it in the boundary of the step.
+
+// ① PLAN — the step PRODUCES the screen (with its full context; every point of the intent becomes a
+//    criterion, and the review ticks them off ONE BY ONE)
+Step( id: STP-SignIn, name: "sign-in-screen",
+      task: "<what the screen is for: which states (empty/loading/error), which flow, which technology>",
+      acceptance: [ "<point 1: a measurable part of the intent, for example 'exactly one text has the role heading1'>",
+                    "<point 2: for example 'an error shows a message at the field it belongs to'>" ],
+      produces: SCR-SignIn, references: [ MOK-SignIn ],
+      dependsOn: [ TEAM-FRONTEND ], status: pending )
+
+// ② MOCKUP — the outside design AS IT IS: it is NOT SUMMARIZED, only referred to.
+Mockup( id: MOK-SignIn, what: "mockup of the sign-in screen: the Figma or HTML file as it is, not summarized",
+        file: "design/mockup/sign_in.html", source: "Figma" )
+
+// ③ DESIGN SYSTEM — declared ONCE: the NAMES of the roles are the agreement, the VALUES (hex/px)
+//    live in the theme file of the technology that `file` points to (ThemeData, :root).
+Theme( id: THM-Main, what: "the design system of the app: the agreement about the roles of its tokens",
+       file: "frontend/lib/theme/main_theme.dart",
+       colors: [ primary, secondary, accent, error, surface, background ],
+       typography: [ heading1, heading2, body, label ],
+       spacing: [ sm, md, lg ],
+       radius: [ sm, md ] )
+
+// ④ CONTRACT — the MEETING POINT: frontend and backend agree FIRST.
+Contract( id: CTR-SignIn, version: "1.0", what: "the sign-in contract",
+          request: "email + password", response: "token · errors: 401, 429" )
+
+// ⑤ SURFACE — the screen HONORS the contract (the button calls the endpoint; the shape comes from CTR-SignIn);
+//    it wears the theme, and every text has a role (write the role, never the value of a color or a size).
+Screen( id: SCR-SignIn, what: "the sign-in screen", references: STP-SignIn, theme: THM-Main ) {
+  Form( id: FRM-SignIn, what: "the sign-in form", applies: CTR-SignIn ) {
+    Text( id: TXT-Title, what: "Sign in to your account", style: heading1 )
+    TextField( id: FLD-Email, what: "the email address" )
+    Button( id: BTN-SignIn, what: "Sign in", calls: EPT-SignIn )
+  }
+}
+
+// ⑥ BACKEND — the endpoint IMPLEMENTS the contract
+Endpoint( id: EPT-SignIn, method: POST, path: "/api/v1/auth/login", contract: CTR-SignIn )

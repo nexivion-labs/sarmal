@@ -1,0 +1,17 @@
+// 🔩 MECHANISM TEMPLATE — shared infrastructure is declared ONCE; a step REFERS to it and does NOT CONTAIN it.
+//    Do NOT spread it out: a mechanism that is defined in two places has two truths.
+//    It lives on a shelf of the shared base. `phase` is a free label (there is no fixed list); the order
+//    between modules follows from `dependsOn`; a step that CONTAINS a mechanism breaks the single declaration.
+
+Mechanism( id: MEC-GOV, name: "governance", phase: "P1",
+           dependsOn: [ MEC-RBAC, MIM-0 ],
+           what: "<WHICH shared problem this mechanism solves: governance / RBAC / telemetry / audit>" ) {
+  Policy( id: POL-GOV, area: security, what: "<the operating policy>" ) {
+    Rule govGate( id: RUL-GOV-1, authority: constitution, layer: intent,
+           what: "<the firm rule to follow>" )
+  }
+}
+
+// The step that uses it (in ANOTHER file) does NOT contain it, it refers to it:
+//   call MEC-GOV
+//   Step( id: STP-X, ..., dependsOn: [ MEC-GOV ], status: in-progress )

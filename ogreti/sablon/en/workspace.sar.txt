@@ -1,0 +1,60 @@
+// 🏡 WORKSPACE TEMPLATE — <name>_main.sar (the ROOT file). Several apps, ONE sign-in.
+//    ⚠️ Workspace = GARDEN: one base · ONE SIGN-IN · shared rules; INSIDE it many apps (trees) grow side by side.
+//       Every app has ITS OWN technologies and teams (a DIFFERENT stack is fine), and all of them use the
+//       SHARED base and sign-in through `call` or `dependsOn` (10 technologies × 10 apps → ONE sign-in).
+//    WHEN: another app or technology will join later, OR a shared sign-in is needed. Just one app → template `project`.
+//       ⚖️ The LONG-TERM SHAPE decides which container is right, NOT the one delivery of today.
+//    ⚠️ ROOT FILE = ARCHITECTURE (Library, Shelf, path). The PLAN (Phase → Block → Layer → Sublayer → Step)
+//       does NOT go in here; it lives in SEPARATE .sar files under work/plan/ (the audit checks this).
+//    To fill it in, replace every <...> with a real value and choose ids that fit your project.
+
+-->|
+  ## Purpose
+  <which product family this garden grows, in one paragraph>
+  ## Scope
+  <which apps · what the shared base provides (one sign-in · shared contracts) · what it does NOT cover>
+  ## Outcome
+  <acceptance: when does the garden count as set up: the shared base and at least one app are running>
+|<--
+Workspace( id: WSP-Example, name: "example-garden",
+           what: "<one sentence: what this garden grows, several apps on one shared sign-in>" ) {
+
+  // ① SHARED TRUNK (the base) — the ground that ALL trees share: the ONE SIGN-IN lives here.
+  //    Apps connect to it with `dependsOn: [ CTR-AUTH ]` or `call`, so identity lives at ONE place.
+  Library( id: LIB-BASE, path: "base/", what: "the shared trunk: the ground that all apps share" ) {
+    Shelf( id: SHF-IDENTITY, path: "identity/", what: "the ONE SIGN-IN: shared identity and CTR-AUTH; every app calls it" )
+    Shelf( id: SHF-CONTRACTS, path: "contracts/", what: "shared contracts: the common language between apps and between frontend and backend" )
+  }
+
+  // ② APP 1 (the first tree) — has ITS OWN technologies and teams and uses the shared base.
+  //    (Every app carries its own document as well: Purpose, Scope and Outcome are required.)
+  -->|
+    ## Purpose
+    <what this app solves, in one paragraph>
+    ## Scope
+    <what it covers · what it does NOT cover>
+    ## Outcome
+    <acceptance: when does it count as finished>
+  |<--
+  App( id: APP-Website, name: "website", what: "<the first app: what it does>" ) {
+    Technology( id: NEXTJS, what: "framework for frontend and backend (the stack of this app)" )
+    Team( id: TEAM-Website, what: "the stack of the website app", dependsOn: [ NEXTJS ] )
+    Library( id: LIB-WEBSITE, path: "website/", what: "the tree of the website app (its own folder)" )
+    // Sign-in: this app does NOT build its own identity provider; it uses the shared base (dependsOn: [ CTR-AUTH ]).
+  }
+
+  // ③ APP 2 (a later tree · a DIFFERENT technology is FINE) — this is what the garden is good for:
+  //    App( id: APP-Academy, name: "academy", what: "<the second app>" ) {
+  //      Technology( id: ASTRO, what: "a different stack is no problem, it is a separate tree" )
+  //      Library( id: LIB-ACADEMY, path: "academy/", what: "the tree of the academy app" )
+  //    }   // It uses the SAME base/identity → still one sign-in, and nothing has to be rearranged.
+
+  // ④ THE LIBRARY OF THE WORK — THE LIBRARY LEVEL IS REQUIRED: shelves live INSIDE libraries, and no
+  //    bare shelf is written directly under the root. The time axis is NOT in this file but in the
+  //    files of the plan: a workspace cannot contain a phase directly, because the roof covers
+  //    several independent projects and a phase written here could not say whose calendar it is.
+  Library( id: LIB-WORK, path: "work/", what: "the library of the work: the shelves for plan and status live here" ) {
+    Shelf( id: SHF-PLAN, path: "plan/", what: "the plan tree: the plan of every app, Phase → Block → Layer → Sublayer → Step, in SEPARATE .sar files" )
+    Shelf( id: SHF-STATUS, path: "status/", what: "the handover: where we left off, written at the end of every session" )
+  }
+}

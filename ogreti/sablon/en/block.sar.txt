@@ -1,0 +1,46 @@
+// 🪵 BLOCK TEMPLATE — the body of a plan: Phase (TIME) → Block (WORK) → Layer (TECHNOLOGY) → Step (FLOW).
+//    LAYOUT: a block belongs to a phase only when it is written inside the body of that phase. The phase
+//    is required; a block without one is an error (`block-without-phase`). That is why this template
+//    comes with the skeleton of a phase. If you are opening a new phase, save the file under
+//    work/plan/phase/ with a numbered name (for example work/plan/phase/2_first_release.sar). If the
+//    block belongs to an existing phase, paste only the block into the body of that phase. The field
+//    `season` of a block and the call list of a phase do not connect the two. Layers are split by the
+//    TECHNOLOGY of the project (frontend · backend · security · review), and every layer needs a team
+//    or a technology (`layer-without-technology`). A step that is in progress needs its full context
+//    (`step-without-cone`).
+
+Phase( id: PHS-Example, name: "<name of the phase>", what: "<what this period is for>" ) {
+
+  -->|
+    ## Purpose
+    <what this block builds, in one paragraph>
+    ## Scope
+    <which layers · what it does NOT cover>
+    ## Outcome
+    <acceptance: when does the block count as finished>
+  |<--
+  Block( id: BLK-Example, name: "<name of the block>", what: "<what the block is for>", applies: ORK-7 ) {
+
+    // A layer is a slice of TECHNOLOGY and names its ground: first of all the team that does the
+    // work, with `team`; without a team, one single technology, with `uses`. The audit warns when
+    // the ground is missing. The KIND of work (decision, process, review) is not written here but in
+    // the `department` field of the sublayer. The escape stackAgnostic is NOT in this template: it
+    // is only for the start of a project that has no technology and no team yet; later the audit
+    // reports it (`misplaced-technology-escape`).
+    // THE IDEAL ORDER: Layer → Sublayer (a topic) → Step. A step written directly into a layer is
+    // allowed but only reported as information.
+    // MEETING POINT: modules of different layers do not meet directly, they meet through a CONTRACT.
+    // The step of the frontend module and the step of the backend module both name the same CTR-X in
+    // `dependsOn`; the audit checks that they do.
+    Layer( id: LYR-Example, name: "<name of the layer>", team: TEAM-Example ) {   // two ways to name the ground: `team` for a team (for example TEAM-FRONTEND), `uses` for one concrete technology
+      Sublayer( id: SUB-Example, department: coding, name: "<topic>" ) {   // for example "identity" · "cart": a sublayer is one topic inside a department
+        Step( id: STP-01, name: "<short-name>",
+              task: "<WHAT has to be done, in enough DETAIL that nobody has to guess>",
+              acceptance: [ "<criterion 1>", "<criterion 2>" ],
+              dependsOn: [ ],               // earlier steps and the contract of the meeting point, for example [ STP-00, CTR-Example ]
+              boundary: "<what it does NOT cover>",
+              status: pending )
+      }
+    }
+  }
+}

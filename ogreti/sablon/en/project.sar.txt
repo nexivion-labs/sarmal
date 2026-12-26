@@ -1,0 +1,73 @@
+// 🌱 PROJECT TEMPLATE — <name>_main.sar (the ROOT file). The root file draws the ARCHITECTURE first.
+//    ⚠️ ROOT FILE = ARCHITECTURE (Library, Shelf, path). The PLAN (Phase → Block → Layer → Sublayer → Step)
+//       does NOT go in here; it lives in SEPARATE .sar files under work/plan/.
+//    The audit checks: is there a root file, does it declare shelves, has the plan slipped into it?
+//    To fill it in, replace every <...> with a real value and choose ids that fit your project.
+//    NOTE: this folder tree is an example, not a rule. Shape it to your project; the engine follows
+//    WHATEVER you declare here.
+
+-->|
+  ## Purpose
+  <what this project solves, in one paragraph>
+  ## Scope
+  <what it covers · what it does NOT cover>
+  ## Outcome
+  <acceptance: when does it count as finished>
+|<--
+// MODE — this must be declared, there is no silent default. `strict` is the norm: between every
+// layer and its steps lives a sublayer that names a department, and no level is skipped.
+// `flexible` is a deliberate exception (a one-person experiment, a small teaching example); if you
+// choose it, write the reason next to this line.
+Project( id: PRJ-Example, name: "example-app", mode: strict, what: "<one sentence: what this project does>" ) {
+
+  // ① TECHNOLOGY — comes before everything else: no branch of work starts until its layer is tied
+  //    to a technology. THE STACK BELOW IS ONLY AN EXAMPLE and no project's default; declare your
+  //    own technologies here. An id that is declared nowhere is a broken reference: every member of
+  //    a team's dependsOn list must point to a Technology declaration.
+  Technology( id: FLUTTER, what: "frontend framework: one code base, many platforms" )
+  Technology( id: BLOC, what: "frontend state management" )
+  Technology( id: GOROUTER, what: "frontend routing" )
+  Technology( id: FASTAPI, what: "backend web framework" )
+  Technology( id: POSTGRES, what: "relational database" )
+  Team( id: TEAM-FRONTEND, what: "the frontend stack", dependsOn: [ FLUTTER, BLOC, GOROUTER ] )
+  Team( id: TEAM-BACKEND, what: "the backend stack", dependsOn: [ FASTAPI, POSTGRES ] )
+
+  // ② ARCHITECTURE — the folder tree (Library → Shelf, each with a path). Every declared path is
+  //    created on disk (sarmal <main.sar> --skeleton <folder>), and from then on the engine watches it.
+  //    THE LIBRARY LEVEL IS REQUIRED: every folder that branches is a library, and shelves live
+  //    INSIDE libraries; no bare shelf is written directly under the root. A root file created by
+  //    Sarmal has the same architecture.
+  Library( id: LIB-BASE, path: "base/", what: "common ground, shared by all trees" ) {
+    Shelf( id: SHF-CONTRACTS, path: "contracts/", what: "contracts: the COMMON LANGUAGE of frontend and backend, written first" )
+    Shelf( id: SHF-IDENTITY, path: "identity/", what: "one sign-in for everything (when there are several apps)" )
+  }
+  Library( id: LIB-FRONTEND, path: "frontend/", what: "the frontend tree, produced by TEAM-FRONTEND (Screen → Stack → ...)" )
+  Library( id: LIB-BACKEND, path: "backend/", what: "the backend tree, produced by TEAM-BACKEND (Service → Endpoint → Contract)" )
+  Library( id: LIB-WORK, path: "work/", what: "the library of the work: the shelves for plan and status live here" ) {
+    Shelf( id: SHF-PLAN, path: "plan/", what: "the plan tree: Phase → Block → Layer → Sublayer → Step in SEPARATE .sar files" )
+    Shelf( id: SHF-STATUS, path: "status/", what: "the handover: where we left off, written at the end of every session" )
+  }
+}
+
+// ③ PLAN — NOT in this file. Every phase lives in its own numbered file under plan/phase/ (for example
+//    plan/phase/1_mvp.sar); the Phase declaration is at the top, and blocks are written in its body.
+//    A block is a VERTICAL SLICE: frontend, backend and security TOGETHER, not a silo. The block is
+//    where they MEET (Screen → calls → Endpoint → contract → Contract):
+//
+//    Phase( id: PHS-MVP, name: "First Release", dueDate: "2027-06-30" ) {
+//      Block( id: BLK-Example, name: "<name of the block>", what: "<a vertical slice through one feature, end to end>" ) {
+//        Layer( id: LYR-Frontend, name: "Frontend", team: TEAM-FRONTEND ) {
+//          Sublayer( id: SUB-Frontend, name: "<department module>", department: coding ) {
+//            Step( id: STP-01, name: "<short-name>", task: "<the intent in DETAIL>", acceptance: [ "<criterion>" ], status: pending )
+//          }
+//        }
+//        Layer( id: LYR-Backend, name: "Backend", team: TEAM-BACKEND ) {
+//          Sublayer( id: SUB-Backend, name: "<department module>", department: coding ) {
+//            Step( id: STP-02, name: "<short-name>", task: "<intent>", status: pending )
+//          }
+//        }
+//        // MEETING POINT: a step produces a Screen or an Endpoint; the Screen calls the Endpoint; the Endpoint names its Contract (CTR-…)
+//      }
+//    }
+//    The next phase starts in a new file (for example plan/phase/2_v1.sar) and carries its own blocks;
+//    the field `season` and the call list of a phase do not tie a block to a phase.
