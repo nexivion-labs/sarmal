@@ -18,7 +18,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { anadizinBul } from "../../cekirdek/src/denetci.ts";
 import { okunmazMuhurlu } from "../../cekirdek/src/kimlik.ts";   // KPS-MHR-A02: mühürlü klasör canlı varlık ilan etmez
 import { iskeletPlani } from "../../cekirdek/src/iskeletci.ts";
@@ -49,13 +49,15 @@ const KAT_SINIRI = 12;
 //   üstünden ödünç alınsaydı doğuran kurulumun örtüsü doğan projenin görünümüne
 //   sızardı; bu STR-3'ün kırmızı çizgisidir.
 const ISARETCI_DOSYASI = join("oz", "siniflama", "isaretci.json");
+/** İngilizce doğan projenin işaretçisi (IKD-DIL-A06). / The pointer of a project that was born in English. */
+const ENGLISH_POINTER = join("core", "taxonomy", "pointer.json");
 const ISARETCININ_SUNDUGU = new Set([
   join("oz", "siniflama", "kayit.json"),
   join("oz", "siniflama", "rehber.json"),
 ]);
 
 /** İşaretçinin diskteki şekli — yalnız doğuran kurulumun kökünü bildirir. */
-interface KanonIsaretcisi { kanonKoku?: unknown }
+interface KanonIsaretcisi { kanonKoku?: unknown; canonRoot?: unknown }
 
 // ── 🔤 TAŞINABİLİR ADRES (EKL-F6-A08 · Founder hükmü 2026-09-16) ─────────────
 //   Doğuş paketi işaretçiye kanon kökünü artık MUTLAK değil `${SARMAL_KOK}`
@@ -101,11 +103,12 @@ export function ortamDegiskenleriniCoz(
 function isaretciKokuBul(baslangicDizin: string): string | undefined {
   let dizin = baslangicDizin;
   for (let i = 0; i < KAT_SINIRI; i++) {
-    const aday = join(dizin, ISARETCI_DOSYASI);
-    if (existsSync(aday)) {
+    for (const aday of [join(dizin, ISARETCI_DOSYASI), join(dizin, ENGLISH_POINTER)]) {
+      if (!existsSync(aday)) continue;
       try {
         const veri = JSON.parse(readFileSync(aday, "utf8")) as KanonIsaretcisi;
-        const kok = typeof veri.kanonKoku === "string" ? ortamDegiskenleriniCoz(veri.kanonKoku) : undefined;
+        const yazili = veri.kanonKoku ?? veri.canonRoot;
+        const kok = typeof yazili === "string" ? ortamDegiskenleriniCoz(yazili) : undefined;
         if (kok !== undefined && kok.length > 0 && isAbsolute(kok)) return kok;
       } catch { /* okunamayan işaretçi yok sayılır — yukarı yürüyüş sürer */ }
     }
@@ -195,6 +198,10 @@ export function yazimKokuBul(
  */
 const OGRENME_RAFI_ADI = "ogrenme";
 
+/** İngilizce doğan projede aynı raf ve dosyası: `learning/notes/feedback.sar`. / The same shelf and file in a project born in English. */
+const ENGLISH_NOTES_SHELF = "notes";
+const ENGLISH_HARVEST_FILE = "feedback.sar";
+
 /** Hasadın yazdığı dosyanın adı — doğuş paketinin öğrenme rafına koyduğu dosya. */
 export const HASAT_DOSYASI = "geribildirim.sar";
 
@@ -210,8 +217,11 @@ export function ogrenmeRafiBul(varlikKoku: string, snf: Siniflama): string | und
   let plan: ReturnType<typeof iskeletPlani>;
   try { plan = iskeletPlani(ayristir(belirtecle(readFileSync(giris, "utf8"))), snf); }
   catch { return undefined; }   // ayrıştırılamayan ilandan raf uydurulmaz
-  const raf = plan.ogeler.find((o) =>
-    o.tur === "dizin" && o.icerikRafi === true && o.yol.split("/").pop() === OGRENME_RAFI_ADI);
+  const shelf = (ad: string): { yol: string } | undefined => plan.ogeler.find((o) =>
+    o.tur === "dizin" && o.icerikRafi === true && o.yol.split("/").pop() === ad);
+  // `notes` sıradan bir klasör adıdır; yalnız `learning/` içindeyse öğrenme rafıdır. / `notes` is a common name; it counts only inside `learning/`.
+  const english = shelf(ENGLISH_NOTES_SHELF);
+  const raf = shelf(OGRENME_RAFI_ADI) ?? (english && /(?:^|\/)learning\/notes$/u.test(english.yol) ? english : undefined);
   return raf ? join(varlikKoku, raf.yol) : undefined;
 }
 
@@ -244,7 +254,7 @@ export function hasatHedefiBul(
   if (!snf) return undefined;
   const raf = ogrenmeRafiBul(kok, snf);
   if (!raf) return undefined;
-  const dosya = join(raf, HASAT_DOSYASI);
+  const dosya = join(raf, basename(raf) === ENGLISH_NOTES_SHELF ? ENGLISH_HARVEST_FILE : HASAT_DOSYASI);
   return { kok, dosya, goreli: relative(kok, dosya).split(sep).join("/") };
 }
 
@@ -527,9 +537,18 @@ export function isaretciPlani(
   const kanonKoku = [...adaylar].find((aday) =>
     aday !== hedef && kanonKokuMu(aday) && !surumeBagliEklentiYolu(aday, eklentiYolu));
   if (!kanonKoku) return { tur: "eklenti-kanonu", hedef };
-  if (!existsSync(join(hedef, dirname(ISARETCI_DOSYASI)))) return { tur: "raf-yok", hedef, kanonKoku };
+  if (!isaretciRafi(hedef)) return { tur: "raf-yok", hedef, kanonKoku };
   return { tur: "yaz", hedef, kanonKoku };
 }
+
+/** İşaretçinin yazılacağı dosya: Türkçe raf, yoksa İngilizce raf. / The pointer file: the Turkish shelf, otherwise the English one. */
+function isaretciRafi(hedef: string): string | undefined {
+  return [ISARETCI_DOSYASI, ENGLISH_POINTER].find((dosya) => existsSync(join(hedef, dirname(dosya))));
+}
+
+const ENGLISH_POINTER_INTENT = "Pointer to the Sarmal type registry. This file is NOT A COPY of the registry, it is its ADDRESS: the extension reads "
+  + "the base types from canonRoot, and the project keeps its own additions next to this file, in overlay.json; they are never written into the "
+  + "base. Written by the Sarmal command Write Canon Pointer.";
 
 /** İşaretçinin kendi anlatısı — doğuş şablonundaki niyetle aynı hükmü taşır. */
 const ISARETCI_NIYETI = "Kanon işaretçisi. Bu dosya tip sistemi kaydının KOPYASI DEĞİL, ADRESİDİR: eklenti taban kanonu "
@@ -544,8 +563,9 @@ export function isaretciYaz(hedef: string, kanonKoku: string, eklentiYolu?: stri
   if (!isAbsolute(kanonKoku)) throw new Error(`Kanon işaretçisi göreli adres taşıyamaz: ${kanonKoku}`);
   if (surumeBagliEklentiYolu(kanonKoku, eklentiYolu))
     throw new Error(`Kanon işaretçisi sürüme bağlı bir eklenti klasörünü gösteremez: ${kanonKoku}`);
-  const yol = join(hedef, ISARETCI_DOSYASI);
-  const icerik = {
+  const dosya = isaretciRafi(hedef) ?? ISARETCI_DOSYASI;
+  const yol = join(hedef, dosya);
+  const icerik = dosya === ENGLISH_POINTER ? { _intent: ENGLISH_POINTER_INTENT, canonRoot: kanonKoku } : {
     _niyet: ISARETCI_NIYETI,
     kanonKoku,
     kayit: "oz/siniflama/kayit.json",
