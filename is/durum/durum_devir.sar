@@ -70,7 +70,8 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-26", oturum: 127,
         yalnız Founder'ın bakışını bekleyen Adımlar İki Dil Mevsiminin son Blokunda durur ve öteki işleri
         bekletmez. Bu onarımın hiçbir işlemesi uzak depoya gönderilmemiştir; gönderim Founder'ın sözünü bekler.
 
-        Aşağıdaki bölümler önceki oturumların tarihidir; içlerinde adı geçen bazı Adımlar artık planda yoktur.
+        Aşağıdaki bölümler önceki oturumların tarihidir; içlerinde adı geçen bazı Adımlar artık planda yoktur;
+        Araç Köprüsü Fazının o günkü kodu FAZ-2026-KOPRU, dosyası is/plan/faz/6_arac_koprusu.sar idi.
 
         🧭 TOPARLAMA DEVRİ · OTURUM 127 (2026-12-05). Bu kayıt yalnız toparlamadır; Sarmal geliştirmesi Founder
         hükmüyle dondurulmuştur ve bu oturumda depoya geliştirme işi eklenmemiştir. Ana klasördeki işlenmemiş
@@ -95,7 +96,7 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-26", oturum: 127,
         yapılmamıştır. Founder açık adımların hangilerinin gerçekten gerekli olduğunu sormuş ve plan kanonik
         graftan ölçülmüştür: öğreti dışında 527 Adımın 446'sı tamamlanmış (yüzde 85), 69'u beklemede, 12'si
         geliştirmededir. Açık 81 Adım 19 Bloka dağılmıştır ve tamamı is/plan/faz/5_eylul_lansman.sar (69) ile
-        is/plan/faz/8_arac_koprusu.sar (12) dosyalarındadır. Geliştirmede bekleyen Adımlar EKL-F6-A01,
+        is/plan/faz/6_arac_koprusu.sar (12) dosyalarındadır. Geliştirmede bekleyen Adımlar EKL-F6-A01,
         EKL-F6-A09, HST-YUZ-A05, HST-YUZ-A06, KYN-OGR-A02, MGZ-A02, MGZ-A06, MGZ-A08, MGZ-A09, MGZ-A10, PNL-A31
         ve VIT-KIMLIK-A08'dir.
 
@@ -296,7 +297,7 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-26", oturum: 127,
         .gitkeep yazmaması (HTR-ISKELET-BOS-KLASOR-GITKEEP). Founder'ın hükmüyle Claude Code eklentisi
         hatırlatıcısı açık depodan çıkarılmıştır (5267721). Founder 25 Ekim'de yapay zekâ araçlarının beceri,
         ajan, kanca ve bellek dosyalarını Sarmal düğümleriyle eşleştiren bir araç köprüsüne hükmetmiş; sınır
-        kararıyla köprünün tesisatı FAZ-2027-KOPRU Fazında yedi Blok olarak bu depoya yazılmış ve KPR öneki
+        kararıyla köprünün tesisatı FAZ-2026-KOPRU Fazında yedi Blok olarak bu depoya yazılmış ve KPR öneki
         sicile eklenmiştir. İlk iş KPR-OLC-A01 biçim ölçümüdür.
 
         🧭 ARA DEVİR · OTURUM 116 (2026-10-22) · DOĞUŞ KANCALARININ İŞLETİM SİSTEMİNDEN BAĞIMSIZ KARŞILIĞI.
