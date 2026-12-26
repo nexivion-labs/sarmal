@@ -73,8 +73,8 @@ class Okuyucu {
   }
   bekle(tur: BelirtecTuru, ne: string, ingilizceNe: string): Belirtec {
     if (this.simdi().tur !== tur) {
-      const bulunan = this.simdi().deger || this.simdi().tur;
-      const ingilizceBulunan = this.simdi().deger || (this.simdi().tur === "dosyaSonu" ? "end of file" : this.simdi().tur);
+      const bulunan = this.simdi().deger || foundKind(this.simdi().tur, "tr");
+      const ingilizceBulunan = this.simdi().deger || foundKind(this.simdi().tur, "en");
       throw new SozDizimHatasi(
         `${ne} bekleniyordu, "${bulunan}" bulundu.`,
         this.simdi().satir, this.simdi().sutun,
@@ -110,6 +110,9 @@ class Okuyucu {
     return target;
   }
 }
+
+/** Metni olmayan belirtecin okunan adı. / The readable name of a token without text. */
+const foundKind = (kind: BelirtecTuru, lang: "tr" | "en"): string => (kind !== "dosyaSonu" ? kind : lang === "tr" ? "dosya sonu" : "end of file");
 
 /** .sar belirteçlerini söz dizim ağacına ayrıştırır. */
 export function ayristir(belirtecler: Belirtec[], project?: ProjectWords): Program {
@@ -169,11 +172,11 @@ function parseProgram(ok: Okuyucu): Program {
 function ayristirBildirim(ok: Okuyucu): Dugum {
   const t = ok.simdi();
   if (t.tur !== "ad") {
-    const bulunan = t.deger || t.tur;
+    const bulunan = t.deger || foundKind(t.tur, "tr"), found = t.deger || foundKind(t.tur, "en");
     throw new SozDizimHatasi(
       `Bildirim başında bir ad bekleniyordu (widget tipi · çağır · Tip · Kural), "${bulunan}" bulundu.`,
       t.satir, t.sutun,
-      `A name was expected at the start of the declaration (widget type · çağır · Tip · Kural); "${bulunan}" was found.`,
+      `A name was expected at the start of the declaration (widget type · çağır · Tip · Kural); "${found}" was found.`,
     );
   }
   // `call (` bir anahtar sözcük değildir; `call` ancak bir KOD ile çağrı olur. / `call (` is not the keyword.
@@ -668,11 +671,11 @@ function ayristirAtom(ok: Okuyucu): Deger {
       'Negative number literals are not supported yet — model the value as positive (for example, use penalty: 5 with a separate direction field) or quote it as text ("-5").',
     );
   }
-  const bulunan = t.deger || t.tur;
+  const bulunan = t.deger || foundKind(t.tur, "tr"), found = t.deger || foundKind(t.tur, "en");
   throw new SozDizimHatasi(
     `Değer bekleniyordu (metin · KOD · sayı · liste · widget · harita · #anahtar · ifade), "${bulunan}" bulundu.`,
     t.satir, t.sutun,
-    `A value was expected (text · CODE · number · list · widget · map · #key · expression); "${bulunan}" was found.`,
+    `A value was expected (text · CODE · number · list · widget · map · #key · expression); "${found}" was found.`,
   );
 }
 

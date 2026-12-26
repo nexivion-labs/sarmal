@@ -197,7 +197,7 @@ test("söz-dizim tanısı: dinamik ayrıştırıcı cümlesi gerçek İngilizce 
   assert.ok(hata, "fikstür söz-dizim hatası üretmedi");
 
   const tani = sozDizimTanisi(hata);
-  assert.equal(tani.mesaj, '")" (parametre listesi sonu) bekleniyordu, "dosyaSonu" bulundu.');
+  assert.equal(tani.mesaj, '")" (parametre listesi sonu) bekleniyordu, "dosya sonu" bulundu.');
   assert.equal(
     taniDilineCevir(tani, "en").mesaj,
     '")" (end of parameter list) was expected, "end of file" was found.',

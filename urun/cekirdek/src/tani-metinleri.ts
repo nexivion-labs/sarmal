@@ -3183,7 +3183,7 @@ const wordInsteadOfEnd = (message: string): string | undefined =>
  */
 function syntaxAdvice(message: string): Readonly<Record<CiktiDili, string>> | undefined {
   const found = wordInsteadOfEnd(message);
-  if (found === undefined || found === "dosyaSonu") return undefined;
+  if (found === undefined || found === "dosya sonu") return undefined;
   const word = found.length > 30 ? `${found.slice(0, 30)}…` : found;
   return {
     tr: `"${word}" yeni bir alan ya da ögeyse önüne virgül koy; bir metnin devamıysa metnin tamamını tırnak içine al. Örnek: \`Adım( kod: ADM-ORNEK, ne: "iki sözcük" )\`.`,

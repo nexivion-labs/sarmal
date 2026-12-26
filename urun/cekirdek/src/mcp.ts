@@ -951,7 +951,7 @@ function durumGuncelleAraci(dizin: string, kod: string, durumHam: string): { met
   current = voice(current.lang, fileLanguage(programlar.get(etiket)!, current.names));
   // TUR-2 DURUM MAKİNESİ: geçiş tablosu KANONDAN geçer — yasak geçiş (bloklu→
   // tamamlandı) adimDurumYaz içinde YAZ-ANINDA reddedilir (üç yazıcı tek mesaj).
-  const s = adimDurumYaz(join(dizin, etiket), kod, durum, guncelSnf().durumGecisleri);
+  const s = adimDurumYaz(join(dizin, etiket), kod, durum, guncelSnf().durumGecisleri, current.lang);
   if (!s.yazildi) {
     return { metin: y(`✖ durum yazılamadı (fail-safe — dosyaya dokunulmadı): ${s.sebep}`,
       `✖ ⟦durum⟧ could not be written (fail-safe — the file was not touched): ${s.sebep}`), isError: true };
@@ -1036,8 +1036,8 @@ type AracCagriParametreleri = { name?: string; arguments?: Record<string, unknow
 
 /** Yapısal sonuç: anahtarlar aynıdır, tanı kimliği ve düzeyi okuyanın dilindedir. / The structured result: same keys, id and level for the reader. */
 function structuredFindings(s: DenetimSonucu): object {
-  if (current.lang === "tr") return s;
-  return { ...s, tanilar: s.tanilar.map(({ dilMetinleri: _both, ...t }) => ({ ...t, kod: current.diagnostic(t.kod), duzey: wordFor(t.duzey, "value", current.lang, "düzey") })) };
+  if (current.lang === "tr") return { ...s, tanilar: s.tanilar.map(({ fileWords: _words, fileNames: _names, ...t }) => t) };
+  return { ...s, tanilar: s.tanilar.map(({ dilMetinleri: _both, fileWords: _words, fileNames: _names, ...t }) => ({ ...t, kod: current.diagnostic(t.kod), duzey: wordFor(t.duzey, "value", current.lang, "düzey") })) };
 }
 
 /** Çağrının sözünü ettiği klasör: verilen dizin, dosyanın dizini ya da oturumun dizini; uzakta verilmemişse yoktur. / The folder a call speaks about. */

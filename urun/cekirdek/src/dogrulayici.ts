@@ -24,7 +24,7 @@ import {
 } from "./tani-metinleri.ts";
 import type { TaniBaglami } from "./tani-metinleri.ts";
 import { zorunluKenarIngilizcesi, type CiktiDili } from "./cevir.ts";
-import { canonicalOf, toLower, toUpper, wordFor, wordTable, type Lang } from "./vocabulary.ts";
+import { canonicalOf, toLower, toUpper, wordFor, wordTable, writtenForm, type Lang } from "./vocabulary.ts";
 
 interface KullaniciTip {
   aile?: string;
@@ -796,7 +796,7 @@ function semaDenetle(d: Dugum, b: Baglam): void {
     const deger = p?.deger.metin;
     if (deger && !izinli.includes(deger)) {
       b.out.push(eskiTani("geçersiz-enum", "uyarı",
-        { ad: d.ad, kimlik: kimlik(d), alan, deger, izinli },
+        { ad: d.ad, kimlik: kimlik(d), alan, deger, izinli, written: writtenForm(p!.deger) },
         { satir: p!.satir, sutun: p!.sutun }));
     }
   }
@@ -810,7 +810,7 @@ function semaDenetle(d: Dugum, b: Baglam): void {
     const hata = turUymaz(deger, tur);
     if (hata) {
       b.out.push(eskiTani("geçersiz-tür", "uyarı",
-        { ad: d.ad, kimlik: kimlik(d), alan, ...hata, deger, tür: tur },
+        { ad: d.ad, kimlik: kimlik(d), alan, ...hata, deger, tür: tur, written: writtenForm(p!.deger) },
         { satir: p!.satir, sutun: p!.sutun }));
     }
   }
@@ -1085,7 +1085,7 @@ function adimDurumDenetle(d: Dugum, b: Baglam): void {
   }
   if (adimDurumlari(b).has(p.deger.metin)) return;
   b.out.push(eskiTani("geçersiz-durum", "uyarı",
-    { kimlik: kimlik(d), deger: p.deger.metin }, { satir: p.satir, sutun: p.sutun }));
+    { kimlik: kimlik(d), deger: p.deger.metin, written: writtenForm(p.deger) }, { satir: p.satir, sutun: p.sutun }));
 }
 
 function tipDenetle(d: Dugum, b: Baglam): void {

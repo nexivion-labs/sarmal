@@ -861,7 +861,8 @@ export function dogusEksikTanilari(program: Program): Tani[] {
       // Takım referansı: bağımlı/kullanir değerinde TAKIM-önekli KOD (tek-dosyada
       // çözülemez ama İLAN edilmiş niyettir — yanlış-pozitif kalkanı: bağlıysa sus).
       for (const p of [...d.parametreler, ...d.ozellikler]) {
-        if (p.ad !== "bağımlı" && p.ad !== "kullanir") continue;
+        if (p.ad === "takım" || p.ad === "kullanır") { bagVar = true; continue; }
+        if (p.ad !== "bağımlı") continue;
         const metinler = p.deger.tur === "liste"
           ? (p.deger.ogeler ?? []).map((o) => o.metin).filter((m): m is string => !!m)
           : p.deger.metin ? [p.deger.metin] : [];

@@ -595,6 +595,7 @@ const keywords: Table = {
   "evet": "yes",
   "hayır": "no",
   "boş": "empty",
+  "düğüm": "node",
 };
 
 const contractWords: Table = {

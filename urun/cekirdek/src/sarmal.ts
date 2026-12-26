@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from "node:fs";
-import { join, dirname, posix } from "node:path";
+import { join, dirname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { belirtecle, SozDizimHatasi } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
@@ -82,7 +82,7 @@ function komutEkSeç(dizin: string, sozlesmeDizin?: string): KomutEk {
     onBasla = (adimKod: string): void => {
       const etiket = adimEtiketiBul(programlariTopla(dizin, sozlesmeDizin), adimKod);
       if (!etiket) return;
-      const s = adimDurumYaz(join(dizin, etiket), adimKod, "geliştirmede");
+      const s = adimDurumYaz(join(dizin, etiket), adimKod, "geliştirmede", undefined, LANG);
       console.log(s.yazildi ? T.statusPublished(etiket, adimKod, "geliştirmede") : T.statusSkipped(s.sebep));
     };
   }
@@ -105,7 +105,7 @@ function geriYaziciSeç(dizin: string, sozlesmeDizin?: string): SonYaz | undefin
     const gy = adimGeriYaz(join(dizin, etiket), adimKod, sonuç, {
       tarih: new Date().toISOString().slice(0, 10),
       model: process.env.NVIDIA_MODEL ?? (args.includes("--gercek") ? "meta/llama-3.3-70b-instruct" : "demo-stub"),
-    });
+    }, LANG);
     console.log(gy.yazildi ? T.planUpdated(etiket, muhurDurum(sonuç.mühür)) : T.planNotUpdated(gy.sebep));
   };
 }
@@ -139,8 +139,12 @@ import { lineRanges, translateProject } from "./translate-project.ts";
  * böylece komut satırı Sorunlar panelindeki kaydın aynısını anlatır. Satır
  * standart hata akışına gider ve çıkış kodu değişmez (davranış korunur).
  */
-function sozDizimSatiri(dosya: string, tani: Tani): string {
-  return `✖ ${dosya}:${tani.satir}:${tani.sutun} [${diagnosticName(tani.kod, LANG)}] ${taniDilineCevir(tani, LANG).mesaj}`;
+function sozDizimSatiri(dosya: string, tani: Tani, folder = "."): string {
+  // Adlar bozuk dosyanın dilinde yazılır; dosya dilini söylemiyorsa okuyanın dilinde. / Names follow the broken file, or the reader when the file does not tell.
+  let names: Lang = LANG;
+  try { names = sourceLanguage(readFileSync(resolve(folder, dosya), "utf8"), findProjectLanguage(folder) ?? LANG); } catch { /* okunamayan dosya / unreadable file */ }
+  const { mesaj, oneri } = taniDilineCevir(tani, LANG, names);
+  return `✖ ${dosya}:${tani.satir}:${tani.sutun} [${diagnosticName(tani.kod, LANG)}] ${mesaj}${oneri ? `\n   ↳ ${oneri}` : ""}`;
 }
 
 // ── Çıkış kapısı: makine yüzü boruya EKSİKSİZ teslim edilir ─────────────────
@@ -1112,7 +1116,7 @@ function denetleKomutu(dizin: string, anaYolu?: string): number {
   const s = denetimKos(dizin, { anaYolu, bugun, snfYol: SNF_YOL, tamListe });
   if (s.sozdizimHata) {
     const h = s.sozdizimHata;
-    console.error(sozDizimSatiri(h.etiket, h.tani));
+    console.error(sozDizimSatiri(h.etiket, h.tani, dizin));
     return s.cikis;
   }
   // göç motor turu A02 kapanışı (Karar A · ikinci parça): `--tanı <kod>` süzgeci hem kanonik
@@ -1445,7 +1449,7 @@ function translateCommand(target: string, lang: Lang, plain: boolean, dryRun: bo
   }
   if (result.unparsable.length) {
     console.error(M.unparsable(result.unparsable.length));
-    for (const f of result.unparsable) console.error(sozDizimSatiri(f.file, sozDizimTanisi(f.error)));
+    for (const f of result.unparsable) console.error(sozDizimSatiri(f.file, sozDizimTanisi(f.error), statSync(target).isDirectory() ? target : dirname(target)));
   }
   if (result.refused.length) {
     console.error(M.refused(result.refused.length));
@@ -1470,7 +1474,7 @@ function kilitleKomutu(dizin: string): number {
   const { programlar, muaflar, hatalar } = programlariYukle(dizin);
   if (hatalar.length) {
     const h = hatalar[0];
-    console.error(sozDizimSatiri(h.etiket, h.tani));   // MGZ-A03: denetimle aynı biçim ve kimlik
+    console.error(sozDizimSatiri(h.etiket, h.tani, dizin));   // MGZ-A03: denetimle aynı biçim ve kimlik
     return 2;
   }
   if (muaflar.size) console.log(T.lockExempt(muaflar.size));

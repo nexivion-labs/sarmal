@@ -10,7 +10,7 @@
 import { VOCABULARY_DATA as DATA } from "./vocabulary-data.ts";
 import { enYakin } from "./dogrulayici.ts";
 import { nameAsInFile } from "./message-names.ts";
-import { canonicalOf, FIELDS, TYPES, wordFor, type Lang } from "./vocabulary.ts";
+import { FIELDS, TYPES, wordFor, type Lang } from "./vocabulary.ts";
 import type { Voice } from "./voice.ts";
 
 /** Kanonun sözlükte karşılığı bulunmayan açıklamaları. / Canon notes that have no English text in the dictionary. */
@@ -71,25 +71,6 @@ export function namesInProse(text: string, v: Voice): string {
   });
 }
 
-/**
- * Sözlüğün kural metinleri İngilizce adlarla yazılıdır; Türkçe projede ad dosyadaki gibi okunur. Alan adı yalnız kod aralığında ve
- * `(a · b · c)` sayımında, tip adı büyük harfiyle tanınır.
- * The rule texts of the dictionary use English names; in a Turkish project a name reads as in the file. A field is recognised only
- * inside code marks and in an `(a · b · c)` list, a type by its capital letter.
- */
-function turkishNames(text: string): string {
-  const field = (part: string): string => part.replace(/[A-Za-z][A-Za-z]*/gu, (w) => FIELDS.toTr.get(w) ?? TYPES.toTr.get(w) ?? w);
-  return text
-    .replace(/`([a-zA-Z]+): ([a-z-]+)`/gu, (m, f: string, value: string) => {
-      const name = FIELDS.toTr.get(f);
-      return name ? `\`${name}: ${canonicalOf(value, "value", name) ?? value}\`` : m;
-    })
-    .replace(/`[^`]*`/gu, field)
-    .replace(/\(([a-zA-Z]+(?: · [a-zA-Z]+)+)\)/gu, (m, list: string) => (list.split(" · ").every((w) => FIELDS.toTr.has(w)) ? field(m) : m))
-    .replace(/(?<![`\p{L}])\p{Lu}\p{Ll}[\p{L}]*(?![`\p{L}])/gu, (w) => TYPES.toTr.get(w) ?? (TYPES.toTr.has(w.replace(/s$/u, "")) ? `${TYPES.toTr.get(w.replace(/s$/u, ""))} nodes` : w))
-    .replace(/(?<!\p{L})([Aa]) (?=[AEIOUİÖÜ]\p{Ll})/gu, "$1n ");
-}
-
 /** Yazım hatası için en yakın ad; denetimin önerisiyle aynı ölçü. / The nearest name for a misspelling, measured as in the advice of the check. */
 export const nearestName = (word: string, names: string[], lang: Lang): string | undefined => enYakin(word, names, lang);
 
@@ -148,7 +129,7 @@ function part(type: string, key: string, value: Json, v: Voice): Json {
       ...("düzey" in (d as Node) ? { "düzey": v.value("düzey", String((d as Node)["düzey"])) } : {}),
       not: note(`${type}.beyanZorunlu.${field}`, (d as Node)["not"] ?? null, v),
     }]);
-    case "kural": return v.lang === "en" && v.names === "tr" ? turkishNames(namesInProse(v.prose("semaKural", type, String(value)), v)) : namesInProse(v.prose("semaKural", type, String(value)), v);
+    case "kural": return namesInProse(v.prose("semaKural", type, String(value)), v);
     case "not": case "yapisalKurallar": return note(`${type}.${key}`, value, v);
     default: return value;
   }

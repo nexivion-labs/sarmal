@@ -368,3 +368,31 @@ test("⑥ a Turkish reader sees the names of an English project in English, also
   });
   await withServer("en", { SARMAL_DIL: "en" }, async (s) => assert.match(await s.text("siniflama", { tip: "Stp" }), /Did you mean: Step\?/u));
 });
+
+test("⑥ a refused status change is explained to the reader, and the structured result has no inner field", async () => {
+  await withServer("en", { SARMAL_DIL: "en" }, async (s) => {
+    const folder = join(root, "refused"), plan = join(folder, "work/plan/1_first.sar");
+    mkdirSync(dirname(plan), { recursive: true });
+    writeFileSync(join(folder, "shop_main.sar"), translateText(FILES["shop_anadizin.sar"]!, "en").text);
+    writeFileSync(plan, translateText(FILES["work/plan/1_first.sar"]!, "en").text.replace("status: pending", "status: blocked"));
+    const refused = await s.call("durum-guncelle", { dizin: folder, kod: "ADM-SHOP-A01", durum: "done" });
+    assert.equal(refused.isError, true);
+    assert.match(refused.content![0]!.text, /blocked → done is NOT ALLOWED — blocked work cannot be declared finished/u);
+  });
+  for (const lang of ["tr", "en"] as const) await withServer("en", { SARMAL_DIL: lang }, async (s) => {
+    for (const kaynak of ['Step( id: STP-1, what: "x", status: finished )\n', "Step( id: STP-1 what: x )\n"]) {
+      const answer = JSON.stringify(await s.call("denetle", { kaynak }));
+      assert.doesNotMatch(answer, /fileWords|fileNames|dosyaSonu/u);
+    }
+    assert.match(JSON.stringify(await s.call("denetle", { kaynak: 'Step( id: STP-1, what: "x", status: finished )\n' })), /finished/u, "the value is shown as it is written");
+    assert.match(await s.text("denetle", { kaynak: "Step( id: " }), lang === "tr" ? /dosya sonu/u : /end of file/u);
+  });
+});
+
+test("⑥ the rule of a type keeps the names of findings in a Turkish project", async () => {
+  await withServer("tr", { SARMAL_DIL: "en" }, async (s) => {
+    const block = await s.text("siniflama", { tip: "Blok" });
+    assert.match(block, /block-outside-phase/u);
+    assert.doesNotMatch(block, /block-(?:outside|without)-faz/u);
+  });
+});
