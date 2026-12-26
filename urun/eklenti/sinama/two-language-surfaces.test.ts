@@ -29,7 +29,8 @@ const STEP = 'Blok( kod: BLK-X, ad: "x" ) {\n  Katman(\n    kod: KAT-Y,\n    ne:
 const FILES: Record<string, string> = {
   "small plan": STEP,
   "every word of the vocabulary": everyWord("tr"),
-  "plan": read("is/plan/faz/6_arac_koprusu.sar"),
+  "plan": read("is/plan/faz/8_arac_koprusu.sar"),
+  "long plan": read("is/plan/faz/6_iki_dil.sar"),
   "root file": read("sarmal_anadizin.sar"),
   "law": read("yasa/kanon/mim.sar"),
 };
@@ -132,5 +133,5 @@ test("every word with an icon or a colour of its own has an English word", () =>
 
 test("the indentation of every line is the same, so the lines and bands do not move", () => {
   const indents = (text: string): number[] => text.split("\n").map((l) => /^ */u.exec(l)![0].length);
-  for (const source of [FILES["plan"]!, FILES["root file"]!, FILES["law"]!]) assert.deepEqual(indents(translateText(source, "en", "plain").text), indents(source));
+  for (const source of [FILES["plan"]!, FILES["long plan"]!, FILES["root file"]!, FILES["law"]!]) assert.deepEqual(indents(translateText(source, "en", "plain").text), indents(source));
 });

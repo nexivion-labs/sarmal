@@ -15,7 +15,8 @@ import { tokenize } from "./textmate-mini.ts";
 const read = (path: string): string => readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), "utf8");
 const FILES: Record<string, string> = {
   "every word of the vocabulary": everyWord("tr"),
-  "plan": read("is/plan/faz/6_arac_koprusu.sar"),
+  "plan": read("is/plan/faz/8_arac_koprusu.sar"),
+  "long plan": read("is/plan/faz/6_iki_dil.sar"),
   "root file": read("sarmal_anadizin.sar"),
   "law": read("yasa/kanon/mim.sar"),
 };

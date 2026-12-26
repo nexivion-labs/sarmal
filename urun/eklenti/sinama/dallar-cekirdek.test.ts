@@ -19,7 +19,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { belirtecle } from "../../cekirdek/src/belirtec.ts";
@@ -164,20 +164,26 @@ function pairs(kaynak: string): { parent: Dugum; child: Dugum }[] {
 }
 
 // HTR-PLAN-DOSYASINDA-BAGLILIK-CIZGISI-VE-GEC-BOYAMA: 2026-12-26 onarımından önce kırmızıydı (ebeveyn ile ilk çocuk arası boştu).
-test("⑥ deponun en büyük planında her çizgi çocuğun hizasındadır ve ebeveynin altından çocuğa kadar kesilmez", () => {
-  const kaynak = readFileSync(fileURLToPath(new URL("../../../is/plan/faz/5_eylul_lansman.sar", import.meta.url)), "utf8");
-  const satirlar = kaynak.split("\n"), ekran = cizim(kaynak);
+// Tek bir planın boyuna bağlanmaz: mevsim kapanınca Adımlar başka dosyaya geçer. / Not tied to the size of one plan: steps move when a season closes.
+test("⑥ deponun bütün planlarında her çizgi çocuğun hizasındadır ve ebeveynin altından çocuğa kadar kesilmez", () => {
+  const dizin = fileURLToPath(new URL("../../../is/plan/faz/", import.meta.url));
   const hatalar: string[] = [];
-  const hepsi = pairs(kaynak);
-  assert.ok(hepsi.length > 500, "plan beklenenden küçük; ölçü boşa döner");
-  for (const { parent, child } of hepsi) {
-    const sutun = child.sutun - 1 - GENISLIK;                      // çizgi, çocuğun iki sütun solundadır
-    if (![ORTA, SON].includes(ekran.get(child.satir - 1)?.[sutun] ?? "")) hatalar.push(`${child.satir}: dal ${sutun}. sütunda değil`);
-    for (let s = parent.satir; s < child.satir - 1; s++) {
-      const metin = satirlar[s]!, yazi = metin.trim() === "" ? Infinity : metin.length - metin.trimStart().length;
-      if (yazi > sutun && !["│", ORTA].includes(ekran.get(s)?.[sutun] ?? "")) hatalar.push(`${s + 1}: çizgi ${sutun}. sütunda kopuk`);
+  let toplam = 0;
+  for (const dosya of readdirSync(dizin).filter((d) => d.endsWith(".sar"))) {
+    const kaynak = readFileSync(dizin + dosya, "utf8");
+    const satirlar = kaynak.split("\n"), ekran = cizim(kaynak);
+    const hepsi = pairs(kaynak);
+    toplam += hepsi.length;
+    for (const { parent, child } of hepsi) {
+      const sutun = child.sutun - 1 - GENISLIK;                      // çizgi, çocuğun iki sütun solundadır
+      if (![ORTA, SON].includes(ekran.get(child.satir - 1)?.[sutun] ?? "")) hatalar.push(`${dosya}:${child.satir}: dal ${sutun}. sütunda değil`);
+      for (let s = parent.satir; s < child.satir - 1; s++) {
+        const metin = satirlar[s]!, yazi = metin.trim() === "" ? Infinity : metin.length - metin.trimStart().length;
+        if (yazi > sutun && !["│", ORTA].includes(ekran.get(s)?.[sutun] ?? "")) hatalar.push(`${dosya}:${s + 1}: çizgi ${sutun}. sütunda kopuk`);
+      }
     }
   }
+  assert.ok(toplam > 500, "planlar beklenenden küçük; ölçü boşa döner");
   assert.deepEqual(hatalar.slice(0, 10), []);
 });
 
