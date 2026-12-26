@@ -599,8 +599,8 @@ function eklentiReadme(o: BelgeOlgulari): string {
 1. \`cd urun/eklenti && npm install\` ile geliştirme bağımlılıklarını kurun.
 2. \`npm run build\` ile eklenti tip kapısını çalıştırın.
 3. Editörde depo kökünü (F5 yapılandırması \`.vscode/launch.json\` dosyasındadır) ya da \`urun/eklenti\` dizinini açıp geliştirme ana bilgisayarını başlatın.
-4. Bir \`.sar\` dosyası açın; sorunları Problems, gözlemleri Bildirimler (Gözlemler), ileri bağlamı Hatırlatıcılar yüzünde izleyin.
-5. Onay gerektiren bir eylemi **ONAYLAR** panelinden değerlendirin.
+4. Bir \`.sar\` dosyası açın; bulguları Sarmal panelinin Sinyaller sekmesinde, hatırlatıcıları Makinist sekmesinde izleyin.
+5. Onay gerektiren bir eylemi Makinist sekmesindeki **Onaylar** başlığından değerlendirin.
 
 Eklenti manifesti ve karşılama yüzü Türkçe/İngilizce haneler taşır. Tanı metinlerinin ${sayiIyelik(o.ikiDilliTani)} ve ${o.arac} MCP aracının açıklamaları da iki dillidir. Yeni tanı dağılımı ${o.hata} hata, ${o.uyari} uyarı ve ${o.bilgi} bilgidir; sabit yönlendirme matrisi ${o.problems}/${o.hatirlaticilar}/${o.bildirimler} olarak ölçülür.
 
@@ -619,16 +619,14 @@ function rehberDil(): string {
 \`sarmal ogret\` örneği, Faz → Blok → Katman → AltKatman → Adım zincirinin ayrıştırılıp denetlendiği tek kaynaklı çalıştırılabilir karttır. Katı rejimde hiçbir kademe atlanmaz.`;
 }
 
-function rehberDenetim(o: BelgeOlgulari): string {
+function rehberDenetim(): string {
   return `<!-- SARMAL:GOREV:TAM -->
 ## Görev: tanıyı doğru okuma yüzünde kapatmak
 
 1. Çalışma alanı kökünde \`sarmal denetle .\` çalıştırın.
-2. Hata ve uyarıyı Problems yüzünde, ileri bağlamı Hatırlatıcılar yüzünde, bilgi gözlemini Bildirimler (Gözlemler) yüzünde açın.
+2. Sarmal panelinin Sinyaller sekmesini açın: Dur, Dikkat ve Bilgi kayıtları orada listelenir. Sonraki işlere uzanan bağlar Makinist sekmesinde Hatırlatıcılar altındadır.
 3. Tanının gösterdiği kaynak satırını ve öneriyi izleyerek \`.sar\` kaynağını düzeltin.
-4. Aynı komutu yeniden çalıştırın; ilgili kimliğin kaybolduğunu ölçün.
-
-Yeni sicil kümesi ${o.hata} hata, ${o.uyari} uyarı ve ${o.bilgi} bilgidir. Sabit sicilin yönlendirme matrisi ${o.problems} Problems, ${o.hatirlaticilar} Hatırlatıcılar ve ${o.bildirimler} Bildirimler (Gözlemler) üretir.`;
+4. Aynı komutu yeniden çalıştırın; ilgili kimliğin kaybolduğunu ölçün.`;
 }
 
 function rehberOkuma(): string {
@@ -640,7 +638,7 @@ function rehberOkuma(): string {
 3. Çıktının kaynak düğümlerini ve belge bloklarını taşıdığını okuyun.
 4. Kaynağı değiştirmeden komutu yeniden çalıştırıp çıktının aynı kaldığını doğrulayın.
 
-Markdown türevi hüküm kaynağı değildir. Kanonik hükmün tek adresi \`yasa/kanon/\`; genel belge üreticisinin girdisi ise seçilen \`.sar\` dosyasıdır.`;
+Markdown türevi hüküm kaynağı değildir. Değişikliği her zaman seçtiğiniz \`.sar\` dosyasında yapın ve çıktıyı yeniden üretin.`;
 }
 
 function rehberOgrenim(): string {
@@ -693,16 +691,14 @@ function guideLanguage(): string {
 The \`sarmal teach\` example is a card you can run: the chain Phase → Block → Layer → Sublayer → Step in it is parsed and checked. In strict mode no level is skipped.`;
 }
 
-function guideChecks(o: BelgeOlgulari): string {
+function guideChecks(): string {
   return `<!-- SARMAL:GOREV:TAM -->
 ## Task: close a diagnostic in the right place
 
 1. Run \`sarmal check .\` in the root of the workspace.
-2. Open errors and warnings in Problems, links to later work in Reminders, and measurements in Observations.
+2. Open the Signals tab of the Sarmal panel: Stop, Caution and Info are listed there. Links to later work are under Reminders in the Driver tab.
 3. Follow the source line and the suggestion of the diagnostic and correct the \`.sar\` source.
-4. Run the same command again and see that the diagnostic is gone.
-
-The newest group of diagnostics has ${o.hata} errors, ${o.uyari} warnings and ${o.bilgi} notes. All diagnostics together: ${o.problems} go to Problems, ${o.hatirlaticilar} to Reminders and ${o.bildirimler} to Observations.`;
+4. Run the same command again and see that the diagnostic is gone.`;
 }
 
 function guideReading(): string {
@@ -714,7 +710,7 @@ function guideReading(): string {
 3. Read the output: it carries the nodes and the document blocks of the source.
 4. Run the command again without changing the source and see that the output stays the same.
 
-The Markdown page is derived; it never decides anything. The rules of Sarmal itself live only in \`yasa/kanon/\`, and the generator reads the \`.sar\` file you choose.`;
+The Markdown page is derived; it never decides anything. Make every change in the \`.sar\` file you chose and produce the page again.`;
 }
 
 function guideLearning(): string {
@@ -804,13 +800,13 @@ function yuzIcerigi(hedef: BelgeYuzuHedefi, o: BelgeOlgulari): { baslik: string;
     case "CEKIRDEK-README": return { baslik: "Sarmal çekirdeği", giris: "Bu geliştirme girişi elle korunur; komut ve kaynak özeti canlı koddan üretilir.", govde: cekirdekReadme(o) };
     case "EKLENTI-README": return { baslik: "Sarmal eklentisi", giris: "Bu kullanım girişi elle korunur; görev adımları manifest ve canlı sicilden üretilir.", govde: eklentiReadme(o) };
     case "REHBER-DIL": return { baslik: "Dil — ilk çalışan zincir", giris: "Bu rehber girişi elle korunur; adım zinciri karşılama kartına bağlanır.", govde: rehberDil() };
-    case "REHBER-DENETIM": return { baslik: "Canlı denetim", giris: "Bu rehber girişi elle korunur; görev canlı tanı ve yönlendirme ölçümünden üretilir.", govde: rehberDenetim(o) };
+    case "REHBER-DENETIM": return { baslik: "Canlı denetim", giris: "Sarmal planınızı siz yazarken denetler. Bu sayfa her tür bulgunun nerede göründüğünü anlatır.", govde: rehberDenetim() };
     case "REHBER-OKUMA": return { baslik: "Okuma yüzü", giris: "Bu rehber girişi elle korunur; görev belge üreticisinin sözleşmesinden üretilir.", govde: rehberOkuma() };
     case "REHBER-OGRENIM": return { baslik: "Öğrenim", giris: "Bu rehber girişi elle korunur; çalışan zincir karşılama kartına bağlanır.", govde: rehberOgrenim() };
     case "REHBER-BICIM": return { baslik: "Biçimlendirici", giris: "Bu rehber girişi elle korunur; görev canlı biçim çekirdeğine bağlanır.", govde: rehberBicim() };
     case "REHBER-GEZINME": return { baslik: "Gezinme ve etki", giris: "Bu rehber girişi elle korunur; görev canlı kimlik grafına bağlanır.", govde: rehberGezinme() };
     case "REHBER-DIL-EN": return { baslik: "The language: your first working chain", giris: "Write a small plan, run the check and see Sarmal answer. It takes a few minutes.", govde: guideLanguage() };
-    case "REHBER-DENETIM-EN": return { baslik: "Live checks", giris: "Sarmal checks your plan while you write. This page shows where each kind of finding appears.", govde: guideChecks(o) };
+    case "REHBER-DENETIM-EN": return { baslik: "Live checks", giris: "Sarmal checks your plan while you write. This page shows where each kind of finding appears.", govde: guideChecks() };
     case "REHBER-OKUMA-EN": return { baslik: "Reading a plan", giris: "A plan can be read like a book. This page turns a source file into a page anyone can read.", govde: guideReading() };
     case "REHBER-OGRENIM-EN": return { baslik: "Learning", giris: "Sarmal teaches itself: every example on the card can be run and checked.", govde: guideLearning() };
     case "REHBER-BICIM-EN": return { baslik: "The formatter", giris: "One command gives every file the same layout, so you never have to align anything by hand.", govde: guideFormatting() };

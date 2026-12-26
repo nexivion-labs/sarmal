@@ -14,5 +14,5 @@ Bu rehber girişi elle korunur; görev belge üreticisinin sözleşmesinden üre
 3. Çıktının kaynak düğümlerini ve belge bloklarını taşıdığını okuyun.
 4. Kaynağı değiştirmeden komutu yeniden çalıştırıp çıktının aynı kaldığını doğrulayın.
 
-Markdown türevi hüküm kaynağı değildir. Kanonik hükmün tek adresi `yasa/kanon/`; genel belge üreticisinin girdisi ise seçilen `.sar` dosyasıdır.
+Markdown türevi hüküm kaynağı değildir. Değişikliği her zaman seçtiğiniz `.sar` dosyasında yapın ve çıktıyı yeniden üretin.
 <!-- SARMAL:URETILEN:REHBER-OKUMA:SON -->

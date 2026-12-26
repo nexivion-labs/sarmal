@@ -140,3 +140,20 @@ test("KPS-SIR-A03: sayının iyelik eki okunuşun son sözcüğüne uyar ve üre
     assert.equal(m[1], sayiIyelik(Number(m[1].split("'")[0])), `${yol} yanlış ek taşıyor`);
   }
 });
+
+test("tanıtım sayfaları okuru var olan yere gönderir ve iç sayım taşımaz / the walkthrough sends the reader to a place that exists", () => {
+  const guides = BELGE_YUZU_HEDEFLERI.filter((h) => h.yol.includes("medya/rehber/"));
+  assert.equal(guides.length, 12);
+  for (const { yol } of [...guides, { yol: "urun/eklenti/README.md" }]) {
+    // Üretilen adımlar ölçülür; vitrinin elle yazılan bölümü başka dosyanın işidir. / Only the generated steps are measured.
+    const steps = readFileSync(join(KOK, yol), "utf8").split("\n").filter((line) => /^\d\. /u.test(line)).join("\n");
+    assert.doesNotMatch(steps, /Problems|Sorunlar panel|Bildirimler|Observations|ONAYLAR/u, yol);
+  }
+  for (const { yol } of guides) {
+    const page = readFileSync(join(KOK, yol), "utf8");
+    assert.doesNotMatch(page, /\d{2,} (?:hata|errors|Problems|go to)|yasa\/kanon/u, yol);
+  }
+  const page = (name: string): string => readFileSync(join(KOK, "urun/eklenti/medya/rehber", name), "utf8");
+  assert.match(page("02-denetim.md"), /Signals tab[^\n]*Stop, Caution and Info[^\n]*Reminders in the Driver tab/u);
+  assert.match(page("02-denetim.nls.tr.md"), /Sinyaller sekmesi[^\n]*Dur, Dikkat ve Bilgi[^\n]*Makinist sekmesinde Hatırlatıcılar/u);
+});

@@ -22,8 +22,8 @@ Sarmal tamamen yereldir. Eklentinin çalışma zamanı bağımlılığı sıfır
 1. `cd urun/eklenti && npm install` ile geliştirme bağımlılıklarını kurun.
 2. `npm run build` ile eklenti tip kapısını çalıştırın.
 3. Editörde depo kökünü (F5 yapılandırması `.vscode/launch.json` dosyasındadır) ya da `urun/eklenti` dizinini açıp geliştirme ana bilgisayarını başlatın.
-4. Bir `.sar` dosyası açın; sorunları Problems, gözlemleri Bildirimler (Gözlemler), ileri bağlamı Hatırlatıcılar yüzünde izleyin.
-5. Onay gerektiren bir eylemi **ONAYLAR** panelinden değerlendirin.
+4. Bir `.sar` dosyası açın; bulguları Sarmal panelinin Sinyaller sekmesinde, hatırlatıcıları Makinist sekmesinde izleyin.
+5. Onay gerektiren bir eylemi Makinist sekmesindeki **Onaylar** başlığından değerlendirin.
 
 Eklenti manifesti ve karşılama yüzü Türkçe/İngilizce haneler taşır. Tanı metinlerinin 198'i ve 18 MCP aracının açıklamaları da iki dillidir. Yeni tanı dağılımı 50 hata, 27 uyarı ve 21 bilgidir; sabit yönlendirme matrisi 158/3/38 olarak ölçülür.
 

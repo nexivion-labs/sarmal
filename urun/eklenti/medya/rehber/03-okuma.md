@@ -14,5 +14,5 @@ A plan can be read like a book. This page turns a source file into a page anyone
 3. Read the output: it carries the nodes and the document blocks of the source.
 4. Run the command again without changing the source and see that the output stays the same.
 
-The Markdown page is derived; it never decides anything. The rules of Sarmal itself live only in `yasa/kanon/`, and the generator reads the `.sar` file you choose.
+The Markdown page is derived; it never decides anything. Make every change in the `.sar` file you chose and produce the page again.
 <!-- SARMAL:URETILEN:REHBER-OKUMA-EN:SON -->
