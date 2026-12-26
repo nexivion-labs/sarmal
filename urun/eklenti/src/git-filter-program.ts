@@ -219,8 +219,8 @@ export class KnownPairs {
   constructor(file: string) { this.file = file; }
 
   private static name(stored: string, shown: string): string {
-    const hash = (text: string): string => createHash("sha256").update(withoutCarriageReturns(text)).digest("hex").slice(0, 40);
-    return `${hash(stored)} ${hash(shown)}`;
+    // Git'in nesne adı kullanılır, çünkü Node bulamayan başlatıcı da bu çiftleri okur. / The object names of git, because the launcher reads the pairs too when it finds no Node.
+    return [stored, shown].map((text) => objectName(withoutCarriageReturns(text), "sha1")).join(" ");
   }
 
   private load(): Set<string> {

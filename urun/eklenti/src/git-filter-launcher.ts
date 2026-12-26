@@ -4,12 +4,12 @@
 //   Git bu betiği çağırır; betik çalışan bir Node bulur ve programı onunla açar.
 //   Node bulunamazsa ya da program silinmişse git ile konuşmayı kendisi yürütür:
 //   depodan gelen dosya olduğu gibi yazılır, çalışma klasöründen gelen dosya ise
-//   yalnız depodaki hâliyle aynıysa kabul edilir. Böylece hiçbir içerik yitmez ve
+//   yalnız dokunulmamışsa kabul edilir. Böylece hiçbir içerik yitmez ve
 //   yanlış dil sessizce bir işlemeye girmez.
 //   Git calls this script; it finds a working Node and opens the program with it.
 //   Without Node, or when the program is gone, the script answers git itself: a file
 //   from the repository is written as it is, a file from the working folder is taken
-//   only when it equals the stored one. So no content is lost and the wrong language
+//   only when it is untouched. So no content is lost and the wrong language
 //   does not reach a commit in silence.
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -71,7 +71,9 @@ while :; do
   if [ "$command" = clean ]; then
     stored=$(git rev-parse -q --verify ":$path" 2>/dev/null)
     mine=$(git hash-object --no-filters --stdin <"$work/content" 2>/dev/null)
-    if [ -z "$mine" ] || [ "$stored" != "$mine" ]; then
+    if [ -n "$stored" ] && [ -n "$mine" ] && grep -qxF "$stored $mine" "$here/pairs" 2>/dev/null; then
+      git cat-file blob "$stored" >"$work/content" || exit 1 # an untouched translation: the stored bytes
+    elif [ -z "$mine" ] || [ "$stored" != "$mine" ]; then
       [ -n "$told" ] || printf '%s\\n' "$message" >&2
       told=1
       send status=error; flush
