@@ -26,6 +26,7 @@ import { belirtecle } from "../../cekirdek/src/belirtec.ts";
 import { ayristir } from "../../cekirdek/src/ayristirici.ts";
 import { belgeParcalari, belgeGovdesiMd, kodBoyaSatirlari } from "../../cekirdek/src/belgele.ts";
 import type { Dugum } from "../../cekirdek/src/sozdizim.ts";
+import { canonicalOf, wordFor } from "../../cekirdek/src/vocabulary.ts";
 import { KOD_DESENI } from "./atif-cekirdek.ts";
 
 // ── Tema belirteçleri: yüzeyin kullanmasına İZİNLİ gerçek kimlikler ─────────
@@ -189,6 +190,12 @@ export function tipAdi(d: Dugum): string {
   return d.tur === "widget" ? d.ad : d.tur;
 }
 
+/** Ağaç ipucunda tipin dosyadaki adı; emoji yazımı okunur ada iner. / Name of the type as the file spells it; an emoji becomes the readable name. */
+function shownType(d: Dugum): string {
+  const written = d.tur === "widget" ? d.written : d.writtenKeyword;
+  return written && /^\p{L}/u.test(written) ? written : tipAdi(d);
+}
+
 function agacSatiri(d: Dugum, girdi: MasaGirdisi): string {
   const kod = dugumKodu(d);
   const ad = dugumAdi(d);
@@ -198,7 +205,7 @@ function agacSatiri(d: Dugum, girdi: MasaGirdisi): string {
   // İpucu YALNIZ simgenin üstündedir (Founder kusuru ③): satırın tamamına
   // bağlanan balon, altındaki satırı örtüyor ve ağacı okunmaz kılıyordu.
   const simgeHane = simge
-    ? `<span class="as-simge"${renk ? ` style="--renk:${renk}"` : ""} title="${kacir(girdi.metinler.agacSatirIpucu(tip, d.satir))}">${simge}</span>`
+    ? `<span class="as-simge"${renk ? ` style="--renk:${renk}"` : ""} title="${kacir(girdi.metinler.agacSatirIpucu(shownType(d), d.satir))}">${simge}</span>`
     : "";
   const kodHane = kod
     ? `<span class="as-kod" style="--kodrenk:${kodRenkDegiskeni(kod, girdi.palet)}">${kacir(kod)}</span>`
@@ -254,6 +261,9 @@ function kunyeHanesi(kaynak: string, girdi: MasaGirdisi): string {
 // ── ④ YAZIM TÜRLERİ: Hüküm · Gerekçe · Örnek · Zorlama kendi başlığıyla ────
 
 export const YAZIM_TURLERI: readonly string[] = ["Hüküm", "Gerekçe", "Örnek", "Zorlama"];
+/** Aynı dört türün İngilizce belgedeki başlığı. / The same four kinds as an English document writes them. */
+const ENGLISH_KINDS: ReadonlyMap<string, string> = new Map([["Ruling", "Hüküm"], ["Rationale", "Gerekçe"], ["Example", "Örnek"], ["Enforcement", "Zorlama"]]);
+const KIND_CHOICE = [...YAZIM_TURLERI, ...ENGLISH_KINDS.keys()].join("|");
 
 /**
  * Madde metnindeki `**Hüküm:** …` kalıbını kendi başlığına çevirir. Dönüşüm
@@ -262,7 +272,7 @@ export const YAZIM_TURLERI: readonly string[] = ["Hüküm", "Gerekçe", "Örnek"
  * kuralıyla takılır, gövdeyi saran hane ise render sonrası kurulur.
  */
 export function yazimTurleriniAyir(md: string): string {
-  const desen = new RegExp(`^\\s*\\*\\*(${YAZIM_TURLERI.join("|")})\\s*:\\*\\*\\s*`, "u");
+  const desen = new RegExp(`^\\s*\\*\\*(${KIND_CHOICE})\\s*:\\*\\*\\s*`, "u");
   return md.split("\n").map((satir) => {
     const es = desen.exec(satir);
     if (!es) return satir;
@@ -273,7 +283,7 @@ export function yazimTurleriniAyir(md: string): string {
 
 /** Başlıktan sonraki gövdeyi girintili bir haneye sarar (render sonrası). */
 export function yazimGovdeleriniSar(html: string): string {
-  const desen = /<h4 class="sarmal-yazim[^"]*">[\s\S]*?<\/h4>\n?/g;
+  const desen = /<h4 class="sarmal-yazim[^"]*"[^>]*>[\s\S]*?<\/h4>\n?/g;
   const baslangiclar: { bas: number; son: number }[] = [];
   for (let e = desen.exec(html); e; e = desen.exec(html)) {
     baslangiclar.push({ bas: e.index, son: e.index + e[0].length });
@@ -349,7 +359,7 @@ function normalle(s: string): string {
 /** Belge bloklarında BASILAN metinler → hangi başlığın altında basıldığı. */
 export function belgeMetinleri(kaynak: string, baslikEtiketi: string): Map<string, string> {
   const harita = new Map<string, string>();
-  const desen = new RegExp(`^\\s*\\*\\*(${YAZIM_TURLERI.join("|")})\\s*:\\*\\*\\s*(.*)$`, "u");
+  const desen = new RegExp(`^\\s*\\*\\*(${KIND_CHOICE})\\s*:\\*\\*\\s*(.*)$`, "u");
   for (const p of belgeParcalari(kaynak)) {
     if (p.tur !== "belge") continue;
     for (const satir of p.metin.split("\n")) {
@@ -397,7 +407,8 @@ export function kaynakBolmesi(
   kod: string, ilkSatir: number, girdi: MasaGirdisi, basilanlar: ReadonlyMap<string, string>,
 ): string {
   const { metin, etiketler } = yinelemeyiIsaretle(kod, basilanlar);
-  const tipRenk = (ad: string): string | undefined => tipRenkDegiskeni(ad, girdi);
+  // Kaynak dosyadaki yazımla gelir, renk asıl addan bulunur. / The source gives the written name, the color belongs to the canonical one.
+  const tipRenk = (ad: string): string | undefined => tipRenkDegiskeni(canonicalOf(ad, "type") ?? ad, girdi);
   let sira = 0;
   const satirlar = kodBoyaSatirlari(metin, tipRenk).map((boyali, i) => {
     const govde = boyali.split(ELID_IM).reduce((toplam, parca, j) => {
@@ -420,6 +431,12 @@ export function kaynakBolmesi(
 const BOLUMLER: Record<string, string> = {
   "Amaç": "amac", "Kapsam": "kapsam", "Neden": "neden", "Sonuç": "sonuc", "Nasıl": "nasil",
 };
+// Başlık yazarın metnidir ve yazıldığı dilde kalır; iki dildeki başlık aynı biçimi alır. `\b` Türkçe harften sonra
+// çalışmaz ("Amaç" biçimsiz kalıyordu), bu yüzden sınır harfle ölçülür.
+// A heading is the author's text and stays as written; both languages get the same style. `\b` does not work after a
+// Turkish letter ("Amaç" stayed without style), so the end of the word is tested with letters.
+const SECTION_HEADING = new RegExp(
+  String.raw`^\s*(?:[\p{Extended_Pictographic}️‍]+\s*)?(${Object.keys(BOLUMLER).flatMap((h) => [h, wordFor(h, "heading", "en")]).join("|")})(?![\p{L}\p{N}])`, "u");
 
 function motorKur(): MarkdownIt {
   const md = new MarkdownIt({
@@ -435,13 +452,15 @@ function motorKur(): MarkdownIt {
   });
   md.renderer.rules.heading_open = (tokens, idx, opts, _env, self) => {
     const icerik = tokens[idx + 1]?.content ?? "";
-    const yazim = YAZIM_TURLERI.find((t) => icerik.trim() === t);
+    const yazilan = icerik.trim(), yazim = ENGLISH_KINDS.get(yazilan) ?? YAZIM_TURLERI.find((t) => yazilan === t);
     if (yazim && tokens[idx].tag === "h4") {
       tokens[idx].attrJoin("class", "sarmal-yazim sarmal-yazim-" + ascii(yazim));
+      // Büyük harfe çevirme sayfanın diline göre yapılır; Türkçe sayfada "Ruling" noktalı İ alırdı. / Upper case follows the page language.
+      if (ENGLISH_KINDS.has(yazilan)) tokens[idx].attrSet("lang", "en");
       return self.renderToken(tokens, idx, opts);
     }
-    const es = /^\s*(?:[\p{Extended_Pictographic}️‍]+\s*)?(Amaç|Kapsam|Neden|Sonuç|Nasıl)\b/u.exec(icerik);
-    if (es) tokens[idx].attrJoin("class", "sarmal-bolum sarmal-bolum-" + BOLUMLER[es[1]]);
+    const es = SECTION_HEADING.exec(icerik);
+    if (es) tokens[idx].attrJoin("class", "sarmal-bolum sarmal-bolum-" + BOLUMLER[canonicalOf(es[1], "heading") ?? es[1]]);
     return self.renderToken(tokens, idx, opts);
   };
   return md;
