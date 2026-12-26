@@ -7,7 +7,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { type ProjeGrafi, cizilecekBaglar, gorunurGraf, bosHtml, durumRengi, kacir, atlaHref, meyveRolu, dugumAltYazisi } from "./minigraf-cekirdek.ts";
-import { MINI_GRAF_METINLERI, kanonikWidgetAdi } from "./yuzey-metinleri.ts";
+import { MINI_GRAF_METINLERI } from "./yuzey-metinleri.ts";
+import { statusWord, typeWord } from "./panel-words.ts";
 import { tipSimgesi } from "./simge-cizelgesi.ts";
 
 // ── SVG çizimi ───────────────────────────────────────────────────────────────
@@ -141,7 +142,7 @@ export function projeGrafiSvg(tamGraf: ProjeGrafi): string {
         `<circle cx="${p.x}" cy="${p.y}" r="${r - 1}" fill="${renk}" fill-opacity=".76" filter="url(#buz)"/>`;
     const parlama = bos ? ""
       : `<ellipse class="parlama" cx="${p.x - 1.5}" cy="${p.y - r / 2.5}" rx="${Math.max(2, r - 3)}" ry="${Math.max(1, (r - 3) / 2)}"/>`;
-    const baslik = `${kanonikWidgetAdi(d.tip, d.tip)} · ${kimlik}${d.durum ? ` · ${MINI_GRAF_METINLERI.durum(d.durum)}` : ""}` +
+    const baslik = `${typeWord(d.tip)} · ${kimlik}${d.durum ? ` · ${statusWord(d.durum)}` : ""}` +
       (meyveRolu(d) && d.beyanYolu ? `\n${MINI_GRAF_METINLERI.beyanYolu(bos, d.beyanYolu)}` : "");
     // Etiket merdiveni: yazı da mercek gibi kademelenir; kırpma sınırı girintiden türer.
     const ex = etiketX(d.derinlik);

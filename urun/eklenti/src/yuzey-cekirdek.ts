@@ -22,9 +22,12 @@ import type { Tani } from "../../cekirdek/src/tani.ts";
 import { YENI_TANI_INDEKS } from "../../cekirdek/src/tani-sicili.ts";
 import { SOZ_DIZIM_KODU } from "../../cekirdek/src/tani-metinleri.ts";   // MGZ-A03: kimliğin tek kaynağı
 import {
-  kayitEtiketi, kayitAciklamasi, kayitIpucu, panoKaydiMetni, panoKumeMetni,
+  HATIRLATICI_KAPATMA_METINLERI, kayitEtiketi, kayitAciklamasi, kayitIpucu, panoKaydiMetni, panoKumeMetni,
 } from "./yuzey-metinleri.ts";
 import { bildirimTuru, type BildirimTuru } from "./yol-dekor.ts";
+import { diagnosticWord, valueWord } from "./panel-words.ts";
+import { sourceLanguage } from "../../cekirdek/src/file-language.ts";
+import { wordFor, writtenForm } from "../../cekirdek/src/vocabulary.ts";
 // YALNIZ TİP alınır; çalışma zamanında hiçbir bağ kurulmaz ve modül SAF kalır
 // (yol-dekor.ts aynı deseni taşır). Simge çizelgesi vscode kabuğunu içeri alır,
 // bu yüzden ondan yalnız ad kümelerinin TİPİ ödünç alınabilir.
@@ -474,9 +477,6 @@ export function dugumKodu(mesaj: string): string | undefined {
 }
 
 /**
- * Satırın taşıyacağı kod. ASLA boş dönmez: düğüm kodu okunamazsa kaydın kanonik
- * tanı kimliği kullanılır. Kodsuz satır üretilemez olması yapısal bir güvencedir,
-/**
  * Bulgunun KENDİ konusu: anlattığı düğümün kodu. Motorun asıl cümlesinden okunur, çünkü orada ilk kod daima
  * konudur; İngilizce cümle hatırlatıcıdan önce beklediği Adımı anabilir ve ilk koda bakmak yanlış düğümü verir.
  * The finding's OWN subject. It is read from the engine's canonical sentence, where the first code is always the
@@ -486,10 +486,13 @@ export function bulguKonusu(tani: Pick<Tani, "mesaj" | "dilMetinleri">): string 
   return dugumKodu(tani.dilMetinleri?.tr.mesaj ?? tani.mesaj);
 }
 
+/**
+ * Satırın taşıyacağı kod. ASLA boş dönmez: düğüm kodu okunamazsa kaydın kanonik
+ * tanı kimliği (okuyanın dilinde) kullanılır. Kodsuz satır üretilemez olması yapısal bir güvencedir,
  * çünkü kullanıcı tıklamadan önce nereye gideceğini ancak koddan bilir.
  */
 export function satirKodu(tani: Pick<Tani, "kod" | "mesaj" | "dilMetinleri">): string {
-  return bulguKonusu(tani) ?? tani.kod;
+  return bulguKonusu(tani) ?? diagnosticWord(tani.kod);
 }
 
 /**
@@ -634,7 +637,7 @@ export function kayitGorunumu(kayit: YuzeyKaydi): KayitGorunumu {
     // etiketinin işidir ve `etiket` alanında kalır; tanının taşıdığı kırpılmamış
     // ikiz varsa ipucu onu okur, yoksa davranış eskisi gibi kısa cümleye düşer.
     ipucu: kayitIpucu({
-      kod: t.kod, duzey: t.duzey, mesaj: t.mesaj,
+      kod: diagnosticWord(t.kod), duzey: t.duzey, mesaj: t.mesaj,
       dosya: hedef.dosya, satir: hedef.satir, sutun: hedef.sutun, oneri: t.oneri,
       tamMesaj: t.tamMesaj,
     }),
@@ -669,7 +672,7 @@ export type PanoDugumu =
 export function panoKaydi(kayit: YuzeyKaydi): string {
   const g = kayitGorunumu(kayit);
   return panoKaydiMetni({
-    etiket: g.kodluEtiket, aciklama: g.aciklama, kod: g.kod, duzey: g.duzey,
+    etiket: g.kodluEtiket, aciklama: g.aciklama, kod: diagnosticWord(g.kod), duzey: valueWord("düzey", g.duzey),
     mesaj: kayit.tani.mesaj, dosya: g.dosya, satir: g.satir, sutun: g.sutun,
     oneri: kayit.tani.oneri,
   });
@@ -1119,40 +1122,42 @@ export type HatirlaticiKapatmasi =
  */
 export function hatirlaticiKapatmaAraligi(
   kaynak: string,
-  alan: { readonly satir: number; readonly sutun: number; readonly metin: string } | undefined,
+  alan: { readonly satir: number; readonly sutun: number; readonly metin: string; readonly written?: string } | undefined,
   degerDegistir: (satirMetni: string, sutun: number, uzunluk: number, yeni: string) => string | null,
 ): HatirlaticiKapatmasi {
-  if (!alan) return { tur: "doğrulanamadı", neden: "durum alanı bulunamadı" };
+  if (!alan) return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.durumAlaniYok };
   if (alan.metin === HATIRLATICI_KAPALI_DEGERI) return { tur: "zaten-kapalı" };
 
   const satirlar = kaynak.split("\n");
   const satirNo = alan.satir - 1;                    // ayrıştırıcı 1-tabanlıdır
   const eskiSatir = satirlar[satirNo];
   if (eskiSatir === undefined) {
-    return { tur: "doğrulanamadı", neden: "kayıt satırı kaynakta yok" };
+    return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.satirYok };
   }
   // ① NFC MUTABAKATI. Sütun, ayrıştırıcının gördüğü metinden hesaplanmıştır;
   //    ham satır başka bir normalizasyondaysa iki konum sistemi ayrışır ve
   //    kaymış bir dilim sahte-geçebilir (onay kapısının ölçülmüş dersi).
   if (eskiSatir !== eskiSatir.normalize("NFC")) {
-    return { tur: "doğrulanamadı", neden: "kaynak satırı NFC değil" };
+    return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.nfcDegil };
   }
   // ② KAYNAKLA BAYT DOĞRULAMASI. Bildirilen konumda gerçekten bildirilen değer
   //    duruyor mu? Durmuyorsa konum bayattır ve yazım dosyayı bozardı.
   const bas = alan.sutun - 1;
-  const gorulen = eskiSatir.slice(bas, bas + alan.metin.length);
+  const yazilan = writtenForm(alan);   // dosyadaki yazım; uzunluk ondan ölçülür / the word in the file gives the length
+  const gorulen = eskiSatir.slice(bas, bas + yazilan.length);
   const tirnakli = eskiSatir[bas] === '"';
-  if (!tirnakli && gorulen !== alan.metin) {
-    return { tur: "doğrulanamadı", neden: `konum bayat: beklenen "${alan.metin}", bulunan "${gorulen}"` };
+  if (!tirnakli && gorulen !== yazilan) {
+    return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.konumBayat(yazilan, gorulen) };
   }
-  const yeniSatir = degerDegistir(eskiSatir, alan.sutun, alan.metin.length, HATIRLATICI_KAPALI_DEGERI);
+  const kapali = wordFor(HATIRLATICI_KAPALI_DEGERI, "value", sourceLanguage(kaynak, "tr"), "durum");   // dosyanın dili / the file's language
+  const yeniSatir = degerDegistir(eskiSatir, alan.sutun, yazilan.length, kapali);
   if (yeniSatir === null) {
-    return { tur: "doğrulanamadı", neden: "değer sınırı çözülemedi" };
+    return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.degerSiniriYok };
   }
   // ③ DEĞİŞİM TEK SATIRDA VE TEK ALANDA KALIR. Satır sayısı değişirse ya da
   //    değişim beklenenden geniş bir yerden başlıyorsa yazım yapılmaz.
   if (yeniSatir.includes("\n")) {
-    return { tur: "doğrulanamadı", neden: "değişim satır sınırını aştı" };
+    return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.satirAsildi };
   }
   return { tur: "aralık", satir: satirNo, yeniSatir, eskiSatir };
 }
@@ -1167,9 +1172,9 @@ export function hatirlaticiGeriAlmaAraligi(
   anlik: { readonly satir: number; readonly eskiSatir: string; readonly yeniSatir: string },
 ): HatirlaticiKapatmasi {
   const guncel = kaynak.split("\n")[anlik.satir];
-  if (guncel === undefined) return { tur: "doğrulanamadı", neden: "kayıt satırı kaynakta yok" };
-  if (guncel !== anlik.yeniSatir) return { tur: "doğrulanamadı", neden: "belge ölçümden sonra değişti" };
-  if (anlik.eskiSatir.includes("\n")) return { tur: "doğrulanamadı", neden: "değişim satır sınırını aştı" };
+  if (guncel === undefined) return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.satirYok };
+  if (guncel !== anlik.yeniSatir) return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.belgeDegisti };
+  if (anlik.eskiSatir.includes("\n")) return { tur: "doğrulanamadı", neden: HATIRLATICI_KAPATMA_METINLERI.satirAsildi };
   return { tur: "aralık", satir: anlik.satir, yeniSatir: anlik.eskiSatir, eskiSatir: guncel };
 }
 
@@ -1184,8 +1189,8 @@ export function hatirlaticiGeriAlmaAraligi(
  */
 export function hatirlaticiDurumAlani(
   bildirimler: readonly Dugum[], kod: string,
-): { readonly satir: number; readonly sutun: number; readonly metin: string } | undefined {
-  const bulunanlar: Array<{ satir: number; sutun: number; metin: string }> = [];
+): { readonly satir: number; readonly sutun: number; readonly metin: string; readonly written?: string } | undefined {
+  const bulunanlar: Array<{ satir: number; sutun: number; metin: string; written?: string }> = [];
   const gez = (d: Dugum): void => {
     if (d.ad === "Hatırlatıcı") {
       const alan = (ad: string) =>
@@ -1195,6 +1200,7 @@ export function hatirlaticiDurumAlani(
         if (durum?.deger.metin !== undefined) {
           bulunanlar.push({
             satir: durum.deger.satir, sutun: durum.deger.sutun, metin: durum.deger.metin,
+            ...(durum.deger.written === undefined ? {} : { written: durum.deger.written }),
           });
         } else {
           bulunanlar.push({ satir: -1, sutun: -1, metin: "" });   // alanı yok — yazım durur

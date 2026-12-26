@@ -12,7 +12,8 @@ import { ZEMIN_TIPLERI, type Dag, type DagDugum } from "../../cekirdek/src/dag.t
 import { durumTuret, kapsayiciEvre } from "../../cekirdek/src/durum.ts";
 import { DURUM_ROZET, type Durum } from "./yol-dekor.ts";
 import { VARLIK_TIPLERI, enDerinVarlik, varlikUstleri } from "./yolharitasi-cekirdek.ts";
-import { MINI_GRAF_METINLERI, kanonikWidgetAdi } from "./yuzey-metinleri.ts";
+import { MINI_GRAF_METINLERI } from "./yuzey-metinleri.ts";
+import { panelLanguage, statusWord, typeWord } from "./panel-words.ts";
 import { tipSimgesi } from "./simge-cizelgesi.ts";
 
 /**
@@ -633,7 +634,7 @@ export function meyveRolu(d: ProjeGrafDugumu): boolean {
 }
 
 function tipAdi(d: ProjeGrafDugumu): string {
-  return kanonikWidgetAdi(d.tip, d.tip === "AltKatman" ? "Alt katman" : d.tip);
+  return d.tip === "AltKatman" && panelLanguage() === "tr" ? "Alt katman" : typeWord(d.tip);
 }
 
 /** Adım satırının meyve sayacı ve eksik bildirimi (SEÇİMDEN BAĞIMSIZ). */
@@ -660,7 +661,7 @@ export function dugumAltYazisi(d: ProjeGrafDugumu): string {
   // Meyve rolü: kendi tipini ve BEYAN ettiği teslim yolunu söyler; kullanıcı
   // grafta "bu Adım neyi nereye teslim ediyor" sorusunu okuyabilsin diye.
   if (meyveRolu(d)) return d.beyanYolu ? `${tip} · ${d.beyanYolu}` : tip;
-  let s = d.durum ? `${tip} · ${MINI_GRAF_METINLERI.durum(d.durum)}` : tip;
+  let s = d.durum ? `${tip} · ${statusWord(d.durum)}` : tip;
   const r = meyveRozetleri(d);
   if (r.sayac) s += ` · ${r.sayac}`;
   if (r.eksik) s += ` · ${r.eksik}`;
@@ -689,7 +690,7 @@ function satirHtml(d: ProjeGrafDugumu, s: AgacSatiri, gizli = 0): string {
     (r.sayac ? `<span class=rozet title="${kacir(r.sayac)}">${MEYVE_SIMGESI_SVG}${r.adet}</span>` : "") +
     (r.eksik ? `<span class="rozet eksik">${kacir(r.eksik)}</span>` : "") +
     (gizli ? `<span class="rozet gz">${kacir(MINI_GRAF_METINLERI.gizliSatir(gizli))}</span>` : "") +
-    `<span class=tip>${kacir(meyveRolu(d) ? dugumAltYazisi(d) : tipAdi(d))}</span>`;
+    `<span class=${meyveRolu(d) && d.beyanYolu ? '"tip yol"' : "tip"}>${kacir(meyveRolu(d) ? dugumAltYazisi(d) : tipAdi(d))}</span>`;
   const nitelik = `class="dugum${d.secili ? " secili" : ""}"${d.secili ? ' aria-current="true"' : ""} ` +
     `title="${kacir(MINI_GRAF_METINLERI.kaynakIpucu(ipucu))}"`;
   const href = atlaHref(d);
@@ -766,14 +767,16 @@ a{text-decoration:none}
 .nokta.ac::after{content:"";position:absolute;left:8px;top:calc(50% + 5px);bottom:0;border-left:1px solid var(--iz);pointer-events:none}
 ${DURUM_RENKLERI}
 .simge{flex:0 0 16px;margin-left:2px;text-align:center;font-size:11px;pointer-events:none}
-/* Uzun bir teslim yolu adı yok etmesin: ad en az beş harf kalır, sonra yol kısalır. / A long path never hides the name. */
-.ad{flex:1 10000 auto;min-width:5ch;margin-left:4px;overflow:hidden;text-overflow:ellipsis}
+/* Uzun bir teslim yolu adı yok etmesin: ad en az beş harf kalır, sonra yol ya da eksik yazısı kısalır; tür adı hiç kesilmez.
+   A long path never hides the name: after five letters the path or the "missing" text gets shorter; a type name is never cut. */
+.ad{flex:1 100000 auto;min-width:5ch;margin-left:4px;overflow:hidden;text-overflow:ellipsis}
 .rozet{flex:0 0 auto;margin-left:6px;font-size:10px;color:var(--vscode-descriptionForeground)}
 .ms{width:12px;height:12px;margin-right:2px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.rozet.eksik{color:var(--vscode-editorWarning-foreground,var(--vscode-descriptionForeground))}
+.rozet.eksik{flex-shrink:1;min-width:3ch;overflow:hidden;text-overflow:ellipsis;color:var(--vscode-editorWarning-foreground,var(--vscode-descriptionForeground))}
 /* Daralan satırın "gizli satır" yazısı dar panelde ilk kısalır: ad ve meyve sayacı yerinde kalır. */
-.rozet.gz{flex-shrink:10000000;min-width:3ch;overflow:hidden;text-overflow:ellipsis}
-.tip{flex:0 1 auto;max-width:45%;min-width:0;margin-left:10px;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:10px;color:var(--vscode-descriptionForeground)}
+.rozet.gz{flex-shrink:10000000000;min-width:3ch;overflow:hidden;text-overflow:ellipsis}
+.tip{flex:0 0 auto;max-width:45%;min-width:0;margin-left:10px;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:10px;color:var(--vscode-descriptionForeground)}
+.tip.yol{flex-shrink:1}
 /* DAR PANEL: tip sütunu ilk gizlenir; ad ve durum noktası kalır. */
 @media (max-width:239px){.tip{display:none}}
 .k{color:var(--vscode-descriptionForeground);padding:6px}

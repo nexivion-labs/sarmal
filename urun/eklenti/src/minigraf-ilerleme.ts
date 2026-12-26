@@ -9,6 +9,7 @@
 
 import { type ProjeGrafi, bosHtml, kacir, atlaHref } from "./minigraf-cekirdek.ts";
 import { MINI_GRAF_METINLERI } from "./yuzey-metinleri.ts";
+import { typeWord } from "./panel-words.ts";
 
 export interface IlerlemeKarti {
   kod: string;
@@ -75,12 +76,12 @@ body{font-family:var(--vscode-font-family);font-size:12px;color:var(--vscode-for
 export function kartHtml(k: IlerlemeKarti): string {
   const yuzde = k.toplam ? Math.round((k.tamam / k.toplam) * 100) : 0;
   const bitti = k.toplam > 0 && k.tamam === k.toplam;
-  const sayi = `${k.tamam}/${k.toplam} Adım`;
+  const sayi = MINI_GRAF_METINLERI.adimSayisi(k.tamam, k.toplam);
   const href = atlaHref(k);
   const govde = `<div class="satir"><span class="ad">${kacir(k.ad)}</span><span class="say">${sayi}</span></div>` +
     `<div class="cubuk" role="progressbar" aria-valuemin="0" aria-valuemax="${k.toplam}" aria-valuenow="${k.tamam}">` +
     `<i class="dolu${bitti ? " bitti" : ""}" style="width:${yuzde}%"></i></div>`;
-  const ipucu = kacir(MINI_GRAF_METINLERI.kaynakIpucu(`${k.tip} · ${k.ad} · ${k.kod}\n${sayi}`));
+  const ipucu = kacir(MINI_GRAF_METINLERI.kaynakIpucu(`${typeWord(k.tip)} · ${k.ad} · ${k.kod}\n${sayi}`));
   return href ? `<a class="kart" href="${href}" title="${ipucu}">${govde}</a>`
     : `<div class="kart" title="${ipucu}">${govde}</div>`;
 }

@@ -32,6 +32,7 @@ import {
 } from "./tren-cekirdek.ts";
 import { BINA_METINLERI, PANEL_METINLERI, TREN_METINLERI } from "./yuzey-metinleri.ts";
 import { binaBasligiHtml, type BinaBasligi } from "./bina-gorunum.ts";   // PNL-A31: binanın tepesi
+import { fieldWord, panelLanguage, textLanguageAttribute, typeWord, valueWord } from "./panel-words.ts";
 import { katBul } from "../../cekirdek/src/bina.ts";
 
 /** HTML metni ve nitelik değeri için kaçırma (panel-cekirdek.ts `kacir` ile aynı kural; döngüsel bağımlılık olmasın diye burada). */
@@ -322,8 +323,8 @@ export function kartVerisi(e: TrenEtmeni, s: TrenSemasi): KartVerisi {
   const ust = ustKod ? s.ajanlar.get(ustKod) : undefined;
   const hedefler = (l: TrenHedef[]): Array<[string, 0 | 1]> => l.map((h) => [h.ad || h.kod, h.dosya === undefined ? 0 : 1]);
   return {
-    k: e.kod, a: gorunenAd(e), t: e.tur, s: turSinifi(e),
-    f: KART_ALANLARI.map(([anahtar]) => { const x = e.alanlar[anahtar]; return x ? [anahtar, x.deger] as [string, string] : null; }),
+    k: e.kod, a: gorunenAd(e), t: e.tur && valueWord("tür", e.tur), s: turSinifi(e),
+    f: KART_ALANLARI.map(([anahtar]) => { const x = e.alanlar[anahtar]; return x ? [anahtar, anahtar === "bellek" || anahtar === "yetki" ? valueWord(anahtar, x.deger) : x.deger] as [string, string] : null; }),
     u: hedefler(e.uygular), uv: e.uygularSatir ? 1 : 0,
     y: hedefler(e.yonetir), yv: e.yonetirSatir ? 1 : 0,
     c: e.altlar.map((a) => [ALT_DUGUM_TIPLERI.indexOf(a.tip), a.kod, a.ad]),
@@ -352,12 +353,21 @@ export function kartAnahtarlari(e: TrenEtmeni): string[] {
   ];
 }
 
+/**
+ * Kart satırının adı. İngilizcede alanın dosyadaki adıdır (yetki → Access), yoksa okuyan onu dosyada bulamaz.
+ * The label of a card row. In English it is the name the field has in the file, so the reader finds it there.
+ */
+function fieldLabel(field: Parameters<typeof TREN_METINLERI.alanAdi>[0]): string {
+  const word = fieldWord(field);
+  return panelLanguage() === "tr" ? TREN_METINLERI.alanAdi(field) : word.charAt(0).toUpperCase() + word.slice(1);
+}
+
 /** Kartın istemcide kullandığı metinler (dil kataloğundan; istemci metin üretmez). */
 function kartMetinleri(): Record<string, unknown> {
   return {
-    alan: [...KART_ALANLARI.map(([, ad]) => TREN_METINLERI.alanAdi(ad)), TREN_METINLERI.alanAdi("uygular"), TREN_METINLERI.alanAdi("yönetir")],
+    alan: [...KART_ALANLARI.map(([, ad]) => fieldLabel(ad)), fieldLabel("uygular"), fieldLabel("yönetir")],
     liderYok: TREN_METINLERI.liderYok, yolEtiketi: TREN_METINLERI.yolEtiketi,
-    alt: ALT_DUGUM_TIPLERI.map((t) => TREN_METINLERI.altTipAdi(t)),
+    alt: ALT_DUGUM_TIPLERI.map((t) => TREN_METINLERI.altTipAdi(typeWord(t))),
     ilanEdilmemis: TREN_METINLERI.ilanEdilmemis, yoneticisi: TREN_METINLERI.yoneticisi,
     yoneticisiYok: TREN_METINLERI.yoneticisiYok, tanimaGit: TREN_METINLERI.tanimaGit,
   };
@@ -443,8 +453,8 @@ export function trenSemaHtml(o: TrenOzeti, gorunum: TrenSemaGorunumu = "seritler
     const ad = d.raf ? d.raf.ad : TREN_METINLERI.rafsiz;
     const ilk = d.gruplar[0]?.etmen;
     const bas = d.raf && ilk
-      ? `<span class="tr-dep-ad" role="button" tabindex="0" data-git="${kac(`r|${ilk.kod}|d`)}" title="${kac(TREN_METINLERI.tanimaGit)}">${kac(ad)}</span>`
-      : `<span class="tr-dep-ad">${kac(ad)}</span>`;
+      ? `<span class="tr-dep-ad"${textLanguageAttribute(ad)} role="button" tabindex="0" data-git="${kac(`r|${ilk.kod}|d`)}" title="${kac(TREN_METINLERI.tanimaGit)}">${kac(ad)}</span>`
+      : `<span class="tr-dep-ad"${textLanguageAttribute(ad)}>${kac(ad)}</span>`;
     return `<div class="tr-dep" data-dep="${i}" style="--n:${Math.min(6, Math.max(1, d.gruplar.length))}">`
       + `<div class="tr-dep-bas">${bas}<span class="tr-dep-say">${kac(TREN_METINLERI.ajanSayisi(d.ajan))}</span></div>`
       + `<div class="tr-izgara">${d.gruplar.map((g) => grupHtml(g, s.ust.get(g.etmen.kod) ?? "")).join("")}</div></div>`;

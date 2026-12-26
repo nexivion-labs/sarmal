@@ -16,8 +16,9 @@
 
 import type { Dugum, Param, Program } from "../../cekirdek/src/sozdizim.ts";
 import { durumTuret } from "../../cekirdek/src/durum.ts";   // YUZ-4: Adım sayaçları kanonik türetmeden
-import { adAlaniAyir, dosyaMuhru } from "../../cekirdek/src/kimlik.ts";   // ORK-4: ad alanı ayrımı motorun tek kuralından okunur
+import { adAlaniAyir, canliGirisSec, dosyaMuhru, girisSinifi } from "../../cekirdek/src/kimlik.ts";   // ORK-4: ad alanı ayrımı motorun tek kuralından okunur
 import { adAlaniSecenekleri, fazKarsilastir, type Dag, type DagDugum } from "../../cekirdek/src/dag.ts";   // ORK-4: ortak kodun ayrıştırılmış anahtarı motorun kendi çözücüsünden (KPS-KOD-A01)
+import { writtenForm, type Lang } from "../../cekirdek/src/vocabulary.ts";   // uzunluk dosyadaki yazımdan / lengths come from the written word
 import type { Durum } from "./yol-dekor.ts";                // tip-yalnız ithal: çalışma zamanında iz bırakmaz
 import { basename, dirname } from "node:path";
 import { dizinKapsar, yolDuzle, type Bina, type BinaKitapligi, type BinaProfili } from "../../cekirdek/src/bina.ts";   // PNL-A31: binanın katları motorun kendi okumasından
@@ -207,7 +208,8 @@ export interface PlanOgesi<K> {
   satir: number;               // düğüm başlangıcı (durum yazıcısı buradan arar)
   durumSatir?: number;         // mevcut durum DEĞERİNİN konumu (varsa)
   durumSutun?: number;
-  durumUzunluk?: number;
+  durumUzunluk?: number;       // dosyada yazan sözcüğün boyu / length of the word in the file
+  language?: Lang;             // dosyanın dili: ad onun kuralıyla başlıklanır / the file's language
   cocuklar: PlanOgesi<K>[];
   tamam: number;               // türetilmiş sayaç (Adım: 0|1)
   toplam: number;
@@ -262,7 +264,7 @@ export interface CaprazFazBagi<K> {
  * altındaki plan kademeleri. Sayaçlar kanonik `durumTuret` çıktısından gelir ki
  * panelde üçüncü bir durum tanımı doğmasın (YUZ-4).
  */
-export function ogeleriTopla<K>(bildirimler: readonly Dugum[], dosya: K): PlanOgesi<K>[] {
+export function ogeleriTopla<K>(bildirimler: readonly Dugum[], dosya: K, language?: Lang): PlanOgesi<K>[] {
   const kokler: PlanOgesi<K>[] = [];
   const yap = (d: Dugum): PlanOgesi<K> => {
     const durumP = planAlani(d, "durum");
@@ -279,7 +281,8 @@ export function ogeleriTopla<K>(bildirimler: readonly Dugum[], dosya: K): PlanOg
       satir: d.satir,
       durumSatir: durumP?.deger.satir,
       durumSutun: durumP?.deger.sutun,
-      durumUzunluk: durumP?.deger.metin?.length,
+      durumUzunluk: durumP?.deger.metin === undefined ? undefined : writtenForm({ metin: durumP.deger.metin, written: durumP.deger.written }).length,
+      ...(language === undefined ? {} : { language }),
       cocuklar: [],
       tamam: 0,
       toplam: 0,
@@ -401,6 +404,7 @@ export interface VarlikKimligi {
   ad: string;
   kokDizin: string;            // varlık girişinin dizini
   anaSar: string;              // varlık girişinin tam yolu ("" = giriş bulunamadı)
+  language?: Lang;             // giriş dosyasının dili / the language of the root file
 }
 
 /** Panel kökü: varlık kimliği artı ona binen plan ögeleri ve türetilmiş sayaçlar. */
@@ -412,19 +416,19 @@ export interface PlanVarligi<K> extends VarlikKimligi {
   bloklu: number;
 }
 
-/** Varlık girişinin ad ölçütü (DIL-1.2 göçü): yeni ad `*_anadizin.sar`, eski ad `ana.sar`. */
+/**
+ * Varlık girişinin ad ölçütü: `*_anadizin.sar`, İngilizce eşi `*_main.sar` ve eski `ana.sar`; karar motorundur.
+ * The name of a root file, in both languages; the engine decides.
+ */
 export function anadizinYoluMu(yol: string): boolean {
-  const ad = basename(yol);
-  return ad === "ana.sar" || ad.endsWith("_anadizin.sar");
+  return girisSinifi(yol) !== undefined;
 }
 
 /**
  * Taranan yol kümesinden dizin → varlık girişi haritası.
  *
- * Seçim kuralı motorun `anadizinBul` işleviyle BİREBİR aynıdır: bir dizinde
- * birden çok giriş varsa sıralamada önce gelen `*_anadizin.sar` kazanır ve eski
- * `ana.sar` yalnız yeni ad hiç yoksa seçilir. İki kural olsaydı panel ile
- * çekirdek aynı klasörü iki ayrı varlığa bağlayabilirdi.
+ * Bir dizinde birden çok giriş varsa seçimi motorun `canliGirisSec` işlevi yapar;
+ * iki kural olsaydı panel ile çekirdek aynı klasörü iki ayrı varlığa bağlayabilirdi.
  *
  * Harita turun KENDİ yol kümesinden kurulur; panelin ikinci bir dosya araması
  * yoktur. Bunun ölçülmüş bir sonucu vardır ve bilinçle kabul edilir: taranan
@@ -438,9 +442,7 @@ export function anadizinHaritasi(yollar: Iterable<string>): Map<string, string> 
     const dizin = dirname(yol);
     const eski = harita.get(dizin);
     if (eski === undefined) { harita.set(dizin, yol); continue; }
-    const yeniAd = basename(yol), eskiAd = basename(eski);
-    if (eskiAd === "ana.sar" && yeniAd !== "ana.sar") { harita.set(dizin, yol); continue; }
-    if (eskiAd !== "ana.sar" && yeniAd !== "ana.sar" && yeniAd < eskiAd) harita.set(dizin, yol);
+    harita.set(dizin, canliGirisSec([eski, yol]) ?? eski);
   }
   return harita;
 }
@@ -466,7 +468,7 @@ export function varlikKimligi(
     kod = planAlani(kok, "kod")?.deger.metin ?? kod;
     ad = planAlani(kok, "ad")?.deger.metin ?? ad;
   }
-  return { tur: "varlık", tip, kod, ad, kokDizin, anaSar };
+  return { tur: "varlık", tip, kod, ad, kokDizin, anaSar, ...(program?.language ? { language: program.language } : {}) };
 }
 
 /** Dosyadan yukarı yürürken taranan en çok dizin sayısı (eski çözümün sınırı). */

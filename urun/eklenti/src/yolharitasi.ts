@@ -39,6 +39,7 @@ import { satirIkonu } from "./ortak.ts";   // VIT-KIMLIK-A05: satır simgelerini
 import {
   varlikUstleri, enDerinVarlik, varlikSimgesi, grafImzasi, SiraBellegi, cagirCevrimi,
   anadizinHaritasi, evrenCozucu, ogeleriTopla, planAlani, varlikCozucu, varlikKimligi, varliklariKur, koksuzVarlik,
+  KOKSUZ_VARLIK_TIPI,
   dagDugumunuCoz,   // ORK-4: ortak kodun panel karşılığı (KPS-KOD-A01 · panel yarısı)
   kardesKarsilastir,   // MIM-1.2: kardeş sırası motorun Faz karşılaştırıcısından (KPS-SIR-A01)
   binaAgaci, binaBirimi, kapsamIcinde, kendiDeposuMu, klasorSayimi, musteriAdi, type BinaDugumu, type BinaRolu,   // PNL-A31: çalışma alanının bina ağacı ve eklentinin kendi deposu
@@ -46,12 +47,16 @@ import {
 } from "./yolharitasi-cekirdek.ts";   // 🪆 EKL-F7-A09: küme ilişkisi vscode'suz çekirdekten · ⚡ PRF-A06: kenar imzası + topolojik sıra belleği · 🗺️ PRF-TA-A03: öğe toplama ile varlık kurulumu
 import { sonTurGoruntusu, turGoruntusunuDinle, type TurGoruntusu } from "./tur-goruntusu.ts";   // 🗺️ PRF-TA-A03: panelin TEK veri kaynağı turun yayınıdır
 import {
-  IZ_METINLERI, YOL_METINLERI, YUZEY_BOS_DURUM, kanonikWidgetAdi, BINA_METINLERI,
+  IZ_METINLERI, YOL_METINLERI, YUZEY_BOS_DURUM, BINA_METINLERI,
 } from "./yuzey-metinleri.ts";
 import {
   binaOku, logoCoz, projeKitapliklari, projeProfili, yasaKuralSayisi, yasaOku, yolDuzle,
   type Bina, type BinaKitapligi, type BinaProfili, type Yasa, type YasaDugumu,
 } from "../../cekirdek/src/bina.ts";   // PNL-A31: binanın katları ve yönetim katının yasası motorun kendi okumasından
+import { panelLanguage, statusWord, typeWord, valueWord } from "./panel-words.ts";   // Sarmal sözcükleri okuyanın dilinde / Sarmal's words in the reader's language
+import { canonicalOf, wordFor } from "../../cekirdek/src/vocabulary.ts";
+import { sourceLanguage } from "../../cekirdek/src/file-language.ts";
+import { projectLanguage } from "../../cekirdek/src/project-language.ts";
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { BINA_SIMGESI } from "./bina-gorunum.ts";   // PNL-A31: bina ağacının codicon tablosu (tek kaynak)
 import { join as yolBirlestir, resolve as yolCoz } from "node:path";
@@ -258,7 +263,7 @@ function yurutucuSatiri(k: IzKaydi): Kosum {
   return {
     tur: "koşum",
     etiket: YOL_METINLERI.yurutucuTemasi(k.arac ?? "?"),
-    aciklama: YOL_METINLERI.yurutucuAciklamasi(k.yurutucu, k.durum),
+    aciklama: YOL_METINLERI.yurutucuAciklamasi(k.yurutucu, k.durum && statusWord(k.durum)),
     kayit: k,
   };
 }
@@ -596,7 +601,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     this.kuralUri.clear();
     for (const [yol, program] of programlar) {
       const uri = kimlik(yol);
-      yeni.push(...ogeleriTopla(program.bildirimler, uri));
+      yeni.push(...ogeleriTopla(program.bildirimler, uri, program.language));
       // #7: çalışma alanı geneli kurallar — koni kartı düğüme düşenleri süzer
       for (const k of kurallariCikar(program)) { this.kurallar.push(k); this.kuralUri.set(k, uri); }
     }
@@ -744,7 +749,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
       const musteriOgesi = (d: Extract<BinaDugumu<Varlik>, { tur: "musteri" }>, ust: PanelOge): KatOge => {
         const profil = musteriProfili(d);
         const tek = d.cocuklar[0]?.tur === "varlik" ? d.cocuklar[0].varlik : undefined;
-        const ad = musteriAdi(profil, d.kitaplik?.ad ?? (tek ? yuzeyAdi(tek.ad, tek.kod) : d.dizin.replace(/^.*\//, "")));
+        const ad = musteriAdi(profil, d.kitaplik?.ad ?? (tek ? yuzeyAdi(tek.ad, tek.kod, tek.language) : d.dizin.replace(/^.*\//, "")));
         return { tur: "kat", bicim: "musteri", anahtar: `bina:${d.dizin}`, ad, ikon: BINA_SIMGESI.musteri,
           aciklama: YOL_METINLERI.kumeAciklama(d.birim), ipucu: BINA_METINLERI.musteriIpucu(ad, profil?.ad, d.dizin), cocuklar: [], ust };
       };
@@ -831,7 +836,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     } else {
       bant.cocuklar = projeler.map((v, i) => {
         const g = gorunumler[i]!;
-        const ad = yuzeyAdi(v.ad, v.kod);
+        const ad = yuzeyAdi(v.ad, v.kod, v.language);
         const bas: KatOge = { tur: "kat", bicim: "yasa", anahtar: `yasa:${v.kokDizin}`, ad, ikon: BINA_SIMGESI.yonetim,
           aciklama: M.yasaAciklamasi(g.yasa.kuralSayisi, g.yonetmelik, g.yasa.karar.length), ipucu: `${ad}\n${M.yasaIpucu}`,
           cocuklar: [], ust: bant, ...(g.hedef ? { hedef: g.hedef } : {}) };
@@ -869,7 +874,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
       const saran = d.tip === "Mekanizma" || d.tip === "Politika" || d.tip === "Mevzuat" || d.tip === "Anayasa";
       const o: KatOge = { tur: "kat", bicim: "yasa", anahtar: `yasa:${d.dosya}:${d.satir}:${d.kod}`, ad: d.ad,
         aciklama: saran ? (kural ? M.kuralSayisi(kural) : M.yasaBos) : "",
-        ipucu: M.yasaSatiriIpucu(kanonikWidgetAdi(d.tip, d.tip), d.kod, d.durum), cocuklar: [], ust: ustSatir,
+        ipucu: M.yasaSatiriIpucu(typeWord(d.tip), d.kod, d.durum && statusWord(d.durum)), cocuklar: [], ust: ustSatir,
         hedef: { dosya: d.dosya, satir: d.satir }, kapali: true };
       o.cocuklar = d.cocuklar.map((c) => satir(c, o));
       this.binaUst.set(o, ustSatir);
@@ -890,10 +895,10 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     const anayasaKurali = yasa.anayasa.reduce((n, d) => n + (d.tip === "Kural" ? 1 : yasaKuralSayisi(d)), 0);
     const anayasa = grup("anayasa", tek ? M.yasaAnayasaAdli(tek.ad) : M.yasaAnayasa, BINA_SIMGESI.anayasa,
       yasa.anayasa.length ? M.kuralSayisi(anayasaKurali) : M.yasaBos,
-      tek ? tek.cocuklar : yasa.anayasa, tek ? { hedef: { dosya: tek.dosya, satir: tek.satir }, ipucu: M.yasaSatiriIpucu(kanonikWidgetAdi("Anayasa", "Anayasa"), tek.kod) } : {});
+      tek ? tek.cocuklar : yasa.anayasa, tek ? { hedef: { dosya: tek.dosya, satir: tek.satir }, ipucu: M.yasaSatiriIpucu(typeWord("Anayasa"), tek.kod) } : {});
     const yonetmelik = grup("yonetmelik", M.yasaYonetmelik, BINA_SIMGESI.yonetmelik, g.yonetmelik ? String(g.yonetmelik) : yasa.yonetmelik.length ? "" : M.yasaBos, yasa.yonetmelik);
     const karar = grup("karar", M.yasaKararlar, BINA_SIMGESI.karar,
-      yasa.karar.length ? M.kararDagilimi(yasa.karar.length, yasa.kararDurumlari) : M.yasaBos, yasa.karar);
+      yasa.karar.length ? M.kararDagilimi(yasa.karar.length, yasa.kararDurumlari.map(([d, n]) => [statusWord(d), n] as const)) : M.yasaBos, yasa.karar);
     const arayuz = grup("arayuz", M.yasaArayuz, BINA_SIMGESI.arayuz, yasa.arayuz.length ? "" : M.yasaBos, yasa.arayuz);
     return [anayasa, yonetmelik, karar, arayuz];
   }
@@ -1029,7 +1034,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         return {
           tur: "bilgi" as const, simge: "nokta" as const, anlam: durumAnlam,
           etiket: k,
-          aciklama: not?.(k) ?? (hedefD ? kanonikWidgetAdi(hedefD.tip, hedefD.tip) : ""),
+          aciklama: not?.(k) ?? (hedefD ? typeWord(hedefD.tip) : ""),
           hedef: hedefD ? { dosya: vscode.Uri.file(hedefD.dosya), satir: hedefD.satir } : undefined,
         };
       });
@@ -1073,7 +1078,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     const sonuc = this.cocuklariUret(oge);
     const sure = Date.now() - bas;
     if (sure >= YAVAS_GENISLETME_ESIK_MS) {
-      const kim = oge === undefined ? "kök"
+      const kim = oge === undefined ? YOL_METINLERI.kokSatiri
         : oge.tur === "varlık" || oge.tur === "oge" ? oge.kod : oge.tur === "kat" ? oge.anahtar : oge.etiket;
       this.olcum?.(IZ_METINLERI.yavasGenisletme(
         new Date().toTimeString().slice(0, 8), YOL_METINLERI.yavasGenisletme(sure, kim, sonuc.length),
@@ -1123,7 +1128,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         tur: "koşum",
         // A07: rol adı kendi etiketidir; ağaç etiketi resim taşımadığı için
         // rolün emoji işareti düştü ve kelime kaldı (YUZ-4.2).
-        etiket: `${k.rol ?? "?"}${k.ajanİmza ? ` · ${k.ajanİmza.kod}` : ""}`,
+        etiket: `${k.rol ? YOL_METINLERI.rolAdi(k.rol) : "?"}${k.ajanİmza ? ` · ${k.ajanİmza.kod}` : ""}`,
         aciklama: [
           typeof k.tokenGiriş === "number" || typeof k.tokenÇıkış === "number"
             ? `${k.tokenGiriş ?? "?"}→${k.tokenÇıkış ?? "?"}tk` : "",
@@ -1237,7 +1242,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         // ADdır ve başlık düzeniyle yazılır. Kod hover ipucunda yaşamaya devam eder.
         // Adsız düğümde kod OLDUĞU GİBİ yazılır — dönüşüm ada uygulanır, koda değil
         // (Founder turu 2026-08-27 bulgu ①; tek kapı: cekirdek/baslik.yuzeyAdi).
-        yer?.ad ?? yuzeyAdi(p.ad, p.kod),
+        yer?.ad ?? yuzeyAdi(p.ad, p.kod, p.language),
         p.cocuklar.length || sardigi || binasi?.cocuklar.length ? vscode.TreeItemCollapsibleState.Expanded
                                      : vscode.TreeItemCollapsibleState.None);
       const sayac = p.cocuklar.length ? `[${p.tamam}/${p.toplam}]` : "";
@@ -1246,7 +1251,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
           : sardigi
             ? [YOL_METINLERI.kumeAciklama(sardigi), sayac].filter(Boolean).join(" · ")
             : (sayac || YOL_METINLERI.bosRay);
-      eleman.tooltip = YOL_METINLERI.varlikIpucu(p.tip, p.kod, p.kokDizin, p.cocuklar.length, p.bloklu);
+      eleman.tooltip = YOL_METINLERI.varlikIpucu(p.tip === KOKSUZ_VARLIK_TIPI ? YOL_METINLERI.koksuz : typeWord(p.tip), p.kod, p.kokDizin, p.cocuklar.length, p.bloklu);
       // Şekil=SEFER (tren metaforu — A05: geometrik satır ailesinin sefer simgesi),
       // renk=durum (YUZ-4); blokaj ! rozeti köke kadar tırmanır.
       // ZRF-A06: AKTİF varlığın seferi kalp atışıyla vurgu rengine gidip gelir —
@@ -1281,7 +1286,8 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
       // (satır 748) ve ikon tipi zaten söyler → tip öneki etikette tekrarlanmaz.
       // Başlık düzeni YALNIZ ada uygulanır; koda düşülen satırda kod aynen kalır
       // (Founder turu 2026-08-27 bulgu ①: `YTK-A01` bir kimliktir, `Ytk A01` değildir).
-      yuzeyAdi(o.ad, o.kod),
+      // Kodsuz düğümün "kodu" tip adıdır; o da okuyanın dilinde yazılır. / A node without a code carries its type name.
+      yuzeyAdi(o.ad, o.kod === o.tip ? typeWord(o.tip) : o.kod, o.language),
       // 🐢 PRF-A05 (Founder rota onayı 2026-07-19): Blok da varsayılan KAPALI —
       // kalabalık mevsim Faz'ı açılınca bütün gövdeler tek karede kurulmaz;
       // gövdenin içi kullanıcı isteğiyle açılır (yalnız açılış durumu değişti).
@@ -1320,19 +1326,19 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     // görünümü ikinci satırı desteklemediği için tek çare kısaltmaktı. Bilgi silinmedi,
     // yeri değişti.
     const hedefTarihDegeri = o.tip === "Faz" ? planAlani(o.dugum, "hedefTarih")?.deger.metin : undefined;
-    const tarih = tarihRozetiKisa(hedefTarihDegeri);
+    const tarih = tarihRozetiKisa(hedefTarihDegeri, undefined, panelLanguage());
     const sayac = planNeden ? YOL_METINLERI.planlanmamisSayac(o.tamam, o.toplam) : `[${o.tamam}/${o.toplam}]`;
     // KPS-ADA-A01 (Founder şerhi 2026-09-13): başka projenin Fazına ad alanıyla
     // bağlanan Blok kendi projesinin altında durur; bağlandığı Faz ile o Fazın
     // projesi satırın yanında not olarak yazılır ve sebep ipucunda söylenir.
     const bag = o.bagliFaz;
-    const bagFaz = bag ? yuzeyAdi(bag.faz.ad, bag.faz.kod) : "";
-    const bagProje = bag ? yuzeyAdi(bag.proje.ad, bag.proje.kod) : "";
+    const bagFaz = bag ? yuzeyAdi(bag.faz.ad, bag.faz.kod, bag.faz.language) : "";
+    const bagProje = bag ? yuzeyAdi(bag.proje.ad, bag.proje.kod, bag.proje.language) : "";
     eleman.description = kapsayici
       ? [tarih, sayac, bag ? YOL_METINLERI.caprazFaz(bagFaz, bagProje) : ""].filter(Boolean).join("  ·  ")
       : nedenAktif;
     const md = new vscode.MarkdownString();
-    md.appendMarkdown(`**${kanonikWidgetAdi(o.tip, o.tip)} · ${o.kod}**`);
+    md.appendMarkdown(`**${o.kod === o.tip ? typeWord(o.tip) : `${typeWord(o.tip)} · ${o.kod}`}**`);
     if (kapsayici) md.appendMarkdown(`  \`[${o.tamam}/${o.toplam}]\``);
     if (o.hedefTarih) md.appendMarkdown(YOL_METINLERI.tarife(o.hedefTarih));
     if (planNeden) md.appendMarkdown(YOL_METINLERI.planlanmamis(planNeden));
@@ -1340,7 +1346,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     // KOD-INGILIZCE-YUZ: düğümün `ne` metni dosyanın içeriğidir ve her dilde olduğu gibi
     // basılır; İngilizce yüz onu tipin sözlük tarifiyle değiştiremez.
     if (o.ne) md.appendMarkdown(`\n\n${o.ne}`);
-    md.appendMarkdown(`\n\n_${o.durum}_`);
+    md.appendMarkdown(`\n\n_${statusWord(o.durum)}_`);
     if (o.bloklu > 0 && kapsayici) md.appendMarkdown(YOL_METINLERI.blokluAlt(o.bloklu));
     eleman.tooltip = md;
     if (kapsayici) {
@@ -1444,7 +1450,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     const atlaLink = (kod: string): string => {
       const h = this.dag?.dugumler.get(kod);
       const r = h?.durum ? this.durumIkonu(h.durum as Durum) : "";
-      const metin = `${r}${kacir(kod)}${h ? ` <span class="k">(${kacir(kanonikWidgetAdi(h.tip, h.tip))})</span>` : ""}`;
+      const metin = `${r}${kacir(kod)}${h ? ` <span class="k">(${kacir(typeWord(h.tip))})</span>` : ""}`;
       return h
         ? `<a href="command:sarmal.dosyaAc?${encodeURIComponent(JSON.stringify([h.dosya, h.satir]))}">${metin}</a>`
         : metin;
@@ -1478,8 +1484,8 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         : baslik;
       const ne = kuralNe(k);
       const hamKapsam = k.kapsam ?? "";
-      const kapsam = kanonikWidgetAdi(hamKapsam, hamKapsam);
-      const ust = `${this.ikon(rozet.simge)}${rozet.ad}${YOL_METINLERI.kuralKapsami(k.katman ? kacir(k.katman) : "", kacir(kapsam))}`;
+      const kapsam = valueWord("kapsam", hamKapsam);   // genel, tip ya da aile adı / global, a type or a family name
+      const ust = `${this.ikon(rozet.simge)}${valueWord("otorite", rozet.ad)}${YOL_METINLERI.kuralKapsami(k.katman ? kacir(valueWord("katman", k.katman)) : "", kacir(kapsam))}`;
       return `<li>${bag} <span class="k">${ust}</span>${ne ? `<br><span class="k">${kacir(ne)}</span>` : ""}</li>`;
     };
     // genel yasa TÜM düğümlere düşer → katlı (salience): sayı görünür, liste tıkla-aç.
@@ -1492,7 +1498,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
 
     return `<!DOCTYPE html><html lang="${YOL_METINLERI.webDili}"><meta charset="UTF-8">${WEBVIEW_STIL}<body>
 <h1>${this.ikon("kart")}${this.durumIkonu(o.durum)}${kacir(o.kod)}</h1>
-<p class="k">${kacir(kanonikWidgetAdi(o.tip, o.tip))} · ${kacir(o.durum)} ·
+<p class="k">${kacir(typeWord(o.tip))} · ${kacir(statusWord(o.durum))} ·
 <a href="command:sarmal.dosyaAc?${encodeURIComponent(JSON.stringify([o.dosya.fsPath, o.satir]))}">${this.aile(YOL_METINLERI.dosyadaAc)}</a></p>
 <p>${kacir(o.ne)}</p>
 ${alan(YOL_METINLERI.alan("görev"), koni.görev)}
@@ -1516,22 +1522,30 @@ ${kurallarBolum}
     const gecisler = (GOMULU_KAYIT as { durumGecisleri?: DurumGecisleri }).durumGecisleri;
     const sinif = gecisSinifla(o.durum, yeni, gecisler);
     if (sinif === "yasak") {
-      void vscode.window.showWarningMessage(YOL_METINLERI.yasakGecis(yasakGecisMesaji(o.durum, yeni, o.kod), o.kod, o.durum, yeni));
+      void vscode.window.showWarningMessage(YOL_METINLERI.yasakGecis(yasakGecisMesaji(o.durum, yeni, o.kod), o.kod, statusWord(o.durum), statusWord(yeni)));
       this.degisti.fire();   // reddedilen checkbox görsel durumu geri alınsın
       return;
     }
     if (sinif === "bilgi") {
-      void vscode.window.setStatusBarMessage(YOL_METINLERI.geriAlma(o.kod, o.durum, yeni), 5000);
+      void vscode.window.setStatusBarMessage(YOL_METINLERI.geriAlma(o.kod, statusWord(o.durum), statusWord(yeni)), 5000);
     }
     panelSayacı.belgeAcma += 1;   // kullanıcı gezinmesi — panel TURU belge açmaz
     const doc = await vscode.workspace.openTextDocument(o.dosya);
     const edit = new vscode.WorkspaceEdit();
+    // Yazılan sözcük DOSYANIN dilindedir, panelin değil. / The written word is in the language of the FILE, not of the panel.
+    const language = sourceLanguage(doc.getText(), projectLanguage(dirname(o.dosya.fsPath)));
+    const word = wordFor(yeni, "value", language, "durum");
     if (o.durumSatir !== undefined && o.durumSutun !== undefined && o.durumUzunluk) {
       // mevcut değeri quote-güvenli değiştir (EKL-F9-A09): tırnak sınırları otomatik
       // kapsanır — yarım tırnak/bayat-konum bozması imkânsız (null → dokunma).
       const satirNo = o.durumSatir - 1;
       const eskiSatir = doc.lineAt(satirNo).text;
-      const yeniSatir = satirdaDegerDegistir(eskiSatir, o.durumSutun, o.durumUzunluk, yeni);
+      // Dosya arada öteki dile çevrilmişse konum bayattır: orada bu durumun sözcüğü yoksa dokunulmaz.
+      // After a switch of language the position is stale: without this status at that place nothing is written.
+      const at = o.durumSutun - 1;
+      const found = eskiSatir[at] === '"' ? eskiSatir.slice(at + 1, at + 1 + o.durumUzunluk) : eskiSatir.slice(at, at + o.durumUzunluk);
+      if (canonicalOf(found, "value", "durum") !== o.durum) { this.degisti.fire(); return; }
+      const yeniSatir = satirdaDegerDegistir(eskiSatir, o.durumSutun, o.durumUzunluk, word);
       if (yeniSatir === null) return;   // fail-safe: konum bayat — dosyayı bozma
       edit.replace(o.dosya, new vscode.Range(satirNo, 0, satirNo, eskiSatir.length), yeniSatir);
     } else {
@@ -1539,10 +1553,10 @@ ${kurallarBolum}
       const satir = doc.lineAt(o.satir - 1).text;
       // ÇİFT-YAZIM KALKANI (ray1 vakası 2026-07-12): satırda zaten durum: varsa
       // öge bayattır (watcher tazelemeden ikinci tık) — dosyayı bozma, dokunma.
-      if (/\bdurum\s*:/.test(satir)) return;
+      if ([...satir.matchAll(/([\p{L}]+)\s*:/gu)].some((m) => canonicalOf(m[1]!, "field") === "durum")) return;
       const ac = satir.indexOf("(", 0);
       if (ac < 0) return;
-      edit.insert(o.dosya, new vscode.Position(o.satir - 1, ac + 1), ` durum: ${degerBicimle(yeni)},`);
+      edit.insert(o.dosya, new vscode.Position(o.satir - 1, ac + 1), ` ${wordFor("durum", "field", language)}: ${degerBicimle(word)},`);
     }
     await vscode.workspace.applyEdit(edit);
   }
@@ -1731,7 +1745,7 @@ export function yolHaritasiKaydi(context: vscode.ExtensionContext,
     // model · ajan imzası · token — hiçbir alan gizlenmez; onizleme.ts webview deseni)
     vscode.commands.registerCommand("sarmal.konusmaDetay", (kayit: Record<string, unknown>) => {
       const panel = vscode.window.createWebviewPanel(
-        "sarmalKonusma", YOL_METINLERI.konusmaBasligi(kayit?.rol, kayit?.adım),
+        "sarmalKonusma", YOL_METINLERI.konusmaBasligi(kayit?.rol && YOL_METINLERI.rolAdi(String(kayit.rol)), kayit?.adım),
         vscode.ViewColumn.Beside, {});
       // 🎴 VIT-KIMLIK-A07: koni kartıyla AYNI desen — sekmenin işareti başlık
       // metninde değil, sekmenin kendi ikon yuvasındadır ve kilitli aileden gelir.
@@ -1743,7 +1757,7 @@ export function yolHaritasiKaydi(context: vscode.ExtensionContext,
       const aile = (metin: string): string => aileyeCevir(metin, oku);
       const ikon = (ad: SatirSimgesi): string => satirSvgGovdesi(ad, oku);
       panel.webview.html = `<!DOCTYPE html><html lang="${YOL_METINLERI.webDili}"><meta charset="UTF-8">${WEBVIEW_STIL}<body>
-<h1>${ikon("kosum")}${kacir(kayit?.rol)} · ${kacir(kayit?.adım)}</h1>
+<h1>${ikon("kosum")}${kacir(kayit?.rol && YOL_METINLERI.rolAdi(String(kayit.rol)))} · ${kacir(kayit?.adım)}</h1>
 <p class="k">${aile(YOL_METINLERI.konusmaOzeti(kacir(kayit?.zaman), kacir(imza ? `${imza.kod} (${imza.ad})` : "—"), kacir(kayit?.tokenGiriş ?? "?"), kacir(kayit?.tokenÇıkış ?? "?"), kacir(kayit?.sıra)))}</p>
 ${Array.isArray(kayit?.beceriler) && (kayit.beceriler as string[]).length
   ? `<p class="k">${aile(YOL_METINLERI.beceriler(kacir((kayit.beceriler as string[]).join(" · "))))}</p>` : ""}
@@ -1774,7 +1788,7 @@ ${Array.isArray(kayit?.beceriler) && (kayit.beceriler as string[]).length
       const varliklar = saglayici.varlikListesi();
       const secim = await vscode.window.showQuickPick(
         varliklar.map((v) => ({
-          label: yuzeyAdi(v.ad, v.kod),
+          label: yuzeyAdi(v.ad, v.kod, v.language),
           description: YOL_METINLERI.rayBloklari(v.tamam, v.toplam, v.cocuklar.length),
           varlik: v,
         })),

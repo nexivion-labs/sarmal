@@ -39,8 +39,9 @@ import {
   type ProjeSinyalleri, type SinyalBandi, type SinyalModeli, type SinyalSatiri, type SinyalTuru,
 } from "./sinyaller-cekirdek.ts";
 import { yuzeyDosyaAdiniAl, type YuzeyKaydi } from "./yuzey-cekirdek.ts";
-import { SINYAL_METINLERI, taniAnlami, taniKisaAdi } from "./yuzey-metinleri.ts";
+import { SINYAL_METINLERI, taniAnlami } from "./yuzey-metinleri.ts";
 import { projeSatiriIkonu, satirIkonu } from "./ortak.ts";
+import { diagnosticWord } from "./panel-words.ts";   // tanı kimliği okuyanın dilinde / the diagnostic id in the reader's language
 import { paylariBirlestir, type ProjePayi } from "./kapsam-sayaci.ts";
 import type { AnlamRengi } from "./simge-cizelgesi.ts";
 
@@ -155,7 +156,7 @@ export class SinyallerAgaci {
   private kayitMetni(s: SinyalSatiri): string {
     const t = s.kayit.tani;
     return [
-      `${SINYAL_METINLERI.bantAdi(s.bant)} · ${t.kod} · ${s.kayit.dosya}:${t.satir}`,
+      `${SINYAL_METINLERI.bantAdi(s.bant)} · ${diagnosticWord(t.kod)} · ${s.kayit.dosya}:${t.satir}`,
       t.mesaj,
       ...(t.oneri ? [`${SINYAL_METINLERI.oneri}: ${t.oneri}`] : []),
       ...(s.maddeler.length ? [`${SINYAL_METINLERI.kanonMaddesi}: ${s.maddeler.join(", ")}`] : []),
@@ -273,14 +274,14 @@ export class SinyallerAgaci {
    * türün kayıtlarının tamamıdır ve satır açılınca hepsi dosyaya göre görünür.
    */
   private turSatiri(bant: SinyalBandi, t: SinyalTuru): vscode.TreeItem {
-    const item = new vscode.TreeItem(taniKisaAdi(t.kod), vscode.TreeItemCollapsibleState.Collapsed);
+    const item = new vscode.TreeItem(diagnosticWord(t.kod).replace(/-/g, " "), vscode.TreeItemCollapsibleState.Collapsed);
     item.id = `tur.${t.kod}`;
     const anlam = taniAnlami(t.kod) ?? t.ortakAnlam;
     item.description = [String(t.satirlar.length), anlam].filter(Boolean).join(" · ");
     const maddeler = t.satirlar[0]?.maddeler ?? [];
     item.tooltip = [
       ...(anlam ? [anlam] : []),
-      SINYAL_METINLERI.turSayisi(t.kod, t.satirlar.length),
+      SINYAL_METINLERI.turSayisi(diagnosticWord(t.kod), t.satirlar.length),
       ...(t.ortakOneri ? [`${SINYAL_METINLERI.ortakOneri}: ${t.ortakOneri}`] : []),
       ...(maddeler.length ? [`${SINYAL_METINLERI.kanonMaddesi}: ${maddeler.join(", ")}`] : []),
     ].join("\n");
@@ -299,9 +300,9 @@ export class SinyallerAgaci {
     item.id = `${t.kod}@${yuzeyDosyaAdiniAl(s.kayit.dosya)}:${t.satir}:${t.sutun}`;
     // Kod, dosya ve satır her satırda görünür; kanon maddesi yalnız bağı varsa yazılır (uydurulmaz). Tür satırının
     // altındaki kayıtta kod üst satırda yazılıdır ve tekrarlanmaz; dar panelde dosya ve satır görünür kalır (PNL-A28).
-    item.description = [...(turIcinde ? [] : [t.kod]), `${yuzeyDosyaAdiniAl(s.kayit.dosya)}:${t.satir}`, ...s.maddeler].join(" · ");
+    item.description = [...(turIcinde ? [] : [diagnosticWord(t.kod)]), `${yuzeyDosyaAdiniAl(s.kayit.dosya)}:${t.satir}`, ...s.maddeler].join(" · ");
     item.tooltip = [
-      t.mesaj, `${t.kod} · ${s.kayit.dosya}:${t.satir}:${t.sutun}`,
+      t.mesaj, `${diagnosticWord(t.kod)} · ${s.kayit.dosya}:${t.satir}:${t.sutun}`,
       ...(t.oneri ? [`${SINYAL_METINLERI.oneri}: ${t.oneri}`] : []),
       ...(s.maddeler.length ? [`${SINYAL_METINLERI.kanonMaddesi}: ${s.maddeler.join(", ")}`] : []),
     ].join("\n");

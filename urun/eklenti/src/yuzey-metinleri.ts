@@ -2108,6 +2108,14 @@ export const HATIRLATICI_KAPATMA_METINLERI = {
   geriAlindi: (kod: string): string => yuzeyMetni(
     `${kod} geri alındı; dosya önceki hâline döndü.`,
     `${kod} was undone and the file returned to its previous text.`),
+  // Kapatmanın yazım yapmama sebepleri. / Why a close writes nothing.
+  get durumAlaniYok(): string { return yuzeyMetni("durum alanı bulunamadı", "the status field was not found"); },
+  get satirYok(): string { return yuzeyMetni("kayıt satırı kaynakta yok", "the line is no longer in the file"); },
+  get nfcDegil(): string { return yuzeyMetni("kaynak satırı NFC değil", "the line is not NFC text"); },
+  konumBayat: (beklenen: string, bulunan: string): string => yuzeyMetni(
+    `konum bayat: beklenen "${beklenen}", bulunan "${bulunan}"`, `the position is out of date: expected "${beklenen}", found "${bulunan}"`),
+  get degerSiniriYok(): string { return yuzeyMetni("değer sınırı çözülemedi", "the end of the value could not be found"); },
+  get satirAsildi(): string { return yuzeyMetni("değişim satır sınırını aştı", "the change would leave its line"); },
 } as const;
 
 export const GIYDIR_METINLERI = {
@@ -2277,6 +2285,14 @@ export const YOL_METINLERI = {
   beceriSayisi: (adet: number): string => yuzeyMetni(`${adet} beceri`, `${adet} skill${adet === 1 ? "" : "s"}`),
   get hamPrompt(): string { return yuzeyMetni("📤 ŞEF'in ham prompt'u", "📤 Raw lead prompt"); },
   get hamYanit(): string { return yuzeyMetni("📥 Etmenin ham yanıtı", "📥 Raw agent response"); },
+  /** Kök dosyası olmayan klasör. / A folder without a root file. */
+  get koksuz(): string { return yuzeyMetni("Köksüz", "No root file"); },
+  /** Ölçüm satırında ağacın kökü. / The root of the tree in a measuring line. */
+  get kokSatiri(): string { return yuzeyMetni("kök", "root"); },
+  /** Koşum satırındaki rol; bilinmeyen rol olduğu gibi yazılır. / The role on a run row; an unknown role stays as written. */
+  rolAdi: (rol: string): string => ({
+    üretici: yuzeyMetni("üretici", "producer"), denetçi: yuzeyMetni("denetçi", "auditor"), güvenlik: yuzeyMetni("güvenlik", "security"),
+  }[rol] ?? rol),
 } as const;
 
 export const MINI_GRAF_METINLERI = {
@@ -2306,6 +2322,8 @@ export const MINI_GRAF_METINLERI = {
   get gorunumBasligi(): string { return yuzeyMetni("Görünüm seç", "Choose a view"); },
   gizliSatir: (n: number): string => yuzeyMetni(`+${n} tamamlanmış satır gizli`, `+${n} completed rows hidden`),
   get gorunumKapat(): string { return yuzeyMetni("Kapat", "Close"); },
+  /** İlerleme kartının sayacı. / The counter of a progress card. */
+  adimSayisi: (tamam: number, toplam: number): string => yuzeyMetni(`${tamam}/${toplam} Adım`, `${tamam}/${toplam} Step${toplam === 1 ? "" : "s"}`),
 } as const;
 
 /**

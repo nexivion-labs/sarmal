@@ -17,6 +17,7 @@ import {
 } from "./tren-cekirdek.ts";
 import { TREN_METINLERI } from "./yuzey-metinleri.ts";
 import { satirIkonu } from "./ortak.ts";
+import { typeWord, valueWord } from "./panel-words.ts";
 
 /** Geliştirmedeki işin zincirinin bir parçası (PNL-A12): ajan, zemin ya da departman satırı. */
 type ZincirParcasi = "ajan" | "zemin" | "departman";
@@ -41,7 +42,7 @@ export function zincirMetinleri(a: TrenAdimi): { ajan: string; zemin: string; de
   return {
     ajan: z.ajanlar.length ? z.ajanlar.map(halkaAdi).join(", ") : TREN_METINLERI.atanmamis,
     zemin: !z.katman ? TREN_METINLERI.katmansiz : z.zemin.length ? z.zemin.map(halkaAdi).join(", ") : TREN_METINLERI.zeminsiz,
-    departman: z.departman?.deger ?? (z.altKatman ? TREN_METINLERI.departmansiz : TREN_METINLERI.altKatmansiz),
+    departman: (z.departman && valueWord("departman", z.departman.deger)) ?? (z.altKatman ? TREN_METINLERI.departmansiz : TREN_METINLERI.altKatmansiz),
   };
 }
 
@@ -119,7 +120,7 @@ export class Tren implements vscode.TreeDataProvider<PanelOge> {
     if (oge.tur === "etmen") {
       const e = oge.etmen;
       const item = new vscode.TreeItem(e.ad ? `${e.kod} · ${e.ad}` : e.kod, vscode.TreeItemCollapsibleState.None);
-      item.description = e.tur || undefined;
+      item.description = e.tur ? valueWord("tür", e.tur) : undefined;
       item.tooltip = e.ne || undefined;
       item.iconPath = satirIkonu(this.eklentiKoku, "ajan", "duz");
       item.command = ac(e.dosya, e.satir);
@@ -142,7 +143,7 @@ export class Tren implements vscode.TreeDataProvider<PanelOge> {
     if (oge.tur === "parca") return this.parcaSatiri(oge.parca, oge.adim, oge.hedef, ac);
     const m = oge.muhur;
     const item = new vscode.TreeItem(TREN_METINLERI.muhurBasligi, vscode.TreeItemCollapsibleState.None);
-    item.description = TREN_METINLERI.muhurAciklamasi(m.muhur, m.karar);
+    item.description = TREN_METINLERI.muhurAciklamasi(valueWord("mühür", m.muhur), valueWord("karar", m.karar, "Koşum"));
     item.tooltip = TREN_METINLERI.muhurIpucu(m.kod, m.adim, m.tarih, m.ne);
     item.iconPath = satirIkonu(this.eklentiKoku, "kosum", "duz");
     item.command = ac(m.dosya, m.satir);
@@ -168,7 +169,7 @@ export class Tren implements vscode.TreeDataProvider<PanelOge> {
     const var_ = (hedef: TrenHedef, ikon: "ajan" | "katmanlar", parcaAdi: string): vscode.TreeItem => {
       const item = new vscode.TreeItem(halkaAdi(hedef), vscode.TreeItemCollapsibleState.None);
       item.description = hedef.ad ? `${parcaAdi} · ${hedef.kod}` : parcaAdi;
-      item.tooltip = [hedef.kod, hedef.tip].filter(Boolean).join(" · ");
+      item.tooltip = [hedef.kod, hedef.tip && typeWord(hedef.tip)].filter(Boolean).join(" · ");
       item.iconPath = satirIkonu(this.eklentiKoku, ikon, "duz");
       if (hedef.dosya !== undefined && hedef.satir !== undefined) item.command = ac(hedef.dosya, hedef.satir);
       return item;
@@ -181,9 +182,9 @@ export class Tren implements vscode.TreeDataProvider<PanelOge> {
     }
     const d = z.departman;
     if (!d) return yok(m.departman, z.altKatman, "etiket", TREN_METINLERI.parcaAdi("departman"));
-    const item = new vscode.TreeItem(d.deger, vscode.TreeItemCollapsibleState.None);
+    const item = new vscode.TreeItem(valueWord("departman", d.deger), vscode.TreeItemCollapsibleState.None);
     item.description = z.altKatman ? `${TREN_METINLERI.parcaAdi("departman")} · ${halkaAdi(z.altKatman)}` : TREN_METINLERI.parcaAdi("departman");
-    item.tooltip = z.altKatman ? `AltKatman ${z.altKatman.kod}` : undefined;
+    item.tooltip = z.altKatman ? `${typeWord("AltKatman")} ${z.altKatman.kod}` : undefined;
     item.iconPath = satirIkonu(this.eklentiKoku, "etiket", "duz");
     item.command = ac(d.dosya, d.satir);
     return item;
