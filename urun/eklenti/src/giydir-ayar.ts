@@ -64,22 +64,25 @@ export function giydirAyarlari(kayit: Record<string, unknown> = GOMULU_KAYIT): R
   }
   const acikSade = palet.sadeRenklerAcik ?? {};
   const acikOnek = palet.kodOnekleriAcik ?? {};
+  // Açık renk temanın adına değil niteliğe bağlıdır; bkz. renk-uret.mjs. / Light colours hang on the modifier, not on a theme name.
   const acikKurallar: Record<string, string> = { sarmalParam: acikSade.parametre, sarmalKod: acikSade.kod, sarmalKenar: acikSade.kenar, sarmalDizgi: acikSade.dizgi };
   for (const [grup, token] of Object.entries(ONEK_TOKEN)) {
     if (acikOnek[grup]) acikKurallar[token] = acikOnek[grup];
   }
+  for (const [token, renk] of Object.entries(acikKurallar)) kurallar[`${token}.sarmalLight`] = renk;
 
-  // RF-T1-A02: textMate kuralları TEK üreteçten iki temaya (renk-uret ikizi) —
-  // '[*Light*]' seçicisi settings.json'da çalışır; açık eşler kanondan.
-  const tmKurallar = (p: Record<string, string>): Array<Record<string, unknown>> => [
+  // RF-T1-A02: textMate kuralları TEK üreteçten iki temaya (renk-uret ikizi); açık eşler kanondan.
+  const sentenceRule = (p: Record<string, string>) => ({
+    scope: ["string.quoted.double.sar", "string.quoted.triple.sar"], settings: { foreground: p.dizgi },
+  });
+  const tmKurallar = (p: Record<string, string>): Array<{ scope: string | string[]; settings: Record<string, string> }> => [
     { scope: "entity.name.tag.sar",
       settings: { foreground: p.belgeEtiket, fontStyle: "bold" } },
     { scope: "markup.heading.sar",
       settings: { foreground: p.belgeBaslik, fontStyle: "bold" } },
     { scope: ["punctuation.definition.comment.begin.sar", "punctuation.definition.comment.end.sar"],
       settings: { foreground: p.belgeCit, fontStyle: "bold" } },
-    { scope: ["string.quoted.double.sar", "string.quoted.triple.sar"],
-      settings: { foreground: p.dizgi } },
+    sentenceRule(p),
     { scope: "constant.other.kod.sar",  settings: { foreground: p.kod } },
     { scope: "constant.numeric.sar",    settings: { foreground: p.sayi } },
     { scope: "markup.table.sar",        settings: { foreground: p.tablo } },
@@ -94,8 +97,9 @@ export function giydirAyarlari(kayit: Record<string, unknown> = GOMULU_KAYIT): R
     // çünkü kullanıcı renkleri kendi deposuna sabitlemek isteyebilir ve komut
     // elle çalışan bir kolaylık olarak korunmuştur (VIT-KIMLIK-A04 hükmü).
     "editor.tokenColorCustomizations": {
-      textMateRules: tmKurallar(sade),
-      "[*Light*]": { textMateRules: tmKurallar({ ...sade, ...acikSade }) },
+      textMateRules: tmKurallar(sade).filter((rule) => !rule.scope.includes("string.quoted.double.sar")),
+      "[*Dark*][*dark*][sarmal-koyu]": { textMateRules: [sentenceRule(sade)] },
+      "[*Light*][*light*][sarmal-acik]": { textMateRules: tmKurallar({ ...sade, ...acikSade }) },
     },
     // Anlamsal kurallar pakette İLAN EDİLMEZ (EKL-F6-A04 hükmü: renk dayatılmaz,
     // tam görünüm temayla gelir); kanon paletini kendi çalışma alanına sabitlemek
@@ -103,7 +107,6 @@ export function giydirAyarlari(kayit: Record<string, unknown> = GOMULU_KAYIT): R
     "editor.semanticTokenColorCustomizations": {
       enabled: true,
       rules: kurallar,
-      "[*Light*]": { rules: acikKurallar },
     },
     "workbench.colorCustomizations": {
       "editorLightBulb.foreground":        "#FFFFFF",

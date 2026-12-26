@@ -147,7 +147,19 @@ function anlamsalKurallar(palet) {
   return kurallar;
 }
 
-/** AÇIK-TEMA eşleri (ADM-MUT-B5): '[*Light*]' bloğu da KANONDAN üretilir. */
+/** Açık temada her simgenin taşıdığı nitelik (renk.ts · LIGHT_MODIFIER ile aynı ad). / The modifier of every token on a light theme. */
+const LIGHT_MODIFIER = "sarmalLight";
+
+/** Koyu ve açık renkler tek kural kümesinde: açık renk niteliğe bağlıdır, temanın adına değil. Eski `[*Light*]` seçicisi
+ *  adında `light` geçmeyen açık temayı kaçırıyor ve cümleleri beyaz zeminde beyaz bırakıyordu.
+ *  Dark and light colours in one set of rules: the light ones hang on the modifier, not on the name of the theme. The old
+ *  selector `[*Light*]` missed light themes without `light` in their name and left the sentences white on white. */
+function rulesForBothKinds(palet) {
+  const light = Object.entries(acikAnlamsalKurallar(palet)).map(([token, color]) => [`${token}.${LIGHT_MODIFIER}`, color]);
+  return { ...anlamsalKurallar(palet), ...Object.fromEntries(light) };
+}
+
+/** AÇIK-TEMA eşleri (ADM-MUT-B5) KANONDAN üretilir. */
 function acikAnlamsalKurallar(palet) {
   const acikSade = palet.sadeRenklerAcik ?? {};
   const acikOnek = palet.kodOnekleriAcik ?? {};
@@ -180,6 +192,9 @@ function acikAnlamsalKurallar(palet) {
 // Aşağıdaki tablo iki yerde tüketilir: deponun kendi çalışma-alanı tercihinde
 // ve iki Sarmal temasının `tokenColors` dizisinde. Kapsamların hepsi `.sar` ile
 // biter, dolayısıyla başka hiçbir dilin rengine dokunulmaz.
+const sentenceRule = (p) => ({
+  scope: ["string.quoted.double.sar", "string.quoted.triple.sar"], settings: { foreground: p.dizgi },
+});
 const tmKurallar = (p) => [
   { scope: "entity.name.tag.sar",
     settings: { foreground: p.belgeEtiket, fontStyle: "bold" } },
@@ -187,8 +202,7 @@ const tmKurallar = (p) => [
     settings: { foreground: p.belgeBaslik, fontStyle: "bold" } },
   { scope: ["punctuation.definition.comment.begin.sar", "punctuation.definition.comment.end.sar"],
     settings: { foreground: p.belgeCit, fontStyle: "bold" } },
-  { scope: ["string.quoted.double.sar", "string.quoted.triple.sar"],
-    settings: { foreground: p.dizgi } },                       // 🤍 niyet beyazı / 🖋️ mürekkep (açık)
+  sentenceRule(p),                                             // 🤍 niyet beyazı / 🖋️ mürekkep (açık)
   { scope: "constant.other.kod.sar",  settings: { foreground: p.kod } },
   { scope: "constant.numeric.sar",    settings: { foreground: p.sayi } },
   { scope: "markup.table.sar",        settings: { foreground: p.tablo } },   // 📊 belge tabloları
@@ -314,13 +328,7 @@ export function uret(yollar = {}) {
   delete paket.contributes.configurationDefaults["editor.semanticHighlighting.enabled"];
   paket.contributes.configurationDefaults["editor.semanticTokenColorCustomizations"] = {
     enabled: true,
-    rules: anlamsalKurallar(palet),
-    "[*Light*]": { rules: acikAnlamsalKurallar(palet) },
-    // Seçici tema kimliğine bakar ve harf duyarlıdır: Sarmal'ın kendi açık teması (`sarmal-acik`) ile kimliği küçük
-    // harfle `light` taşıyan temalar yukarıdaki satıra düşmez ve koyu temanın beyazını alırdı.
-    // The selector reads the theme id and is case sensitive: without this line Sarmal's own light theme, and themes
-    // with a lower-case `light` in their id, would get the white of the dark theme.
-    "[sarmal-acik][*light*]": { rules: acikAnlamsalKurallar(palet) },
+    rules: rulesForBothKinds(palet),
   };
   paket.contributes.configurationDefaults["[sarmal]"]["editor.semanticHighlighting.enabled"] = true;
 
@@ -340,16 +348,18 @@ export function uret(yollar = {}) {
       + "Sessizce yeni bir dosya doğurmak, hangi ayarın nereden geldiğini bir daha okunamaz kılar.");
   const ayar = JSON.parse(readFileSync(AYAR, "utf8"));
   ayar["editor.tokenColorCustomizations"] = {
-    textMateRules: tmKurallar(sade),
-    "[*Light*]": { textMateRules: tmKurallar({ ...sade, ...(palet.sadeRenklerAcik ?? {}) }) },
+    // Beyaz cümle yalnız koyu olduğu adından belli temada; ötekinde anlamsal renk gelene dek temanın rengi kalır.
+    // White sentences only on a theme whose name says dark; elsewhere the colour of the theme stays until the semantic one.
+    textMateRules: tmKurallar(sade).filter((rule) => !rule.scope.includes("string.quoted.double.sar")),
+    "[*Dark*][*dark*][sarmal-koyu]": { textMateRules: [sentenceRule(sade)] },
+    "[*Light*][*light*][sarmal-acik]": { textMateRules: tmKurallar({ ...sade, ...(palet.sadeRenklerAcik ?? {}) }) },
   };
   // Anlamsal kurallar deponun KENDİ tercihine yazılır: paket bu ilanı artık
   // taşımadığı için burası ikiz değil tek kaynaktır ve Founder'ın alıştığı
   // görünüm hangi tema seçili olursa olsun bu depoda korunur.
   ayar["editor.semanticTokenColorCustomizations"] = {
     enabled: true,
-    rules: anlamsalKurallar(palet),
-    "[*Light*]": { rules: acikAnlamsalKurallar(palet) },
+    rules: rulesForBothKinds(palet),
   };
   delete ayar["[sarmal]"];   // biçim tercihleri de pakete indi (contributes."[sarmal]")
   ayar["workbench.productIconTheme"] = "sarmal-kuzey-yildizi";   // 🌟 Kuzey Yıldızı (Founder 2026-07-06)
@@ -367,10 +377,12 @@ export function uret(yollar = {}) {
   // rayRenkleri yok (S3 kilidi — tarihçe git'te). Tek katkı-rengi: kenar pembesi.
   // 🔗 kenar pembesi (ORK-1.2 bağımlılık iskeleti — panel bağımlı-oku editördeki
   // bağımlı: parametresiyle AYNI dili konuşur)
+  // Açık temada koyu temanın soluk pembesi beyaz zeminde okunmuyordu. / On a light theme the pale pink was hard to read.
+  const kenarAcik = palet.sadeRenklerAcik?.kenar ?? sade.kenar;
   paket.contributes.colors = [{
     id: "sarmal.kenar",
     description: "%color.edge%",
-    defaults: { dark: sade.kenar, light: sade.kenar, highContrast: sade.kenar, highContrastLight: sade.kenar },
+    defaults: { dark: sade.kenar, light: kenarAcik, highContrast: sade.kenar, highContrastLight: kenarAcik },
   }];
 
   // ── VIT-KIMLIK-A04 · KAPSAM İLANI: kullanıcının KENDİ teması Sarmal'ı boyasın ──
@@ -425,7 +437,7 @@ export function uret(yollar = {}) {
 
 /** Nöbetin okuyabilmesi için çizelge ve kural üreticileri dışa açıktır —
  *  testin kendi kopyası yoktur, üreticinin gerçek çizelgesi ölçülür. */
-export { SIMGE_KAPSAM, anlamsalKurallar, acikAnlamsalKurallar };
+export { SIMGE_KAPSAM, anlamsalKurallar, acikAnlamsalKurallar, rulesForBothKinds };
 
 // Doğrudan çalıştırma (npm run build): varsayılan yollara üret.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

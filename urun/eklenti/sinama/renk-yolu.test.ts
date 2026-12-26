@@ -79,7 +79,7 @@ test("A04: paket, ekrana ulaşmayan dizgi rengi ilanını TAŞIMAZ", () => {
 test("A04: paket anlamsal renk kuralını VARSAYILAN olarak ilan eder — kullanıcı ayarı üstün kalır", () => {
   const varsayilanlar = paket.contributes.configurationDefaults ?? {};
   const anlamsal = varsayilanlar["editor.semanticTokenColorCustomizations"] as
-    { enabled?: boolean; rules?: Record<string, unknown>; "[*Light*]"?: { rules?: Record<string, unknown> } } | undefined;
+    { enabled?: boolean; rules?: Record<string, unknown> } | undefined;
   assert.ok(anlamsal,
     "package.json anlamsal renk kuralını ilan etmiyor. Founder 2026-09-02 tarihinde EKL-F6-A04 "
     + "kaydındaki hükmün okunuşunu düzeltmiştir: kastedilen rengin hiç gelmemesi değil, "
@@ -87,9 +87,10 @@ test("A04: paket anlamsal renk kuralını VARSAYILAN olarak ilan eder — kullan
     + "kullanıcının kendi ayarı her koşulda varsayılanın üstündedir. İlan sökülürse doğan her "
     + "yeni projede otuz anlamsal tip, kullanıcının temasının tek rengine düşer ve ayrım kaybolur.");
   assert.equal(anlamsal.enabled, true, "anlamsal renklendirme ilanı etkin olmalı");
-  assert.equal(Object.keys(anlamsal.rules ?? {}).length, 31,
+  const [light, plain] = [true, false].map((want) => Object.keys(anlamsal.rules ?? {}).filter((k) => k.endsWith(".sarmalLight") === want));
+  assert.equal(plain!.length, 31,
     "otuz bir anlamsal tipin tamamı varsayılan renk almalı — eksik tip kullanıcının temasının rengine düşer");
-  assert.ok(Object.keys(anlamsal["[*Light*]"]?.rules ?? {}).length > 0,
+  assert.ok(light!.length > 0,
     "açık temalar için ayrı kural kümesi yok — koyu zemin renkleri açık zeminde kontrast kaybeder");
 });
 

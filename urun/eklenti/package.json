@@ -275,39 +275,19 @@
           "sarmalKodYasa": "#F14C4C",
           "sarmalKodYuzey": "#CE9178",
           "sarmalKodPlan": "#D0A878",
-          "sarmalKodOz": "#8A9BA8"
-        },
-        "[*Light*]": {
-          "rules": {
-            "sarmalParam": "#0451A5",
-            "sarmalKod": "#9A6700",
-            "sarmalKenar": "#C2185B",
-            "sarmalDizgi": "#1F1F1F",
-            "sarmalKodEtmen": "#A626A4",
-            "sarmalKodBeceri": "#0E7C6B",
-            "sarmalKodBellek": "#8F7A00",
-            "sarmalKodHatir": "#0B62B8",
-            "sarmalKodYasa": "#C41E1E",
-            "sarmalKodYuzey": "#A0522D",
-            "sarmalKodPlan": "#8B6A3D",
-            "sarmalKodOz": "#5A6B78"
-          }
-        },
-        "[sarmal-acik][*light*]": {
-          "rules": {
-            "sarmalParam": "#0451A5",
-            "sarmalKod": "#9A6700",
-            "sarmalKenar": "#C2185B",
-            "sarmalDizgi": "#1F1F1F",
-            "sarmalKodEtmen": "#A626A4",
-            "sarmalKodBeceri": "#0E7C6B",
-            "sarmalKodBellek": "#8F7A00",
-            "sarmalKodHatir": "#0B62B8",
-            "sarmalKodYasa": "#C41E1E",
-            "sarmalKodYuzey": "#A0522D",
-            "sarmalKodPlan": "#8B6A3D",
-            "sarmalKodOz": "#5A6B78"
-          }
+          "sarmalKodOz": "#8A9BA8",
+          "sarmalParam.sarmalLight": "#0451A5",
+          "sarmalKod.sarmalLight": "#9A6700",
+          "sarmalKenar.sarmalLight": "#C2185B",
+          "sarmalDizgi.sarmalLight": "#1F1F1F",
+          "sarmalKodEtmen.sarmalLight": "#A626A4",
+          "sarmalKodBeceri.sarmalLight": "#0E7C6B",
+          "sarmalKodBellek.sarmalLight": "#8F7A00",
+          "sarmalKodHatir.sarmalLight": "#0B62B8",
+          "sarmalKodYasa.sarmalLight": "#C41E1E",
+          "sarmalKodYuzey.sarmalLight": "#A0522D",
+          "sarmalKodPlan.sarmalLight": "#8B6A3D",
+          "sarmalKodOz.sarmalLight": "#5A6B78"
         }
       }
     },
@@ -1039,9 +1019,9 @@
         "description": "%color.edge%",
         "defaults": {
           "dark": "#FF79C6",
-          "light": "#FF79C6",
+          "light": "#C2185B",
           "highContrast": "#FF79C6",
-          "highContrastLight": "#FF79C6"
+          "highContrastLight": "#C2185B"
         }
       }
     ],

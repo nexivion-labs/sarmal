@@ -65,7 +65,8 @@ test("palette_drift: biçim öğeleri (parametre·KOD·niyet beyazı·sayı) kan
     ayar["editor.tokenColorCustomizations"].textMateRules;
   const bul = (s: string): string | undefined =>
     tm.find((k) => (Array.isArray(k.scope) ? k.scope.includes(s) : k.scope === s))?.settings.foreground;
-  assert.equal(bul("string.quoted.double.sar"), palet.sadeRenkler.dizgi, "niyet beyazı kanondan sapmış");
+  const [sentences] = ayar["editor.tokenColorCustomizations"]["[*Dark*][*dark*][sarmal-koyu]"].textMateRules;
+  assert.equal(sentences.settings.foreground, palet.sadeRenkler.dizgi, "niyet beyazı kanondan sapmış");
   assert.equal(bul("constant.numeric.sar"), palet.sadeRenkler.sayi);
   assert.equal(bul("markup.heading.sar"), palet.sadeRenkler.belgeBaslik);
 });
@@ -112,8 +113,12 @@ test("B5: kanonun 14 ailesinin HER BİRİ yüzeye bağlı (yeni aile sessiz kala
   }
 });
 
+/** Açık renkler temanın adına değil niteliğe bağlıdır. / Light colours hang on the modifier, not on the name of the theme. */
+const lightRules = (ilan: { rules: Record<string, string> }): Record<string, string> =>
+  Object.fromEntries(Object.entries(ilan.rules).filter(([k]) => k.endsWith(".sarmalLight")).map(([k, v]) => [k.split(".")[0]!, v]));
+
 test("RF-T1-A02: textMate '[*Light*]' bloğu YÜZEYDE — niyet mürekkebi + dal kenarı açık eşleriyle (Founder Light bulgusu: beyaz dizgi beyaz zeminde kayboluyordu)", () => {
-  const acikBlok = JSON.parse(readFileSync(VARSAYILAN.AYAR!, "utf8"))["editor.tokenColorCustomizations"]["[*Light*]"];
+  const acikBlok = JSON.parse(readFileSync(VARSAYILAN.AYAR!, "utf8"))["editor.tokenColorCustomizations"]["[*Light*][*light*][sarmal-acik]"];
   assert.ok(acikBlok?.textMateRules?.length, "RF-T1-A02: settings.json'da [*Light*] textMate bloğu yok — açık temada niyet metni görünmez kalır");
   const acikPalet = JSON.parse(oku("../../../oz/siniflama/kayit.json")).renkPaleti.sadeRenklerAcik;
   const bulAcik = (s: string): string | undefined =>
@@ -130,9 +135,8 @@ test("RF-T1-A02: textMate '[*Light*]' bloğu YÜZEYDE — niyet mürekkebi + dal
   assert.ok(/light:\s*\{\s*before:/.test(dallar), "dal glifinde light: before override'ı yok — açık temada çizgi kaybolur");
 });
 
-test("B5: [*Light*] açık-tema bloğu kanondan üretilir (sadeRenklerAcik + kodOnekleriAcik)", () => {
-  const acik: Record<string, string> =
-    JSON.parse(readFileSync(VARSAYILAN.AYAR!, "utf8"))["editor.semanticTokenColorCustomizations"]["[*Light*]"].rules;
+test("B5: açık-tema renkleri kanondan üretilir (sadeRenklerAcik + kodOnekleriAcik)", () => {
+  const acik = lightRules(JSON.parse(readFileSync(VARSAYILAN.AYAR!, "utf8"))["editor.semanticTokenColorCustomizations"]);
   assert.equal(acik.sarmalParam, palet.sadeRenklerAcik.parametre, "B5: açık-tema parametre rengi sapmış");
   assert.equal(acik.sarmalKod, palet.sadeRenklerAcik.kod, "B5: açık-tema KOD rengi sapmış");
   assert.equal(acik.sarmalDizgi, palet.sadeRenklerAcik.dizgi, "açık temada cümleler beyaz üstüne beyaz kalır / white sentences on a white theme");
@@ -194,13 +198,16 @@ test("A03: giydir rozet/dekor + ikon teması .vscode/settings.json ile birebir",
     "A03: giydir ikon teması sapmış");
 });
 
-test("IKD-EDT-A01: paketin açık tema renkleri hem VS Code'un hem Sarmal'ın açık temasında cümleyi okunur kılar", () => {
+test("no colour of the sentences depends on the name of the theme", () => {
   const paket = JSON.parse(oku("../package.json"));
   const ilan = paket.contributes.configurationDefaults["editor.semanticTokenColorCustomizations"];
-  const kimlik = paket.contributes.themes.find((t: { uiTheme: string }) => t.uiTheme === "vs").id as string;
-  const own = Object.keys(ilan).find((k) => k.includes(`[${kimlik}]`));
-  assert.ok(own, `Sarmal'ın açık teması (${kimlik}) hiçbir seçiciye düşmüyor`);
-  for (const key of ["[*Light*]", own]) assert.equal(ilan[key].rules.sarmalDizgi, palet.sadeRenklerAcik.dizgi, key);
+  // Latte, Dawn, Day gibi adlar hiçbir seçiciye düşmez. / Names such as Latte, Dawn or Day match no selector.
+  assert.deepEqual(Object.keys(ilan).filter((k) => k.startsWith("[")), []);
+  assert.equal(lightRules(ilan).sarmalDizgi, palet.sadeRenklerAcik.dizgi);
+  // TextMate rengi temanın türünü bilemez; beyaz cümle bu yüzden yalnız adı koyu olana yazılır.
+  // A TextMate colour cannot know the kind of the theme, so white sentences are written for names that say dark only.
+  const written = JSON.parse(readFileSync(VARSAYILAN.AYAR!, "utf8"))["editor.tokenColorCustomizations"];
+  assert.doesNotMatch(JSON.stringify(written.textMateRules), /string\.quoted/u);
 });
 
 test("A03: giydir anlamsal kuralları .vscode/settings.json (renk-uret üretimi) ile birebir (+[*Light*])", () => {

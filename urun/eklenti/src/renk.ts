@@ -79,13 +79,37 @@ function kodDizini(metin: string): number {
   }
   return KOD;
 }
-export const efsane = new vscode.SemanticTokensLegend(TOKEN_LISTE, []);
+// Açık temada her simge bu niteliği taşır; açık renkler tema ADINA değil temanın TÜRÜNE bağlanır. Adında `light` geçmeyen
+// açık temada (Latte, Dawn, Day…) cümleler beyaz zeminde beyaz kalıyordu.
+// On a light theme every token carries this modifier, so the light colours follow the KIND of the theme and not its name.
+// On a light theme without `light` in its name (Latte, Dawn, Day…) the sentences stayed white on white.
+export const LIGHT_MODIFIER = "sarmalLight";
+export const efsane = new vscode.SemanticTokensLegend(TOKEN_LISTE, [LIGHT_MODIFIER]);
+
+const onLightTheme = (): boolean => {
+  const kind = vscode.window.activeColorTheme?.kind;
+  return kind === vscode.ColorThemeKind.Light || kind === vscode.ColorThemeKind.HighContrastLight;
+};
+
+/** Tırnaklı metnin satır satır parçaları; bir simge satır sınırını aşamaz. / A quoted text row by row; a token cannot cross a line end. */
+const QUOTED = /"""[\s\S]*?"""|"(?:\\[\s\S]|[^"\\])*"/y;
 
 export function renkSaglayici(): vscode.DocumentSemanticTokensProvider {
+  // Renk, metin değişmeden de istenir (tema türü değişince); aynı metin ikinci kez çözümlenmez.
+  // Colours are also asked for without a new text (theme kind); the same text is not worked through twice.
+  const answers = new WeakMap<vscode.TextDocument, { version: number; light: boolean; types: unknown; tokens: vscode.SemanticTokens }>();
+  const changed = new vscode.EventEmitter<void>();
+  vscode.window.onDidChangeActiveColorTheme?.(() => changed.fire());
   return {
+    onDidChangeSemanticTokens: changed.event,
     provideDocumentSemanticTokens(doc) {
       const snf = snfBul(doc);
       if (!snf) { colorsServed(doc, false); return null; }
+      const light = onLightTheme(), known = answers.get(doc);
+      if (known && known.version === doc.version && known.light === light && known.types === snf.widgetTipleri) {
+        colorsServed(doc, true);
+        return known.tokens;
+      }
       const aile = new Map<string, string>(snf.widgetTipleri.map((t) => [t.ad, t.aile]));
 
       const bildirimler: Dugum[] | undefined = programAl(doc)?.bildirimler;   // EKL-F9-A06: tek parse
@@ -99,17 +123,29 @@ export function renkSaglayici(): vscode.DocumentSemanticTokensProvider {
 
       // Uzunluk dosyadaki yazımdan ölçülür: `bağımlı` 7, `dependsOn` 9 harftir.
       // Lengths come from the word in the file, never from the canonical name.
-      const lines = doc.getText().split("\n");
+      const text = doc.getText();
+      const lines = text.split("\n");
+      const lineStarts: number[] = [];
+      for (let i = 0, at = 0; i < lines.length; at += lines[i]!.length + 1, i++) lineStarts.push(at);
       const rest = (x: { satir: number; sutun: number }): string => (lines[x.satir - 1] ?? "").slice(x.sutun - 1);
       const nameLength = (x: { ad: string; written?: string; satir: number; sutun: number }): number =>
         rest(x).startsWith("-->") ? 3 : writtenForm(x).length + (rest(x).startsWith("@") ? 1 : 0);
-      // `@mühür:…` değeri tırnaksızdır ve konumu `@` işaretidir; dizgi rengi almaz.
-      // The value of `@seal:…` has no quotes and sits at the `@`; it gets no string colour.
-      const stringLength = (v: Deger): number => /^(?:""".*?"""|"(?:\\.|[^"\\])*")/u.exec(rest(v))?.[0].length ?? 0;
 
       const tokenlar: Array<{ s: number; c: number; u: number; t: number }> = [];
       const ekle = (satir: number, sutun: number, uzunluk: number, idx: number): void => {
         if (idx >= 0 && uzunluk > 0) tokenlar.push({ s: satir - 1, c: sutun - 1, u: uzunluk, t: idx });
+      };
+
+      // `@mühür:…` değeri tırnaksızdır ve konumu `@` işaretidir; dizgi rengi almaz.
+      // The value of `@seal:…` has no quotes and sits at the `@`; it gets no string colour.
+      const DIZGI = TOKEN_LISTE.indexOf("sarmalDizgi");
+      const colorQuoted = (v: Deger): void => {
+        QUOTED.lastIndex = (lineStarts[v.satir - 1] ?? text.length) + v.sutun - 1;
+        const rows = QUOTED.exec(text)?.[0].split("\n") ?? [];
+        rows.forEach((row, i) => {
+          const indent = i ? row.length - row.trimStart().length : 0;
+          ekle(v.satir + i, (i ? 1 : v.sutun) + indent, row.trimEnd().length - indent, DIZGI);
+        });
       };
 
       const degerTokenla = (v: Deger): void => {
@@ -121,10 +157,9 @@ export function renkSaglayici(): vscode.DocumentSemanticTokensProvider {
         // dosyasını taşıyan pencerede görünüyor, doğan her projede niyet metinleri
         // editörün kendi dizgi rengine (maviye) düşüyordu. Anlamsal token yolu ise
         // çalışmaktadır ve otuz tip bugün oradan gelmektedir; dizgi de o yola alındı.
-        // Çok satırlı dizgi ATLANIR, çünkü bir anlamsal token satır sınırını aşamaz;
-        // o hâl TextMate kapsamında kalır ve tema onu boyar.
-        if (v.tur === "metin" && v.metin !== undefined && !v.metin.includes("\n"))
-          ekle(v.satir, v.sutun, stringLength(v), TOKEN_LISTE.indexOf("sarmalDizgi"));   // +2: açan ve kapayan tırnak
+        // Çok satırlı dizgi satır satır boyanır; eskiden temanın turuncusunda kalıyordu.
+        // A text of several lines gets one token per row; it used to stay in the orange of the theme.
+        if (v.tur === "metin" && v.metin !== undefined) colorQuoted(v);
         else if (v.tur === "kod" && v.metin) ekle(v.satir, v.sutun, writtenForm(v).length, kodDizini(v.metin));
         else if (v.tur === "widget" && v.dugum) gez(v.dugum);
         else if (v.tur === "liste") for (const o of v.ogeler ?? []) degerTokenla(o);
@@ -144,9 +179,11 @@ export function renkSaglayici(): vscode.DocumentSemanticTokensProvider {
 
       tokenlar.sort((x, y) => x.s - y.s || x.c - y.c);
       const yapici = new vscode.SemanticTokensBuilder(efsane);
-      for (const tk of tokenlar) yapici.push(tk.s, tk.c, tk.u, tk.t, 0);
+      for (const tk of tokenlar) yapici.push(tk.s, tk.c, tk.u, tk.t, light ? 1 : 0);
       colorsServed(doc, true);
-      return yapici.build();
+      const tokens = yapici.build();
+      answers.set(doc, { version: doc.version, light, types: snf.widgetTipleri, tokens });
+      return tokens;
     },
   };
 }

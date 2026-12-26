@@ -43,10 +43,10 @@ const PAKETLENMIS = (() => {
   return realpathSync(cikti);
 })();
 
-interface Itilen { satir: number; sutun: number; uzunluk: number; tip: number }
+interface Itilen { satir: number; sutun: number; uzunluk: number; tip: number; light: boolean }
 
 /** Sahte yürütücü: yalnız token akışını kaydeder, hesap yapmaz. */
-function sahteVscode(): { itilenler: Itilen[]; vscode: unknown } {
+function sahteVscode(kind: number, themeEvents: Array<() => void>): { itilenler: Itilen[]; vscode: unknown } {
   const itilenler: Itilen[] = [];
   const vscode = {
     SemanticTokensLegend: class {
@@ -55,27 +55,45 @@ function sahteVscode(): { itilenler: Itilen[]; vscode: unknown } {
       constructor(tipler: string[], degistiriciler: string[]) { this.tipler = tipler; this.degistiriciler = degistiriciler; }
     },
     SemanticTokensBuilder: class {
-      push(satir: number, sutun: number, uzunluk: number, tip: number): void {
-        itilenler.push({ satir, sutun, uzunluk, tip });
+      push(satir: number, sutun: number, uzunluk: number, tip: number, bits: number): void {
+        itilenler.push({ satir, sutun, uzunluk, tip, light: bits === 1 });
       }
       build(): { veri: Itilen[] } { return { veri: itilenler }; }
     },
     workspace: { workspaceFolders: [] },
+    EventEmitter: class {
+      private readonly listeners: Array<() => void> = [];
+      event = (run: () => void): void => { this.listeners.push(run); };
+      fire(): void { for (const run of this.listeners) run(); }
+    },
+    ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 },
+    window: { activeColorTheme: { kind }, onDidChangeActiveColorTheme: (run: () => void) => { themeEvents.push(run); } },
   };
   return { itilenler, vscode };
 }
 
-function tokenla(kaynak: string): { itilenler: Itilen[]; tipler: string[] } {
-  const { itilenler, vscode } = sahteVscode();
+function tokenla(kaynak: string, kind = 2): { itilenler: Itilen[]; tipler: string[]; again(kind: number): number } {
+  const themeEvents: Array<() => void> = [];
+  const { itilenler, vscode } = sahteVscode(kind, themeEvents);
   (globalThis as Record<string, unknown>).__SARMAL_SAHTE_VSCODE__ = vscode;
   delete gerek.cache[PAKETLENMIS];
   const modul = gerek(PAKETLENMIS) as {
-    renkSaglayici(): { provideDocumentSemanticTokens(d: unknown): unknown };
+    renkSaglayici(): { provideDocumentSemanticTokens(d: unknown): unknown; onDidChangeSemanticTokens(run: () => void): void };
     efsane: { tipler: string[] };
   };
-  const belge = { uri: { fsPath: join(tmpdir(), "deneme.sar") }, getText: () => kaynak };
-  modul.renkSaglayici().provideDocumentSemanticTokens(belge);
-  return { itilenler, tipler: modul.efsane.tipler };
+  const belge = { uri: { fsPath: join(tmpdir(), "deneme.sar") }, getText: () => kaynak, version: 1 };
+  const provider = modul.renkSaglayici();
+  let asked = 0;
+  provider.onDidChangeSemanticTokens(() => { asked++; });
+  provider.provideDocumentSemanticTokens(belge);
+  const again = (next: number): number => {
+    (vscode as { window: { activeColorTheme: { kind: number } } }).window.activeColorTheme.kind = next;
+    itilenler.length = 0;
+    for (const run of themeEvents) run();
+    provider.provideDocumentSemanticTokens(belge);
+    return asked;
+  };
+  return { itilenler, tipler: modul.efsane.tipler, again };
 }
 
 const KAYNAK = 'Adım( kod: ADM-01, durum: beklemede, ne: "Giriş ekranını kurmak" )\n';
@@ -99,12 +117,20 @@ test("dizgi tokeni AÇAN ve KAPAYAN tırnağı da kapsar", () => {
     "token yalnız gövdeyi kapsıyor — tırnaklar dışarıda kalırsa iki uçta renk sıçraması görünür");
 });
 
-test("ÇOK SATIRLI dizgi token ALMAZ — anlamsal token satır sınırını aşamaz", () => {
-  // Bu bir sınır beyanıdır, eksiklik değil: çok satırlı gövde TextMate kapsamında
-  // kalır ve temanın dizgi kuralıyla boyanır.
-  const { itilenler, tipler } = tokenla('Adım( kod: ADM-02, ne: """satır bir\nsatır iki""" )\n');
-  assert.equal(itilenler.filter((t) => t.tip === tipler.indexOf("sarmalDizgi")).length, 0,
-    "çok satırlı dizgiye token verildi — VS Code bir tokeni satır sınırında keser ve ofsetler kayar");
+test("a text of several lines gets one token per row, quotes included and indent left out", () => {
+  const source = 'Adım( kod: ADM-02,\n  ne: """satır bir\n\n    satır iki\r\n  üç""", not: "a\\nb",\n  sınır: "x" )\n';
+  const { itilenler, tipler } = tokenla(source);
+  const lines = source.split("\n");
+  assert.deepEqual(itilenler.filter((t) => t.tip === tipler.indexOf("sarmalDizgi")).map((t) => lines[t.satir]!.slice(t.sutun, t.sutun + t.uzunluk)),
+    ['"""satır bir', "satır iki", 'üç"""', '"a\\nb"', '"x"']);
+});
+
+test("a light theme is known by its kind, whatever its name; a switch asks for the colours again", () => {
+  for (const [kind, light] of [[1, true], [2, false], [3, false], [4, true]] as const)
+    assert.deepEqual([...new Set(tokenla(KAYNAK, kind).itilenler.map((t) => t.light))], [light], `kind ${kind}`);
+  const { itilenler, again } = tokenla(KAYNAK, 2);
+  assert.equal(again(1), 1, "VS Code was not asked to fetch the colours again");
+  assert.ok(itilenler.length > 0 && itilenler.every((t) => t.light), "the tokens of the dark theme came back");
 });
 
 test("KOD değeri dizgi tokenine düşmez — iki rol ayrı kalır", () => {
