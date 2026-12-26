@@ -143,7 +143,7 @@ test("durumlar: yazılmamış alan uydurulmaz, eksik olduğu iki dilde söylenir
     assert.equal(durumAciklamasi("", ""), "no date written · no next step written");
     assert.ok(durumGorunumu(bos).ipucu.includes("not written"));
     assert.equal(MAKINIST_METINLERI.durumlar, "Status records", "İngilizce katalogda düğüm adı yok");
-    assert.ok(YUZEY_BOS_DURUM.durumlar.includes("DurumKaydı"), "İngilizce boş durum cümlesi tipin kanonik adını söylemiyor");
+    assert.ok(YUZEY_BOS_DURUM.durumlar.includes("StatusRecord"), "İngilizce boş durum cümlesi tipin İngilizce adını söylemiyor");
   } finally {
     yuzeyDiliniAyarla("tr");
   }

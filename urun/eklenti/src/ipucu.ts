@@ -13,7 +13,7 @@
 
 import * as vscode from "vscode";
 import { agacYüz } from "../../cekirdek/src/agac.ts";   // ağaç-yüzü turu
-import { snfBul, rehberBul, simgeSec } from "./ortak.ts";
+import { snfBul, typeGuide, simgeSec } from "./ortak.ts";
 // SAF veri mantığı — fikstürlü testte (NTK-A01): tanım taraması + hüküm eki + blok tespiti
 import {
   kodTanimlariTara, kararMetniEki, blokIcindeMi, yorumIcindeMi, tanimOzetiCikar,
@@ -322,8 +322,7 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
 
         const tip = alanMi ? undefined : snf.widgetTipleri.find((t) => t.ad === asil);
         if (tip) {
-          const rehber = rehberBul(doc);
-          const zengin = etkinDil === "tr" ? rehber?.[tip.ad] : undefined;
+          const zengin = typeGuide(doc, etkinDil)?.[tip.ad];
           const simge = simgeSec(snf, tip.ad, tip.aile);
           const ne = sozlukDuzYazisi("widgetNe", tip.ad, tip.ne, etkinDil, adKipi);
           // doğuş-rehberi turu (CUE `*` ödüncü): kanon varsayılanları hover'da GÖRÜNÜR —

@@ -126,7 +126,7 @@ const ENVANTER: Record<string, { adet: number; sinif: Sinif }> = {
   //    etkinleşmede kurulan çiziciye bırakır. Kalan iki kalemdeki ❌, belge
   //    iskeletinin kod bloğunda ve bölüm açıklamasında anti-desen maddelerinin
   //    kaynakta nasıl YAZILDIĞINI anlatır; bir işaret değil dilin yazımıdır.
-  "IPUCU_BELGE_METINLERI.acilis": { adet: 2, sinif: "yazım" },
+  documentOpenHover: { adet: 2, sinif: "yazım" },
   ipucuIslecMetni: { adet: 2, sinif: "yazım" },
   // ── KAPANAN KALEMLER (VIT-KIMLIK-A07 · Founder sade hâli, 2026-09-13) ─────
   //    Eski `sınır` sınıfı: bildirim metinleri (giydirme sorusu ve sonucu,
@@ -295,8 +295,8 @@ test("KAPANDI: bildirim, durum çubuğu iletisi, satır sonu notu ve planlanmam�
         assert.ok(!EMOJI.test(metin), `${ad} (${dil}) hâlâ emoji taşıyor: ${metin}`);
         assert.ok(metin.includes(kelime), `${ad} (${dil}) kelimesini yitirmiş: "${metin}"`);
       }
-      // KOD-INGILIZCE-YUZ: sayaç dosyadaki `planlanmamış:` alanını adlandırır; iki dilde de alanın adıdır.
-      assert.equal(m.YOL_METINLERI.planlanmamisSayac(2, 5), "planlanmamış [2/5]",
+      // Sayaç alanın adını arayüzün dilinde yazar (IKD-EDT-A03). / The counter names the field in the language of the interface.
+      assert.equal(m.YOL_METINLERI.planlanmamisSayac(2, 5), tr ? "planlanmamış [2/5]" : "unplanned [2/5]",
         `planlanmamış sayacı (${dil}) kelime ve sayıdan oluşmuyor`);
     }
   } finally {

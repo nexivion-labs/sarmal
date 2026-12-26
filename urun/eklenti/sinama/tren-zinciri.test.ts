@@ -118,7 +118,7 @@ test("PNL-A12 fikstür: dört parça kaynaktan okunur; ajan ve zemin tanımına,
   ]);
 
   yuzeyDiliniAyarla("en");
-  assert.deepEqual(zincirMetinleri(adim("ADM-KATMANSIZ")), { ajan: "unassigned", zemin: "no Katman", departman: "no AltKatman" });
+  assert.deepEqual(zincirMetinleri(adim("ADM-KATMANSIZ")), { ajan: "unassigned", zemin: "no Layer", departman: "no Sublayer" });
   assert.equal(TREN_METINLERI.zincirAciklamasi("a", "b", "c"), "→ a → b → c");
   yuzeyDiliniAyarla("tr");
 });

@@ -92,7 +92,7 @@ test("Yol Haritası boş durum cümlesi katalogdadır, iki dilde yaşar ve nası
   try {
     const en = YUZEY_BOS_DURUM.yolHaritası;
     assert.notEqual(en, tr, "İngilizce karşılık Türkçe metnin aynısı — ikinci dil yazılmamış");
-    assert.ok(en.includes("_anadizin.sar") && /Genesis/.test(en) && en.trim().endsWith("."), "İngilizce karşılık dosya adını ve komutu söylemiyor");
+    assert.ok(en.includes("_main.sar") && /`sarmal dogus`/.test(en) && en.trim().endsWith("."), "İngilizce karşılık dosya adını ve komutu söylemiyor");
   } finally {
     yuzeyDiliniAyarla("tr");
   }

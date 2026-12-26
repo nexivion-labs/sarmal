@@ -1,53 +1,42 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// ingilizce-yuz.test.ts — 🌐 İNGİLİZCE YÜZÜN TEK İLKESİ (KOD-INGILIZCE-YUZ)
+// ingilizce-yuz.test.ts — 🌐 İNGİLİZCE YÜZ / THE ENGLISH FACE (IKD-EDT-A03)
 //
-//   Founder 2026-09-17 tarihinde İngilizce bir pencerede yarı çevrilmiş bir yüz
-//   görmüş ve yayını durdurmuştur (HTR-INGILIZCE-YUZ-YARI-CEVRILMIS): eklenti
-//   tip adlarının üstüne İngilizce karşılıklarını boyuyor, aynı satırdaki alan
-//   adları ve değerler Türkçe kalıyor, boya imleç satırında kalkıyor ve kademe
-//   simgesi boyanan sözcüğün harflerinin üstüne çiziliyordu. Founder'ın
-//   2026-10-10 hükmü tek ilkedir: dosyanın üzerine boyanan İngilizce bindirme
-//   kalkar ve dosya her dilde olduğu gibi Türkçe görünür; arayüz, tanılar ve
-//   ipucu balonları İngilizce olur ve dosyadaki gerçek Türkçe adları anar.
+//   KURAL DEĞİŞTİ (Founder hükmü 2026-12-26 · OZK-20). Bu dosya 2026-10-10 tarihli
+//   eski kuralı koruyordu: "dosya her dilde Türkçe görünür, İngilizce metin de
+//   dosyadaki Türkçe adı anar." O kural kalktı ve bu nöbetler açıkça yenisiyle
+//   değiştirildi: Sarmal iki dilde de yazılır; cümle okuyanın dilindedir, ad ise
+//   panelde arayüzün, editör yüzünde dosyanın dilindedir. İkisi de İngilizceyse
+//   metinde tek bir Türkçe dil sözcüğü kalmaz.
+//   THE RULE CHANGED. This file used to guard the old rule, "the file looks Turkish in
+//   every language and English texts name the Turkish words". That rule is gone and
+//   these guards were replaced openly: Sarmal is written in both languages; the
+//   sentence follows the reader, the name follows the interface in a panel and the
+//   file in the editor. When both are English, no Turkish word of the language is left.
 //
-//   Nöbet eklentinin GERÇEK girişini sahte bir editörde iki dilde koşturur
-//   (etkinlesme-kabugu.ts). Fikstür doğuş paketinin ürettiği gerçek bir ağaçtır,
-//   çünkü İngilizce kullanan birinin ilk açtığı dosya odur.
-//
-//   ① BİNDİRME. Editöre basılan her dekor okunur. İki şey yasaktır: kaynak
-//     metni saydamlaştıran bir dekor türü ve satırın İÇİNE harf boyayan bir
-//     dekor. Satır sonuna basılan notlar (satır içi tanı, onay notu) arayüzdür ve
-//     etkin dilde konuşur; kapanış etiketi ise dosyadaki tipi adlandırdığı için
-//     iki dilde birebir aynıdır ve Türkçe tip adını taşır.
-//   ② TÜRKÇE YÜZ. Türkçe dilde boyanan her şey İngilizce dildekiyle aynıdır;
-//     Türkçe kullanıcının gördüğü görünüş bu Adımla değişmez.
-//   ③ İPUCU BALONLARI. Kanonun her tipi, kenarı, alanı, anahtar sözcüğü ve
-//     işleci gerçek ipucu sağlayıcısıyla iki dilde açılır. İngilizce balon
-//     İngilizce konuşur, başlığında imlecin altındaki Türkçe adı taşır ve dosyada
-//     bulunmayan bir ad karşılığı öğretmez; Türkçe balon değişmemiştir.
-//   ④ ARAYÜZ METİNLERİ. Yüzey kataloğunun bütün İngilizce haneleri, paket
-//     bildiriminin İngilizce dizeleri ve sözlüğün İngilizce düzyazısı aynı
-//     ölçerden geçer (cekirdek/src/ingilizce-yuz.ts); adı veren yardımcılar
-//     İngilizce dilde dosyadaki adı döndürür.
-//   ⑤ TAMAMLAMA VE İMZA YARDIMI. Kanondaki her şema tipinin parantezinde gerçek
-//     tamamlama ve imza sağlayıcıları iki dilde açılır. Alan önerisinin etiketi
-//     dosyaya yazılacak Türkçe addır; ayrıntı satırı ve imza yardımı İngilizce
-//     dilde İngilizce tarif taşır; Türkçe dilde ikisi de kanondaki dizgedir.
-//   ⑥ DOSYAYA YAZILAN ÖNERİ. Satır başındaki tip önerisi ile parantez içindeki
-//     alan ve kenar önerisi dosyaya yazılan addır: etiket ve eklenen metin iki
-//     dilde birebir aynıdır, kanondaki Türkçe adı taşır ve hiçbir İngilizce ad
-//     karşılığı dosyaya girmez.
+//   ① BİNDİRME. İngilizce dosyada gerçek metindir, boya değildir: kaynak metni
+//     saydamlaştıran ya da satırın içine harf boyayan bir dekor yasak kalır.
+//     English is real text in the file and never paint.
+//   ② TÜRKÇE YÜZ. Türkçe dosyanın üstüne boyanan her şey arayüzün dilinden bağımsızdır.
+//   ③ İPUCU BALONLARI. Her tipin İngilizce balonu Türkçesiyle aynı bölümleri taşır;
+//     İngilizce dosyada Türkçe sözcük, Türkçe dosyada çözülmemiş jeton kalmaz.
+//     The English hover of every type has the same sections as the Turkish one.
+//   ④ ARAYÜZ METİNLERİ. Katalog, paket metinleri, tanıtım sayfaları ve sözlük
+//     düzyazısı yeni ölçerden geçer (cekirdek/src/mixed-language.ts); adlar sözlükten gelir.
+//     Catalogue, package texts, walkthrough and dictionary prose pass the new meter.
+//   ⑤ ŞEMA ALANLARININ TARİFİ iki dilin adlarıyla da okunur.
+//   ⑥ DOSYAYA YAZILAN ÖNERİ. Türkçe dosyaya Türkçe ad yazılır, arayüz hangi dilde olursa olsun.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dogusYaz } from "../../cekirdek/src/dogus.ts";
-import { ingilizceYuzKusurlari } from "../../cekirdek/src/ingilizce-yuz.ts";
-import { sozlukDuzYazisi } from "../../cekirdek/src/cevir.ts";
+import { foreignWords } from "../../cekirdek/src/mixed-language.ts";
+import { adJetonlariniCoz, sozlukDuzYazisi } from "../../cekirdek/src/cevir.ts";
+import { wordFor, wordTable } from "../../cekirdek/src/vocabulary.ts";
 import { siniflamaYukle } from "../../cekirdek/src/siniflama.ts";
 import { etkinlestir, geciciAlan, kabukTemizle, type EtkinEklenti, type KabukKaydi } from "./etkinlesme-kabugu.ts";
 import { belgeKoy } from "./kabuk-kur.ts";
@@ -59,7 +48,6 @@ const { ipucuSaglayici } = await import("../src/ipucu.ts");
 const { tamamlamaSaglayici } = await import("../src/tamamlama.ts");
 const { imzaSaglayici } = await import("../src/imza.ts");
 const yuzey = await import("../src/yuzey-metinleri.ts");
-const { ROW_LIMIT } = await import("../src/vocabulary-guide.ts");
 
 const BUGUN = "2026-10-10";
 const acik: EtkinEklenti[] = [];
@@ -139,16 +127,16 @@ const satirIciBoyama = (boyama: readonly Boyama[]): string[] =>
 
 // ── ① BİNDİRME ──────────────────────────────────────────────────────────────
 
-test("İngilizce yüz ① İngilizce dilde dosyanın üzerine hiçbir sözcük boyanmaz ve kaynak metin saydamlaşmaz", async () => {
+test("IKD-EDT-A03 ① İngilizce dilde dosyanın üzerine hiçbir sözcük boyanmaz ve kaynak metin saydamlaşmaz", async () => {
   const { kayit, boyama } = await dildeBoyananlar("en");
   assert.ok(boyama.length > 0, "editöre hiç dekor basılmadı — nöbet boş küme üstünde koşuyor");
   assert.deepEqual(saydamlastiranTurler(kayit), [],
     "İngilizce dilde kaynak metni saydamlaştıran bir dekor türü kuruldu — bindirme geri gelmiş");
   assert.deepEqual(satirIciBoyama(boyama), [],
-    "İngilizce dilde satırın içine sözcük boyandı — dosya her dilde olduğu gibi görünmeli");
+    "İngilizce dilde satırın içine sözcük boyandı — İngilizce dosyada gerçek metindir, boya değildir");
 });
 
-test("İngilizce yüz ① kapanış etiketi iki dilde aynıdır ve dosyadaki Türkçe tip adını anar", async () => {
+test("IKD-EDT-A03 ① Türkçe dosyanın kapanış etiketi iki arayüz dilinde aynıdır ve dosyadaki tip adını anar", async () => {
   const en = kapanisEtiketleri((await dildeBoyananlar("en")).boyama);
   const { boyama, kaynak } = await dildeBoyananlar("tr");
   const tr = kapanisEtiketleri(boyama);
@@ -162,7 +150,7 @@ test("İngilizce yüz ① kapanış etiketi iki dilde aynıdır ve dosyadaki Tü
 
 // ── ② TÜRKÇE YÜZ ────────────────────────────────────────────────────────────
 
-test("İngilizce yüz ② Türkçe dilde görünüş değişmez: boyanan her şey İngilizce dildekiyle aynıdır, satır içi boya yoktur", async () => {
+test("IKD-EDT-A03 ② Türkçe dilde görünüş değişmez: boyanan her şey İngilizce dildekiyle aynıdır, satır içi boya yoktur", async () => {
   const tr = await dildeBoyananlar("tr");
   const en = await dildeBoyananlar("en");
   assert.deepEqual(saydamlastiranTurler(tr.kayit), [], "Türkçe dilde kaynak metni saydamlaştıran bir dekor türü kuruldu");
@@ -214,8 +202,13 @@ function ipucuBelgesi(): { yol: string; hedefler: Hedef[] } {
   return { yol, hedefler };
 }
 
-/** Her hedefte gerçek ipucu sağlayıcısının açtığı balonun Markdown metni. */
-async function balonlar(dil: "tr" | "en"): Promise<Map<string, { hedef: Hedef; md: string }>> {
+/** Her hedefte gerçek ipucu sağlayıcısının açtığı balonun Markdown metni; bir dil bir kez ölçülür. / Each language is measured once. */
+const olculen = new Map<string, ReturnType<typeof balonlariOlc>>();
+const balonlar = (dil: "tr" | "en"): ReturnType<typeof balonlariOlc> => {
+  if (!olculen.has(dil)) olculen.set(dil, balonlariOlc(dil));
+  return olculen.get(dil)!;
+};
+async function balonlariOlc(dil: "tr" | "en"): Promise<Map<string, { hedef: Hedef; md: string }>> {
   const { yol, hedefler } = ipucuBelgesi();
   const belge = belgeKoy(yol, readFileSync(yol, "utf8"));
   yuzeyDiliniAyarla(dil);
@@ -233,29 +226,93 @@ async function balonlar(dil: "tr" | "en"): Promise<Map<string, { hedef: Hedef; m
   }
 }
 
-test("İngilizce yüz ③ İngilizce ipucu balonu İngilizce konuşur ve dosyadaki Türkçe adı aynen anar", async () => {
-  const en = await balonlar("en");
-  const dolu = [...en.values()].filter((b) => b.md.trim());
-  assert.ok(dolu.length >= 150, `İngilizce balonların çoğu boş döndü (${dolu.length}) — nöbet boş küme üstünde koşuyor`);
-  const kusurlu: string[] = [];
-  for (const { hedef, md } of dolu) {
-    const k = ingilizceYuzKusurlari(md, [hedef.sozce, ICERIK]);
-    if (k.length) kusurlu.push(`${hedef.ad}: ${k.map((x) => `${x.tur}=${x.sozce}`).join(", ")}`);
-  }
-  assert.deepEqual(kusurlu, [], "İngilizce balonda Türkçe düzyazı ya da dosyada bulunmayan bir ad karşılığı var");
+/** Tip rehberinin bölümleri ve iki dildeki başlıkları. / The sections of the type guide and their titles. */
+const GUIDE_SECTIONS = [["yeri", "Ağaçtaki yeri", "Place in the tree"], ["gorev", "Görevi", "Task"],
+  ["ajan", "Ajana faydası", "Use for agents"], ["insan", "İnsana faydası", "Use for people"]] as const;
+type GuideEntry = Record<"tanim" | "yeri" | "gorev" | "ajan" | "insan", string | undefined>;
+const readGuide = (file: string): Record<string, GuideEntry> =>
+  (JSON.parse(readFileSync(join(DEPO_KOKU, "oz", "siniflama", file), "utf8")) as { girisler: Record<string, GuideEntry> }).girisler;
+const GUIDE_TR = readGuide("rehber.json"), GUIDE_EN = readGuide("guide.en.json");
+
+test("IKD-EDT-A03 ③ her tipin İngilizce balonu Türkçesiyle aynı bölümleri taşır / the English hover of a type is as full as the Turkish one", async () => {
+  const tr = await balonlar("tr"), en = await balonlar("en");
+  const eksik: string[] = [];
+  let full = 0;
   for (const tip of Object.keys(SOZLUK.widget)) {
-    const md = en.get(`tip:${tip}`)?.md ?? "";
-    assert.ok(md.includes(`**${tip}**`), `${tip} balonunun başlığı dosyadaki adı taşımıyor: ${md.split("\n")[0]}`);
+    const [a, b] = [tr.get(`tip:${tip}`)?.md ?? "", en.get(`tip:${tip}`)?.md ?? ""];
+    for (const [key, trTitle, enTitle] of GUIDE_SECTIONS) {
+      if (a.includes(`${trTitle}**`) !== b.includes(`${enTitle}**`)) eksik.push(`${tip}.${key}`);
+    }
+    if (!b.includes(`**${tip}**`)) eksik.push(`${tip}: başlık dosyadaki adı taşımıyor`);
+    if (/[⟦⟧]/u.test(b)) eksik.push(`${tip}: çözülmemiş jeton`);
+    if (b.includes("Place in the tree**")) full++;
   }
-  for (const kenar of Object.keys(SOZLUK.kenar)) {
-    const ilk = (en.get(`kenar:${kenar}`)?.md ?? "").split("\n")[0] ?? "";
-    assert.match(ilk, new RegExp(`\\*\\*${kenar}\\*\\* — edge`, "u"), `${kenar} kenar balonu başlığında ikinci bir ad taşıyor: ${ilk}`);
-  }
-  assert.match(en.get("kod:ORN-ICERIK")?.md ?? "", /\*\*ORN-ICERIK\*\* — Adım\n\nTürkçe içerik cümlesi/u,
-    "atıf balonu düğümün tipini dosyadaki adıyla ve içeriğini olduğu gibi göstermeli");
+  assert.deepEqual(eksik, [], "İngilizce balonda eksik bölüm var / a section is missing in the English hover");
+  assert.ok(full >= 96, `yalnız ${full} tip rehberli balon açtı`);
 });
 
-test("İngilizce yüz ③ Türkçe ipucu balonu değişmez", async () => {
+test("IKD-EDT-A03 ③ iki rehber aynı girişleri ve bölümleri taşır, uzunlukları ayrışmaz / both guides have the same entries and depth", () => {
+  assert.deepEqual(Object.keys(GUIDE_EN), Object.keys(GUIDE_TR), "rehber girişleri ayrıştı");
+  const thin: string[] = [];
+  for (const [type, entry] of Object.entries(GUIDE_TR)) {
+    assert.deepEqual(Object.keys(GUIDE_EN[type]!), Object.keys(entry), `${type} bölümleri ayrıştı`);
+    for (const key of ["tanim", "yeri", "gorev", "ajan", "insan"] as const) {
+      const [a, b] = [entry[key], GUIDE_EN[type]![key]];
+      if (a && b && b.length < a.length * 0.6) thin.push(`${type}.${key}: ${b.length} / ${a.length}`);
+      if (a && b && (a.match(/\*\*/gu) ?? []).length !== (b.match(/\*\*/gu) ?? []).length) thin.push(`${type}.${key}: vurgu / emphasis`);
+    }
+  }
+  assert.deepEqual(thin, [], "İngilizce rehber Türkçesinden sığ / the English guide is thinner");
+});
+
+/** Katalogdaki bütün ipucu metinleri, verilen ad diliyle. / Every hover text of the catalogue with names in the given language. */
+function catalogueHovers(names: "tr" | "en"): Map<string, string> {
+  const all = new Map<string, string>();
+  const put = (key: string, text: string | undefined): void => { if (text) all.set(key, text); };
+  yuzeyDiliniAyarla("en");
+  try {
+    for (const t of SEMA.widgetTipleri) {
+      const ne = sozlukDuzYazisi("widgetNe", t.ad, t.ne, "en", names === "en" ? "ceviri" : "kaynak");
+      put(`type:${t.ad}`, yuzey.tipIpucuMetni(wordFor(t.ad, "type", names), t.aile, ne, GUIDE_EN[t.ad] as never, undefined, "en", names));
+    }
+    for (const f of [...Object.keys(SOZLUK.parametre), ...Object.keys(SOZLUK.kenar)]) put(`field:${f}`, yuzey.ipucuParamMetni(f, names));
+    for (const k of Object.keys(SOZLUK.keywords)) put(`keyword:${k}`, yuzey.ipucuAnahtarMetni(k, names));
+    for (const o of ["==", "!=", "<=", ">=", "<", ">", "+", "-", "*", "/", "%"]) put(`operator:${o}`, yuzey.ipucuIslecMetni(o, names));
+    for (const tag of [...Object.keys(SOZLUK.docTags), "neden"]) put(`tag:${tag}`, yuzey.ipucuBolumMetni(tag, names));
+    put("tag:free", yuzey.bolumEtiketiIpucu("free", undefined, names));
+    put("mark:open", yuzey.documentOpenHover(names));
+    put("mark:close", yuzey.documentCloseHover());
+    put("mark:arrow", yuzey.flowArrowHover(names));
+    for (const [key, text] of Object.entries(yuzey.TAMAMLAMA_ORTAK_PARAMETRELERI)) put(`common:${key}`, text(names));
+    put("completion:id", yuzey.documentIdDetail(names));
+    put("completion:typography", yuzey.typographyRoleDetail(names));
+  } finally { yuzeyDiliniAyarla("tr"); }
+  return all;
+}
+
+test("IKD-EDT-A03 ③ İngilizce dosyanın balonunda Türkçe sözcük yoktur / no Turkish word in the hover of an English file", () => {
+  const all = catalogueHovers("en");
+  assert.ok(all.size >= 190, `yalnız ${all.size} balon ölçüldü — nöbet kör`);
+  const faults = [...all].flatMap(([key, text]) => {
+    const found = [...foreignWords(text, "en", ["kayit.json", "kayit.md"]), ...(/[⟦⟧]/u.test(text) ? ["⟦"] : [])];
+    return found.length ? [`${key}: ${found.join(", ")}`] : [];
+  });
+  assert.deepEqual(faults, []);
+});
+
+test("IKD-EDT-A03 ③ Türkçe dosyayı İngilizce okuyan, balonda dosyadaki adları görür / names in the hover follow the file", () => {
+  const all = catalogueHovers("tr");
+  assert.deepEqual([...all].filter(([, t]) => /[⟦⟧]/u.test(t)).map(([k]) => k), [], "çözülmemiş ad jetonu kaldı");
+  assert.match(all.get("type:Adım")!, /\*\*Adım\*\*.*\n\nAn Adım \(leaf 🍃\).*\(görev · referans · kabul · dokunulmaz · bağımlı · sınır\)/u);
+  assert.match(all.get("field:görünür")!, /`görünür: age >= 18 ve değil locked`/u);
+  assert.match(all.get("mark:open")!, /‹ne-zaman›/u);
+  const en = catalogueHovers("en");
+  assert.match(en.get("field:görünür")!, /`visible: age >= 18 and not locked`/u);
+  assert.match(en.get("mark:open")!, /‹when-to-use›/u);
+  assert.match(en.get("tag:neden")!, /Why this knowledge exists/u);
+});
+
+test("IKD-EDT-A03 ③ Türkçe ipucu balonu değişmez", async () => {
   const tr = await balonlar("tr");
   assert.equal(tr.get("kenar:bağımlı")?.md,
     "**bağımlı** — kenar (A->B)\n\nA, B'ye bağımlıdır; çağrı bağının tabanını kurar\n\n🌍 Emoji eşdeğeri: `🔗` — iki yazım aynı grafı üretir");
@@ -299,7 +356,11 @@ function katalogIngilizceHaneleri(): Array<{ yer: string; metin: string }> {
         return;
       }
       if (ts.isCallExpression(n) && n.expression.getText() === "yuzeyMetni") return;
+      // Bu yardımcıların değişkeni sözlük anahtarıdır, ekrana karşılığı basılır. / Their argument is a dictionary key; its translation is printed.
+      if (ts.isCallExpression(n) && /^(?:ipucuIsareti|typeName|fieldName|valueName|stateName|tag)$/u.test(n.expression.getText())) return;
       if (ts.isBinaryExpression(n) && /^(?:===|!==)$/u.test(n.operatorToken.getText())) return;
+      // Çizelgenin anahtarı ad değil adrestir. / The key of a table is an address, not a text.
+      if (ts.isPropertyAssignment(n)) { ic(n.initializer); return; }
       ts.forEachChild(n, ic);
     };
     ic(d);
@@ -319,56 +380,96 @@ function katalogIngilizceHaneleri(): Array<{ yer: string; metin: string }> {
   return sonuc.filter((p) => p.metin.trim() && p.metin !== "⟨⟩");
 }
 
+/** Üründe adıyla geçen yollar ve çağrılar; bunlar çevrilmez. / Paths and calls the product really has; they are not translated. */
+const REAL_PATHS = ["urun/eklenti/arac/kur.mjs", "yuva.bolumKaydet", "bolumKaydet",
+  "oz/siniflama/isaretci.json", "oz/siniflama"];
+
 const kusurDokumu = (liste: ReadonlyArray<{ yer: string; metin: string; izin?: readonly string[] }>): string[] =>
   liste.flatMap(({ yer, metin, izin }) => {
-    const k = ingilizceYuzKusurlari(metin, ["⟨⟩", ...(izin ?? [])]);
-    return k.length ? [`${yer} [${k.map((x) => `${x.tur}=${x.sozce}`).join(", ")}] ${metin.replace(/\s+/gu, " ").slice(0, 90)}`] : [];
+    const text = adJetonlariniCoz(metin, "en", "ceviri");
+    const k = foreignWords(text, "en", [...REAL_PATHS, ...(izin ?? [])]);
+    return k.length ? [`${yer} [${k.join(", ")}] ${text.replace(/\s+/gu, " ").slice(0, 90)}`] : [];
   });
 
-test("İngilizce yüz ④ yüzey kataloğunun her İngilizce hanesi İngilizce konuşur ve dosyadaki adları anar", () => {
+test("IKD-EDT-A03 ④ kataloğun hiçbir İngilizce hanesinde Türkçe sözcük yoktur / no Turkish word in the English catalogue", () => {
   const haneler = katalogIngilizceHaneleri();
   assert.ok(haneler.length > 400, `katalogda yalnız ${haneler.length} İngilizce hane okundu — tarama kör`);
-  assert.deepEqual(kusurDokumu(haneler), [], "yüzey kataloğunun İngilizce hanesinde Türkçe düzyazı ya da İngilizce ad karşılığı var");
+  assert.deepEqual(kusurDokumu(haneler), []);
 });
 
-test("İngilizce yüz ④ paket bildiriminin ve sözlüğün İngilizce düzyazısı aynı ilkeye uyar", () => {
-  const nls = JSON.parse(readFileSync(join(EKLENTI_KOKU, "package.nls.json"), "utf8")) as Record<string, string>;
-  assert.deepEqual(kusurDokumu(Object.entries(nls).map(([k, v]) => ({
-    yer: `package.nls.json:${k}`,
-    metin: v,
-    // MGZ-A10: mağazadaki görünen ad Founder hükmüyle (2026-09-17) sabittir ve "AI Agents"
-    // sözünü taşır; "Agents" burada ürünün vitrin adıdır, dosyadaki Etmen adının karşılığı değildir.
-    izin: k === "sarmal.displayName" ? ["Agents"] : undefined,
-  }))), [],
-    "paket bildiriminin İngilizce dizesinde Türkçe düzyazı ya da İngilizce ad karşılığı var");
-  // Sözlüğün eklentinin ve tanıların okuduğu üç bölümü, eklentinin okuduğu
-  // kiple (ad jetonları dosyadaki adla) çözülür. Öteki bölümleri yalnız MCP
-  // öğretim yüzü okur ve o yüz bu Adımın kapsamı dışında ölçülüp raporlanır.
-  const duzyazi = (["widgetNe", "kenarNe", "yetkiNe"] as const).flatMap((b) => Object.keys((SOZLUK[b] ?? {}) as Record<string, unknown>)
-    .map((k) => ({ yer: `dil-sozlugu.json:${b}.${k}`, metin: sozlukDuzYazisi(b, k, "", "en", "kaynak") })));
-  assert.ok(duzyazi.length > 120, "sözlüğün düzyazı haneleri okunamadı");
-  assert.deepEqual(duzyazi.filter((d) => /[⟦⟧]/u.test(d.metin)).map((d) => d.yer), [], "çözülmemiş ad jetonu kaldı");
-  assert.deepEqual(kusurDokumu(duzyazi), [], "sözlüğün İngilizce düzyazısında Türkçe düzyazı ya da İngilizce ad karşılığı var");
+test("IKD-EDT-A03 ④ paket metinleri iki dilde aynı anahtarları taşır ve İngilizcesi İngilizcedir / the package texts", () => {
+  const nls = (file: string): Record<string, string> => JSON.parse(readFileSync(join(EKLENTI_KOKU, file), "utf8")) as Record<string, string>;
+  const en = nls("package.nls.json"), tr = nls("package.nls.tr.json");
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(tr).sort(), "iki paket metni dosyasının anahtarları ayrıştı");
+  assert.deepEqual(kusurDokumu(Object.entries(en).map(([k, v]) => ({ yer: `package.nls.json:${k}`, metin: v,
+    // MCP araç adı ile ayar kimliği çevrilmez. / An MCP tool name and a setting id stay.
+    izin: ["gezin", "sarmal.denetim", "sarmal.onizleme"] }))), []);
+  for (const key of ["config.language", "command.translateProjectFiles", "command.stopTranslatingProject"]) assert.ok(en[key] && tr[key], `${key} metni yok`);
+  assert.doesNotMatch(`${en["config.language"]} ${tr["config.language"]}`, /remain Turkish|Türkçe kalır/u, "dil ayarı kaynakların Türkçe kaldığını söylüyor");
 });
 
-test("İngilizce yüz ④ adı veren yardımcılar İngilizce dilde dosyadaki adı döndürür", () => {
-  yuzeyDiliniAyarla("en");
-  try {
-    for (const tip of Object.keys(SOZLUK.widget)) assert.equal(yuzey.kanonikWidgetAdi(tip, tip), tip, `${tip} tipi İngilizce yüzde çevrilmiş`);
-    for (const aile of Object.keys(SOZLUK.aileAdi)) assert.equal(yuzey.aileAdi(aile), aile, `${aile} ailesi İngilizce yüzde çevrilmiş`);
-    for (const durum of ["beklemede", "geliştirmede", "tamamlandı", "bloklu", "doğrulanmamış"])
-      assert.equal(yuzey.MINI_GRAF_METINLERI.durum(durum), durum, `${durum} değeri Mini Grafta çevrilmiş`);
-    for (const alan of ["görev", "kabul", "sınır", "dokunulmaz", "referans", "rapor", "yama"] as const)
-      assert.ok(yuzey.YOL_METINLERI.alan(alan).endsWith(alan), `koni kartı ${alan} alanını başka adla anıyor: ${yuzey.YOL_METINLERI.alan(alan)}`);
-  } finally {
-    yuzeyDiliniAyarla("tr");
+test("IKD-EDT-A03 ④ her tanıtım sayfasının iki dili vardır ve düz adlısı İngilizcedir / every walkthrough page exists in both languages", () => {
+  const dizin = join(EKLENTI_KOKU, "medya", "rehber");
+  const files = readdirSync(dizin).filter((f) => f.endsWith(".md"));
+  const pages = [...readFileSync(join(EKLENTI_KOKU, "package.json"), "utf8").matchAll(/"markdown": "medya\/rehber\/([^"]+)"/gu)].map((m) => m[1]!);
+  assert.equal(pages.length, 6);
+  for (const page of pages) {
+    // VS Code Türkçe görüntü dilinde önce `<ad>.nls.tr.md` dosyasını açar. / In Turkish VS Code opens `<name>.nls.tr.md` first.
+    const turkish = page.replace(/\.md$/u, ".nls.tr.md");
+    assert.ok(files.includes(page) && files.includes(turkish), `${page} iki dilde yok`);
+    const body = (f: string): string => readFileSync(join(dizin, f), "utf8").replace(/<!--[\s\S]*?-->/gu, "");
+    assert.deepEqual(foreignWords(body(page), "en", ["yasa/kanon/"]), [], `${page} İngilizce değil`);
+    assert.match(body(turkish), /[ğışİ]/u, `${turkish} Türkçe değil`);
+    assert.equal((body(page).match(/^\d\. /gmu) ?? []).length, (body(turkish).match(/^\d\. /gmu) ?? []).length, `${page} adım sayısı ayrıştı`);
   }
 });
 
-// ── ⑤ TAMAMLAMA VE İMZA YARDIMI ─────────────────────────────────────────────
-//   Kontrolcü incelemesi (2026-10-10): İngilizce yüzde 27 alanın şema tarifi Türkçe
-//   kalıyordu, çünkü ayrıntı satırı kanondaki dizgeyi olduğu gibi basıyordu. Tarif
-//   artık sözlüğün `semaAlani` bölümünden gelir; ad ve enum değerleri aynen kalır.
+test("IKD-EDT-A03 ④ editörün okuduğu sözlük düzyazısı iki ad diliyle de çözülür / the dictionary prose of the editor", () => {
+  const bolumler = ["widgetNe", "kenarNe", "yetkiNe", "semaAlani"] as const;
+  const hepsi = bolumler.flatMap((b) => Object.keys((SOZLUK[b] ?? {}) as Record<string, unknown>).map((k) => ({ b, k })));
+  assert.ok(hepsi.length > 160, "sözlüğün düzyazı haneleri okunamadı");
+  const coz = (kip: "kaynak" | "ceviri") => hepsi.map(({ b, k }) => ({ yer: `dil-sozlugu.json:${b}.${k}`, metin: sozlukDuzYazisi(b, k, "", "en", kip) }));
+  assert.deepEqual([...coz("kaynak"), ...coz("ceviri")].filter((d) => /[⟦⟧]/u.test(d.metin)).map((d) => d.yer), [], "çözülmemiş ad jetonu kaldı");
+  assert.deepEqual(kusurDokumu(coz("ceviri")), []);
+});
+
+test("IKD-EDT-A03 ④ tür, aile, durum ve alan adları sözlükten gelir / names of types, families, states and fields come from the vocabulary", () => {
+  yuzeyDiliniAyarla("en");
+  try {
+    for (const [tip, { en }] of Object.entries(SOZLUK.widget as Record<string, { en: string }>)) assert.equal(yuzey.kanonikWidgetAdi(tip, tip), en);
+    for (const [aile, { en }] of Object.entries(SOZLUK.aileAdi as Record<string, { en: string }>)) assert.equal(yuzey.aileAdi(aile), en);
+    for (const [tr, en] of wordTable("value", "durum")!.toEn) {
+      assert.equal(yuzey.MINI_GRAF_METINLERI.durum(tr), en);
+      assert.equal(yuzey.stateName(en), en, "İngilizce yazılmış durum olduğu gibi kalmalı");
+    }
+    for (const alan of ["görev", "kabul", "sınır", "dokunulmaz", "referans", "rapor", "yama"] as const)
+      assert.ok(yuzey.YOL_METINLERI.alan(alan).endsWith(` ${wordFor(alan, "field", "en")}`), yuzey.YOL_METINLERI.alan(alan));
+    // Founder'ın bulduğu sızıntı: ham değer olduğu gibi basılıyordu. / The leak the owner found: raw values were printed.
+    assert.equal(yuzey.BINA_METINLERI.kararDagilimi(5, [["kilitli", 3], ["revize", 2]]), "5 · 3 locked · 2 superseded");
+    assert.equal(yuzey.BINA_METINLERI.yasaSatiriIpucu("Karar", "OZK-20", "bekliyor"), "Decision · OZK-20 · proposed");
+    assert.equal(yuzey.YOL_METINLERI.kuralKapsami("yapısal", "tümü"), " · structural · scope: all");
+    assert.equal(yuzey.YOL_METINLERI.geriAlma("STP-1", "tamamlandı", "geliştirmede"), "STP-1: done → in-progress (rollback — an audit note will be recorded)");
+    assert.equal(yuzey.TREN_METINLERI.zincirIpucu("STP-1", "a", "z", "d", "LYR-1", "SUB-1"), "Step: STP-1\nAgent: a\nGround: z (Layer LYR-1)\nDepartment: d (Sublayer SUB-1)");
+    assert.equal(yuzey.kararBasarili("STP-1", "şerhle onaylandı — 2026-12-26"), "Decision applied and verified on disk — STP-1: approved with notes — 2026-12-26");
+    assert.equal(yuzey.taniKisaAdi("kırık-referans"), "broken-reference");
+    assert.match(yuzey.kayitIpucu({ kod: "kırık-referans", duzey: "uyarı", mesaj: "m", dosya: "a.sar", satir: 1, sutun: 1 }), /^\*\*broken-reference\*\* · warning severity/u);
+  } finally { yuzeyDiliniAyarla("tr"); }
+  // Türkçe yüz aynı çağrılarda bugünkü metni basar. / The Turkish face prints today's text for the same calls.
+  assert.equal(yuzey.kanonikWidgetAdi("AltKatman", "Alt katman"), "Alt katman");
+  assert.equal(yuzey.BINA_METINLERI.kararDagilimi(5, [["kilitli", 3], ["revize", 2]]), "5 · 3 kilitli · 2 revize");
+  assert.equal(yuzey.YOL_METINLERI.alan("sınır"), "🚧 sınır");
+  assert.equal(yuzey.taniKisaAdi("kırık-referans"), "kırık referans");
+  assert.equal(yuzey.kararBasarili("ADM-1", "onaylandı — 2026-12-26"), "Karar işlendi ve diskte doğrulandı — ADM-1: onaylandı — 2026-12-26");
+});
+
+test("IKD-EDT-A03 ④ teknoloji yığını tek sözcüktür, Takım Team'dir / no TechStack anywhere", () => {
+  for (const file of ["src/yuzey-metinleri.ts", "package.nls.json", "../../oz/siniflama/guide.en.json", "../../oz/ceviri/dil-sozlugu.json"])
+    assert.doesNotMatch(readFileSync(join(EKLENTI_KOKU, file), "utf8"), /tech-?stack/iu, file);
+});
+
+// ── ⑤ ŞEMA ALANLARININ TARİFİ ───────────────────────────────────────────────
+//   Tarif sözlüğün `semaAlani` bölümünden gelir. Türkçe yüz kanondaki dizgeyi aynen gösterir.
+//   The description comes from `semaAlani`; the Turkish face shows the string of the canon.
 
 const SEMA = siniflamaYukle(join(DEPO_KOKU, "oz", "siniflama", "kayit.json"));
 const alanAdi = (ham: string): string => ham.split(" ")[0]!.split("(")[0]!;
@@ -386,10 +487,10 @@ async function semaYuzu(dil: "tr" | "en"): Promise<{ oneriler: SemaOneri[]; imza
     const oneriler: SemaOneri[] = [];
     const imzalar = new Map<string, string[]>();
     for (const [tip, sema] of Object.entries(SEMA.semalar ?? {})) {
-      const satir = `${tip}( `, metin = `Adım( kod: ADM-ILK )\n${satir}`;   // ilk satır dosyanın Türkçe olduğunu söyler (IKD-EDT-A02)
-      writeFileSync(yol, metin, "utf8");
-      const belge = belgeKoy(yol, metin);
-      const konum = new Position(1, satir.length);
+      const satir = `${tip}( `;
+      writeFileSync(yol, satir, "utf8");
+      const belge = belgeKoy(yol, satir);
+      const konum = new Position(0, satir.length);
       const ogeler = (await tamamlama.provideCompletionItems(belge as never, konum as never, undefined as never, undefined as never)) as
         Array<{ label: string; detail?: string }> | undefined ?? [];
       const hamlar: Array<[string, string]> = [
@@ -401,7 +502,7 @@ async function semaYuzu(dil: "tr" | "en"): Promise<{ oneriler: SemaOneri[]; imza
       for (const [ham, rozet] of hamlar) {
         if (gorulen.has(alanAdi(ham))) continue;
         gorulen.add(alanAdi(ham));
-        const oge = ogeler.find((o) => o.label === alanAdi(ham) && (dil === "en" || (o.detail ?? "").startsWith(`${rozet} ${tip} `)));
+        const oge = ogeler.find((o) => o.label === alanAdi(ham) && (o.detail ?? "").startsWith(`${rozet} ${tip} `));
         oneriler.push({ tip, ham, rozet, etiket: oge?.label, ayrinti: oge?.detail });
       }
       const yardim = (await imza.provideSignatureHelp(belge as never, konum as never, undefined as never, undefined as never)) as
@@ -415,27 +516,24 @@ async function semaYuzu(dil: "tr" | "en"): Promise<{ oneriler: SemaOneri[]; imza
   }
 }
 
-test("İngilizce yüz ⑤ İngilizce tamamlama Türkçe alan adını önerir ve tarifi İngilizce verir", async () => {
-  const { oneriler, imzalar } = await semaYuzu("en");
-  assert.ok(oneriler.length > 300, `yalnız ${oneriler.length} şema alanı ölçüldü — nöbet kör`);
-  const kusurlu: string[] = [];
-  for (const o of oneriler) {
-    if (o.etiket !== alanAdi(o.ham)) { kusurlu.push(`${o.tip}.${alanAdi(o.ham)}: öneri yok ya da etiket dosyadaki ad değil (${o.etiket})`); continue; }
-    // Satır kısadır ve kesilmez; uzun tarif yan pencerededir (IKD-EDT-A02 · completion satırı).
-    if (!o.ayrinti || o.ayrinti.length + o.etiket.length + 2 > ROW_LIMIT) kusurlu.push(`${o.tip}.${o.etiket}: satır boş ya da sığmıyor: ${o.ayrinti}`);
-    const k = ingilizceYuzKusurlari(o.ayrinti ?? "", [o.tip, o.etiket]);
-    if (k.length) kusurlu.push(`${o.tip}.${o.etiket} [${k.map((x) => `${x.tur}=${x.sozce}`).join(", ")}] ${o.ayrinti}`);
-  }
-  assert.deepEqual(kusurlu, [], "İngilizce tamamlamada Türkçe tarif ya da dosyada bulunmayan bir ad var");
-  assert.ok(imzalar.size > 50, `yalnız ${imzalar.size} tipte imza yardımı açıldı`);
-  for (const [tip, [imza, ...parametreler]] of imzalar) {
-    const k = ingilizceYuzKusurlari(imza ?? "", [tip]);
-    assert.deepEqual(k.map((x) => `${x.tur}=${x.sozce}`), [], `${tip} imza yardımı İngilizce tarif taşımıyor: ${imza}`);
-    for (const p of parametreler) assert.ok((imza ?? "").includes(p), `${tip} imza parametresi imza etiketinde yok: ${p}`);
-  }
+test("IKD-EDT-A03 ⑤ şema alanının İngilizce tarifi dosyanın adını taşır ve Türkçe sözcük bırakmaz / the English description of every schema field", () => {
+  const hamlar = [...new Set(Object.values(SEMA.semalar ?? {}).flatMap((x) => [...(x.zorunlu ?? []), ...(x.birindenBiri ?? []).flat(), ...(x.opsiyonel ?? [])]))];
+  assert.ok(hamlar.length > 100, `yalnız ${hamlar.length} şema alanı ölçüldü — nöbet kör`);
+  yuzeyDiliniAyarla("en");
+  try {
+    const kusurlu: string[] = [];
+    for (const ham of hamlar) {
+      const en = yuzey.semaAlaniDetayi("★", "Step", ham, "en"), tr = yuzey.semaAlaniDetayi("★", "Adım", ham, "tr");
+      const yabanci = foreignWords(en, "en");
+      if (yabanci.length) kusurlu.push(`${ham} [${yabanci.join(", ")}] ${en}`);
+      if (!en.startsWith(`★ Step schema — ${wordFor(alanAdi(ham), "field", "en")}`)) kusurlu.push(`${ham}: ${en}`);
+      if (!tr.startsWith(`★ Adım schema — ${alanAdi(ham)}`)) kusurlu.push(`${ham}: ${tr}`);
+    }
+    assert.deepEqual(kusurlu, []);
+  } finally { yuzeyDiliniAyarla("tr"); }
 });
 
-test("İngilizce yüz ⑤ Türkçe tamamlama ve imza yardımı kanondaki dizgeyi aynen gösterir", async () => {
+test("IKD-EDT-A03 ⑤ Türkçe tamamlama ve imza yardımı kanondaki dizgeyi aynen gösterir", async () => {
   const { oneriler, imzalar } = await semaYuzu("tr");
   for (const o of oneriler) {
     assert.equal(o.etiket, alanAdi(o.ham), `${o.tip}.${alanAdi(o.ham)} önerisi Türkçe yüzde kayboldu`);
@@ -449,10 +547,10 @@ test("İngilizce yüz ⑤ Türkçe tamamlama ve imza yardımı kanondaki dizgeyi
 });
 
 // ── ⑥ DOSYAYA YAZILAN ÖNERİ ─────────────────────────────────────────────────
-//   Kontrolcü incelemesi (2026-10-11): satır başındaki tip önerisini hiçbir nöbet
-//   tutmuyordu. İnceleyici öneriyi `Step` ve `dependsOn` yapan bir değişiklik yaptı
-//   ve eklenti süiti yeşil kaldı. Öneri dosyaya yazılan addır; Adımın sınırı, yani
-//   dosyanın ve dilin anahtar sözcüklerinin değişmemesi doğrudan buna bağlıdır.
+//   Öneri dosyanın dilindedir. Türkçe bir dosyada arayüz İngilizce olsa da öneri
+//   `Adım` ve `bağımlı` yazar; İngilizce dosya IKD-EDT-A02 nöbetlerindedir.
+//   A suggestion is written in the language of the file. In a Turkish file it writes
+//   Turkish names even when the interface is English.
 
 const KANON_ADLARI = new Set<string>([
   ...SEMA.widgetTipleri.map((t) => t.ad), ...SEMA.kenarTipleri.map((k) => k.ad),
@@ -490,13 +588,12 @@ const yazilanAdlar = (o: YazilanOneri): string[] =>
   [o.etiket, ...(o.yazilan.replace(/\$\{\d+:[^}]*\}/gu, " ").match(/[\p{L}_][\p{L}\p{N}_]*/gu) ?? [])];
 
 const SATIRLAR: ReadonlyArray<readonly [string, string]> = [
-  ["boş satır başı", "Adım( kod: ADM-ILK )\n"],   // boş dosyanın dili okuyanındır; bu nöbet Türkçe dosyayı ölçer (IKD-EDT-A02)
   ["gövde içinde satır başı", "Faz( kod: FAZ-ORNEK ) {\n  "],
   ["Adım parantezi", "Adım( "],
   ["Katman parantezi", "Katman( kod: KAT-ORNEK, "],
 ];
 
-test("İngilizce yüz ⑥ satır başındaki tip önerisi ve parantezdeki alan ile kenar önerisi dosyaya iki dilde aynı Türkçe adı yazar", async () => {
+test("IKD-EDT-A03 ⑥ Türkçe dosyaya her arayüz dilinde Türkçe ad önerilir / a Turkish file gets Turkish names", async () => {
   const kusurlu: string[] = [];
   for (const [ad, metin] of SATIRLAR) {
     const tr = await yazilanOneriler("tr", metin);
@@ -511,8 +608,8 @@ test("İngilizce yüz ⑥ satır başındaki tip önerisi ve parantezdeki alan i
   }
   assert.deepEqual(kusurlu, [], "öneri dosyaya kanonda bulunmayan bir İngilizce ad yazıyor");
 
-  // Satır başında kanonun her tipi kendi Türkçe adıyla önerilir ve o adı yazar.
-  const tipler = await yazilanOneriler("en", "Adım( kod: ADM-ILK )\n");
+  // Türkçe gövdede kanonun her tipi kendi Türkçe adıyla önerilir ve o adı yazar.
+  const tipler = await yazilanOneriler("en", "Faz( kod: FAZ-ORNEK ) {\n  ");
   for (const t of SEMA.widgetTipleri) {
     const o = tipler.find((x) => x.etiket === t.ad);
     assert.ok(o, `${t.ad} tipi satır başında önerilmiyor`);

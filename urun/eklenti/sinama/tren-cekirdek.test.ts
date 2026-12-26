@@ -52,7 +52,7 @@ test("ilan, geliştirmede Adım ve Koşum yoksa özet boştur ve boş durum cüm
   yuzeyDiliniAyarla("tr");
   assert.equal(TREN_METINLERI.bosDurum, "Bu projede ilan edilmiş ajan ya da geliştirmede Adım yok.");
   yuzeyDiliniAyarla("en");
-  assert.equal(TREN_METINLERI.bosDurum, "No declared agents or Adım nodes in development in this project.");
+  assert.equal(TREN_METINLERI.bosDurum, "This project has no declared agents and no Steps in development.");
   yuzeyDiliniAyarla("tr");
 });
 

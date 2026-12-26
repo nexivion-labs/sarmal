@@ -766,6 +766,7 @@ test("EKL-F6-A09: işaretin ipucu işaretçiyi önerir, kopya çözümünü öne
     const ipucu = modul.TABAN_KANON_METINLERI.cubukIpucu("/proje/plan.sar");
     assert.ok(ipucu.includes(`Sarmal: ${ad}`), `${dil}: ipucu işaretçi komutunu adıyla önermiyor`);
     assert.match(ipucu, /isaretci\.json/, `${dil}: ipucu işaretçinin dosyasını söylemiyor`);
+    if (dil === "en") assert.match(ipucu, /core\/taxonomy\/pointer\.json/, "en: ipucu İngilizce projedeki işaretçiyi söylemiyor");
     assert.doesNotMatch(ipucu, /kayit\.json/, `${dil}: ipucu terk edilmiş kopya çözümünü öneriyor`);
     assert.doesNotMatch(ipucu, emoji, `${dil}: ipucu emoji taşıyor`);
     assert.ok(modul.TABAN_KANON_METINLERI.atlandiIpucu(["/proje"]).includes(`Sarmal: ${ad}`),
