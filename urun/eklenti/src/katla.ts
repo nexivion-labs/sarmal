@@ -10,6 +10,8 @@
 //   Sonuç:  duzeltme.ts ampulü bu fonksiyonu tek tıkla uygular.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { spellings } from "./file-words.ts";
+
 export const KATLAMA_ESIGI = 110;
 
 /** Satır katlanabilir uzun bir dizgi-parametresi mi? Katlanmışsa satırlar, değilse null. */
@@ -78,6 +80,8 @@ export function tabloHizala(satirlar: string[]): string[] | null {
   return ciz.join("\n") === satirlar.join("\n") ? null : ciz;   // zaten nizami → öneri yok
 }
 
+const MADDELENEN_ALAN = new RegExp(String.raw`^(\s*)(${spellings("field", ["görev", "sınır"])}):\s*"([^"]*)"(,?)\s*$`, "u");
+
 /**
  * ZRF-A05 (MIM-1.6 ② hüneri): noktalı-virgülle dizilmiş tek-satır görev/sınır
  * değerini madde listesine çevirir. Satır `alan: "a; b; c"` biçimindeyse ve
@@ -85,7 +89,7 @@ export function tabloHizala(satirlar: string[]): string[] | null {
  * SAF — vscode'suz, davranış-testli (duzeltme.ts yalnız uygular).
  */
 export function noktaliVirgulMaddele(satir: string): string | undefined {
-  const es = /^(\s*)(görev|sınır):\s*"([^"]*)"(,?)\s*$/u.exec(satir);
+  const es = MADDELENEN_ALAN.exec(satir);
   if (!es || !es[3].includes("; ")) return undefined;
   const [, girinti, alan, deger, kuyruk] = es;
   const maddeler = deger.split(/;\s+/).map((m) => m.trim()).filter((m) => m !== "");
