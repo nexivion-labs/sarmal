@@ -191,7 +191,7 @@ const MIMARI_DIYALOG_EN: readonly string[] = [
   "",
   "⚠️ THE GOLDEN RULE: the root file draws the ARCHITECTURE (Library, Shelf, path = the folder tree). The plan",
   "   (Phase → Block → Layer → Step) does NOT go into it; it lives in SEPARATE .sar files under work/plan/",
-  "   (the audit checks this: plan-in-root-file). A Block is a VERTICAL SLICE: frontend, backend and security TOGETHER,",
+  "   (Sarmal checks this: plan-in-root-file). A Block is a VERTICAL SLICE: frontend, backend and security TOGETHER,",
   "   not a silo; the block is where they MEET (silo-block · parallel-without-meeting-point).",
 ];
 

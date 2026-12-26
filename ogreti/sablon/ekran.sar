@@ -21,8 +21,8 @@ Adım( kod: ADM-Giris, ad: "giris-ekrani",
       görev: "<ekranın niyeti — hangi durumlar (boş/yükleniyor/hata), hangi akış, hangi teknoloji>",
       kabul: [ "<madde 1: ölçülebilir niyet-maddesi — örn. 'başlık1 rolünde tek başlık var'>",
                "<madde 2: örn. 'hata durumunda alan-bazlı Türkçe mesaj gösterilir'>" ],
-      üretir: EKR-Giris, referans: [ MOK-Giris ],
-      bağımlı: [ TAKIM-ONYUZ ], durum: beklemede )
+      üretir: EKR-Giris, referans: [ MOK-Giris, SZL-Giris ],
+      bağımlı: [ ], durum: beklemede )
 
 // ② MOCKUP — dış tasarım gerçeği AS-IS (TAS-C01 kip B): ÖZETLENMEZ, yalnız referans.
 Mockup( kod: MOK-Giris, ne: "giriş ekranı mockup'ı — Figma/HTML AS-IS gerçek (özetlenmez)",

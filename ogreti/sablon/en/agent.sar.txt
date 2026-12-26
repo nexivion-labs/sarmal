@@ -1,5 +1,5 @@
 // 🤖 AGENT TEMPLATE — 7 required fields (identity + capability + separate memory + constitution).
-//    The audit checks (`missing-field`) 7 required fields: id · kind · expertise · access · memory · what · applies.
+//    Sarmal checks (`missing-field`) 7 required fields: id · kind · expertise · access · memory · what · applies.
 //    kind ∈ {apex, manager, specialist} · access ∈ {L1..L6}.
 //    Note: Sarmal KNOWS the type Agent, but it brings no ready-made staff and no policy for choosing agents.
 //    You write your own staff with this template.

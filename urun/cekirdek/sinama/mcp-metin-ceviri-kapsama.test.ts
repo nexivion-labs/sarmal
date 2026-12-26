@@ -132,7 +132,7 @@ test("CDL-A05 nöbeti: 18 araç/35 parametre eksiksiz çevrilir; kimlik ve şema
   const sunucuEn = sunucuAraclari("en");
   assert.deepEqual(sunucuEn.map((a) => a.name), sunucuTr.map((a) => a.name));
   assert.match(sunucuTr.find((a) => a.name === MCP_ARAC_ADI.sef)!.description, /Bir Adım KOD'u/u);
-  assert.match(sunucuEn.find((a) => a.name === MCP_ARAC_ADI.sef)!.description, /Builds the orchestrator's/u);
+  assert.match(sunucuEn.find((a) => a.name === MCP_ARAC_ADI.sef)!.description, /Builds the complete briefing of/u);
   assert.deepEqual(sunucuTr.find((a) => a.name === "durum-guncelle")!.inputSchema.properties["durum"]!.enum, ["beklemede", "geliştirmede", "tamamlandı", "doğrulanmamış", "bloklu"]);
   assert.deepEqual(sunucuEn.find((a) => a.name === "durum-guncelle")!.inputSchema.properties["durum"]!.enum, ["pending", "in-progress", "done", "unverified", "blocked"]);
 

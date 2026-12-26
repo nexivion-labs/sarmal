@@ -134,7 +134,7 @@ const parametre = (
 const dizinParametresi = (tr: string, en: string): McpParametreMetni => parametre(
   "string",
   `${tr} (mutlak yol önerilir). Verilmezse oturumun çalışma dizini kullanılır; bu dizinin dışındaki bir yol cevabın başında bildirilir.`,
-  `${en} (an absolute path is recommended). When omitted, the session's working directory is used; a path outside it is reported at the start of the response.`,
+  `${en} (an absolute path is recommended). When omitted, the working directory of the session is used; a path outside it is reported at the start of the answer.`,
 );
 
 /** EKL-F6-A07: kök dışı dizin notu — cevabın ilk cümlesidir ve iş yine yapılır. */
@@ -159,16 +159,16 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "referans hükümlerini taşır; Görev'le atanan Etmen'in becerileri de enjekte edilir. " +
         "`dizin` bir çalışma-alanı (.sar ağacı kökü).",
       () =>
-        "Builds the orchestrator's cone-, skill-, and constraint-filled prompt for ⟦a:Adım⟧ ⟦KOD~ID⟧ " +
-        "(context assembly). The prompt carries the task of the ⟦Adım⟧, its acceptance criteria, its boundaries " +
-        "and referenced rulings; the skills of the ⟦Etmen⟧ assigned through the ⟦Görev⟧ are also injected. " +
-        "`dizin` is a workspace (the .sar tree root).",
+        "Builds the complete briefing of ⟦a:Adım⟧ as one prompt: its task, its acceptance criteria, its limits, " +
+        "the text of everything it refers to, the ⟦Takım⟧ and the stack, and the skill cards that apply. When ⟦a:Görev⟧ " +
+        "assigns ⟦a:Etmen⟧, the skills of that ⟦Etmen⟧ are added. Call it before you work on ⟦a:Adım⟧. " +
+        "`dizin` is the root folder of the .sar tree.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        adim: parametre("string", "Adım KOD'u (biçim: <ONEK>-<KONU>-A<NN>)", "⟦Adım⟧ ⟦KOD~ID⟧ (format: ⟦<ONEK>-<KONU>~<PREFIX>-<TOPIC>⟧-A<NN>)"),
-        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "workspace directory—the .sar tree root"),
+        adim: parametre("string", "Adım KOD'u (biçim: <ONEK>-<KONU>-A<NN>)", "⟦Adım⟧ ⟦KOD~ID⟧ (usually ⟦<ONEK>-<KONU>~<PREFIX>-<TOPIC>⟧-A<NN>)"),
+        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "root folder of the .sar tree"),
       },
       required: ["adim"],
     },
@@ -182,9 +182,10 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "(kopyalanabilir minimal proje + tam omurga + koni alanları + zorunlu kenarlar — CLI `sarmal ogret` ile AYNI kaynaktan üretilir); " +
         "`konu` verilirse ogreti/ogrenme/ rafındaki eşleşen Beceri kartının TAM metni döner; konu bir ad (ör. 'uretir-kenari') ya da BCR-<KONU> biçiminde bir kart kodu olabilir.",
       () =>
-        "Sarmal's learning gateway: a call without `konu` returns the welcome card generated FROM THE CANON " +
-        "(a copyable minimal project, the complete backbone, cone fields, and required edges—from the SAME source as the CLI `sarmal ogret`); " +
-        "when `konu` is provided, it returns the FULL matching ⟦Beceri⟧ card from the learning shelf; the topic may be a name (for example, 'uretir-kenari') or a card id in the form BCR-<TOPIC>.",
+        "Teaches Sarmal. Without `konu` it returns the welcome card, which is generated from the canon " +
+        "(a small project to copy, the levels of a plan, the fields of ⟦a:Adım⟧ and the required fields; the same card as `sarmal teach`). " +
+        "With `konu` it returns the FULL skill card on that topic; the topic is a name (for example 'uretir-kenari') or the id of a card (BCR-<TOPIC>). " +
+        "The skill cards are written in Turkish; the words in their examples have an English spelling too.",
     ),
     inputSchema: {
       type: "object",
@@ -204,11 +205,10 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "Veri DİSKTEN okunur, böylece kanon her zaman günceldir (ogreti/bilgi/tasarim_sozlugu). " +
         "SINIR: araç ÖNERİ sunar, seçim yapmaz.",
       () =>
-        "Looks up a design or software concept—the gateway to the intent dialogue (BCR-NIYET-DIYALOGU). " +
-        "When `kelime` is provided, it returns the canon path, Flutter/React/SwiftUI and backend mappings, and the TR↔EN term; " +
-        "when `baglam` is provided (for example, '⟦Ekran⟧' or '⟦Adım⟧.⟦görev⟧'), it returns candidate concept families for that context (question plus fully mapped members). " +
-        "Data is read FROM DISK so the canon stays current. " +
-        "BOUNDARY: the tool offers OPTIONS; it does not choose.",
+        "Looks up a concept of design or software. " +
+        "With `kelime` it returns the path of the concept, its counterparts in Flutter, React, SwiftUI and the backend, and the Turkish and English terms; " +
+        "with `baglam` (for example '⟦Ekran⟧' or '⟦Adım⟧.⟦görev⟧') it returns the families of concepts that fit there, each with its question and its members. " +
+        "It offers OPTIONS and does not choose.",
     ),
     inputSchema: {
       type: "object",
@@ -220,16 +220,15 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
   },
 
   [MCP_ARAC_ADI.karne]: {
-    ekAciklama: okur("Etmen karnesini oku", "Read the agent report card"),
+    ekAciklama: okur("Etmen karnesini oku", "Read the agent scorecard"),
     description: aciklama(
       () =>
         "Etmen karne raporu — Founder-onaylı ⭐ beş-derece skalası ve kadrodaki Etmen dökümü. " +
         "Sicil verisi henüz toplanmadığından hiçbir etmene derece BASILMAZ; rapor 'henüz sicil yok' der. " +
         "Ağırlık ve formül örtü tarafının gizli politikasıdır, bu araçta yaşamaz.",
       () =>
-        "⟦Etmen⟧ report card—the Founder-approved five-grade ⭐ scale and a roster of ⟦Etmen⟧ records. " +
-        "Because registry data has not been collected yet, no ⟦Etmen⟧ receives a grade; the report says 'no registry yet'. " +
-        "Weighting and formulas are private overlay policy and do not live in this tool.",
+        "The scorecard of the agents: the ⭐ scale from one to five and the list of every ⟦Etmen⟧ in the project. " +
+        "The records behind a grade are not collected yet, so no ⟦Etmen⟧ gets a grade and the answer says 'no records yet'.",
     ),
     inputSchema: {
       type: "object",
@@ -240,7 +239,7 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
   },
 
   [MCP_ARAC_ADI.basla]: {
-    ekAciklama: okur("Doğuş rehberi ve şablon iste", "Request the birth guide and a template"),
+    ekAciklama: okur("Doğuş rehberi ve şablon iste", "Get the project guide and a template"),
     description: aciklama(
       (b) =>
         "DOĞUŞ REHBERİ: bir Sarmal projesinin ya da düğümünün yazım SIRASINI bildirir — " +
@@ -248,15 +247,15 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "omurgası. Tür verilirse KONİ-DOLU şablon döner. Türler: " + b.sablonTurleri.join(" · ") + ". " +
         "Bu araç REHBER ve şablon verir; dosyayı AJAN yazar — burası yönetişim katmanıdır, derleyici değil.",
       (b) =>
-        "BIRTH GUIDE: reports the ORDER in which a Sarmal project or node is written—" +
-        "the root file and ⟦Teknoloji⟧ first; then the ⟦Faz⟧, ⟦Blok⟧, and ⟦Katman⟧ axis; then the ⟦Adım⟧ CONE; then the MEETING POINT backbone. " +
-        "When a type is supplied, it returns a CONE-FILLED template. Types: " + b.sablonTurleri.join(" · ") + ". " +
-        "This tool provides GUIDANCE and a template; the AGENT writes the file. It is a guidance surface, not a compiler.",
+        "PROJECT GUIDE: gives the ORDER in which a Sarmal project is written: " +
+        "the root file with every ⟦Teknoloji⟧ first, then ⟦Faz⟧, ⟦Blok⟧, ⟦Katman⟧ and ⟦AltKatman⟧, then ⟦Adım⟧ with its full context. " +
+        "With `tur` it returns a complete template to fill in. Kinds: " + b.sablonTurleri.join(" · ") + ". " +
+        "It only gives guidance; you write the file yourself.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        tur: parametre("string", "Doğurulacak düğüm türü (verilmezse omurga + tür listesi döner)", "node type to create (when omitted, returns the backbone and type list)", (b) => b.sablonTurleri),
+        tur: parametre("string", "Doğurulacak düğüm türü (verilmezse omurga + tür listesi döner)", "kind of the template (when omitted, returns the guide and the list of kinds)", (b) => b.sablonTurleri),
       },
     },
   },
@@ -264,7 +263,7 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
   [MCP_ARAC_ADI.dogus]: {
     // Ölçüm: dogus.ts var olan dosyayı existsSync ile atlar ve raporlar; yazım
     // yalnız EKLEYİCİDİR, bu yüzden yıkıcılık ipucu dürüstçe yanlış beyan edilir.
-    ekAciklama: yazar("Doğuş paketini diske yaz", "Write the birth package to disk", false),
+    ekAciklama: yazar("Doğuş paketini diske yaz", "Create a project or a workspace", false),
     description: aciklama(
       () =>
         "DOĞUŞ PAKETİ (DPK-A02 · flutter-create paritesi): hedef dizinde ÇALIŞIR proje doğurur — " +
@@ -281,27 +280,27 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "yok sayma kuralının istisnası ile motorun iz klasörü (`.sarmal/`). " +
         "`basla` REHBER verir (yazmaz), bu araç PAKETİ YAZAR; ikisi kardeştir.",
       () =>
-        "BIRTH PACKAGE (DPK-A02, flutter-create parity): creates a WORKING project in the target directory—" +
-        "the entry declaration (with ⟦a:Kitaplık⟧ tier); ⟦is/durum/durum_devir~work/status/handover⟧; ⟦ogreti/ogrenme/dersler~learning/notes/lessons⟧ plus ⟦geribildirim~feedback⟧; " +
-        "and ⟦is/plan/faz/1_dogus~work/plan/phase/1_foundation⟧ (in the ⟦Faz⟧ file layout, a complete strict-mode backbone with a cone-filled first ⟦Adım⟧). THE ROOT'S GATES are born too: " +
-        "a `!*.sar` exception against the global ignore rule, an executor setting that resolves the Sarmal server, " +
-        "a byte-identical instruction twin (CLAUDE.md ≡ AGENTS.md), a birth lock plus an audit hook, and a canon pointer; " +
-        "all of them live in the new root's OWN files and the global settings are left untouched. " +
+        "NEW PROJECT (like flutter create): creates a WORKING project in the target folder: " +
+        "the root file with its libraries and shelves; ⟦is/durum/durum_devir~work/status/handover⟧; ⟦ogreti/ogrenme/dersler~learning/notes/lessons⟧ and ⟦geribildirim~feedback⟧; " +
+        "and ⟦is/plan/faz/1_dogus~work/plan/phase/1_foundation⟧, the first ⟦Faz⟧ with a complete first ⟦Adım⟧. It also creates the protections of the root: " +
+        "a `!*.sar` exception against a global ignore rule, the MCP settings for this server, " +
+        "two identical instruction files (CLAUDE.md and AGENTS.md), the birth lock, the audit gate and the pointer to the types; " +
+        "all of them are files of the new root, and no global setting is touched. " +
         "IT ASKS FIRST: with tur = project the target becomes the ⟦Proje⟧ root; " +
-        "with tur = workspace the target becomes the ⟦ÇalışmaAlanı⟧ root and the first project is born beneath it with its own root (MIM-1.1); " +
-        "when tur is omitted the tool returns the question without writing. The new project passes denetle with zero errors, " +
-        "and each file carries guidance for filling it in. Existing files are NEVER overwritten; they are skipped and reported. " +
-        "The single exception is the ignore file, and even there no line is deleted—only missing lines are appended: " +
-        "the exception to the global ignore rule and the engine's trace folder (`.sarmal/`). " +
-        "`basla` provides the GUIDE without writing, while this tool WRITES THE PACKAGE; they are companion tools.",
+        "with tur = workspace the target becomes the ⟦ÇalışmaAlanı⟧ root and the first project is created inside it with its own root file; " +
+        "when tur is omitted the tool returns the question without writing. The new project passes denetle-proje with zero errors, " +
+        "and every file says how to fill it in. Existing files are NEVER overwritten; they are skipped and reported. " +
+        "The one exception is the ignore file: no line in it is deleted, only missing lines are added at the end " +
+        "(the exception above and the trace folder of the engine, `.sarmal/`). " +
+        "`basla` gives the guide and writes nothing; this tool writes the files.",
     ),
     inputSchema: {
       type: "object",
       properties: {
         hedef: parametre("string", "Projenin ya da çalışma alanının doğacağı dizin (yoksa oluşturulur)", "directory where the project or workspace will be created (created if absent)"),
-        tur: parametre("string", "Ne doğacak: proje (hedef doğrudan Proje kökü olur) ya da calisma-alani (hedef ÇalışmaAlanı kökü olur, ilk proje altında kendi köküyle doğar); verilmezse araç hiçbir dosya yazmadan bu soruyu sorar", "what is born: project (the target becomes the ⟦Proje⟧ root) or workspace (the target becomes the ⟦ÇalışmaAlanı⟧ root and the first project is born beneath it with its own root); when omitted the tool asks this question without writing any file", (b) => b.birthKinds ?? BIRTH_KINDS),
+        tur: parametre("string", "Ne doğacak: proje (hedef doğrudan Proje kökü olur) ya da calisma-alani (hedef ÇalışmaAlanı kökü olur, ilk proje altında kendi köküyle doğar); verilmezse araç hiçbir dosya yazmadan bu soruyu sorar", "what to create: project (the target becomes the ⟦Proje⟧ root) or workspace (the target becomes the ⟦ÇalışmaAlanı⟧ root and the first project is created inside it with its own root file); when omitted the tool asks this question without writing any file", (b) => b.birthKinds ?? BIRTH_KINDS),
         ad: parametre("string", "Proje ya da çalışma alanı adı (verilmezse hedef dizinin adı kullanılır)", "project or workspace name (when omitted, uses the target directory name)"),
-        proje: parametre("string", "Çalışma alanı seçildiğinde altında doğacak ilk projenin adı (verilmezse ilk_proje)", "name of the first project born under the workspace (when omitted, the engine chooses one)"),
+        proje: parametre("string", "Çalışma alanı seçildiğinde altında doğacak ilk projenin adı (verilmezse ilk_proje)", "name of the first project in the workspace (when omitted, first_project)"),
         lang: parametre("string", "Doğacak dosyaların, klasörlerin ve yönergelerin dili: tr ya da en (verilmezse okuyanın dili)", "language of the new files, folders and instructions: tr or en (defaults to the language of the reader)", ["tr", "en"]),
       },
       required: ["hedef"],
@@ -312,23 +311,23 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
     ekAciklama: okur("Proje grafını oku", "Read the project graph"),
     description: aciklama(
       () =>
-        "Projenin kanonik grafını döndürür — derleyicinin DAG çıktısı determinist JSON: " +
+        "Projenin kanonik grafını döndürür. `kok` verilmezse özet gelir (karne, tip dökümü, kök düğümler); " +
+        "`kok` verilirse o düğümün alt-grafı JSON olarak gelir (kapsananlar+atalar+ileri kapanış): " +
         "düğümler (kod·tip·durum·kapsayan içerme-kenarı·öncekiler/sonrakiler bağımlılık-kenarları) " +
-        "+ kopuk uçlar + karne özeti. Çıktı 'bu değişiklik neyi etkiler' ve 'plan nerede' " +
-        "sorularının verisini taşır. `kok` verilirse alt-graf (kapsananlar+atalar+ileri kapanış). " +
+        "+ kopuk uçlar + özet. Çıktı 'bu değişiklik neyi etkiler' ve 'plan nerede' " +
+        "sorularının verisini taşır. " +
         "YALNIZ okuma — yazım koniYaz kapısından geçer.",
       () =>
-        "Returns the project's canonical graph as deterministic JSON from the compiler DAG: " +
-        "nodes (kod, type, status, containing edge, and predecessor/successor dependency edges), dangling ends, and a report-card summary. " +
-        "The output carries the data behind 'what does this change affect?' and 'where is the plan?'. " +
-        "When `kok` is provided, returns a subgraph of contained nodes, ancestors, and the forward closure. " +
-        "READ ONLY—writes pass through their own gateway.",
+        "Returns the graph of the project: " +
+        "without `kok` a summary; with `kok` the part around that node as JSON (what it contains, what contains it, and everything that waits for it). " +
+        "The keys, types and values in that JSON are Turkish in every project: düğümler = nodes, kod = id, tip = type, dosya = file, satır = line, durum = status, kapsayan = parent, öncekiler = the nodes before, sonrakiler = the nodes after, kopuk = references that lead nowhere, özet = summary. " +
+        "It answers 'where does the plan stand?' and 'what depends on what?'. READ ONLY.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "workspace directory—the .sar tree root"),
-        kok: parametre("string", "isteğe bağlı odak KOD — alt-graf filtresi (biçim: <ONEK>-<KONU>)", "optional focus ⟦KOD~ID⟧ used as a subgraph filter (format: ⟦<ONEK>-<KONU>~<PREFIX>-<TOPIC>⟧)"),
+        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "root folder of the .sar tree"),
+        kok: parametre("string", "isteğe bağlı odak KOD — alt-graf filtresi (biçim: <ONEK>-<KONU>)", "optional ⟦KOD~ID⟧: return only the part of the graph around this node (usually ⟦<ONEK>-<KONU>~<PREFIX>-<TOPIC>⟧)"),
       },
     },
   },
@@ -345,17 +344,17 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "kod-yorumu dokunuşları da görünür). Kırık atıf (tanımı yok) ve yinelenen tanım dürüstçe " +
         "raporlanır. Etki analizi için graf aracını tamamlar: graf KENARLARI verir, gezin KONUMLARI.",
       () =>
-        "Returns the DEFINITION and ALL REFERENCES of the node with a given ⟦KOD~ID⟧, with file:line:column locations, mirroring a developer's F12 (go to definition) and ⇧F12 (find references). " +
-        "Results come from the identity index and answer 'where is this ⟦Adım⟧ defined, and what depends on it?'; " +
-        "they include structural references through ⟦bağımlı⟧:/⟦uygular⟧:/⟦çağır~call⟧ and textual references in strings or comments; " +
-        "the reference universe covers .sar, .md, and .ts files, including decision logs, the changelog, and code-comment touchpoints. " +
-        "Broken references and duplicate definitions are reported plainly. It complements graf for impact analysis: graf gives EDGES; gezin gives LOCATIONS.",
+        "Returns the DEFINITION and ALL REFERENCES of the node with a given ⟦KOD~ID⟧, with file:line:column locations, like F12 (go to definition) and ⇧F12 (find references) in an editor. " +
+        "It answers 'where is this ⟦Adım⟧ defined, and what depends on it?'. " +
+        "The references are the edges (⟦bağımlı⟧, ⟦uygular⟧, ⟦çağır~call⟧ and the like) and every mention in a text or a comment, " +
+        "in .sar, .md and .ts files. " +
+        "An id without a definition and an id that is defined twice are reported. graf gives the EDGES, gezin gives the PLACES.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        kod: parametre("string", "Aranan KOD (düğüm, karar ya da akış kimliği)", "⟦KOD~ID⟧ to locate (a node, decision, or flow identity)"),
-        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "workspace directory—the .sar tree root"),
+        kod: parametre("string", "Aranan KOD (düğüm, karar ya da akış kimliği)", "⟦KOD~ID⟧ to locate (of any node, for example a step or a decision)"),
+        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "root folder of the .sar tree"),
       },
       required: ["kod"],
     },
@@ -375,19 +374,19 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "komutunda koşar. Tek-dosya yeşili PROJE yeşili DEĞİLDİR; TAM-yeşil demek " +
         "sıfır hata ve sıfır uyarı demektir.",
       () =>
-        "Checks one .sar source with the Sarmal engine and returns location-aware drift diagnostics for SNF-0 schema and containment conformance. " +
-        "The ⟦ÇalışmaAlanı⟧ overlay (⟦ortu.json~overlay.json⟧ enum extension) is resolved by find-up from the file directory when `yol` is provided, or from the `dizin` argument otherwise (A11/E2). " +
-        "⚠️ BOUNDARY (A7): this tool checks ONE FILE OR SOURCE. Cross-file gates—broken references, missing structure/disk agreement, DAG/cycles, and the rule engine—DO NOT RUN HERE; " +
-        "they run in the `denetle-proje` tool or CLI `sarmal denetle <dizin>`. " +
-        "A green single-file result IS NOT a green project. FULL GREEN means zero errors and zero warnings.",
+        "Checks one .sar source and returns every finding with its line and column: unknown types and fields, wrong values, missing fields and types that may not stand where they do. " +
+        "The overlay file with your own values (⟦ortu.json~overlay.json⟧) is searched upwards from the folder of the file when `yol` is given, otherwise from `dizin`. " +
+        "⚠️ This tool checks ONE FILE. Everything that needs the whole project DOES NOT RUN HERE: broken references, the comparison with the disk, cycles and the project rules. " +
+        "For these use the tool `denetle-proje` or the command `sarmal check <folder>`. " +
+        "One clean file IS NOT a clean project; CLEAN means zero errors and zero warnings.",
     ),
     inputSchema: {
       type: "object",
       properties: {
         kaynak: parametre("string", ".sar kaynak metni (doğrudan denetlenir)", ".sar source text to check directly"),
-        yol: parametre("string", ".sar dosya yolu (kaynak verilmezse dosyadan okunur; örtü bu dizinden çözülür)", ".sar file path (read when `kaynak` is omitted; the overlay is resolved from this directory)"),
-        dizin: parametre("string", "çalışma-alanı dizini — kaynak-metin denetlenirken örtü (ortu.json) buradan çözülür (opsiyonel); oturumun çalışma dizini dışındaki bir yol cevabın başında bildirilir", "workspace directory used to resolve the overlay (⟦ortu.json~overlay.json⟧) when checking source text (optional); a path outside the session's working directory is reported at the start of the response"),
-        agac: parametre("boolean", "true → yanıta yapı ağacı da eklenir (CLI --agac ile birebir aynı çekirdek)", "true adds the structure tree to the response (the exact same core as CLI --agac)"),
+        yol: parametre("string", ".sar dosya yolu (kaynak verilmezse dosyadan okunur; örtü bu dizinden çözülür)", ".sar file path (read when `kaynak` is omitted; the overlay is searched upwards from its folder)"),
+        dizin: parametre("string", "çalışma-alanı dizini — kaynak-metin denetlenirken örtü (ortu.json) buradan çözülür (opsiyonel); oturumun çalışma dizini dışındaki bir yol cevabın başında bildirilir", "folder from which the overlay (⟦ortu.json~overlay.json⟧) is searched when you check source text (optional); a path outside the working directory of the session is reported at the start of the answer"),
+        agac: parametre("boolean", "true → yanıta yapı ağacı da eklenir (CLI --agac ile birebir aynı çekirdek)", "true adds the tree of the file to the answer"),
       },
     },
   },
@@ -401,15 +400,15 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "Bölümler: " + b.kuralBolumleri.join(" · ") + ". " +
         "Kurallar .sar kaynağıyla gelir (dil kendini kendi diliyle anlatır).",
       (b) =>
-        "Returns Sarmal's canonical rules from yasa/kanon—the project's constitution. " +
-        "A call without `kategori` returns the section list and the rule-to-gate map. " +
+        "Returns the rules of Sarmal, the constitution of every project. " +
+        "Without `kategori` it returns the list of sections and shows which diagnostic guards which rule. " +
         "Sections: " + b.kuralBolumleri.join(" · ") + ". " +
-        "Rules are returned as their .sar source; the rule sentences are Turkish and are not translated.",
+        "The rules come as .sar source; their sentences are Turkish and are not translated.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        kategori: parametre("string", "Kanon bölümü (verilmezse bölüm listesi + harita döner)", "canon section (when omitted, returns the section list and map)", (b) => b.kuralBolumleri),
+        kategori: parametre("string", "Kanon bölümü (verilmezse bölüm listesi + harita döner)", "section of the canon (when omitted, returns the list of sections)", (b) => b.kuralBolumleri),
       },
     },
   },
@@ -422,14 +421,14 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "Tipsiz çağrı: genel bakış (aileler · tipler · kenarlar · yüzey kuralı). " +
         "Tip verilirse: o tipin ailesi, şeması (zorunlu/enum/tür), sarma ilişkileri.",
       () =>
-        "Returns the SNF-0 type canon: which types, edges, and containment relationships are valid. " +
-        "A call without `tip` returns an overview of families, types, edges, and the surface rule. " +
-        "When `tip` is provided, it returns that type's family, schema (required fields, enums, and field types), and containment relationships.",
+        "Says which types, fields and edges exist and what may stand inside what. " +
+        "Without `tip` it returns an overview of all families, types and edges. " +
+        "With `tip` it returns one type: its family, its required fields, the values each field accepts, and where the type may stand.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        tip: parametre("string", "Widget tip adı (örn. Adım, Etmen, Takım)", "Widget type name (for example, ⟦Adım⟧, ⟦Etmen⟧, or ⟦Takım⟧)"),
+        tip: parametre("string", "Widget tip adı (örn. Adım, Etmen, Takım)", "Type name (for example, ⟦Adım⟧, ⟦Etmen⟧, or ⟦Takım⟧)"),
       },
     },
   },
@@ -446,15 +445,14 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "kural motoru dahil TÜM bekçiler koşar; proje BÜTÜNÜNÜN drift hükmü bu yüzeyden " +
         "ya da CLI'den gelir.",
       () =>
-        "FULL PROJECT check: runs CLI `sarmal denetle <dizin>` as a child process and returns its output EXACTLY " +
-        "(one source; MCP carries no separate checking logic). It goes beyond the MCP `denetle` tool's ONE-FILE boundary (A7): " +
-        "all guards run, including broken references, disk agreement, DAG/cycles, and the rule engine; " +
-        "the drift verdict for the WHOLE project comes from this surface or the CLI.",
+        "Checks the WHOLE project and returns the same answer as the command `sarmal check <folder>`. " +
+        "Everything runs: every file on its own, broken references, the comparison with the disk, cycles and the project rules. " +
+        "Only this tool can say that a project is clean; `denetle` sees one file.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        dizin: dizinParametresi("proje/çalışma-alanı dizini — .sar ağacı kökü", "project or workspace directory—the .sar tree root"),
+        dizin: dizinParametresi("proje/çalışma-alanı dizini — .sar ağacı kökü", "root folder of the project or workspace"),
       },
     },
   },
@@ -464,7 +462,7 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
     // dolayısıyla araç bir bütün olarak YAZARDIR — önizleme kipinin diske
     // dokunmaması aracı okur yapmaz, ipucu en geniş davranışı beyan etmelidir.
     // Var olan yapı ezilmez (existsSync ile atlanır) → yazım yalnız ekleyicidir.
-    ekAciklama: yazar("İlan edilen iskeleti üret", "Generate the declared skeleton", false),
+    ekAciklama: yazar("İlan edilen iskeleti üret", "Create the declared structure", false),
     description: aciklama(
       () =>
         "İSKELET ÜRET (ilan→scaffold→doldur döngüsünü MCP'de kapatır · GBR-A04/#7): giriş " +
@@ -474,43 +472,43 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "ÖNİZLEME döner (ne üretileceğini yazar, diske DOKUNMAZ); `uret: true` gerçek üretimi yapar. " +
         "Mevcut dosya/klasörleri EZMEZ (yalnız eksikleri ekler).",
       () =>
-        "GENERATE SKELETON (closes the declare→scaffold→fill loop in MCP, GBR-A04/#7): materializes directories and files " +
-        "DECLARED in the entry file (⟦<entity>_anadizin.sar~<name>_main.sar⟧) but MISSING on disk—the direct remedy for a `missing-structure` diagnostic. " +
-        "It shares ONE source with core CLI `--iskelet` (iskeletYaz, no copied logic). SAFE DEFAULT: when `uret` is omitted, it PREVIEWS what would be created and DOES NOT touch disk; " +
-        "`uret: true` performs the actual generation. Existing files and directories are NEVER overwritten; only missing items are added.",
+        "Creates the folders and files that are DECLARED in the root file (⟦<entity>_anadizin.sar~<name>_main.sar⟧) but MISSING on the disk; " +
+        "this repairs the diagnostic `missing-structure`. " +
+        "Without `uret` it only SHOWS what it would create and does not touch the disk; `uret: true` creates it. " +
+        "Existing files and folders are NEVER overwritten.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        dizin: dizinParametresi("proje dizini — giriş dosyasının (<varlık>_anadizin.sar) kökü", "project directory—the root containing the entry file (⟦<entity>_anadizin.sar~<name>_main.sar⟧)"),
-        uret: parametre("boolean", "true → eksik yapıyı DİSKE üret; verilmez/false → yalnız önizleme (güvenli varsayılan)", "true creates missing structure ON DISK; omitted or false only previews (safe default)"),
+        dizin: dizinParametresi("proje dizini — giriş dosyasının (<varlık>_anadizin.sar) kökü", "project folder with the root file (⟦<entity>_anadizin.sar~<name>_main.sar⟧)"),
+        uret: parametre("boolean", "true → eksik yapıyı DİSKE üret; verilmez/false → yalnız önizleme (güvenli varsayılan)", "true creates the missing folders and files ON DISK; omitted or false only shows them"),
       },
     },
   },
 
   [MCP_ARAC_ADI.etki]: {
-    ekAciklama: okur("Etki analizini oku", "Read the impact analysis"),
+    ekAciklama: okur("Etki analizini oku", "See what a change affects"),
     description: aciklama(
       () =>
         "💥 Etki analizi: 'bu düğüme dokunursam NE etkilenir?' — verilen KOD'u bekleyen " +
         "doğrudan + geçişli tüm ardıllar, topolojik sırada, durum rozetleriyle (CLI etki " +
         "yüzüyle aynı çekirdek). graf KENARLARI, gezin KONUMLARI, etki SONUÇLARI verir.",
       () =>
-        "💥 Impact analysis: answers 'what will be affected if I touch this node?' by returning every direct and transitive successor waiting on the given ⟦KOD~ID⟧, " +
-        "in topological order with status badges, using the same core as the CLI impact surface. graf gives EDGES, gezin gives LOCATIONS, and etki gives CONSEQUENCES.",
+        "💥 Answers 'what is affected when I change this node?': it lists everything that waits for the given ⟦KOD~ID⟧, directly or indirectly, " +
+        "in the order of the dependencies and with the status of each. graf gives the EDGES, gezin gives the PLACES, etki gives the CONSEQUENCES.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        kod: parametre("string", "etkisi sorulan KOD (biçim: Adım için <ONEK>-<KONU>-A<NN>, öteki düğümler için <ONEK>-<KONU>)", "⟦KOD~ID⟧ whose impact is requested (format: ⟦<ONEK>-<KONU>~<PREFIX>-<TOPIC>⟧-A<NN> for ⟦a:Adım⟧, ⟦<ONEK>-<KONU>~<PREFIX>-<TOPIC>⟧ for other nodes)"),
-        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "workspace directory—the .sar tree root"),
+        kod: parametre("string", "etkisi sorulan KOD (biçim: Adım için <ONEK>-<KONU>-A<NN>, öteki düğümler için <ONEK>-<KONU>)", "⟦KOD~ID⟧ of the node you want to change (usually ⟦<ONEK>-<KONU>~<PREFIX>-<TOPIC>⟧-A<NN> for ⟦a:Adım⟧, ⟦<ONEK>-<KONU>~<PREFIX>-<TOPIC>⟧ for other nodes)"),
+        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "root folder of the .sar tree"),
       },
       required: ["kod"],
     },
   },
 
   [MCP_ARAC_ADI.bul]: {
-    ekAciklama: okur("Düğüm metninde ara", "Search node text"),
+    ekAciklama: okur("Düğüm metninde ara", "Search the text of the nodes"),
     description: aciklama(
       () =>
         "🔎 Metin arama (⌘T'nin ajan hâli): düğümlerin KOD'unda, adında (ne/ad) ve niyetinde " +
@@ -518,15 +516,15 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "gezin KOD'u TAM bilinen durumda tanım ve atıfları verir; bul ise KOD'un BİLİNMEDİĞİ " +
         "('şu konuyu hangi düğüm anlatıyordu?') durumların aracıdır.",
       () =>
-        "🔎 Text search (the agent counterpart of ⌘T): searches text in node ⟦KODs~IDs⟧, names (⟦ne⟧/⟦ad⟧), and intent (⟦görev⟧ plus /// document blocks), " +
-        "then returns file:line:column locations. gezin is the precise surface when the exact ⟦KOD~ID⟧ is known, because it returns the definition and references; " +
-        "bul covers the cases where the ⟦KOD~ID⟧ is NOT known, such as 'which node described this topic?'.",
+        "🔎 Searches the ids, the names (⟦ad⟧, ⟦ne⟧), the ⟦görev⟧ and the documents of all nodes " +
+        "and returns file:line:column of every hit. Use it when you do NOT know the ⟦KOD~ID⟧ ('which node was about this topic?'); " +
+        "when you know it, gezin gives you the definition and every reference.",
     ),
     inputSchema: {
       type: "object",
       properties: {
         metin: parametre("string", "aranan metin (büyük/küçük harf duyarsız, Türkçe-normalize)", "text to search for (case-insensitive)"),
-        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "workspace directory—the .sar tree root"),
+        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "root folder of the .sar tree"),
       },
       required: ["metin"],
     },
@@ -542,9 +540,9 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "ajanın ve editörün işidir. Eklentideki ⇧⌥F ile AYNI çekirdeği kullanır (bicimle.ts) ve tekrar koşturmak sonucu değiştirmez. " +
         "Yorum, dizgi ve belge bloğu içine DOKUNMAZ.",
       () =>
-        "🪞 Standard formatting: brings .sar source to Sarmal's format—two spaces per level, trailing whitespace removed, and repeated blank lines collapsed—and RETURNS THE TEXT. " +
-        "It DOES NOT write the file; writing remains the agent's or editor's job. It uses the SAME bicimle.ts core as ⇧⌥F in the extension and is idempotent. " +
-        "It DOES NOT alter content inside comments, strings, or document blocks.",
+        "🪞 Formats a .sar source and RETURNS THE TEXT: two spaces per level, no spaces at the end of a line, never more than one empty line. " +
+        "It DOES NOT write the file; you do that. The result is the same as ⇧⌥F in the VS Code extension. " +
+        "Comments, texts in quotation marks and documents stay as they are.",
     ),
     inputSchema: {
       type: "object",
@@ -556,22 +554,21 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
   },
 
   [MCP_ARAC_ADI.prizma]: {
-    ekAciklama: okur("Kaynağı başka yüze yansıt", "Project the source to another surface"),
+    ekAciklama: okur("Kaynağı başka yüze yansıt", "Show the source in another format"),
     description: aciklama(
       () =>
         "🔺 Prizma yüzleri: tek .sar kaynağını istenen yüze yansıtır — json · yaml · xml " +
         "(yapısal ikizler) · md (belge yüzü). CLI prizma ile AYNI çekirdeği kullanır; kaynak " +
         "TEK kalır ve yüzler ondan türetilir. json yapısal işleme, md insan-okur özet içindir.",
       () =>
-        "🔺 Prizma surfaces: projects one .sar source into the requested surface—json, yaml, or xml structural twins, or the md document surface. " +
-        "It uses the SAME core as CLI prizma; the source stays SINGLE and the surfaces are derived from it. " +
-        "json serves structural processing and md a human-readable summary.",
+        "🔺 Shows one .sar source in another format: json, yaml or xml carry the whole tree for a program, md is a summary for people. " +
+        "In json, yaml and xml the names are always Turkish: kod = id, durum = status, beklemede = pending. The source itself is not changed.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        kaynak: parametre("string", "yansıtılacak .sar kaynak metni", ".sar source text to project"),
-        yuz: parametre("string", "istenen yüz", "requested surface", ["json", "yaml", "xml", "md"]),
+        kaynak: parametre("string", "yansıtılacak .sar kaynak metni", ".sar source text to show"),
+        yuz: parametre("string", "istenen yüz", "the format", ["json", "yaml", "xml", "md"]),
       },
       required: ["kaynak", "yuz"],
     },
@@ -589,16 +586,16 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "SENK-A05 TEK-YAZAR): geçersiz değerde ya da en küçük şüphede dosyaya DOKUNULMAZ, " +
         "dürüst hata döner.",
       () =>
-        "✍️ FIRST WRITING TOOL (Founder approval 2026-07-12, NARROW BOUNDARY): updates ONLY ⟦a:Adım⟧'s `⟦durum⟧:` field and ONLY to a valid enum value; it cannot write another field or type. " +
-        "Writing passes through one mechanism—an in-line value replacement, a write lock, and re-parse guard under the SENK-A05 SINGLE-WRITER rule. " +
-        "For an invalid value or the smallest uncertainty, the file is NOT touched and a clear error is returned.",
+        "✍️ Writes the `⟦durum⟧:` of ⟦a:Adım⟧, and nothing else: no other field and no other type. " +
+        "It accepts only valid values and refuses changes that are not allowed (from ⟦durum=bloklu⟧ or ⟦durum=doğrulanmamış⟧ straight to ⟦durum=tamamlandı⟧). " +
+        "When anything is unclear, the file is NOT touched and the answer says why.",
     ),
     inputSchema: {
       type: "object",
       properties: {
-        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "workspace directory—the .sar tree root"),
+        dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "root folder of the .sar tree"),
         kod: parametre("string", "durumu güncellenecek Adım KOD'u", "⟦Adım⟧ ⟦KOD~ID⟧ whose status will be updated"),
-        durum: parametre("string", "yeni durum (kanon enum)", "new status (canonical enum)", (b) => b.adimDurumlari),
+        durum: parametre("string", "yeni durum (kanon enum)", "the new status", (b) => b.adimDurumlari),
       },
       required: ["kod", "durum"],
     },
@@ -743,12 +740,12 @@ export const MCP_SUNUCU_TALIMATI: DilHaneleri<string> = {
     "Yazma kapısı üç parçadır ve üçünü karıştırma. BİRİNCİSİ: bir Adımın `durum:` alanı elle düzenlenmez, tek yazım kapısı durum-guncelle aracıdır. İKİNCİSİ: öteki bütün alanlar — ne, görev, kabul metni, sınır, bağımlı, referans ve gövde — normal biçimde düzenlenir ve denetimden geçer; bu alanlar için kapı KAPALI DEĞİLDİR. ÜÇÜNCÜSÜ: hüküm niteliğindeki değişiklikler, yani bir Adımın kabul ölçütünü gevşetmek ya da şema/kanon sürümünü değiştirmek, Founder onayı ister ve onaysız yapılmaz.",
   ].join(" "),
   en: [
-    "This project is governed by Sarmal: plans, rules, types and status live only in .sar files, and this server's tools are their sole authoritative reading surface.",
-    "When a question concerns structure, progress, dependencies or health, ask these tools FIRST: denetle-proje for the whole project's verdict, gezin for a code's definition and references, graf for the graph and scorecard, etki for a change's blast radius, siniflama for the type schema, sef before starting ⟦a:Adım⟧, basla before writing.",
-    "A new tree, entry declaration or architecture is NEVER hand-written, and that prohibition holds in an empty directory too; the order is mandatory: read the basla guide, let dogus give birth to the tree, let iskelet land the declared-but-missing structure on disk, and run denetle-proje after every .sar write. At the moment of birth no skill card can fire, because cards fire only while ⟦a:Adım⟧ is ⟦durum=geliştirmede⟧; the teaching for that moment lives in the ogret and basla outputs, and both run in an empty directory.",
-    "The tools may be deferred in the client and need loading before the first call; loading is one call, skipping it costs a wrong number.",
-    "Reading .sar files with raw grep, sed or a hand-written parser is possible but misleading: raw search misses aligned code fields, multi-line declarations and duplicate definitions, produces a number, and the number looks right. This server's tools answer the same question from the identity index and the graph: gezin gives the definition and every reference, graf gives edges and dangling ends, denetle-proje gives the whole project's verdict. Raw search is the right tool for non-.sar files and for things not yet declared.",
-    "The write gate has three parts; do not conflate them. FIRST: ⟦a:Adım⟧'s `⟦durum⟧:` field is never edited by hand — the single write gate is the durum-guncelle tool. SECOND: every other field — ⟦ne⟧, ⟦görev⟧, the acceptance text, ⟦sınır⟧, ⟦bağımlı⟧, ⟦referans⟧ and the body — is edited normally and then passes the check; for those fields the gate is NOT closed. THIRD: changes that carry a ruling, namely loosening ⟦a:Adım⟧'s acceptance criterion or changing the schema/canon version, require Founder approval and are not made without it.",
+    "This project is managed with Sarmal: its plan, its rules and its status live only in .sar files, and the tools of this server are the right way to read them.",
+    "When a question concerns structure, progress, dependencies or health, ask these tools FIRST: denetle-proje for the state of the whole project, gezin for the definition of an id and its references, graf for the graph and scorecard, etki for what a change affects, siniflama for a type and its fields, sef before starting ⟦a:Adım⟧, basla before writing.",
+    "A new tree, root file or architecture is NEVER written by hand, not even in an empty folder. Keep this order: read the guide of basla, let dogus create the tree, let iskelet create what is declared but missing on disk, and run denetle-proje after every change to a .sar file. While a project is being created no skill card applies yet, because cards apply only while ⟦a:Adım⟧ is ⟦durum=geliştirmede⟧; what you need then is in the answers of ogret and basla, and both work in an empty folder.",
+    "Your client may load these tools only on request; loading takes one call, and without it you would work with wrong numbers.",
+    "Do not read .sar files with grep, sed or a parser of your own: a raw search misses aligned id fields, declarations over several lines and ids that are defined twice, and the number it gives looks right although it is wrong. The tools answer the same question from the index and the graph: gezin gives the definition and every reference, graf gives the edges and the references that lead nowhere, denetle-proje gives the state of the whole project. For files that are not .sar, and for things that are not declared yet, a raw search is right.",
+    "Three rules for writing. FIRST: the `⟦durum⟧:` of ⟦a:Adım⟧ is never edited by hand; only the tool durum-guncelle writes it. SECOND: every other field (⟦ne⟧, ⟦görev⟧, ⟦kabul⟧, ⟦sınır⟧, ⟦bağımlı⟧, ⟦referans⟧ and the body) is edited like any text and then checked; these fields are NOT locked. THIRD: to make the acceptance criteria of ⟦a:Adım⟧ easier, or to change the version of the schema or the canon, you need the approval of the owner of the project first.",
   ].join(" "),
 };
 

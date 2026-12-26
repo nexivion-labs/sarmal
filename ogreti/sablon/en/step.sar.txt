@@ -1,12 +1,13 @@
 // 🎯 STEP TEMPLATE — with its full context (a bare step makes whoever does it guess).
-//    The audit checks: once a step is in-progress, its context is REQUIRED
-//    (task · acceptance · produces · dependsOn · references). A step is a leaf of the plan tree.
+//    Sarmal checks: once a step is in-progress, its context is REQUIRED
+//    (task · acceptance · produces · dependsOn · references). A step is a leaf of the plan tree; the
+//    team that does the work is named on its Layer (`team: TEAM-…`), not here.
 
 Step( id: STP-X, name: "<short-name>",
       task: "<WHAT has to be done, in enough DETAIL that nobody has to guess>",
       acceptance: [ "<criterion 1>", "<criterion 2>" ],
-      references: [ MOK-X ],         // the design as it really is: do NOT copy it, refer to it
+      references: [ MOK-X ],         // designs, contracts and decisions: do NOT copy them, refer to them
       produces: SCR-X,               // when it creates a product (screen, mechanism, endpoint)
-      dependsOn: [ TEAM-FRONTEND ],  // the technology and the earlier steps
+      dependsOn: [ ],                // only the steps that must be finished first, for example [ STP-W ]
       boundary: "<what it does NOT cover>",
       status: pending )

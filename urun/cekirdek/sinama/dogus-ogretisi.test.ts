@@ -128,7 +128,7 @@ test("BKM-DNT-A16: anlatı iki dilde de aynı bölüm iskeletini taşır", () =>
     .map((s) => s.match(/^(🌍|🪜|💬)/u)?.[1]).filter((x): x is string => x !== undefined);
   assert.deepEqual(iskelet(dogusAnlatisi("tr")), ["🌍", "🪜", "💬"]);
   assert.deepEqual(iskelet(dogusAnlatisi("en")), ["🌍", "🪜", "💬"]);
-  assert.match(dogusAnlatisi("en"), /WHAT WE EXIST FOR/u, "İngilizce yüz aynı üreticiden doğmalı");
+  assert.match(dogusAnlatisi("en"), /WHAT IT IS FOR/u, "İngilizce yüz aynı üreticiden doğmalı");
 });
 
 // ── ③ Kitaplık hükmü ve plan adresi: bayat öğretim yüzeyi kalmadı ───────────
@@ -249,8 +249,8 @@ test("BKM-DNT-A16: sunucu talimatı doğuş araçlarını ve boş dizinde elle y
   }
   assert.match(MCP_SUNUCU_TALIMATI.tr, /ELLE YAZILMAZ/u, "elle yazma yasağı talimatta");
   assert.match(MCP_SUNUCU_TALIMATI.tr, /boş bir dizinde de geçerlidir/u, "yasak boş dizini kapsamalı");
-  assert.match(MCP_SUNUCU_TALIMATI.en, /NEVER hand-written/u);
-  assert.match(MCP_SUNUCU_TALIMATI.en, /empty directory too/u);
+  assert.match(MCP_SUNUCU_TALIMATI.en, /NEVER written by hand/u);
+  assert.match(MCP_SUNUCU_TALIMATI.en, /not even in an empty folder/u);
 });
 
 // ── ⑤ CLI ikizi: konu kartı gerçekten döner ─────────────────────────────────
@@ -277,7 +277,7 @@ test("BKM-MCP-A03: sunucu talimatı yazma kapısının ÜÇ parçasını da taş
   assert.match(tr, /Founder onayı ister/u);
   const en = MCP_SUNUCU_TALIMATI.en;
   for (const [ad, desen] of [["FIRST", /FIRST/u], ["SECOND", /SECOND/u], ["THIRD", /THIRD/u],
-    ["gate not closed", /gate is NOT closed/u], ["Founder approval", /Founder approval/u]] as const) {
+    ["fields not locked", /fields are NOT locked/u], ["approval of the owner", /approval of the owner of the project/u]] as const) {
     assert.match(en, desen, `İngilizce yüz '${ad}' parçasını taşımalı`);
   }
 });

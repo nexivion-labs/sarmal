@@ -1,6 +1,6 @@
 // 🖼️ SCREEN TEMPLATE — CONTRACT FIRST. The contract comes first; the screen and the endpoint follow from it.
 //    Three trees (plan · surface · backend) MEET in one contract.
-//    The audit checks: a button that leads nowhere (`orphan-button`: calls or navigatesTo) · a screen that no
+//    Sarmal reports: a button that leads nowhere (`orphan-button`: calls or navigatesTo) · a screen that no
 //    step produces (`screen-without-meeting-point`) · a screen without a theme (`screen-without-theme`) · a text
 //    without a style (`text-without-scale`) · a color written as a value (`raw-color`) · an endpoint without a contract.
 //
@@ -20,8 +20,8 @@ Step( id: STP-SignIn, name: "sign-in-screen",
       task: "<what the screen is for: which states (empty/loading/error), which flow, which technology>",
       acceptance: [ "<point 1: a measurable part of the intent, for example 'exactly one text has the role heading1'>",
                     "<point 2: for example 'an error shows a message at the field it belongs to'>" ],
-      produces: SCR-SignIn, references: [ MOK-SignIn ],
-      dependsOn: [ TEAM-FRONTEND ], status: pending )
+      produces: SCR-SignIn, references: [ MOK-SignIn, CTR-SignIn ],
+      dependsOn: [ ], status: pending )
 
 // ② MOCKUP — the outside design AS IT IS: it is NOT SUMMARIZED, only referred to.
 Mockup( id: MOK-SignIn, what: "mockup of the sign-in screen: the Figma or HTML file as it is, not summarized",

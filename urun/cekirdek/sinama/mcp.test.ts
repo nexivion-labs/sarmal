@@ -496,7 +496,7 @@ test("SUNUCU TALİMATI: dil kapısından geçer — İngilizce istemci İngilizc
   const tr = mcpBaslat({ SARMAL_DIL: "tr" });
   const en = mcpBaslat({ SARMAL_DIL: "en" });
   assert.match(String(tr.instructions), /Sarmal ile yönetilir/, "Türkçe hane gelmedi");
-  assert.match(String(en.instructions), /governed by Sarmal/, "İngilizce hane gelmedi");
+  assert.match(String(en.instructions), /managed with Sarmal/, "İngilizce hane gelmedi");
   assert.notEqual(tr.instructions, en.instructions, "iki dil aynı metni döndürdü — dil kapısı talimata uygulanmıyor");
 });
 

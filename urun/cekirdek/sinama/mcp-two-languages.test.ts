@@ -235,15 +235,13 @@ test("③ every concept family speaks English", () => {
   }
 });
 
-/** graf ile prizma JSON'u her projede bu Türkçe adları taşır; açıklamaları onları sayabilir. / The JSON of graf and prizma has these Turkish names in every project, and their descriptions may list them. */
-const JSON_NAMES = "düğümler kod tip dosya satır durum kapsayan öncekiler sonrakiler kopuk özet Adım beklemede".split(" ");
-
 test("③ instructions and tool list are English through and through", async () => {
   await withServer("en", { SARMAL_DIL: "en" }, async (s) => {
     assert.deepEqual(foreignWords((await s.send("initialize", {})).instructions!, "en", ALLOWED), []);
     for (const t of (await s.send("tools/list", {})).tools!) {
       const text = [t.title, t.description, ...Object.entries(t.inputSchema.properties).flatMap(([name, p]) => [p.description, ...(name === "kategori" ? [] : p.enum ?? [])])].join("\n");
-      const left = foreignWords(text.replace(/Sections: [^.]*\./u, ""), "en", t.name === "graf" || t.name === "prizma" ? [...ALLOWED, ...JSON_NAMES] : ALLOWED);
+      // Yapısal çıktının Türkçe anahtarları karşılığıyla anlatılır. / The Turkish keys of the structured output are explained one by one.
+      const left = foreignWords(text.replace(/Sections: [^.]*\./u, "").replace(/(?:JSON|names) are (?:always )?Turkish[^.]*\./u, ""), "en", ALLOWED);
       assert.deepEqual(left, [], t.name);
       assert.doesNotMatch(text, /[⟦⟧]/u, t.name);
     }

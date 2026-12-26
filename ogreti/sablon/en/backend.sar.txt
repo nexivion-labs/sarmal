@@ -1,6 +1,6 @@
 // 🔌 BACKEND TEMPLATE — the backend side: the endpoint IMPLEMENTS the contract.
 //    Order: the contract FIRST (template `contract`) → the endpoint implements it → it says where its code lives.
-//    The audit checks: every endpoint names a contract, and `file` says where the CODE will be written.
+//    Sarmal checks that every endpoint names a contract. `file` says where the CODE will be written.
 
 // ① CONTRACT — the meeting point (frontend and backend agree FIRST)
 Contract( id: CTR-Example, version: "1.0",
@@ -16,6 +16,7 @@ Endpoint( id: EPT-Example, method: POST, path: "/api/v1/<resource>", contract: C
 Step( id: STP-Example-Endpoint, name: "<short-name>",
       task: "<the logic of the endpoint: which validation, which data, which errors>",
       produces: EPT-Example,
-      dependsOn: [ TEAM-BACKEND ],
+      references: [ CTR-Example ],
+      dependsOn: [ ],               // only the steps that must be finished first
       boundary: "<what it does NOT cover, for example: authorization is in MEC-RBAC>",
       status: pending )

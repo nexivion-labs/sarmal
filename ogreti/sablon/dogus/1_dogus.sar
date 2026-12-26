@@ -15,8 +15,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 // MIM-1.2 (nazik rejim): tarih GÜÇLÜ TAVSİYEDİR — hedefTarih verirsen ("YYYY-AA-GG",
-// gün bilinmiyorsa "YYYY-AA") vade nöbeti rötarı/yaklaşanı takip eder; vermezsen Faz
-// yine açılır, motor yalnız hatırlatır (iş akışı kesilmez; yetişmeyen tarih ertelenir).
+// gün bilinmiyorsa "YYYY-AA") tarihi geçtiği hâlde açık Adımı kalan Fazı motor bildirir;
+// vermezsen Faz yine açılır ve hiçbir iş kesilmez (yetişmeyen tarih ertelenir).
 // Aynı Projenin Fazları tarih ile dosya önekinin doğal sayı sırasıyla tek zincirdir.
 Faz( kod: FAZ-{{KOD}}-DOGUS, ad: "Doğuş Mevsimi",
   ne: "🌀 Kuruluş dönemi — mimari kararlar verilir, proje gerçek planına kavuşur" ) {

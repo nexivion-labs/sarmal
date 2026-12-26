@@ -54,13 +54,13 @@ export function karneSatiri(snf: Siniflama, dil: Lang = "tr"): string | undefine
   const k = snf.karneSkalasi;
   if (!k) return undefined;
   const scale = `${k.birim} 1–${Object.keys(k.dereceler).length}, kayit.json karneSkalasi`;
-  return dil === "en" ? `🏅 Scorecard: no registry yet — no grade is shown (canon of the scale: ${scale})`
+  return dil === "en" ? `🏅 Scorecard: no records yet, so no grade is shown (scale: ${scale})`
     : `🏅 Karne: henüz sicil yok — derece basılmaz (skala kanonu: ${scale})`;
 }
 
 /** Sicil bileşenlerinin adı kayit.json içindedir ve dosyaya yazılmaz; İngilizce okuyan karşılığını görür. / Component names live in the canon only. */
 const COMPONENT_NAMES: Readonly<Record<string, string>> = {
-  kabulIsabeti: "acceptance accuracy", denetimTemizligi: "check cleanliness", sinamaYesilligi: "suite greenness", founderSinyalleri: "Founder signals",
+  kabulIsabeti: "acceptance accuracy", denetimTemizligi: "check result", sinamaYesilligi: "test results", founderSinyalleri: "Founder signals",
 };
 
 /** Kadro karne raporu — insan/ajan yüzü (CLI `sarmal karne` ve MCP `karne` aynı sesi verir). */
@@ -71,36 +71,36 @@ export function karneRaporu(snf: Siniflama, programlar: ReadonlyMap<string, Prog
   const k = snf.karneSkalasi;
   if (!k) {
     return y("✖ Karne skalası kanonu bulunamadı — kayit.json 'karneSkalasi' bölümü bekleniyor; skala kanondan okunur, rapordan uydurulmaz.",
-      "✖ The scorecard scale canon was not found — the 'karneSkalasi' section of kayit.json is expected; the scale is read from the canon, never invented by the report.");
+      "✖ The scale of the scorecard was not found: kayit.json has no section 'karneSkalasi'. The scale comes only from there; the report never invents one.");
   }
   const s: string[] = [];
   s.push(y("🏅 ETMEN KARNESİ — dilden bağımsız derece dili (Founder onayı 2026-07-18)",
-    "🏅 ⟦Etmen⟧ SCORECARD — a language-independent grade notation (Founder approval 2026-07-18)"));
+    "🏅 SCORECARD OF THE AGENTS"));
   s.push("");
   s.push(y(`Skala (${k.birim} — bu işaret dilin yüzeylerinde YALNIZ derece birimidir):`,
-    `Scale (${k.birim} — on the language's surfaces this mark is ONLY the grade unit):`));
+    `Scale (in Sarmal the sign ${k.birim} is used only for grades):`));
   for (const [derece, anlam] of Object.entries(k.dereceler)) {
     s.push(`  ${k.birim.repeat(Number(derece))} — ${y.prose("karneDerece", derece, anlam)}`);
   }
   s.push("");
   s.push(y("Derecenin türediği sicil bileşenleri (ağırlık ve formül örtü tarafının gizli politikasındadır):",
-    "Registry components the grade derives from (weighting and formula are the overlay side's private policy):"));
+    "The grade is made of these records (how they are weighted is not decided here):"));
   for (const [ad, anlam] of Object.entries(k.bilesenler)) s.push(`  • ${y.lang === "en" ? COMPONENT_NAMES[ad] ?? ad : ad}: ${y.prose("karneBilesen", ad, anlam)}`);
   s.push("");
 
   const etmenler = etmenleriTopla(programlar);
   if (!etmenler.length) {
-    s.push(y("📪 Bu çalışma alanında ilan edilmiş Etmen yok — karne listesi boş.", "📪 No ⟦Etmen⟧ is declared in this workspace — the scorecard list is empty."));
+    s.push(y("📪 Bu çalışma alanında ilan edilmiş Etmen yok — karne listesi boş.", "📪 No ⟦Etmen⟧ is declared in this workspace, so the list is empty."));
     return s.join("\n");
   }
-  s.push(y(`Kadro (${etmenler.length} etmen):`, `Roster (${etmenler.length} ⟦Etmen|s⟧):`));
+  s.push(y(`Kadro (${etmenler.length} etmen):`, `Agents (${etmenler.length}):`));
   for (const e of etmenler) {
-    s.push(`  🤖 ${e.kod}${e.ad ? ` (${e.ad})` : ""} — ` + y("henüz sicil yok, derece basılmaz", "no registry yet, no grade is printed"));
+    s.push(`  🤖 ${e.kod}${e.ad ? ` (${e.ad})` : ""} — ` + y("henüz sicil yok, derece basılmaz", "no records yet, so no grade"));
     if (e.ne) s.push(`     ${e.ne}`);
     s.push(`     📍 ${e.dosya}`);
   }
   s.push("");
   s.push(y("ℹ Sicil verisi (kabul isabeti · denetim temizliği · sınama yeşilliği · Founder sinyalleri) henüz toplanmıyor — toplama ayrı rayda açılır; bu yüzey uydurma puan basmaz.",
-    "ℹ Registry data (acceptance accuracy · check cleanliness · suite greenness · Founder signals) is not collected yet — collection opens on a separate track; this surface never prints an invented score."));
+    "ℹ The records (acceptance accuracy · check result · test results · Founder signals) are not collected yet; collecting them is separate work. Until then no grade is shown, and none is ever invented."));
   return s.join("\n");
 }

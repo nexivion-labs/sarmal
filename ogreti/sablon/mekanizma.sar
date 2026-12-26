@@ -14,4 +14,4 @@ Mekanizma( kod: MEK-GOV, ad: "governance", faz: "F1",
 
 // Kullanan Adım (BAŞKA dosyada) İÇERMEZ, referans verir:
 //   çağır MEK-GOV
-//   Adım( kod: ADM-X, ..., bağımlı: [ MEK-GOV ], durum: geliştirmede )
+//   Adım( kod: ADM-X, ..., referans: [ MEK-GOV ], durum: geliştirmede )

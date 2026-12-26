@@ -30,8 +30,8 @@ Proje( kod: PRJ-Ornek, ad: "ornek-uygulama", rejim: katı, ne: "<tek cümle: bu 
   Teknoloji( kod: GOROUTER, ne: "önyüz yönlendirme (route)" )
   Teknoloji( kod: FASTAPI, ne: "arkayüz web çerçevesi" )
   Teknoloji( kod: POSTGRES, ne: "ilişkisel veritabanı" )
-  Takım( kod: TAKIM-ONYUZ, ne: "önyüz yığını", bağımlı: [ FLUTTER, BLOC, GOROUTER ] )
-  Takım( kod: TAKIM-ARKAYUZ, ne: "arkayüz yığını", bağımlı: [ FASTAPI, POSTGRES ] )
+  Takım( kod: TAKIM-ONYUZ, ne: "önyüz takımı ve çalıştığı teknolojiler", bağımlı: [ FLUTTER, BLOC, GOROUTER ] )
+  Takım( kod: TAKIM-ARKAYUZ, ne: "arkayüz takımı ve çalıştığı teknolojiler", bağımlı: [ FASTAPI, POSTGRES ] )
 
   // ② MİMARİ — klasör ağacı (Kitaplık → Raf + yol: · MIM-3 Yapı-Önce). İlan edilen her
   //    yol diske iner (sarmal <ana.sar> --iskelet <hedef>); makine sonra TAKİP eder.

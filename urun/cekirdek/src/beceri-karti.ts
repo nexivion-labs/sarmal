@@ -94,7 +94,7 @@ export function beceriKartiBul(konu: string, rafi: string = OGRENME_RAFI, dil: L
     const kodEs = kod !== undefined && kartAnahtari(kod) === anahtar;
     if (kodEs || kartAnahtari(dosya.replace(/\.sar$/u, "")).includes(anahtar)) {
       // Kartın cümleleri yazıldığı dilde kalır; dilin sözcükleri okuyanın diline çevrilir. / The sentences stay, the words of the language follow the reader.
-      return { metin: y(`📚 ${dosya} (ogreti/ogrenme/ rafı — kartın tam metni):`, `📚 ${dosya} (from the learning shelf — the full card):`) +
+      return { metin: y(`📚 ${dosya} (ogreti/ogrenme/ rafı — kartın tam metni):`, `📚 ${dosya} (from the learning shelf — the full card; its text is Turkish):`) +
         `\n\n${dil === "en" ? translateText(icerik, "en").text : icerik}`, isError: false };
     }
   }

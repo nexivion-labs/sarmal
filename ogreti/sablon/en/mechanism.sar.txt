@@ -14,4 +14,4 @@ Mechanism( id: MEC-GOV, name: "governance", phase: "P1",
 
 // The step that uses it (in ANOTHER file) does NOT contain it, it refers to it:
 //   call MEC-GOV
-//   Step( id: STP-X, ..., dependsOn: [ MEC-GOV ], status: in-progress )
+//   Step( id: STP-X, ..., references: [ MEC-GOV ], status: in-progress )

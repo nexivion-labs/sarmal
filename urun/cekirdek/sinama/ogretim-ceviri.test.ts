@@ -54,7 +54,7 @@ test("CDL-A06: karşılama kartı ve dil bağlamı iki düzyazı hanesini seçer
   const kartTr = ogretKarti(SNF, "tr");
   const kartEn = ogretKarti(SNF, "en");
   assert.match(kartTr, /^🚪 SARMAL KARŞILAMA KARTI/u);
-  assert.match(kartEn, /^🚪 Sarmal WELCOME CARD/u);
+  assert.match(kartEn, /^🚪 WELCOME — this card/u);
   assert.match(kartEn, /🌀 Phase — .*stands for TIME/u, "tip adı ve açıklaması İngilizce olmalı");
   assert.match(kartEn, /Step → task\|acceptance\|produces/u, "zorunlu kenar adları İngilizce olmalı");
   assert.match(kartEn, /\(diagnostic: step-without-cone\)/u, "tanı kimliği İngilizce yüzüyle anılmalı");
@@ -66,7 +66,7 @@ test("CDL-A06: karşılama kartı ve dil bağlamı iki düzyazı hanesini seçer
   assert.match(baglamEn, /\*\*Phase\*\* — a season, like a year ring/u, "tip kanonu İngilizce adla derlenmeli");
   assert.match(baglamEn, /\*\*dependsOn\*\* \(A->B\) — A depends on B/u, "kenar kanonu İngilizce adla derlenmeli");
   assert.match(baglamEn, /\*\*season\*\* \(Block -> Phase\)/u, "kenarın yönündeki tip adları da İngilizce olmalı");
-  assert.match(baglamEn, /The `footprint:` convention.*The `footprint:` field/u, "şema kuralı alanı İngilizce adla anmalı");
+  assert.match(baglamEn, /The field `footprint:`.*The `footprint:` field/u, "şema kuralı alanı İngilizce adla anmalı");
   assert.match(baglamEn, /📞=`call`/u, "emoji çizelgesindeki anahtar sözcük de İngilizce olmalı");
 });
 
@@ -87,7 +87,7 @@ test("IKD-DIL-A07: İngilizce öğretim metinlerinde hiçbir Türkçe dil sözc�
   };
   for (const [name, text] of Object.entries(faces)) assert.deepEqual(foreignWords(text, "en", ALLOWED), [], name);
   // Ölçer kör değildir. / The meter is not blind.
-  assert.deepEqual(foreignWords(faces["dilBaglami"].replace("`status: in-progress`", "`durum: geliştirmede`"), "en", ALLOWED), ["durum", "geliştirmede"]);
+  assert.deepEqual(foreignWords(faces["dilBaglami"].replace("`dependsOn:` is required", "`durum: geliştirmede` is required"), "en", ALLOWED), ["durum", "geliştirmede"]);
 });
 
 test("IKD-DIL-A07: eşit yazım bir kez söylenir / the equal spelling is said once", () => {
@@ -138,7 +138,7 @@ test("CDL-A06: iki dil aynı bölüm iskeletini taşır; başlık silme mutasyon
   const kartMutasyonu = kartEn.split("\n").filter((satir) => !satir.startsWith("③ ")).join("\n");
   assert.notDeepEqual(kartIskeleti(kartMutasyonu), kartIskeleti(kartTr),
     "tek kart bölümü silinince iskelet nöbeti kırmızı olmalı");
-  const baglamMutasyonu = baglamEn.replace(/^## Edge canon.*\n/mu, "");
+  const baglamMutasyonu = baglamEn.replace(/^## The edges.*\n/mu, "");
   assert.notDeepEqual(markdownBaslikDuzeyleri(baglamMutasyonu), markdownBaslikDuzeyleri(baglamTr),
     "tek AGENTS bölümü silinince başlık nöbeti kırmızı olmalı");
 });
@@ -195,7 +195,7 @@ test("CDL-A06: elle yazılmış ikinci kart/bağlam üretici dosyası yoktur", (
   const dosyalar = readdirSync(SRC).filter((ad) => ad.endsWith(".ts"));
   const kartKaynaklari = dosyalar.filter((ad) => {
     const metin = readFileSync(join(SRC, ad), "utf8");
-    return metin.includes("SARMAL KARŞILAMA KARTI") || metin.includes("Sarmal WELCOME CARD");
+    return metin.includes("SARMAL KARŞILAMA KARTI") || metin.includes("🚪 WELCOME — this card");
   });
   const baglamKaynaklari = dosyalar.filter((ad) => {
     const metin = readFileSync(join(SRC, ad), "utf8");
@@ -214,7 +214,7 @@ test("CDL-A06: SARMAL_DIL CLI kartına ve doğuş AGENTS.md üretimine uçtan uc
     encoding: "utf8",
   });
   assert.match(kart("tr"), /^🚪 SARMAL KARŞILAMA KARTI/u);
-  assert.match(kart("en"), /^🚪 Sarmal WELCOME CARD/u);
+  assert.match(kart("en"), /^🚪 WELCOME — this card/u);
 
   // IKD-DIL-A06: yönergenin dili artık doğan projenin dilidir ve onu okuyanın dili seçer.
   // The instructions follow the language of the new project, which the reader's language selects.

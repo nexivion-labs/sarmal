@@ -205,7 +205,7 @@ test("the audit gate runs after a write, blocks on errors, names a new seal and 
   assert.deepEqual(callHook(root, "PostToolUse", { tool_name: "Write", cwd: root, tool_input: { file_path: join(root, "notes.md") } }), { code: 0, out: "", err: "" });
 
   const missing = context(touch({ [SARMAL_KOK_DEGISKENI]: undefined }));
-  assert.match(missing, /THE AUDIT DID NOT RUN/u);
+  assert.match(missing, /THE CHECK DID NOT RUN/u);
   assert.deepEqual(foreignWords(missing.replaceAll(root, ""), "en", PRODUCT_NAMES), []);
 
   const text = readFileSync(record, "utf8");
@@ -214,7 +214,7 @@ test("the audit gate runs after a write, blocks on errors, names a new seal and 
   for (const lang of ["en", "tr"]) {
     const s = touch({ SARMAL_DIL: lang });
     assert.equal(s.code, 2, s.out);
-    assert.match(s.err, /^✖ Sarmal audit gate · .+ THE AUDIT FOUND ERRORS.+📛 new seal: work\/@ARCHIVE@_old\.sar\n✖ .+handover\.sar:/su);
+    assert.match(s.err, /^✖ Sarmal audit gate · .+ THE CHECK FOUND ERRORS\. Fix these before.+📛 new seal: work\/@ARCHIVE@_old\.sar\n✖ .+handover\.sar:/su);
     assert.match(s.err, /\n── [^·]+: \d+ \S+ · \d+ \S+ ──\n$/u, "the counts are missing");
   }
 });

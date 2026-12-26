@@ -1025,8 +1025,8 @@ test("OSS-A12 · İngilizce hane yeni bölmeleri İngilizce başlıklarla basar"
   const prompt = promptUret(baglamMontajla(rdProg(), "ADM-RD-1")!, "en");
   assert.match(prompt, /## 📁 Reference files/u);
   assert.match(prompt, /- MOK-RD-YOLSUZ · Mockup · ⚠️ path not declared/u);
-  assert.match(prompt, /## 🧑‍🔧 Executing Takım and stack/u);
-  assert.match(prompt, /Reference files: 3 files \(see the section\)/u);
+  assert.match(prompt, /## 🧑‍🔧 The Takım and its stack/u);
+  assert.match(prompt, /Reference files: 3 \(see the section above\)/u);
   assert.match(prompt, /MOK-RD-SAYFA-1[^\n]*image — open and inspect it before you start/u);
   assert.doesNotMatch(prompt, /## 📁 Referans dosyaları/u);
 });
@@ -1072,7 +1072,7 @@ Katman( kod: KAT-K, kullanır: TEK-K ){
     assert.doesNotMatch(prompt, /`referans\/klasor` ✓/u);
     assert.match(prompt, /- Referans dosyaları: 4 dosya \(bölmeye bak\) · ⚠️ 2 diskte yok · ⚠️ 1 klasör · ⚠️ 1 yol beyan edilmemiş$/mu);
     const en = promptUret(paket, "en");
-    assert.match(en, /- Reference files: 4 files \(see the section\) · ⚠️ 2 missing on disk · ⚠️ 1 folder · ⚠️ 1 path not declared$/mu);
+    assert.match(en, /- Reference files: 4 \(see the section above\) · ⚠️ 2 missing on disk · ⚠️ 1 folder · ⚠️ 1 path not declared$/mu);
   } finally {
     rmSync(dizin, { recursive: true, force: true });
   }

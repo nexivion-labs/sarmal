@@ -38,7 +38,7 @@
   |<--
   Uygulama( kod: UYG-Tanitim, ad: "tanitim", ne: "<ilk app: ne yapar>" ) {
     Teknoloji( kod: NEXTJS, ne: "önyüz+arkayüz çerçevesi (bu app'in stack'i)" )
-    Takım( kod: TAKIM-Tanitim, ne: "tanıtım app yığını", bağımlı: [ NEXTJS ] )
+    Takım( kod: TAKIM-Tanitim, ne: "tanıtım uygulamasının takımı", bağımlı: [ NEXTJS ] )
     Kitaplık( kod: KTP-TANITIM, yol: "tanitim/", ne: "tanıtım app ağacı (kendi klasörü)" )
     // Auth: bu app KENDİ IdP'sini KURMAZ — ortak tabana bağlanır (bağımlı: [ SZL-AUTH ]).
   }

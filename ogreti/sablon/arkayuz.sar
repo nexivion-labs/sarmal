@@ -16,6 +16,7 @@ Uç( kod: UC-Ornek, metod: POST, yol: "/api/v1/<kaynak>", sözleşme: SZL-Ornek,
 Adım( kod: ADM-Ornek-Uc, ad: "<kısa-ad>",
       görev: "<uç mantığı — hangi doğrulama, hangi veri, hangi hata yolları>",
       üretir: UC-Ornek,
-      bağımlı: [ TAKIM-ARKAYUZ ],
+      referans: [ SZL-Ornek ],
+      bağımlı: [ ],                 // yalnız önce bitmesi gereken Adımlar
       sınır: "<neyi KAPSAMAZ — ör. yetkilendirme MEK-RBAC'ta>",
       durum: beklemede )

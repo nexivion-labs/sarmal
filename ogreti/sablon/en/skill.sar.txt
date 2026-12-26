@@ -2,7 +2,7 @@
 //    How a skill is born: a lesson first goes into a Memory record; a lesson that proves useful again and
 //    again is PROMOTED to a skill (the engine reminds you with `skill-promotion`). A skill has at most 300 lines.
 //    The CONSUMER declares the link: a step says `uses: SKL-…`; the skill keeps NO list of tasks.
-//    The audit checks (`missing-field`) 9 required fields: id · provides · stack · what · when · rules · example · antiPattern · applies.
+//    Sarmal checks (`missing-field`) 9 required fields: id · provides · stack · what · when · rules · example · antiPattern · applies.
 
 // ① CAPABILITY — what can be done, independent of the stack (the graph's answer to "who provides this?")
 Capability( id: CAP-Example ) {

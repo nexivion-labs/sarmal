@@ -1,7 +1,7 @@
 // 📜 CONTRACT TEMPLATE — the MEETING POINT (contract first).
 //    Frontend and backend agree FIRST, in writing; both the screen and the endpoint follow FROM HERE.
 //    Neither side changes unless the contract changes, which is the strongest protection against drift.
-//    The audit checks: every endpoint must name a contract.
+//    Sarmal checks: every endpoint must name a contract.
 
 Contract( id: CTR-Example, version: "1.0",
           what: "<what this contract settles, in one sentence>",

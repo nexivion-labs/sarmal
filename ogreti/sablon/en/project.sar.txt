@@ -1,7 +1,7 @@
 // 🌱 PROJECT TEMPLATE — <name>_main.sar (the ROOT file). The root file draws the ARCHITECTURE first.
 //    ⚠️ ROOT FILE = ARCHITECTURE (Library, Shelf, path). The PLAN (Phase → Block → Layer → Sublayer → Step)
 //       does NOT go in here; it lives in SEPARATE .sar files under work/plan/.
-//    The audit checks: is there a root file, does it declare shelves, has the plan slipped into it?
+//    Sarmal checks: is there a root file, does it declare shelves, has the plan slipped into it?
 //    To fill it in, replace every <...> with a real value and choose ids that fit your project.
 //    NOTE: this folder tree is an example, not a rule. Shape it to your project; the engine follows
 //    WHATEVER you declare here.
@@ -29,8 +29,8 @@ Project( id: PRJ-Example, name: "example-app", mode: strict, what: "<one sentenc
   Technology( id: GOROUTER, what: "frontend routing" )
   Technology( id: FASTAPI, what: "backend web framework" )
   Technology( id: POSTGRES, what: "relational database" )
-  Team( id: TEAM-FRONTEND, what: "the frontend stack", dependsOn: [ FLUTTER, BLOC, GOROUTER ] )
-  Team( id: TEAM-BACKEND, what: "the backend stack", dependsOn: [ FASTAPI, POSTGRES ] )
+  Team( id: TEAM-FRONTEND, what: "the frontend team and the technologies it works with", dependsOn: [ FLUTTER, BLOC, GOROUTER ] )
+  Team( id: TEAM-BACKEND, what: "the backend team and the technologies it works with", dependsOn: [ FASTAPI, POSTGRES ] )
 
   // ② ARCHITECTURE — the folder tree (Library → Shelf, each with a path). Every declared path is
   //    created on disk (sarmal <main.sar> --skeleton <folder>), and from then on the engine watches it.
@@ -41,7 +41,7 @@ Project( id: PRJ-Example, name: "example-app", mode: strict, what: "<one sentenc
     Shelf( id: SHF-CONTRACTS, path: "contracts/", what: "contracts: the COMMON LANGUAGE of frontend and backend, written first" )
     Shelf( id: SHF-IDENTITY, path: "identity/", what: "one sign-in for everything (when there are several apps)" )
   }
-  Library( id: LIB-FRONTEND, path: "frontend/", what: "the frontend tree, produced by TEAM-FRONTEND (Screen → Stack → ...)" )
+  Library( id: LIB-FRONTEND, path: "frontend/", what: "the frontend tree, produced by TEAM-FRONTEND (screens, forms, components)" )
   Library( id: LIB-BACKEND, path: "backend/", what: "the backend tree, produced by TEAM-BACKEND (Service → Endpoint → Contract)" )
   Library( id: LIB-WORK, path: "work/", what: "the library of the work: the shelves for plan and status live here" ) {
     Shelf( id: SHF-PLAN, path: "plan/", what: "the plan tree: Phase → Block → Layer → Sublayer → Step in SEPARATE .sar files" )

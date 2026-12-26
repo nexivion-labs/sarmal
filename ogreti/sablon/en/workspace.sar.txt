@@ -5,7 +5,7 @@
 //    WHEN: another app or technology will join later, OR a shared sign-in is needed. Just one app → template `project`.
 //       ⚖️ The LONG-TERM SHAPE decides which container is right, NOT the one delivery of today.
 //    ⚠️ ROOT FILE = ARCHITECTURE (Library, Shelf, path). The PLAN (Phase → Block → Layer → Sublayer → Step)
-//       does NOT go in here; it lives in SEPARATE .sar files under work/plan/ (the audit checks this).
+//       does NOT go in here; it lives in SEPARATE .sar files under work/plan/ (Sarmal checks this).
 //    To fill it in, replace every <...> with a real value and choose ids that fit your project.
 
 -->|
@@ -38,7 +38,7 @@ Workspace( id: WSP-Example, name: "example-garden",
   |<--
   App( id: APP-Website, name: "website", what: "<the first app: what it does>" ) {
     Technology( id: NEXTJS, what: "framework for frontend and backend (the stack of this app)" )
-    Team( id: TEAM-Website, what: "the stack of the website app", dependsOn: [ NEXTJS ] )
+    Team( id: TEAM-Website, what: "the team of the website app", dependsOn: [ NEXTJS ] )
     Library( id: LIB-WEBSITE, path: "website/", what: "the tree of the website app (its own folder)" )
     // Sign-in: this app does NOT build its own identity provider; it uses the shared base (dependsOn: [ CTR-AUTH ]).
   }

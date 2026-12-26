@@ -31,14 +31,15 @@ Faz( kod: FAZ-Ornek, ad: "<Fazın Adı>", ne: "<bu dönemin amacı>" ) {
     // doğrudan Katman'a yazmak ÇIPLAK yazımdır (bilgi bekçisi ölçer, cezasız).
     // KAVUŞUM (asıl dert — ORK-2.3 sözleşme-önce): farklı Katmanların modülleri
     // birbirine DOĞRUDAN değil SÖZLEŞME üzerinden kavuşur — önyüz modülünün Adımı
-    // ve arkayüz modülünün Adımı aynı SZL-X'e bağımlı: verir; kavuşumsuz-dilim /
-    // sözleşmesiz-uç bekçileri bu buluşmayı denetler.
+    // ve arkayüz modülünün Adımı aynı SZL-X'i referans: ile gösterir. bağımlı:
+    // yalnız Adımlar içindir: işin sırasını yazar (yürütme-kenarı-sözleşmesi).
     Katman( kod: KAT-Ornek, ad: "<Katmanın Adı>", takım: TAKIM-Ornek ) {   // MIM-1.4: zemin iki tip-saf kenarla yazılır — takım: Takıma (ör. TAKIM-ONYUZ), kullanır: tek bir somut Teknolojiye
       AltKatman( kod: AKT-Ornek, departman: kodlama, ad: "<Konu Modülü>" ) {   // ör. "kimlik" · "sepet" — AltKatman bir konu departmanıdır
         Adım( kod: ADM-01, ad: "<kısa-ad>",
               görev: "<NE yapılacak — çalgıcının tahmin etmesine gerek kalmayacak DETAY>",
               kabul: [ "<kabul ölçütü 1>", "<ölçüt 2>" ],
-              bağımlı: [ ],                 // önceki Adımlar + kavuşum Sözleşmesi — ör. [ ADM-00, SZL-Ornek ]
+              bağımlı: [ ],                 // yalnız önce bitmesi gereken Adımlar — ör. [ ADM-00 ]
+              referans: [ ],                // kavuşum Sözleşmesi ve kararlar — ör. [ SZL-Ornek ]
               sınır: "<neyi KAPSAMAZ>",
               durum: beklemede )
       }

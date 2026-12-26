@@ -183,20 +183,20 @@ The expected output has 18 lines, one per tool: 15 tools only read and 3 tools w
 sef             read-only  Build a step briefing
 ogret           read-only  Teach Sarmal
 kavram          read-only  Look up a concept
-karne           read-only  Read the agent report card
-basla           read-only  Request the birth guide and a template
-dogus           writes     Write the birth package to disk
+karne           read-only  Read the agent scorecard
+basla           read-only  Get the project guide and a template
+dogus           writes     Create a project or a workspace
 graf            read-only  Read the project graph
 gezin           read-only  Go to definition and references
 denetle         read-only  Check a single .sar source
 kurallar        read-only  Read the canon rules
 siniflama       read-only  Read the type canon
 denetle-proje   read-only  Check the whole project
-iskelet         writes     Generate the declared skeleton
-etki            read-only  Read the impact analysis
-bul             read-only  Search node text
+iskelet         writes     Create the declared structure
+etki            read-only  See what a change affects
+bul             read-only  Search the text of the nodes
 bicimle         read-only  Format the source
-prizma          read-only  Project the source to another surface
+prizma          read-only  Show the source in another format
 durum-guncelle  writes     Write a step's status
 ```
 

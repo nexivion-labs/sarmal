@@ -1,5 +1,5 @@
 // 🔁 LOOP TEMPLATE — the home of work that repeats (with a guarantee that it ends).
-//    The audit checks (`missing-field`): a loop cannot be written WITHOUT stopWhen, maxRounds or both;
+//    Sarmal checks (`missing-field`): a loop cannot be written WITHOUT stopWhen, maxRounds or both;
 //    a loop without an exit is refused at the door. trigger ∈ {condition, manual, event, schedule}.
 //    The runner also stops a loop that MAKES NO PROGRESS: two identical rounds end it early.
 //    To run it: sarmal run-loop <ID> [folder] (for event and schedule add --watch [--interval ms]).

@@ -22,22 +22,23 @@ Phase( id: PHS-Example, name: "<name of the phase>", what: "<what this period is
   Block( id: BLK-Example, name: "<name of the block>", what: "<what the block is for>", applies: ORK-7 ) {
 
     // A layer is a slice of TECHNOLOGY and names its ground: first of all the team that does the
-    // work, with `team`; without a team, one single technology, with `uses`. The audit warns when
+    // work, with `team`; without a team, one single technology, with `uses`. Sarmal warns when
     // the ground is missing. The KIND of work (decision, process, review) is not written here but in
     // the `department` field of the sublayer. The escape stackAgnostic is NOT in this template: it
-    // is only for the start of a project that has no technology and no team yet; later the audit
+    // is only for the start of a project that has no technology and no team yet; later the check
     // reports it (`misplaced-technology-escape`).
     // THE IDEAL ORDER: Layer → Sublayer (a topic) → Step. A step written directly into a layer is
     // allowed but only reported as information.
     // MEETING POINT: modules of different layers do not meet directly, they meet through a CONTRACT.
     // The step of the frontend module and the step of the backend module both name the same CTR-X in
-    // `dependsOn`; the audit checks that they do.
+    // `references`. `dependsOn` is only for steps: it is the order of the work.
     Layer( id: LYR-Example, name: "<name of the layer>", team: TEAM-Example ) {   // two ways to name the ground: `team` for a team (for example TEAM-FRONTEND), `uses` for one concrete technology
       Sublayer( id: SUB-Example, department: coding, name: "<topic>" ) {   // for example "identity" · "cart": a sublayer is one topic inside a department
         Step( id: STP-01, name: "<short-name>",
               task: "<WHAT has to be done, in enough DETAIL that nobody has to guess>",
               acceptance: [ "<criterion 1>", "<criterion 2>" ],
-              dependsOn: [ ],               // earlier steps and the contract of the meeting point, for example [ STP-00, CTR-Example ]
+              dependsOn: [ ],               // only the steps that must be finished first, for example [ STP-00 ]
+              references: [ ],              // the contract of the meeting point and the decisions, for example [ CTR-Example ]
               boundary: "<what it does NOT cover>",
               status: pending )
       }

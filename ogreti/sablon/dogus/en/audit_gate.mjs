@@ -3,7 +3,7 @@
 // audit-gate.mjs — 🚪 AUDIT GATE (PostToolUse · Write | Edit | Bash)
 //   Created by Sarmal on {{DATE}} · root: {{NAME}}
 //
-//   THE RULE. After a `.sar` file has been touched, the audit runs because of
+//   THE RULE. After a `.sar` file has been touched, the check runs because of
 //   this HOOK and not because somebody remembers it. With errors the output is
 //   FORCED back to the agent (exit code 2), and the agent does not write a second
 //   source file while there are errors; warnings and a clean result come back as
@@ -14,8 +14,8 @@
 //   of Node and needs no `jq`, `find` or `grep`. The hook settings call it without
 //   a shell, so it also works on Windows without Git Bash.
 //
-//   THE ROOT. The audit runs in this root, which CLAUDE_PROJECT_DIR names, so the
-//   current folder of the agent can never lead to the audit of a wrong tree. The
+//   THE ROOT. The check runs in this root, which CLAUDE_PROJECT_DIR names, so the
+//   current folder of the agent can never lead to a check of the wrong tree. The
 //   address of the engine is PORTABLE: it comes from the environment variable
 //   {{ROOT_VARIABLE}} and has no default, because a default would hide the fault
 //   and could silently connect you to the wrong installation.
@@ -38,7 +38,7 @@ const ROOT_VARIABLE = "{{ROOT_VARIABLE}}";
 const WINDOW_MS = 120_000;
 /** How many levels of folders are searched. */
 const DEPTH = 8;
-/** The summary line of the audit, in whatever language the reader has chosen: two counts, or a clean result. */
+/** The summary line of the check, in whatever language the reader has chosen: two counts, or a clean result. */
 const SUMMARY = /^(?:── [^·]*: \d+ \S+ · \d+ \S+ ──|🟡 |✅ )/u;
 const COUNTS = /^── [^·]*: \d+ \S+ · \d+ \S+ ──/u;
 
@@ -52,7 +52,7 @@ export function missingEngineText(root, engine, platform = process.platform) {
   const repair = platform === "win32"
     ? `(on Windows: setx ${ROOT_VARIABLE} "<root of the Sarmal installation>")`
     : `(in your shell profile: export ${ROOT_VARIABLE}=<root of the Sarmal installation>)`;
-  return `🚪⚠️ Sarmal audit gate · ${root} · THE AUDIT DID NOT RUN: the engine was not found (${engine}). To repair this, set the environment variable ${ROOT_VARIABLE} to the root of the Sarmal installation ${repair} and open the session again.`;
+  return `🚪⚠️ Sarmal audit gate · ${root} · THE CHECK DID NOT RUN: the engine was not found (${engine}). To repair this, set the environment variable ${ROOT_VARIABLE} to the root of the Sarmal installation ${repair} and open the session again.`;
 }
 
 /**
@@ -100,7 +100,7 @@ function information(text) {
 }
 
 /** Runs the engine; its two output streams are joined in one file, in their real order. */
-function runAudit(engine, root) {
+function runCheck(engine, root) {
   const folder = mkdtempSync(join(tmpdir(), "sarmal-gate-"));
   try {
     const file = join(folder, "log");
@@ -138,7 +138,7 @@ export function gate(input, root, environment = process.env, platform = process.
   }
 
   // WITHOUT THE ENGINE THE GATE DOES NOT STAY SILENT. It does not block either
-  // (exit code 0): there is no error in the source, only the audit could not run.
+  // (exit code 0): there is no error in the source, only the check could not run.
   const engine = enginePath(environment);
   let engineExists = false;
   try { engineExists = statSync(engine).isFile(); } catch { engineExists = false; }
@@ -149,13 +149,13 @@ export function gate(input, root, environment = process.env, platform = process.
   const seals = newSeals(root);
   const sealed = seals.length > 0 ? ` · 📛 new seal: ${seals.join(" ")}` : "";
 
-  const { passed, text } = runAudit(engine, root);
+  const { passed, text } = runCheck(engine, root);
   const lines = text.split("\n");
   if (passed) {
     const summary = lines.find((s) => SUMMARY.test(s));
-    return { stdout: information(`🚪✅ Sarmal audit gate · ${root} · ${summary || "the audit is clean"}${sealed}`), stderr: "", code: 0 };
+    return { stdout: information(`🚪✅ Sarmal audit gate · ${root} · ${summary || "the check is clean"}${sealed}`), stderr: "", code: 0 };
   }
-  let message = `✖ Sarmal audit gate · ${root} · THE AUDIT FOUND ERRORS. Do not write another source file, fix these first:${sealed}\n`;
+  let message = `✖ Sarmal audit gate · ${root} · THE CHECK FOUND ERRORS. Fix these before you write another source file:${sealed}\n`;
   for (const s of lines.filter((x) => x.startsWith("✖")).slice(0, 12)) message += `${s}\n`;
   const counts = lines.find((s) => COUNTS.test(s));
   if (counts !== undefined) message += `${counts}\n`;

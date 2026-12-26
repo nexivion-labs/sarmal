@@ -208,6 +208,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             Kod( kod: KOD-SNM-INGILIZCE-DOGUS, dosya: "urun/cekirdek/sinama/birth-english.test.ts", ne: "🍎 İngilizce doğan dosyalarda Türkçe sözcük kalmadığını ölçer" ),
             Kod( kod: KOD-SNM-INGILIZCE-DOGUS-DENETIM, dosya: "urun/cekirdek/sinama/birth-english-audit.test.ts", ne: "🍎 İngilizce doğan ağacın denetimden temiz geçtiğini ölçer" ),
             Kod( kod: KOD-SNM-INGILIZCE-SABLON, dosya: "urun/cekirdek/sinama/templates-english.test.ts", ne: "🍎 Her İngilizce şablonun Türkçe ikiziyle aynı biçimde olduğunu ölçer" ),
+            Kod( kod: KOD-SNM-OGRETIM-METNI, dosya: "urun/cekirdek/sinama/teaching-texts.test.ts", ne: "🍎 Öğretim metinlerinin anlattığı alan, komut ve örneklerin motorda gerçekten öyle olduğunu ölçer" ),
             Kod( kod: KOD-SNM-INGILIZCE-KESIF, dosya: "urun/eklenti/sinama/english-project-discovery.test.ts", ne: "🍎 Eklentinin İngilizce projenin işaretçisini ve geri bildirimini bulduğunu ölçer" )
           ],
           ne: "🌱 İngilizce seçen bir kullanıcının yeni projesinin baştan sona İngilizce doğması. Bugün doğuş aracı her kullanıcıya Türkçe adlı dosyalar ve Türkçe yönergeler yazar." ) {

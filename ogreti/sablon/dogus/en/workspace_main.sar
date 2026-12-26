@@ -31,7 +31,7 @@
   IdentityRoot.
 
   ## Outcome
-  ✅ The roof is built correctly when every project passes the audit with its
+  ✅ The roof is built correctly when every project passes the check with its
   own root file and without errors, and when this declaration matches the disk
   exactly.
 |<--
