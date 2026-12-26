@@ -13,7 +13,8 @@
 //   SIRA: önce motor iki dili tanır, sonra editör iki dilde eşit görünür, sonra
 //   kod tabanı çevrilir, en son her şey iki dilde baştan sona denenir. Kod
 //   çevirisi iki dil işinden sonra gelir, çünkü aynı dosyalara dokunur ve iki
-//   iş aynı anda yürürse biri ötekini bozar.
+//   iş aynı anda yürürse biri ötekini bozar. Kodu bitmiş olup yalnız Founder'ın
+//   bakışını bekleyen işler son Blokta durur ve hiçbir işi bekletmez.
 //
 //   NEDEN TEK MEVSİM: motor, önceki Fazda açık Adım varken sonraki Fazın
 //   başlamasına izin vermez. Yalnız Founder'ın bakışını bekleyen Adımlar
@@ -161,13 +162,13 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ne: "🌱 İngilizce seçen bir kullanıcının yeni projesinin baştan sona İngilizce doğması. Bugün doğuş aracı her kullanıcıya Türkçe adlı dosyalar ve Türkçe yönergeler yazar." ) {
           görev: [
             "Doğuş aracına dil seçeneği ekle; seçilmezse okuyanın dili kullanılır.",
-            "Doğuş dosyalarının ve düğüm şablonlarının İngilizce hâllerini elle yaz; yorumlar, klasör adları ve ajan yönerge dosyaları da buna dâhildir.",
+            "Doğuş dosyalarının ve düğüm şablonlarının İngilizce hâllerini elle yaz; yorumlar, klasör adları ve ajan yönerge dosyaları da buna dahildir.",
             "AGENTS.md ile CLAUDE.md dosyalarının İngilizce hâlinin yalnız İngilizce sözcükleri öğretmesini ve Türkçe yazımın da geçerli olduğunu bir kez söylemesini sağla.",
             "Doğuş kilidinin İngilizce kök dosyayı (adı _main.sar ile biten dosya) da koruduğunu doğrula."
           ]
           kabul: [
             "İngilizce doğan bir proje ve bir çalışma alanı denetimden sıfır hatayla geçer.",
-            "İngilizce doğuşun yazdığı hiçbir dosyada, yorumlar ve klasör adları dâhil, Türkçe sözcük yoktur; bu bir sınamayla ölçülür.",
+            "İngilizce doğuşun yazdığı hiçbir dosyada, yorumlar ve klasör adları dahil, Türkçe sözcük yoktur; bu bir sınamayla ölçülür.",
             "Her İngilizce şablon, Türkçe ikiziyle aynı ağaç biçimini taşır.",
             "INVOICE App adı invoice_app dosya adını verir; bugün adın başına noktasız ı gelmektedir.",
             "Türkçe doğuşun yazdığı dosyalar bugünküyle bayt bayt aynıdır."
@@ -475,7 +476,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ne: "🧩 VS Code eklentisinin kod adlarını haritaya göre İngilizceye çevirmek. Panel sayfaları ile eklenti birbirine adla ileti gönderir; bu adların iki yanı birlikte değişmezse panel sessizce çalışmaz olur." ) {
           görev: [
             "urun/eklenti altındaki kaynak ve sınama kodunun adlarını çeviri aracıyla küçük işlemelerle çevir.",
-            "Panel betiklerinin içindeki adları, biçem sınıflarını ve eklenti ile panel arasındaki ileti adlarını iki yanda birlikte değiştir; derleyici bunları görmediği için her birini ayrıca ara.",
+            "Panel betiklerinin içindeki adları, biçem (CSS) sınıflarını ve eklenti ile panel arasındaki ileti adlarını iki yanda birlikte değiştir; derleyici bunları görmediği için her birini ayrıca ara.",
             "Kullanıcının makinesinde saklanan ayar ve durum anahtarlarını listele; değişen anahtar varsa eski değeri okuyan geçişi yaz."
           ]
           kabul: [
@@ -807,7 +808,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         /// Founder'ın bu işin kapsamına verdiği onay (VIT-GRAF-A21): 2026-09-10
         Adım( kod: VIT-GRAF-A21, ad: "Çalışma Alanı Kümelerinin Mini Grafa İnmesi", durum: geliştirmede, onayBekler: founder, öncelik: p2, bağımlı: [],
           referans: [ HTR-CALISMA-ALANI-MINI-GRAF ],
-          ne: "🕸️ Founder'ın 2026-08-25 isteği: çalışma alanı düğümleri Mini Graf yüzeyinde de görünür. Bugün Mini Graf yalnız proje kökünün altını çizer; yol haritası paneli ise aynı hiyerarşiyi 0.9.155 sürümünden beri iç içe kümeler modeliyle basar. İş o kapsama modelinin Mini Grafa taşınmasıdır ve mağaza yüklemesinden sonraki ilk eklenti işi olarak sıraya girer." ) {
+          ne: "🕸️ Founder'ın 2026-08-25 isteği: çalışma alanı düğümleri Mini Graf yüzeyinde de görünür. Bu işten önce Mini Graf yalnız proje kökünün altını çiziyordu; yol haritası paneli ise aynı yapıyı 0.9.155 sürümünden beri iç içe kümeler olarak gösteriyordu. Bu Adım aynı gösterimi Mini Grafa taşır." ) {
           görev: [
             "Yol haritasının kapsama modelini tek kaynaktan al ve Mini Graf çiziminde çatı ile kapsanan projeleri iç içe kümeler olarak çiz.",
             "Betiksiz webview disiplinini koru; betik yokluğu nöbeti yeşil kalır."
@@ -860,7 +861,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           onayBekler: founder,
           referans: [ OZK-16, OZK-18 ],
           üretir: [ KOD-BINA, KOD-BINA-GORUNUM, KOD-YOLHARITA, KOD-YOLHARITA-CEKIRDEK, KOD-PANEL, KOD-PANEL-CEKIRDEK, KOD-TREN-CEKIRDEK, KOD-TREN-GORUNUM, KOD-TREN-BETIK, KOD-YUZEY-METINLERI, KOD-DENETCI, KOD-DENETIM, KOD-TANI-METINLERI, KOD-TANI-SICILI, KOD-SNF-KANON, KOD-SNM-BINA, KOD-SNM-BINA-GORUNUMU, KOD-SNM-YENI-KANON ],
-          ne: "🏢 Founder 2026-11-04 tarihinde çok ofisli bir çalışma alanının panelde bir bina gibi görünmesine hükmetmiştir. Bugün yol haritası çalışma alanının altındaki bütün projeleri alfabetik ve düz bir liste olarak dizmekte, kuralların ve kararların yaşadığı yönetim katını öteki ofislerden ayırmamaktadır; Tren sekmesindeki şirket şeması da aynı ayrımı göstermemektedir. Founder önizlemeden üç seçim yapmıştır: katlar Kitaplık düğümüne eklenen isteğe bağlı bir kat alanıyla ilan edilir ve klasörler yerinden oynamaz; birinci kat yönetim katıdır, ikinci kat çalışan ofislerin katıdır ve kişisel ile arşiv kitaplıkları bina dışında ayrı bir şeritte durur; şirket şemasında kanon (yasa ve kararlar, bir ajan değildir · H9) ile lider ajan birinci katın bandında, ofis ajanları ikinci katın bandında, teknoloji kadrosu bunların altında görünür. Founder ayrıca lider ajanın altında iş akışı ajanlarının yer alacağını ve bunların zamanla ilan edileceğini bildirmiştir; şema bu ajanlar için şimdiden yer ayırmalıdır. Çalışma alanının logosu yol haritasının ve şemanın tepesinde durur." ) {
+          ne: "🏢 Founder 2026-11-04 tarihinde çok ofisli bir çalışma alanının panelde bir bina gibi görünmesine hükmetmiştir. O gün yol haritası çalışma alanının altındaki bütün projeleri alfabetik ve düz bir liste olarak diziyor, kuralların ve kararların yaşadığı yönetim katını öteki ofislerden ayırmıyordu; Tren sekmesindeki şirket şeması da aynı ayrımı göstermiyordu. Founder önizlemeden üç seçim yapmıştır: katlar Kitaplık düğümüne eklenen isteğe bağlı bir kat alanıyla ilan edilir ve klasörler yerinden oynamaz; birinci kat yönetim katıdır, ikinci kat çalışan ofislerin katıdır ve kişisel ile arşiv kitaplıkları bina dışında ayrı bir şeritte durur; şirket şemasında kanon (yasa ve kararlar, bir ajan değildir · H9) ile lider ajan birinci katın bandında, ofis ajanları ikinci katın bandında, teknoloji kadrosu bunların altında görünür. Founder ayrıca lider ajanın altında iş akışı ajanlarının yer alacağını ve bunların zamanla ilan edileceğini bildirmiştir; şema bu ajanlar için şimdiden yer ayırmalıdır. Çalışma alanının logosu yol haritasının ve şemanın tepesinde durur." ) {
           görev: [
             "Tip kanonuna iki isteğe bağlı alan ekle: Kitaplık için pozitif tam sayı alan kat ve ÇalışmaAlanı için çalışma alanı köküne göreli bir SVG dosya yolu alan logo. Alanlar yalnız ekleme yapar; var olan hiçbir ilan değişmeden geçerli kalır. Kat alanını taşıyan bir Kitaplık başka bir kat Kitaplığının içinde yaşıyorsa ve logo dosyası diskte yoksa motor açık bir tanı verir.",
             "Yol haritasında kat alanı taşıyan bir çalışma alanının çocuklarını katlara göre grupla: en üstte logo ve çalışma alanının adı, altında artan kat sırasıyla kat bantları, her bantta o katın Kitaplıklarına düşen projeler ilan sırasıyla durur; katsız kitaplıkların projeleri en altta bina dışı şeridinde görünür. Kat alanı hiç kullanılmamışsa bugünkü görünüm aynen korunur.",
@@ -938,7 +939,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             Kod( kod: KOD-SNM-UZAK-OTURUM-INCELEME, dosya: "urun/cekirdek/sinama/uzak-oturum-inceleme.test.ts", ne: "🍎 Oturumlu kip inceleme nöbeti — hız sınırıyla sıralamayı, anahtar listesinin yeniden çekilmesini, belirteç türünü ve çoklu kapsamı ölçer; bugünkü kodda kırmızıya düşen sınamalar todo olarak işaretlidir" ),
             Kod( kod: KOD-SNM-UZAK-OTURUM, dosya: "urun/cekirdek/sinama/uzak-oturum.test.ts", ne: "🍎 Oturumlu kip nöbeti — kaynak bilgisi, 401 ve WWW-Authenticate başlığı, eksik kapsamda 403, imza ve süre denetimi, HS algoritmalarının reddi, iç gözlem ucu ve bozuk ayarda 503 ölçülür" )
           ],
-          ne: "🌐 Sarmal'ın MCP sunucusu yalnız Founder'ın kendi makinesinde stdio ile koşmaktadır; Claude'un web, mobil ve terminal yüzlerinden ulaşılamaz. Bu Adım aynı araç gövdesini Cloudflare Workers'ın ücretsiz planında uzak bir HTTP sunucusu olarak açar. Ücretsiz planın istek başına 10 ms CPU sınırına sığmak için depoya bağlı araçların cevapları GitHub Actions'ta önceden üretilir ve worker paketine gömülür; sunucu çalışırken GitHub'a gitmez ve GitHub anahtarı taşımaz." ) {
+          ne: "🌐 Bu işten önce Sarmal'ın MCP sunucusu yalnız kullanıcının kendi makinesinde çalışıyordu; Claude'un web ve mobil yüzlerinden ona ulaşılamıyordu. Bu Adım aynı araç gövdesini Cloudflare Workers'ın ücretsiz planında uzak bir HTTP sunucusu olarak açar. Ücretsiz planın istek başına 10 ms CPU sınırına sığmak için depoya bağlı araçların cevapları GitHub Actions'ta önceden üretilir ve worker paketine gömülür; sunucu çalışırken GitHub'a gitmez ve GitHub anahtarı taşımaz." ) {
           görev: [
             "MCP sunucusunun araç gövdesini dışa aç ve uzak kipte stdio döngüsünü kapat; yerel davranış değişmesin.",
             "Depoya bağlı araçların cevaplarını motorun kendisiyle önceden üreten ve kovalara bölen bir indeks üreticisi ile bu kovaları okuyan, dış bağımlılık taşımayan bir okuyucu yaz.",

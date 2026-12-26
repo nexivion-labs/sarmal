@@ -350,8 +350,21 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
 
         Adım( kod: HST-MTR-A18, ad: "Karar Sayfasının Kanon Hükümleri", durum: beklemede, öncelik: p2, onayBekler: founder, üretir: [ KOD-KANON-TUTARLILIK ], bağımlı: [ HST-MTR-A13 ],
           referans: [ KYN-OGR-A02, VIT-POSTA-A06, HTR-SARMA-KAYDI-ILE-KAPSAMA-TANISI-CELISIYOR, HTR-TERFI-KANITI-YUZEY-AYRISMASI, HTR-DOSYA-MUHRU-ORTU-GENISLETMESI ],
-          ne: "📜 Founder'ın 2026-10-10 tarihinde karar sayfasında verdiği kanon hükümleri kanona insin" ) {
-          görev: "Founder 2026-10-10 tarihinde karar sayfasında yedi kanon hükmü vermiştir ve yedisi de onaylıdır. MIM-2, bir dosyanın tek canlı Kod kimliği taşıdığını, onu üreten Adımların üretir kenarıyla bağlandığını ve kapanmış Adımların satır içi ilanlarının tarih kaydı olduğunu söyler. MIM-1.4 ile ORK-2.4 Katmanın Takıma bağlandığını ve teknolojinin Takımdan okunduğunu söyler. TIP-1.1'in Uygulamayı Proje altında kurma izni sınıflama kaydına eklenir. ORK-1.1'e esnek rejimde ara kademenin isteğe bağlı olduğu yazılır. YAS-4.2 terfi kanıtı tanısının bugünkü davranışını, yani bilgi düzeyinde ve yalnız komut satırında basılmasını yazar ve terfi tamamlanınca maddenin yeniden açılacağı bir hatırlatıcıya bağlanır. MIM-3.4 mühür kümesinin örtüyle genişletilmesinin bugün kapalı olduğunu söyler. Founder kapısının tek ölçütü onayBekler alanı olduğu için kanondaki geçiş dönemi yedeği ifadesi kaldırılır. Her değişiklik yalnız ilgili cümleye dokunur; kanon mühürleri ile nöbet kaydı tazelenir ve türetilmiş yüzler resmî üreticilerle yeniden üretilir. ORK-9'a dokunan HST-MTR-A13 önce birleşir. 2026-12-26 tarihli plan onarımı dört cümle daha bulmuştur ve bunlar yalnız Founder'ın onayıyla yazılır: ORK-3.5 maddesinin örneği ile zorlama paragrafı ve DIL-1.8 maddesinin zorlama paragrafı, plandan kalkan işlere söz vermeyi bırakır; sınıflama kaydının Beceri kuralı bir Adıma kullanır yerine referans kenarını öğretir, çünkü kullanır kenarı yalnız Katmandan Teknolojiye gider; Adım şemasına, motorun zaten okuduğu etkisiz alanı eklenir."
+          ne: "📜 Founder 2026-10-10 tarihinde karar sayfasında yedi kanon hükmü vermiştir ve yedisi de onaylıdır; bu Adım onları kanon metnine yazar. 2026-12-26 tarihli plan onarımı düzeltilmesi gereken dört cümle daha bulmuştur; bunlar ancak Founder onaylarsa yazılır." ) {
+          görev: [
+            "MIM-2: bir dosyanın tek canlı Kod kimliği taşıdığını, onu üreten Adımların üretir kenarıyla bağlandığını ve kapanmış Adımların satır içi ilanlarının tarih kaydı olduğunu yaz.",
+            "MIM-1.4 ve ORK-2.4: Katmanın Takıma bağlandığını ve teknolojinin Takımdan okunduğunu yaz.",
+            "TIP-1.1: Uygulamayı Proje altında kurma iznini sınıflama kaydına ekle.",
+            "ORK-1.1: esnek rejimde ara kademenin isteğe bağlı olduğunu yaz.",
+            "YAS-4.2: terfi kanıtı tanısının bugünkü davranışını yaz: tanı bilgi düzeyindedir ve yalnız komut satırında basılır. Terfi tamamlanınca maddenin yeniden açılacağını bir hatırlatıcıya bağla.",
+            "MIM-3.4: mühür kümesinin örtüyle genişletilmesinin bugün kapalı olduğunu yaz.",
+            "Founder kapısının tek ölçütü onayBekler alanıdır; kanon ile sınıflama kaydında kalan geçiş dönemi yedeği ifadesini kaldır.",
+            "Aşağıdaki üç kalemde duran dört ek cümleyi önce Founder'a göster ve yalnız onayladıklarını yaz.",
+            "ORK-3.5 maddesinin örneği ile zorlama paragrafı ve DIL-1.8 maddesinin zorlama paragrafı, plandan kalkan işlere söz vermeyi bıraksın.",
+            "Sınıflama kaydının Beceri kuralı, Adıma kullanır yerine referans kenarını öğretsin; kullanır kenarı yalnız Katmandan Teknolojiye gider.",
+            "Adım şemasına, motorun zaten okuduğu etkisiz alanı eklensin.",
+            "Her değişiklikte yalnız ilgili cümleye dokun; ardından kanon mühürlerini ve nöbet kaydını tazele, türetilmiş yüzleri resmî üreticilerle yeniden üret."
+          ]
           kabul: [
             "yedi hüküm kanon metnindedir ve her biri yalnız ilgili cümleyi değiştirmiştir",
             "Founder dört ek cümlenin yeni hâlini görmüş ve onaylamıştır; bitmiş Adımlardan hiçbiri bu cümleler yüzünden şema dışı alan ya da kullanır kenarı bulgusu vermez",
@@ -368,7 +381,7 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
 
         Adım( kod: HST-MTR-A19, ad: "Katı Rejimde Bloksuz Katman Uyarısı", durum: beklemede, öncelik: p3, üretir: [ KOD-DENETCI ], bağımlı: [ HST-MTR-A18 ],
           referans: [ HTR-BLOK-DISI-KATMAN-TANISIZ ],
-          ne: "🧱 Katı rejimde bir Blokun dışında kalan Katman uyarı alsın, esnek rejimde sessiz kalsın" ) {
+          ne: "🧱 Katı rejimde bir Blokun dışında kalan Katmanın uyarı alması, esnek rejimde almaması" ) {
           görev: "Founder'ın 2026-10-10 hükmüyle kademe atlama yasağı yalnız katı rejimi bağlar: esnek rejimde ara kademe isteğe bağlıdır, katı rejimde ise bir Blokun dışında kalan Katman uyarı alır. Motor bugün bu durumda hiçbir tanı üretmemektedir. Yeni bir uyarı tanısı tanı kümesinin tek kaydındaki artırma adımıyla eklenir; önce katı ve esnek rejimde Bloksuz bir Katman taşıyan iki fikstürle kırmızı sınama yazılır ve çatıdaki projelerde yeni uyarının kaç kez ateşlediği önce ölçülür."
           kabul: [
             "katı rejimde Blok dışındaki Katman uyarı alır, esnek rejimde almaz (önce kırmızı, sonra yeşil)",
@@ -662,12 +675,12 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
           ne: "🧪 Kırmızı yanan bir sınama bugün yalnız uçbirimde görünür. Gerçek VS Code içinde koşan süit 2026-12-20 kaydında 84 sınamanın tamamında yeşildir, fakat hiçbir kapıda koşmaz; bu yüzden bozulduğu gün kimse fark etmez. Founder beş ayrıntıya 2026-10-10 tarihinde karar vermiştir." ) {
           görev: [
             "Gerçek VS Code süitini sürekli tümleştirmede her birleştirme isteğinde koştur.",
-            "Süitler makine okunur bir sonuç raporu üretsin; Bildirimler yüzeyi raporu ayrı bir grup olarak göstersin, tarihini yazsın ve bayatsa bunu söylesin.",
+            "Süitler makine okunur bir sonuç raporu üretsin; panelin Sinyaller sekmesi raporu ayrı bir grup olarak göstersin, tarihini yazsın ve rapor bayatsa bunu söylesin. Founder'ın karar verdiği gün bu yüzün adı Bildirimler'di; bugünkü adı Sinyaller'dir (OZK-14).",
             "Gerçek VS Code süiti koşarken depo ağacının içine yazdığı geçici dosyaların o sırada koşan denetimi kırmızıya çevirmesini önle; çözümü ölçerek seç."
           ]
           kabul: [
             "Gerçek VS Code süiti yeşildir ve bir kapıda koşar; kapı sürekli tümleştirme akışında görünür.",
-            "Kırmızı bir sınama Bildirimler yüzeyinde görünür ve Founder bunu canlı pencerede görmüştür.",
+            "Kırmızı bir sınama Sinyaller sekmesinde görünür ve Founder bunu canlı pencerede görmüştür.",
             "Süit koşarken aynı ağaçta çalıştırılan denetim, süitin geçici dosyaları yüzünden hata vermez.",
             "Depo denetimi sıfır hata ve sıfır uyarı verir."
           ]
@@ -709,7 +722,7 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
         Adım( kod: VIT-POSTA-A06, ad: "Founder'ı Bekleyen Bütün İşlerin Tek Listede Görünmesi", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [ VIT-POSTA-A02, HST-MTR-A18 ],
           referans: [ YUZ-3.3, HTR-FOUNDER-KAPISI-SORGULANAMIYOR ],
           üretir: [ KOD-ONAY-CEKIRDEK, KOD-SNM-POSTA ],
-          ne: "🧑‍⚖️ Bugün benden ne bekleniyor sorusunun cevabı Onaylar listesinde durmalıdır. Panel kapıyı artık yalnız onayBekler alanından okur ve kapı taşıyan açık Adımlara bu alan yazılmıştır. Kalan kusur şudur: Adımda eski bir onay kaydı varsa panel kapıyı kapanmış sayar ve Founder'ın bakışını bekleyen Adım listede görünmez." ) {
+          ne: "🧑‍⚖️ Founder, kendisinden bugün ne beklendiğini Onaylar listesine bakarak görebilmelidir. Panel kapıyı artık yalnız onayBekler alanından okur ve kapı taşıyan açık Adımlara bu alan yazılmıştır. Kalan kusur şudur: Adımda eski bir onay kaydı varsa panel kapıyı kapanmış sayar ve Founder'ın bakışını bekleyen Adım listede görünmez." ) {
           görev: [
             "İşe başlama onayı ile kapanış onayının nasıl ayırt edileceğini ölçerek kararlaştır ve Founder'a sun; eski onay kayıtlarının metni değişmez.",
             "Kararı onay kapılarını toplayan tarayıcıya uygula; eski onay kaydı taşıyan fakat hâlâ Founder'ı bekleyen açık Adım listede görünsün.",
@@ -727,7 +740,7 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
         Adım( kod: PNL-A32, ad: "Tren Şemasının Etkileşimli Hâle Getirilmesi", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [ PNL-A11 ],
           referans: [ OZK-16, PNL-A11, HTR-TREN-IKI-GORUNUM, HTR-TREN-DAR-PANEL-SIRASI ],
           üretir: [ KOD-TREN-GORUNUM, KOD-TREN-BETIK, KOD-SNM-TREN-SEMA, KOD-YOLHARITA-CEKIRDEK ],
-          ne: "🖱️ Founder 2026-11-05 gecesi Tren sekmesinin bir resim gibi durduğunu, hiçbir öğesinin fareye cevap vermediğini bildirmiştir. O günden beri profil kartı tıklamayla açılmakta, uzman listeleri kapalı başlamakta ve lider koltuğunun çelişen uyarısı kalkmış bulunmaktadır. 2026-12-26 tarihinde gerçek çalışma alanında ölçülen kalan eksikler şunlardır: ajanın üzerine gelmek kimlere bağlı olduğunu göstermez, çift tıklama kaynağa gitmez, açılan gruplar pencere yenilenince unutulur, ikinci kat ofise göre değil rafa göre dizilir, beş ajan kartı aynı anda hem Makinist'e bağlı hem yöneticisi yok yazar, boş iş akışı yuvaları birer tam kutu kaplar, bir departman başlığı bütün bir paragraftır ve Ray kökü ofis yerine proje sayısını gösterir." ) {
+          ne: "🖱️ Founder 2026-11-05 gecesi Tren sekmesinin bir resim gibi durduğunu, hiçbir öğesinin fareye cevap vermediğini bildirmiştir. O günden beri profil kartı tıklamayla açılmakta, uzman listeleri kapalı başlamakta ve lider koltuğunun çelişen uyarısı kalkmış bulunmaktadır. 2026-12-26 tarihinde gerçek çalışma alanında ölçülen kalan eksikler şunlardır: ajanın üzerine gelmek kimlere bağlı olduğunu göstermez, çift tıklama kaynağa gitmez, açılan gruplar pencere yenilenince unutulur. İkinci kat ofise göre değil rafa göre dizilir ve beş ajan kartı aynı anda hem Makinist'e bağlı hem yöneticisi yok yazar. Boş iş akışı yuvaları birer tam kutu kaplar, bir departman başlığı bütün bir paragraftır ve Ray kökü ofis yerine proje sayısını gösterir." ) {
           görev: [
             "Bağ çizgilerini kutuların arkasına al ve silik çiz; bir ajanın üzerine gelindiğinde yalnız onun yöneticisine ve yönettiklerine giden çizgiler öne çıksın.",
             "Bir ajana çift tıklandığında kaynak dosyadaki tanımı açılsın; tek tıklamanın bugünkü profil kartı korunsun.",
