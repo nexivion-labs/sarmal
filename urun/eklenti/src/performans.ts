@@ -157,10 +157,10 @@ export class AsamaKronometresi {
  *  adlarıyla (dizin adı · `varlikEtiketi` emsali) ve verildikleri sırayla,
  *  artı işaretiyle bağlanarak basılır. */
 export function tetikEtiketi(bilgi: TurBilgi): string {
-  const kapsam = bilgi.kapsam && bilgi.kapsam.length > 0 ? ` · dar kapsam=${bilgi.kapsam.map(kokAdi).join("+")}` : "";
-  const kip = bilgi.kip ? ` · kip=${bilgi.kip}` : "";
-  const tur = bilgi.turKaynagi ? ` · turdan=${bilgi.turKaynagi.turdan}/${bilgi.turKaynagi.turdan + bilgi.turKaynagi.diskten}` : "";
-  return `${bilgi.tetik}${kapsam}${kip}${tur}`;
+  const kapsam = bilgi.kapsam && bilgi.kapsam.length > 0 ? ` · ${IZ_METINLERI.darKapsam(bilgi.kapsam.map(kokAdi).join("+"))}` : "";
+  const kip = bilgi.kip ? ` · ${IZ_METINLERI.turKipi(bilgi.kip)}` : "";
+  const tur = bilgi.turKaynagi ? ` · ${IZ_METINLERI.turdanOkunan(bilgi.turKaynagi.turdan, bilgi.turKaynagi.turdan + bilgi.turKaynagi.diskten)}` : "";
+  return `${IZ_METINLERI.izSozcugu(bilgi.tetik)}${kapsam}${kip}${tur}`;
 }
 
 /** Kök yolunun son parçası; iki ayraç da tanınır, çünkü mercek Windows yollarında da koşar. */
@@ -203,7 +203,7 @@ export class PerformansMercegi {
   turBitti(bilgi: TurBilgi, zaman: Date = new Date()): string {
     const saat = zaman.toTimeString().slice(0, 8);
     const olayDökümü = [...this.olaylar.entries()]
-      .map(([kaynak, sayı]) => `${kaynak} ${sayı}`)
+      .map(([kaynak, sayı]) => `${IZ_METINLERI.izSozcugu(kaynak)} ${sayı}`)
       .join(" · ") || IZ_METINLERI.olayYok;
     // 📄 PRF-KP-A02: belge bölümü yalnız verildiğinde basılır. Bayt toplamı
     // yuvarlanmadan, ham bayt olarak yazılır; kilobayta yuvarlamak tek baytlık

@@ -1836,6 +1836,16 @@ export const EKLENTI_KABUK_METINLERI = {
   },
 } as const;
 
+// Tetik ve olay adları kodda Türkçe kimliktir; yalnız performans kanalına basılırken okuyanın diline geçer.
+// Triggers and events are Turkish ids in the code; only their printing in the performance channel follows the reader.
+const TRACE_WORDS: Readonly<Record<string, string>> = {
+  "başlangıç": "start", "ayar": "setting", "dil": "language", "klasör": "folder", "işaretçi": "pointer", "odak": "focus", "odak-dar": "focus-narrow",
+  "el-ile": "manual", "sar-olayı": "sar-event", "disk-olayı": "disk-event", "iz-olayı": "trace-event",
+  "hatırlatıcı-kapatma": "reminder-close", "hatırlatıcı-geri-alma": "reminder-undo",
+  "atıf": "reference", "acilis": "open", "belge": "document", "kaydirma": "scroll",
+};
+const traceWord = (id: string): string => yuzeyMetni(id, TRACE_WORDS[id] ?? id);
+
 export const IZ_METINLERI = {
   denetimCoktu: (hata: string): string => yuzeyMetni(`⛔ denetim turu çöktü: ${hata}`, `⛔ validation run failed: ${hata}`),
   // MGZ-A04: turun kendisi değil, tek bir kökün tam denetimi çöktüğünde kanala düşen satır.
@@ -1874,9 +1884,13 @@ export const IZ_METINLERI = {
     `documents: from editor ${p.aciktan} · from disk ${p.diskten} · skipped ${p.atlanan} · opened 0 · read ${p.okunanBayt} bytes`,
   ),
   get olayYok(): string { return yuzeyMetni("olay yok", "no events"); },
+  izSozcugu: traceWord,
+  darKapsam: (kokler: string): string => yuzeyMetni(`dar kapsam=${kokler}`, `narrow scope=${kokler}`),
+  turKipi: (kip: string): string => yuzeyMetni(`kip=${kip}`, `mode=${kip}`),
+  turdanOkunan: (turdan: number, toplam: number): string => yuzeyMetni(`turdan=${turdan}/${toplam}`, `from the run=${turdan}/${toplam}`),
   izTuru: (saat: string, sure: number, tetik: string): string => yuzeyMetni(
-    `🛰️ ${saat} iz turu: ${sure} ms · tetik=${tetik}`,
-    `🛰️ ${saat} trace run: ${sure} ms · trigger=${tetik}`,
+    `🛰️ ${saat} iz turu: ${sure} ms · tetik=${traceWord(tetik)}`,
+    `🛰️ ${saat} trace run: ${sure} ms · trigger=${traceWord(tetik)}`,
   ),
   panelTuru: (saat: string, sure: number, dosya: number, tetik: string): string => yuzeyMetni(
     `🗺️ ${saat} panel turu: ${sure} ms · ${dosya} dosya · tetik=${tetik}`,
@@ -1886,8 +1900,8 @@ export const IZ_METINLERI = {
   // ondalıkla yazılır, çünkü görünür aralık boyaması milisaniyenin altında
   // kalır ve tam sayıya yuvarlamak ölçümü sıfıra indirirdi.
   dekorTuru: (p: { saat: string; sure: number; simge: number; satir: number; tetik: string }): string => yuzeyMetni(
-    `${p.saat} parametre dekoru: ${p.sure.toFixed(2)} ms · ${p.simge} simge · ${p.satir} satır · tetik=${p.tetik}`,
-    `${p.saat} parameter decoration: ${p.sure.toFixed(2)} ms · ${p.simge} icons · ${p.satir} lines · trigger=${p.tetik}`,
+    `${p.saat} parametre dekoru: ${p.sure.toFixed(2)} ms · ${p.simge} simge · ${p.satir} satır · tetik=${traceWord(p.tetik)}`,
+    `${p.saat} parameter decoration: ${p.sure.toFixed(2)} ms · ${p.simge} icons · ${p.satir} lines · trigger=${traceWord(p.tetik)}`,
   ),
   yavasGenisletme: (saat: string, detay: string): string => yuzeyMetni(
     `🐢 ${saat} yavaş genişletme: ${detay}`,

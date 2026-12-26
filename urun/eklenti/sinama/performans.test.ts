@@ -12,6 +12,7 @@ import "./dil-kur.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PerformansMercegi } from "../src/performans.ts";
+import { yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
 
 test("mercek: olaylar birikir, tur özeti hepsini tek satırda döker", () => {
   const satırlar: string[] = [];
@@ -899,4 +900,20 @@ test("PRF-PK-A02: kanal satırı tur kipini yazar, kapsamla birlikte okunur", ()
                "sar-olayı · kip=panel · turdan=12/15");
   assert.equal(tetikEtiketi({ tetik: "başlangıç", süreMs: 1, dosyaSayısı: 1, kip: "panel", turKaynagi: { turdan: 0, diskten: 0 } }),
                "başlangıç · kip=panel · turdan=0/0");
+});
+
+test("IKD-EDT-A03: kanal satırı İngilizce okuyana tetiğiyle birlikte İngilizcedir / the channel line has no Turkish word for an English reader", () => {
+  yuzeyDiliniAyarla("en");
+  try {
+    const lens = new PerformansMercegi(() => undefined);
+    lens.olayGeldi("atıf"); lens.olayGeldi("sar");
+    const line = lens.turBitti({ tetik: "sar-olayı", süreMs: 1, dosyaSayısı: 1, kapsam: ["/depo/site"], kip: "panel", turKaynagi: { turdan: 12, diskten: 3 } });
+    assert.match(line, /trigger=sar-event · narrow scope=site · mode=panel · from the run=12\/15 \| intervening events: reference 1 · sar 1/);
+    // Koddaki her tetik ve olay adının İngilizcesi vardır. / Every trigger and event id in the code has an English word.
+    const sources = ["eklenti.ts", "yolharitasi.ts", "hatirlaticilar.ts", "izleyici-cekirdek.ts"]
+      .map((f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8")).join("\n");
+    const ids = [...sources.matchAll(/(?:olayGeldi|\.iste|turIste\?\.|odakTuruIste|izTazele)\((?:tetik = )?"([^"]+)"|\.olay\([^"\n]*"([^"]+)"|ODAK_DAR_TETIGI = "([^"]+)"/gu)].map((m) => m[1] ?? m[2] ?? m[3]!);
+    assert.ok(ids.length > 15, `yalnız ${ids.length} kimlik bulundu`);
+    for (const id of new Set(ids)) if (!["disk", "sar"].includes(id)) assert.notEqual(tetikEtiketi({ tetik: id, süreMs: 1, dosyaSayısı: 1 }), id, `${id} has no English word`);
+  } finally { yuzeyDiliniAyarla("tr"); }
 });
