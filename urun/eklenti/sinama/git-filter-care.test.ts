@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { install, misplacedFiles, refreshIndex, remove, repair, restoreRepositoryLanguage, status } from "../src/git-filter.ts";
 import { objectName } from "../src/git-filter-program.ts";
@@ -106,6 +106,11 @@ test("Node yokken betik büyük dosyayı ve garip yolu bozmadan yazar", async ()
 test("süzgeç çalıştırmayan bir istemcinin bıraktığı İngilizce dosya bulunur ve istenince Türkçe sahnelenir", async () => {
   const repo = project();
   await repo.toEnglish();
+  // Git, dizinle aynı anda yazılmış dosyayı yeniden ölçer ve süzgeçsiz istemci onu da İngilizce saklardı; dosyalar bu yüzden eski tarihlidir.
+  // Git measures files again that are as young as the index, and the client without filters would store those in English too; so they get an old date.
+  const old = new Date(Date.now() - 60_000);
+  for (const path of repo.git("ls-files", "-z").split("\0").filter(Boolean)) utimesSync(join(repo.root, path), old, old);
+  repo.git("update-index", "-q", "--refresh");
   // Süzgeç bilmeyen bir istemci dosyayı olduğu gibi işler. / A client that knows no filters commits the file as it is.
   const raw = { GIT_CONFIG_COUNT: "2", GIT_CONFIG_KEY_0: "filter.sarmal.process", GIT_CONFIG_VALUE_0: "", GIT_CONFIG_KEY_1: "filter.sarmal.required", GIT_CONFIG_VALUE_1: "false" };
   repo.edit(PLAN, "status: pending", "status: done");
