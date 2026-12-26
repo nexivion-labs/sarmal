@@ -9,9 +9,14 @@
 //   üstüne kurulacak (lig uzlaşısı: aynı .sar'a yazım tek mekanizmadan).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { wordFor } from "./vocabulary.ts";
+
+/** Çıplak yazılınca işleç okunan sözcükler, iki dilde. / Words that read as an operator when they stand bare, in both languages. */
+const OPERATORS: ReadonlySet<string> = new Set(["ve", "veya", "değil"].flatMap((word) => [word, wordFor(word, "keyword", "en")]));
+
 /** Çıplak (tırnaksız) yazılabilir mi? Türkçe harf/rakam/altçizgi/tire — boşluk·tırnak·virgül·parantez YOK. */
 export function ciplakGuvenli(deger: string): boolean {
-  return /^[\p{L}\p{N}_-]+$/u.test(deger);
+  return /^[\p{L}\p{N}_-]+$/u.test(deger) && !OPERATORS.has(deger);
 }
 
 /** Değeri .sar'a yazılacak biçime getirir: bare-güvenliyse çıplak; değilse iç tırnaklar
@@ -26,7 +31,8 @@ export function degerBicimle(deger: string): string {
  * Satırdaki MEVCUT değeri (tırnaklı ya da tırnaksız) yeni değerle değiştirir.
  *   sutun        — 1-tabanlı değer başlangıcı (AST `deger.sutun`; tırnağın KENDİSİNİ
  *                  ya da içeriği işaret edebilir — ikisi de tolere edilir).
- *   metinUzunluk — tırnaksız içerik uzunluğu (AST `deger.metin.length`).
+ *   metinUzunluk — dosyadaki yazımın uzunluğu: `writtenForm(deger).length`. `deger.metin.length` İngilizce dosyada
+ *                  yanlıştır (`geliştirmede` 12, `in-progress` 11). / Length of the word in the file, never of the canonical one.
  * Tırnak sınırları otomatik genişletilir (yarım tırnak kalmaz); kapanış tırnağı
  * bulunamazsa ya da konum satıra sığmıyorsa null döner → ÇAĞIRAN DOKUNMAZ (fail-safe).
  */

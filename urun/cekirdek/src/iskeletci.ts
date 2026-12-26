@@ -18,6 +18,9 @@ import type { Program, Dugum } from "./sozdizim.ts";
 import type { Siniflama } from "./siniflama.ts";
 import { birles, dosyaAdi, paramBul, paramMetni, degerMetni } from "./yolcoz.ts";
 import { KONI_ALANLARI, koniAlani } from "./koni.ts";
+import { fileLanguage } from "./file-language.ts";
+import { wordFor } from "./vocabulary.ts";
+import type { Lang } from "./vocabulary.ts";
 
 export interface IskeletOge {
   tur: "dizin" | "dosya";
@@ -76,8 +79,12 @@ export interface Uygulama {
   durum: "oluşturuldu" | "atlandı";
 }
 
-/** Programdan iskelet planını hesaplar (saf — diske dokunmaz). */
+/**
+ * Programdan iskelet planını hesaplar (saf — diske dokunmaz). Adım dosyaları .sar dosyasının dilinde yazılır.
+ * Computes the scaffold plan. The files of the steps are written in the language of the .sar file.
+ */
 export function iskeletPlani(program: Program, snf: Siniflama): IskeletPlan {
+  const lang = fileLanguage(program, "tr");
   const aile = new Map<string, string>(snf.widgetTipleri.map((t) => [t.ad, t.aile]));
   const kenarlar = new Set<string>(snf.kenarTipleri.map((k) => k.ad));
   const ogeler: IskeletOge[] = [];
@@ -89,7 +96,7 @@ export function iskeletPlani(program: Program, snf: Siniflama): IskeletPlan {
     if (node.ad === "Adım") {
       const yol = birles(ebeveynYol, dosyaAdi(node) + ".md");
       ogeler.push({
-        tur: "dosya", yol, icerik: adimIcerigi(node, kenarlar),
+        tur: "dosya", yol, icerik: adimIcerigi(node, kenarlar, lang),
         kod: paramMetni(node, "kod"), satir: node.satir, sutun: node.sutun,
         durum: paramMetni(node, "durum"),   // kanıt-ekseni turu: artefakt-yerel evre sinyali
       });
@@ -225,24 +232,40 @@ function kompaktRaflar(node: Dugum, tabanYol: string, ogeler: IskeletOge[]): voi
   }
 }
 
+/** Adım dosyasının sabit cümleleri. / The fixed sentences of a step file. */
+const STEP_FILE: Readonly<Record<Lang, { door: string; check: string; title: string; cone: string; edges: string }>> = {
+  tr: {
+    door: "> 🚪 Bu dosya bir Sarmal iskelet ürünüdür — plan ekseni: Faz → Blok → Katman → Adım.",
+    check: ">    Doğrula: `sarmal denetle .` · ilk temas kartı: `sarmal ogret`.",
+    title: "Adım", cone: "> Bağlam-konisi (Adım şeması) — orkestratör buradan prompt üretir.", edges: "bağlar (kenarlar)",
+  },
+  en: {
+    door: "> 🚪 This file was made by the Sarmal scaffold. Plan axis: Phase → Block → Layer → Step.",
+    check: ">    Verify: `sarmal denetle .` · first contact card: `sarmal ogret`.",
+    title: "Step", cone: "> Context cone (Step schema): the orchestrator builds its prompt from here.", edges: "links (edges)",
+  },
+};
+
 /** Adım için bağlam-konili markdown üretir. */
-function adimIcerigi(node: Dugum, kenarlar: Set<string>): string {
+function adimIcerigi(node: Dugum, kenarlar: Set<string>, lang: Lang): string {
   const kod = paramMetni(node, "kod") ?? node.ad;
   const ad = paramMetni(node, "ad") ?? kod;
+  const metin = STEP_FILE[lang];
+  const alanAdi = (x: string): string => wordFor(x, "field", lang);
   const s: string[] = [];
-  s.push("---", `kod: ${kod}`, `ad: ${ad}`, "tür: adım", "---", "");
+  s.push("---", `${alanAdi("kod")}: ${kod}`, `${alanAdi("ad")}: ${ad}`, `${alanAdi("tür")}: ${wordFor("adım", "root", lang)}`, "---", "");
   // davranış-katmanı turu (OGR-2.2): kapı tabelası — dosyayı İLK gören ajan yönünü bulur (yalnız
   // YENİ üretilen dosya; iskeletYaz mevcut dosyayı zaten ezmez — STR-4 kademe).
-  s.push("> 🚪 Bu dosya bir Sarmal iskelet ürünüdür — plan ekseni: Faz → Blok → Katman → Adım.", ">    Doğrula: `sarmal denetle .` · ilk temas kartı: `sarmal ogret`.", "");
-  s.push(`# 🍂 Adım: ${ad}  (${kod})`, "");
-  s.push("> Bağlam-konisi (Adım şeması) — orkestratör buradan prompt üretir.", "");
+  s.push(metin.door, metin.check, "");
+  s.push(`# 🍂 ${metin.title}: ${ad}  (${kod})`, "");
+  s.push(metin.cone, "");
   for (const alan of KONI_ALANLARI) {
-    s.push(`## ${alan}`, koniAlani(node, alan), "");
+    s.push(`## ${alanAdi(alan)}`, koniAlani(node, alan), "");
   }
   const kenarParams = node.parametreler.filter((p) => kenarlar.has(p.ad));
   if (kenarParams.length) {
-    s.push("## bağlar (kenarlar)");
-    for (const p of kenarParams) s.push(`- ${p.ad}: ${degerMetni(p.deger)}`);
+    s.push(`## ${metin.edges}`);
+    for (const p of kenarParams) s.push(`- ${alanAdi(p.ad)}: ${degerMetni(p.deger)}`);
     s.push("");
   }
   return s.join("\n");

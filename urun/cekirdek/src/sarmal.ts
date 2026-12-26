@@ -122,6 +122,7 @@ import { etkiMetni } from "./etki.ts";
 import { grafYuz } from "./graf.ts";
 import { sablonMetni, sablonTurleri, mimariDiyalog } from "./sablon.ts";
 import { designmdTema, temaDesignmd } from "./tema-designmd.ts";
+import { projectLanguage } from "./project-language.ts";
 import { cevir, etkinCiktiDili } from "./cevir.ts";
 import { yonergeIkiziDenetle, ikizRaporu, YONERGE_IKIZLERI, yokSaymaRaporu } from "./yonerge-ikizi.ts";   // KYN-MTR-A02: yönerge ikizi nöbeti kök kapısıdır, varlık denetiminden ayrıdır
 import { kokYuzeyiDenetle, kokYuzeyiRaporu } from "./kok-yuzeyi.ts";   // KYN-MTR-A04: kök yüzeyi nöbeti de kök kapısıdır ve varlık karnesine yazmaz
@@ -868,7 +869,7 @@ if (yol === "tema-md") {
   const disa = args.includes("--dışa");
   try {
     const icerik = readFileSync(dosya, "utf8");
-    console.log(disa ? temaDesignmd(ayristir(belirtecle(icerik))) : designmdTema(icerik));
+    console.log(disa ? temaDesignmd(ayristir(belirtecle(icerik))) : designmdTema(icerik, projectLanguage(dirname(dosya))));   // yeni metin projenin dilinde / new text speaks the project's language
     process.exit(0);
   } catch (e) {
     if (e instanceof SozDizimHatasi) { console.error(`✖ ${dosya}:${e.satir}:${e.sutun} — ${e.message}`); process.exit(2); }

@@ -38,6 +38,8 @@ import type { Hakem, SavunmaÇağır, MuzakereSonuç, KurtarmaKarar, KurtarmaStr
 import { muzakereEt, kurtar, cokEtmenÜret } from "./muzakere.ts";
 import { dagKur } from "./dag.ts";
 import { paralelYurut, paralelKumeler } from "./orkestra.ts";
+import { wordFor } from "./vocabulary.ts";
+import type { Lang } from "./vocabulary.ts";
 import { join } from "node:path";
 
 // ── Tipler ───────────────────────────────────────────────────────────────────
@@ -454,6 +456,18 @@ function yontemImzasi(üreticiÇıktı: EtmenÇıktı): string {
   return JSON.stringify([üreticiÇıktı.üretilenDosyalar ?? null, üreticiÇıktı.gerekçe ?? null]);
 }
 
+/** Kararın bir cümlelik özeti; İngilizcesi yalnız İngilizce dosyaya yazılır. / The verdict in one sentence; the English one goes into English files only. */
+function verdictText(karar: string, openFindings: number, lang: Lang): string {
+  if (lang === "tr") {
+    return karar === "kabul"
+      ? "Adım denetçi onayı + davranışsal kanıtla kabul edildi."
+      : `Döngü '${karar}' ile sonlandı — ${openFindings} açık bulgu.`;
+  }
+  return karar === "kabul"
+    ? "The step was accepted with the auditor's approval and behavioural evidence."
+    : `The loop ended with '${wordFor(karar, "value", lang, "karar")}' — open findings: ${openFindings}.`;
+}
+
 /** Döngü sonundan bir SZL-GEREKCE nesnesi kurar (A05 · çok-değerli kabul). */
 export function gerekceKur(
   adımKod: string,
@@ -465,9 +479,7 @@ export function gerekceKur(
   return {
     adım: adımKod,
     karar,
-    ne: karar === "kabul"
-      ? "Adım denetçi onayı + davranışsal kanıtla kabul edildi."
-      : `Döngü '${karar}' ile sonlandı — ${bulgular.length} açık bulgu.`,
+    ne: verdictText(karar, bulgular.length, "tr"),
     neden: karar === "kabul"
       ? "Denetçi izole incelemede davranışsal kanıt doğruladı; açık bulgu yok."
       : (bulgular.map((b) => b.mesaj).join(" · ") || "iterasyon limiti aşıldı"),
@@ -506,20 +518,25 @@ function sarDizgi(metin: string): string {
  * WIDGET (şema-doğrulanır: kayit.json Koşum mühür/karar enum'ları). Tarih/model
  * dışarıdan enjekte edilir (saf kalır — çekirdekte Date.now yok, STR-3.2 ruhu).
  * Dosyaya YAZMAZ — yazım HALKA-SENK-A05'in işi (adimGeriYaz).
+ * Alan adları, değerler ve motorun kendi cümlesi dosyanın dilindedir; başkasının cümlesi olduğu gibi kalır.
+ * Field names, values and the engine's own sentence are in the language of the file; other people's sentences stay.
  */
-export function kosumYaz(sonuç: DonguSonuç, ek?: { tarih?: string; model?: string }): string {
+export function kosumYaz(sonuç: DonguSonuç, ek?: { tarih?: string; model?: string }, lang: Lang = "tr"): string {
   const d = durakOzetle(sonuç);
+  const ad = (alan: string): string => wordFor(alan, "field", lang);
+  const deger = (alan: string, x: string): string => wordFor(x, "value", lang, alan);
+  const özet = lang === "tr" || d.özet !== verdictText(d.karar, sonuç.ertelenenler.length, "tr") ? d.özet : verdictText(d.karar, sonuç.ertelenenler.length, lang);
   const parcalar = [
-    `kod: KSM-${d.adım}`,
-    `ne: ${sarDizgi(`ŞEF koşusu: ${d.özet}`)}`,
-    `mühür: ${d.mühür}`,
-    `karar: ${d.karar}`,
-    `iterasyon: ${sonuç.iterasyonlar.length}`,
+    `${ad("kod")}: KSM-${d.adım}`,
+    `${ad("ne")}: ${sarDizgi(`${lang === "tr" ? "ŞEF koşusu" : "Orchestrator run"}: ${özet}`)}`,
+    `${ad("mühür")}: ${deger("mühür", d.mühür)}`,
+    `${ad("karar")}: ${deger("karar", d.karar)}`,
+    `${ad("iterasyon")}: ${sonuç.iterasyonlar.length}`,
   ];
-  if (d.kanıt) parcalar.push(`kanıt: ${sarDizgi(d.kanıt)}`);
-  if (ek?.tarih) parcalar.push(`tarih: ${sarDizgi(ek.tarih)}`);
-  if (ek?.model) parcalar.push(`model: ${sarDizgi(ek.model)}`);
-  return `koşu: Koşum( ${parcalar.join(", ")} )`;
+  if (d.kanıt) parcalar.push(`${ad("kanıt")}: ${sarDizgi(d.kanıt)}`);
+  if (ek?.tarih) parcalar.push(`${ad("tarih")}: ${sarDizgi(ek.tarih)}`);
+  if (ek?.model) parcalar.push(`${ad("model")}: ${sarDizgi(ek.model)}`);
+  return `${ad("koşu")}: ${wordFor("Koşum", "type", lang)}( ${parcalar.join(", ")} )`;
 }
 
 /**

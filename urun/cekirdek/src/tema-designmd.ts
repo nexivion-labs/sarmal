@@ -9,9 +9,14 @@
 //   Eşleme (EN ↔ TR):  primary↔ana · secondary↔ikincil · tertiary↔üçüncül ·
 //   neutral↔nötr · h1↔h1 · body-md↔gövde · label-caps↔etiket ·
 //   colors↔renkler · typography↔tipografi · rounded↔yuvarlaklık · spacing↔boşluk.
+//
+//   DİL (IKD-DIL-A04): Tema metni istenen dilde yazılır; asıl adlar Türkçedir ve sözlükten çevrilir.
+//   LANGUAGE: the theme text is written in the requested language, with the words of the vocabulary.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import type { Program, Dugum } from "./sozdizim.ts";
+import { wordFor, writtenForm } from "./vocabulary.ts";
+import type { Lang } from "./vocabulary.ts";
 
 // ── eşleme tabloları (DESIGN.md EN ↔ Sarmal TR) ──────────────────────────────
 const RENK: Record<string, string> = { primary: "ana", secondary: "ikincil", tertiary: "üçüncül", neutral: "nötr" };
@@ -26,19 +31,23 @@ const RENK_TERS = ters(RENK);
 const TIPO_TERS = ters(TIPO);
 
 // ═══ D3: DESIGN.md → Tema .sar ═══════════════════════════════════════════════
-export function designmdTema(md: string): string {
+export function designmdTema(md: string, lang: Lang = "tr"): string {
+  const alan = (ad: string): string => wordFor(ad, "field", lang);
+  // DESIGN.md renk rolleri zaten İngilizcedir; yalnız Türkçe metinde çevrilir. / The colour roles of DESIGN.md are English already.
+  const renk = (x: string): string => (lang === "tr" && Object.hasOwn(RENK, x) ? RENK[x]! : x);
+  const yazi = (x: string): string => (Object.hasOwn(TIPO, x) ? wordFor(TIPO[x]!, "mapKey", lang, "tipografi") : x);
   const kok = yamlAyristir(frontmatterCek(md));
   const overview = bolumCek(md, "Overview");
-  const ad = String((kok as Record<string, unknown>).name ?? "Tema");
+  const ad = String((kok as Record<string, unknown>).name ?? wordFor("Tema", "type", lang));
   const kod = "TEM-" + ad.replace(/\s+/g, "");
-  const ne = overview || `${ad} teması`;
+  const ne = overview || (lang === "tr" ? `${ad} teması` : `${ad} theme`);
 
-  const satirlar: string[] = [`Tema( kod: ${kod}, ne: ${JSON.stringify(ne)} ) {`];
+  const satirlar: string[] = [`${wordFor("Tema", "type", lang)}( ${alan("kod")}: ${kod}, ${alan("ne")}: ${JSON.stringify(ne)} ) {`];
   const k = kok as Record<string, unknown>;
-  if (nesne(k.colors))     satirlar.push(`  renkler: { ${harita(k.colors, (x) => RENK[x] ?? x, (v) => String(v))} }`);
-  if (nesne(k.typography)) satirlar.push(`  tipografi: { ${harita(k.typography, (x) => TIPO[x] ?? x, tipoDuz)} }`);
-  if (nesne(k.rounded))    satirlar.push(`  yuvarlaklık: { ${harita(k.rounded, (x) => x, (v) => String(v))} }`);
-  if (nesne(k.spacing))    satirlar.push(`  boşluk: { ${harita(k.spacing, (x) => x, (v) => String(v))} }`);
+  if (nesne(k.colors))     satirlar.push(`  ${alan("renkler")}: { ${harita(k.colors, renk, (v) => String(v))} }`);
+  if (nesne(k.typography)) satirlar.push(`  ${alan("tipografi")}: { ${harita(k.typography, yazi, tipoDuz)} }`);
+  if (nesne(k.rounded))    satirlar.push(`  ${alan("yuvarlaklık")}: { ${harita(k.rounded, (x) => x, (v) => String(v))} }`);
+  if (nesne(k.spacing))    satirlar.push(`  ${alan("boşluk")}: { ${harita(k.spacing, (x) => x, (v) => String(v))} }`);
   satirlar.push("}");
   return satirlar.join("\n") + "\n";
 }
@@ -69,13 +78,13 @@ export function temaDesignmd(program: Program): string {
   if (ne) yaml.push(`description: ${ne}`);
 
   const renkler = haritaOku(tema, "renkler");
-  if (renkler.length) { yaml.push("colors:"); for (const [k, v] of renkler) yaml.push(`  ${RENK_TERS[k] ?? k}: "${v}"`); }
+  if (renkler.length) { yaml.push("colors:"); for (const [k, v, yazim] of renkler) yaml.push(`  ${RENK_TERS[k] ?? yazim}: "${v}"`); }
 
   const tipo = haritaOku(tema, "tipografi");
   if (tipo.length) {
     yaml.push("typography:");
-    for (const [k, v] of tipo) {
-      yaml.push(`  ${TIPO_TERS[k] ?? k}:`);
+    for (const [k, v, yazim] of tipo) {
+      yaml.push(`  ${TIPO_TERS[k] ?? yazim}:`);
       const [ff, fs] = tipoBol(v);
       if (ff) yaml.push(`    fontFamily: ${ff}`);
       if (fs) yaml.push(`    fontSize: ${fs}`);
@@ -111,10 +120,11 @@ function param(d: Dugum, ad: string): string | undefined {
 function ozellik(d: Dugum, ad: string): string | undefined {
   return d.ozellikler.find((o) => o.ad === ad)?.deger.metin;
 }
-function haritaOku(d: Dugum, ad: string): Array<[string, string]> {
+/** Çiftler: asıl anahtar, değer, dosyada yazan anahtar. / Pairs: canonical key, value, key as written in the file. */
+function haritaOku(d: Dugum, ad: string): Array<[string, string, string]> {
   const o = d.ozellikler.find((x) => x.ad === ad);
   if (!o || o.deger.tur !== "harita") return [];
-  return (o.deger.ciftler ?? []).map((c) => [c.ad, c.deger.metin ?? ""] as [string, string]);
+  return (o.deger.ciftler ?? []).map((c) => [c.ad, c.deger.metin ?? "", writtenForm(c)] as [string, string, string]);
 }
 
 // ── DESIGN.md ayrıştırma (frontmatter + bölüm + mini-YAML) ────────────────────
