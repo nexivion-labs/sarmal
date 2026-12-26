@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import type { FilterProject, FilterSettings } from "./git-filter-core.ts";
 
 /** `own` bu ağacın, `main` ana ağacın kayıt klasörüdür; ana ağaçta ikisi birdir. / `own` is the folder of this tree, `main` that of the main tree. */
@@ -26,13 +26,15 @@ const TEMPORARY = ".sarmal-tmp";
 // ── YAZMA / WRITING ──────────────────────────────────────────────────────────
 
 /**
- * Dosyayı bütün hâlde değiştirir: yanına yazar, diske indirir, sonra adını verir. Yarıda kesilen iş eski dosyayı bırakır.
+ * Dosyayı bütün hâlde değiştirir: geçici ada yazar, diske indirir, sonra adını verir. Yarıda kesilen iş eski dosyayı bırakır.
  * Geçici ad sürece özgüdür, çünkü iki pencere aynı dosyayı aynı anda yazabilir. `still` ad verilmeden hemen önce sorulur.
- * Replaces a file as a whole: writes next to it, flushes, then renames. An interrupted run leaves the old file. The temporary
- * name belongs to the process, because two windows may write one file at the same time. `still` is asked just before the rename.
+ * `folder` geçici dosyanın yeridir: git'in klasöründe durursa kesilen işin kalıntısı kullanıcının işlemesine giremez.
+ * Replaces a file as a whole: writes to a temporary name, flushes, then renames. An interrupted run leaves the old file. The
+ * temporary name belongs to the process, because two windows may write one file at the same time. `still` is asked just before
+ * the rename. `folder` is the place of the temporary file: in the folder of git the rest of a cut run cannot get into a commit.
  */
-export function writeFileAtomic(path: string, bytes: Uint8Array, still: () => boolean = () => true): boolean {
-  const temporary = `${path}.${process.pid}-${Math.random().toString(36).slice(2, 8)}${TEMPORARY}`;
+export function writeFileAtomic(path: string, bytes: Uint8Array, still: () => boolean = () => true, folder = dirname(path)): boolean {
+  const temporary = join(folder, `${basename(path)}.${process.pid}-${Math.random().toString(36).slice(2, 8)}${TEMPORARY}`);
   let mode: number | undefined;
   try { mode = statSync(path).mode & 0o7777; } catch { /* yeni dosya / a new file */ }
   try {
@@ -42,7 +44,12 @@ export function writeFileAtomic(path: string, bytes: Uint8Array, still: () => bo
     if (!still()) { rmSync(temporary, { force: true }); return false; }
     renameSync(temporary, path);
     return true;
-  } catch (error) { rmSync(temporary, { force: true }); throw error; }
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    // Git klasörü başka bir birimdeyse geçici dosya yanına yazılır. / When the folder of git is on another volume the temporary file goes beside the file.
+    if ((error as NodeJS.ErrnoException).code === "EXDEV" && folder !== dirname(path)) return writeFileAtomic(path, bytes, still);
+    throw error;
+  }
 }
 
 /** Ölmüş bir sürecin yarım bıraktığı yazma mı? / Is this a write a dead process left unfinished? */
@@ -50,6 +57,11 @@ export function isAbandonedWrite(name: string): boolean {
   if (!name.endsWith(TEMPORARY)) return false;
   const pid = Number(/\.(\d+)-\w+\.sarmal-tmp$/u.exec(name)?.[1]);
   return !(pid > 0) || pid === process.pid || !processLives(pid);
+}
+
+/** Klasördeki yarım yazmaları siler. / Removes the unfinished writes in a folder. */
+export function clearAbandonedWrites(folder: string): void {
+  try { for (const name of readdirSync(folder)) if (isAbandonedWrite(name)) rmSync(join(folder, name), { force: true }); } catch { /* klasör yok ya da salt okunur / no folder, or read-only */ }
 }
 
 export function processLives(pid: number): boolean {

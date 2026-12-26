@@ -258,6 +258,11 @@ export async function lockProject(project: LanguageProject, storage: string): Pr
   return () => { clearInterval(beat); if (mine()) rmSync(file, { force: true }); removeEmpty(dirname(file)); };
 }
 
+/** Ölmüş bir pencerenin kilidini, onu alıp bırakarak kaldırır. / Removes the lock of a dead window by taking it and letting it go. */
+export async function dropDeadLock(project: LanguageProject, storage: string): Promise<void> {
+  try { if (existsSync(lockFile(project, storage)) && !lockIsHeld(project, storage)) (await lockProject(project, storage))?.(); } catch { /* salt okunur klasör / a read-only folder */ }
+}
+
 // ── ÖZGÜN HÂL / THE ORIGINALS ────────────────────────────────────────────────
 
 /** Git bu klasörde çalışmıyorsa nedeni: bulunamadı ya da kendisi reddediyor. / Why git does not work in this folder, if it does not: it was not found, or it refuses. */

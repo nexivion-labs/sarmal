@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { install, misplacedFiles, refreshIndex, remove, repair, restoreRepositoryLanguage, status } from "../src/git-filter.ts";
 import { objectName } from "../src/git-filter-program.ts";
@@ -270,6 +270,21 @@ test("sahne tazelemesi sahnelenmiş içeriği ve git'in bakmadığı dosyaları 
   await refreshIndex(repo.root, undefined, OPTIONS);
   assert.equal(repo.git("ls-files", "-s", "-v"), before);
   assert.equal(repo.dirty(), dirty);
+});
+
+test("sahneyi yerine koyarken ölen pencerenin kilidi tanınır ve kalkar; başka bir git'in kilidine dokunulmaz", async () => {
+  const repo = project(), at = (name: string): string => join(repo.root, ".git", name), dead = `index.sarmal-${2 ** 22 + 4321}`;
+  await repo.toEnglish();
+  copyFileSync(at("index"), at(dead));
+  linkSync(at(dead), at("index.lock"));
+  await refreshIndex(repo.root, undefined, OPTIONS);
+  assert.deepEqual([existsSync(at(dead)), existsSync(at("index.lock")), repo.dirty()], [false, false, ""]);
+
+  copyFileSync(at("index"), at(dead));
+  writeFileSync(at("index.lock"), "");
+  await assert.rejects(refreshIndex(repo.root, undefined, OPTIONS), /index\.lock/u);
+  assert.deepEqual([existsSync(at(dead)), existsSync(at("index.lock"))], [false, true]);
+  assert.deepEqual(readdirSync(at("")).filter((name) => name.startsWith("index.sarmal")), []);
 });
 
 test("boşluklu PATH ve NODE_OPTIONS süzgeci bozmaz", async () => {

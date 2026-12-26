@@ -101,8 +101,8 @@ export const isEnglish = (text: string): boolean => /\b(?:Step|Phase|Decision|Pr
 
 // ── İKİNCİ SÜREÇ / THE SECOND PROCESS ────────────────────────────────────────
 
-/** Gerçek bir ikinci pencere. `at` verilirse o dosyada kill -9 ile ölür. / A real second window. With `at` it dies by kill -9 at that file. */
-export function startWindow(options: { root: string; action: "agree" | "undo" | "stop" | "follow" | "start"; language?: Lang; at?: number; go?: string }): { ready: () => Promise<void>; done: Promise<string> } {
+/** Gerçek bir ikinci pencere. `at` verilirse o dosyada ya da git ölçerken kill -9 ile ölür. / A real second window. With `at` it dies by kill -9 at that file, or while git measures. */
+export function startWindow(options: { root: string; action: "agree" | "undo" | "stop" | "follow" | "start"; language?: Lang; at?: number | "measuring"; go?: string }): { ready: () => Promise<void>; done: Promise<string> } {
   const child = spawn(process.execPath, [fileURLToPath(new URL("./language-switch-child.ts", import.meta.url)), JSON.stringify({ language: editor.language, ...options, storage: editor.storage })],
     { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, TMPDIR: LAB } });   // ölen sürecin geçici klasörü bizimkiyle silinir / the temporary folder of a killed process goes with ours
   let out = "";

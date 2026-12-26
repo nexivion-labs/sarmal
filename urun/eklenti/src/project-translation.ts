@@ -38,8 +38,9 @@ import { Knowledge, storedForm } from "./git-filter-program.ts";
 import { languageVotes, repositoryLanguage } from "./git-filter.ts";
 import {
   digestOf, gitContents, gitHolds, gitIndex, gitIsBusy, GitMissing, gitTrouble, inTree, LanguageChoices, lockProject, Originals, otherLanguage, pathKey,
-  rootFile, rootLanguage, sarFiles, writeFileAtomic, type Answer, type LanguageProject, type SwitchRecord,
+  rootFile, rootLanguage, sarFiles, type Answer, type LanguageProject, type SwitchRecord,
 } from "./language-project.ts";
+import { clearAbandonedWrites, writeFileAtomic } from "./working-tree-record.ts";
 
 // ── METİN / TEXT ─────────────────────────────────────────────────────────────
 
@@ -359,7 +360,8 @@ async function carryOut(request: TranslationRequest): Promise<TranslationResult>
   const known = new Knowledge(join(project.git?.common ?? tree, "sarmal")), breathe = breather();
   // Kaydı yitmiş çevrilmiş proje: kök dosya diskte zaten istenen dilde. / A translated project without a record: its root file is in the wanted language on the disk already.
   const lost = !before && !homeward && project.git !== undefined && await strandedHome(project, git) === home;
-  const resumed = before?.open !== undefined || lost, only = before?.open?.language === language ? before.open.left : undefined;
+  if (project.git) for (const folder of new Set([project.git.common, project.git.directory])) clearAbandonedWrites(join(folder, "sarmal"));
+  const resumed = before?.open !== undefined || lost, only = before?.open?.language === language && before.open.left?.length ? before.open.left : undefined;
   const switched = resumed || (before?.view ?? "stored") !== (homeward ? "stored" : language);
 
   const read = (path: string): Buffer | undefined => { try { return readFileSync(path); } catch { return undefined; } };
@@ -434,7 +436,7 @@ async function carryOut(request: TranslationRequest): Promise<TranslationResult>
       if (reason) { left.set(path, reason); if (!homeward && LASTING.has(reason)) note(path, bytes, findSourceLanguage(text)); return; }
       const file = { path, before: text, after: (next as { text: string }).text, mark, unsaved }, edits = (next as { edits: TextEdit[] }).edits;
       if (next.keep || !switched) copies.keep(path, Buffer.from(mark + text), Buffer.from(mark + file.after));
-      const outcome = await put(host, file, bytes, edits);
+      const outcome = await put(host, project, file, bytes, edits);
       if (outcome === "failed") { left.set(path, "failed"); return; }
       if (outcome === "changed") continue;
       changed.set(path, { path, unsaved: file.unsaved });
@@ -470,24 +472,23 @@ async function carryOut(request: TranslationRequest): Promise<TranslationResult>
   const rest = [...waiting].filter((path) => existsSync(path)).sort(), files = [...changed.values()];
   let finished = false, trouble: Trouble | undefined;
   try {
-    record.open = { language, answer, left: rest.map((path) => relative(tree, path)) };
-    choices.setRecord(project, record, except);
     if (project.git) {
-      if (homeward && rest.length === 0) await filter.remove(project, except);
+      if (homeward && rest.length === 0) {
+        // Boş liste süzgeci bırakır: her dosya evde, yalnız git henüz ölçmedi. / An empty list lets the filter go: every file is at home, only git has not measured yet.
+        choices.setRecord(project, { ...record, open: { language, answer, left: [] } }, except);
+        await filter.remove(project, except);
+      }
       const again = resumed && !only ? await all() : [...new Set([...(only ?? []).map((name) => join(tree, name)), ...files.filter((f) => !f.unsaved).map((f) => f.path)])];
       if (again.length > 0) await filter.refresh(project, again);
     }
-    if (rest.length === 0) {
+    // Kalanların adı en son yazılır; ondan önce kesilen iş her dosyaya yeniden bakar. / The names of the rest are written last; a run that is cut before that looks at every file again.
+    if (rest.length > 0) choices.setRecord(project, { ...record, open: { language, answer, left: rest.map((path) => relative(tree, path)) } }, except);
+    else {
       choices.setAnswer(project, answer);
       choices.setRecord(project, homeward ? undefined : { view: language, repository: home, untouched: homes.untouched }, except);
       finished = true;
     }
-  } catch (error) {
-    trouble = troubleOf(error);
-    host.log?.(error);
-    // Neyin eksik kaldığı bilinmiyor; sonraki tur baştan bakar. / What is missing is not known; the next run looks at everything again.
-    try { choices.setRecord(project, { ...record, open: { language, answer } }, except); } catch { /* ilk yazılan kayıt duruyor / the record written first is still there */ }
-  }
+  } catch (error) { trouble = troubleOf(error); host.log?.(error); }
   return {
     state: "done", changed: files, left: [...left].map(([path, reason]) => ({ path, reason })), original: home, filterStays: homeward && !finished,
     translated: [...files.map((f) => f.path), ...(only ? [] : earlier.filter((path) => !changed.has(path)))], switched,
@@ -516,7 +517,7 @@ export async function restoreFiles({ project, language, host, storage, filter }:
         const next = edits ? { kind: "write" as const, text: original!, edits } : planTranslation(text, language, () => false), reason = next.kind === "leave" ? next.reason : blockedBy(path);
         if (next.kind === "same") continue;
         if (reason) { left.push({ path, reason }); continue; }
-        const file = { path, before: text, after: (next as { text: string }).text, mark, unsaved }, outcome = await put(host, file, bytes, (next as { edits: TextEdit[] }).edits);
+        const file = { path, before: text, after: (next as { text: string }).text, mark, unsaved }, outcome = await put(host, project, file, bytes, (next as { edits: TextEdit[] }).edits);
         if (outcome === "done") changed.push({ path, unsaved: file.unsaved }); else left.push({ path, reason: outcome });
       } catch (error) { left.push({ path, reason: leftBy(error) }); host.log?.(error, path); }
     }
@@ -543,8 +544,10 @@ export function blockedBy(path: string): LeftReason | undefined {
 interface NewText { path: string; before: string; after: string; mark: string; unsaved: boolean }
 
 /** Metni editöre ya da diske koyar. / Puts the text into the editor or onto the disk. */
-async function put(host: TranslationHost, file: NewText, bytes: Buffer, edits: readonly TextEdit[]): Promise<"done" | "changed" | "failed"> {
+async function put(host: TranslationHost, { git }: LanguageProject, file: NewText, bytes: Buffer, edits: readonly TextEdit[]): Promise<"done" | "changed" | "failed"> {
   const open = host.openFile(file.path), next = Buffer.from(file.mark + file.after);
+  // Kilit bu klasörde durduğu için klasör iş boyunca vardır. / The lock lives in this folder, so it exists during the work.
+  const write = (still: () => boolean): boolean => writeFileAtomic(file.path, next, still, git && join(git.common, "sarmal"));
   if ((open?.isDirty() ?? false) !== file.unsaved) return "changed";                // kullanıcı bu arada yazdı ya da kaydetti / the user typed or saved meanwhile
   if (open && open.text() === file.before) {
     if (!await open.edit(edits)) return "failed";
@@ -553,9 +556,9 @@ async function put(host: TranslationHost, file: NewText, bytes: Buffer, edits: r
     if (!await open.save()) { file.unsaved = true; return "done"; }
     // Kaydetmeye başka kancalar da karışabilir (boşluk kırpma gibi); diskte yalnız çeviri durmalıdır. / Other hooks may join a save (such as trimming spaces); only the translation may stand on the disk.
     const saved = readFileSync(file.path);
-    if (!saved.equals(next) && !open.isDirty()) writeFileAtomic(file.path, next, () => readFileSync(file.path).equals(saved));
+    if (!saved.equals(next) && !open.isDirty()) write(() => readFileSync(file.path).equals(saved));
     return "done";
   }
   if (file.unsaved) return "changed";
-  return writeFileAtomic(file.path, next, () => readFileSync(file.path).equals(bytes)) ? "done" : "changed";
+  return write(() => readFileSync(file.path).equals(bytes)) ? "done" : "changed";
 }

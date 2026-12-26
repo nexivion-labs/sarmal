@@ -28,7 +28,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { execFile } from "node:child_process";
-import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
+import { constants, copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { ayristir } from "../../cekirdek/src/ayristirici.ts";
@@ -45,7 +45,7 @@ import { launcherScript } from "./git-filter-launcher.ts";
 import { decode, Knowledge, objectName, ObjectReader, parseIndex, storedForm, writeAtomically } from "./git-filter-program.ts";
 import type { IndexEntry } from "./git-filter-program.ts";
 import { GitError, gitFailure, GitMissing } from "./language-project.ts";
-import { filterIsNeeded, LOCK_FILE, needsFilter, RECORD_FILE, removeEmpty, settingsOf, writeSettings } from "./working-tree-record.ts";
+import { filterIsNeeded, LOCK_FILE, needsFilter, processLives, RECORD_FILE, removeEmpty, settingsOf, writeSettings } from "./working-tree-record.ts";
 import type { RecordPlace } from "./working-tree-record.ts";
 
 export type { FilterProject } from "./git-filter-core.ts";
@@ -420,9 +420,9 @@ export async function install(repoRoot: string, language: Lang, options: FilterO
 async function erase(place: Place): Promise<void> {
   writeAttributes(place.attributes, undefined);
   await clearConfig(place.git);
-  let names: string[] = [];
-  try { names = readdirSync(place.folder); } catch { /* klasör yok / no folder */ }
-  for (const name of names) if (name !== RECORD_FILE && name !== LOCK_FILE) rmSync(join(place.folder, name), { recursive: true, force: true });
+  const names = (folder: string): string[] => { try { return readdirSync(folder); } catch { return []; } };
+  for (const name of names(place.folder)) if (name !== RECORD_FILE && name !== LOCK_FILE) rmSync(join(place.folder, name), { recursive: true, force: true });
+  for (const name of names(dirname(place.attributes))) if (/^\.sarmal-\d+-\w+\.tmp$/u.test(name)) rmSync(join(dirname(place.attributes), name), { force: true });   // yarıda kesilmiş yazma / an interrupted write
   removeEmpty(place.folder);
 }
 
@@ -560,6 +560,7 @@ export async function refreshIndex(repoRoot: string, paths?: readonly string[], 
   const index = resolve(git.root, (await git.run(["rev-parse", "--git-path", "index"])).trimEnd()), copy = `${index}.sarmal-${process.pid}`, env = { GIT_INDEX_FILE: copy };
   const stamp = (): string => { const s = statSync(index, { bigint: true }); return `${s.ino}:${s.size}:${s.mtimeNs}`; };
   if (!existsSync(index)) return;
+  clearDeadIndexWork(dirname(index));
   try {
     for (let attempt = 0; attempt < 4; attempt++) {
       const before = stamp();
@@ -579,13 +580,33 @@ export async function refreshIndex(repoRoot: string, paths?: readonly string[], 
   } finally { for (const file of [copy, `${copy}.lock`]) rmSync(file, { force: true }); }
 }
 
-/** Git'in sahne kilidini, yeni sahneyi içine koyarak alır. / Takes git's lock of the index with the new index inside it. */
+/**
+ * Git'in sahne kilidini, yeni sahneyi içine koyarak alır. Kilit kopyanın ikinci adıdır: bir anda doğar ve süreç o anda ölürse kimin olduğu bellidir.
+ * Takes git's lock of the index with the new index inside it. The lock is a second name of the copy: it is there at once, and when the
+ * process dies at that moment one can tell whose it is.
+ */
 async function takeIndexLock(lock: string, content: string): Promise<void> {
   for (let waited = 0; ; waited += 100) {
-    try { copyFileSync(content, lock, constants.COPYFILE_EXCL); return; }
-    catch (error) { if ((error as NodeJS.ErrnoException).code !== "EEXIST" || waited >= 3_000) throw error; }
+    try {
+      try { linkSync(content, lock); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code === "EEXIST") throw error; copyFileSync(content, lock, constants.COPYFILE_EXCL); }   // ikinci ad tanımayan disk / a disk without second names
+      return;
+    } catch (error) { if ((error as NodeJS.ErrnoException).code !== "EEXIST" || waited >= 3_000) throw error; }
     await new Promise((done) => { setTimeout(done, 100); });
   }
+}
+
+/** Ölmüş bir pencerenin sahne kopyasını ve onunla aynı dosya olan kilidi siler; başkasının kilidine dokunmaz. / Removes the index copy of a dead window and the lock that is the same file; the lock of anybody else stays. */
+export function clearDeadIndexWork(gitDirectory: string): void {
+  try {
+    for (const name of readdirSync(gitDirectory)) {
+      const pid = Number(/^index\.sarmal-(\d+)(?:\.lock)?$/u.exec(name)?.[1]);
+      if (!(pid > 0) || pid === process.pid || processLives(pid)) continue;
+      const copy = join(gitDirectory, name), lock = join(gitDirectory, "index.lock");
+      if (existsSync(lock) && statSync(lock).ino === statSync(copy).ino) rmSync(lock);
+      rmSync(copy, { force: true });
+    }
+  } catch { /* klasör okunamıyor; git kendi sözünü söyler / the folder cannot be read; git tells by itself */ }
 }
 
 // ── KALDIRMA / REMOVAL ───────────────────────────────────────────────────────

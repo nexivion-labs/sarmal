@@ -38,7 +38,7 @@ export interface OpenSwitch {
   language: Lang;
   /** İş bitince hatırlanacak cevap; yalnız işin sahibi olan projede durur. / The answer to remember at the end; only at the project that owns the work. */
   answer?: Answer;
-  /** Yalnız bu dosyalar kaldı (ağaca göreli); yoksa her dosyaya yeniden bakılır. / Only these files are left (relative to the tree); without it every file is looked at again. */
+  /** Yalnız bu dosyalar kaldı (ağaca göreli). Yoksa ya da boşsa her dosyaya yeniden bakılır; boş liste bütün dosyaların evde olduğunu söyler. / Only these files are left (relative to the tree). When missing or empty every file is looked at again; an empty list says that all files are at home. */
   left?: string[];
 }
 

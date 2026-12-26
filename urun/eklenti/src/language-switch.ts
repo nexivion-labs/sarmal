@@ -25,8 +25,9 @@ import type { TextEdit } from "../../cekirdek/src/translate-text.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
 import { bicimAskisi } from "./bicimlendir.ts";
 import { documentLanguage } from "./document-language.ts";
+import { clearDeadIndexWork } from "./git-filter.ts";
 import {
-  gitIsBusy, isInside, LanguageChoices, lockIsHeld, lockProject, otherLanguage, pathKey, projectsAround, pruneOriginals, rootLanguage,
+  dropDeadLock, gitIsBusy, isInside, LanguageChoices, lockIsHeld, lockProject, otherLanguage, pathKey, projectsAround, pruneOriginals, rootLanguage,
   type Answer, type LanguageChoice, type LanguageProject, type SwitchRecord,
 } from "./language-project.ts";
 import { gitProgram, Refusal } from "./language-switch-git.ts";
@@ -263,8 +264,8 @@ export class LanguageSwitch implements vscode.Disposable {
     for (const project of [...projects.values()].sort((a, b) => a.root.length - b.root.length)) {
       if (this.closed) return;
       const goal = await this.goalOf(project);
-      if (!goal) { if (start) await this.checkGit(project, told); continue; }
-      if (this.choices.record(project)?.open?.left) { await this.goOn(project); continue; }
+      if (!goal) { if (start) { await this.checkGit(project, told); await dropDeadLock(project, this.options.storage); } continue; }
+      if (this.choices.record(project)?.open?.left?.length) { await this.goOn(project); continue; }
       const key = `${goal.language} ${goal.answer}`, group = late.get(key) ?? { goal, projects: [] };
       late.set(key, group);
       group.projects.push(project);
@@ -419,7 +420,9 @@ export class LanguageSwitch implements vscode.Disposable {
   }
 
   private isBlocked(project: LanguageProject): boolean {
-    return gitIsBusy(project.git) || (project.git !== undefined && existsSync(join(project.git.directory, "index.lock"))) || lockIsHeld(project, this.options.storage);
+    const { git } = project, indexIsLocked = (): boolean => git !== undefined && existsSync(join(git.directory, "index.lock"));
+    if (git && indexIsLocked()) clearDeadIndexWork(git.directory);
+    return indexIsLocked() || gitIsBusy(git) || lockIsHeld(project, this.options.storage);
   }
   private isDue({ project, wish, files, next }: Waiting): boolean {
     if (this.isBlocked(project)) return false;
@@ -460,7 +463,7 @@ export class LanguageSwitch implements vscode.Disposable {
   private async goOn(project: LanguageProject): Promise<void> {
     const goal = await this.goalOf(project);
     if (!goal) return;
-    if (!this.choices.record(project)?.open?.left) { await this.carry([project], goal, "by itself"); return; }
+    if (!this.choices.record(project)?.open?.left?.length) { await this.carry([project], goal, "by itself"); return; }
     await this.bring(project, goal, "by itself", true);
     this.showStatus();
   }

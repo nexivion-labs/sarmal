@@ -10,7 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { after, afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   agree, answers, changedFiles, closeWindows, editor, EN, FILES, filterIsThere, freshEditor, gitFilterWith, isEnglish, missingButtons, openWindow, PLAN,
@@ -206,6 +206,41 @@ test("kill -9 in the middle of every direction: the next start finishes it in th
     await openWindow([repo.root]).start();
     if (home) assertAtHome(repo, files);
   }
+});
+
+test("a run that dies after the last file, before git has measured, is finished too", async () => {
+  // "waits": bir dosya yazılamadığı için beklerken de ötekilerin ölçümü eksik kalmaz. / "waits": also when a file waits because it cannot be written the others are measured.
+  for (const how of ["agree", "stop", "undo", "waits"] as const) {
+    freshEditor();
+    const files = { ...FILES, "kapalı/plan.sar": plan("K") }, repo = Repo.create(files), action = how === "waits" ? "agree" : how, locked = join(repo.root, "kapalı");
+    if (how === "stop") (await agree(repo.root)).dispose();
+    if (how === "waits") chmodSync(locked, 0o555);
+    try {
+      assert.match(await startWindow({ root: repo.root, action, at: "measuring" }).done, /^SIGKILL/u);
+      assert.notEqual(repo.dirty(), "", `${how}: the files are done and git has not measured them`);
+      show(repo.root, PLAN);
+      await openWindow([repo.root]).start();
+      assert.equal(repo.dirty(), "", how);
+      if (action === "agree") assert.equal(changedFiles(repo, files).length, how === "waits" ? 3 : 4); else assertAtHome(repo, files);
+    } finally { chmodSync(locked, 0o755); }
+  }
+});
+
+test("while the files change nothing of ours stands between them, so a cut run leaves nothing a commit could take along", async () => {
+  const repo = Repo.create(many(12)), seen = new Set<string>(), watcher = watch(join(repo.root, "is"), (_, name) => { seen.add(String(name)); });
+  try {
+    const s = await agree(repo.root);
+    await s.stopCommand();
+    await until(() => seen.size > 5, 5_000);
+  } finally { watcher.close(); }
+  assert.deepEqual([...seen].filter((name) => !name.endsWith(".sar")), []);
+  // Yarım bir yazma git'in klasöründe kalmışsa sonraki iş onu siler. / When half a write was left in the folder of git the next work removes it.
+  mkdirSync(join(repo.root, ".git/sarmal"));
+  writeFileSync(join(repo.root, `.git/sarmal/plan.sar.${2 ** 22 + 4321}-x.sarmal-tmp`), "half");
+  show(repo.root, PLAN);
+  answers.push(EN.translate);
+  await openWindow([repo.root]).translateCommand();
+  assert.deepEqual(readdirSync(join(repo.root, ".git/sarmal")).filter((name) => name.includes("tmp")), []);
 });
 
 test("Undo after a resumed switch brings every file back, not only those of the second half; also in a folder without git", async () => {
