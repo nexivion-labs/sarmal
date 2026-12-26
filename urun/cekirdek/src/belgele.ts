@@ -17,6 +17,8 @@
 
 import { belirtecle } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
+import { canonicalOf, wordFor } from "./vocabulary.ts";
+import type { Lang } from "./vocabulary.ts";
 
 // ── belge gövdesi: XML bölüm tag'lerini MD'ye indir ─────────────────────────
 
@@ -65,10 +67,11 @@ export function belgeGovdesiMd(belge: string, derinlik = 4): string {
     const once = belge.slice(son, e.index).trim();
     if (once) cikti.push(ortakGirintiKirp(once));
     const [, tag, oznHam, govde] = e;
-    if (tag === "şekil" || tag === "sekil") {
+    if (canonicalOf(tag, "docTag") === "şekil" || tag === "sekil") {
       const o = oznitelikler(oznHam);
-      const baslik = o.get("ad") ?? "Şekil";
-      const kaynak = o.get("kaynak");
+      // Etiketin nitelikleri de iki dilde yazılır; adsız şekil kendi etiketinin dilinde anılır. / The attributes are read in both languages too.
+      const baslik = o.get("ad") ?? o.get("name") ?? (tag === wordFor("şekil", "docTag", "en") ? "Diagram" : "Şekil");
+      const kaynak = o.get("kaynak") ?? o.get("source");
       // class'lı HTML: eklenti önizleme CSS'i boyar; GitHub/düz MD'de metin yine görünür.
       cikti.push(`<p class="sarmal-sekil"><strong>◈ ${baslik}</strong>${kaynak ? ` · <em>${kaynak}</em>` : ""}</p>\n\n${citle(ortakGirintiKirp(govde.replace(/^\n+|\s+$/g, "")))}`);
     } else {
@@ -87,6 +90,9 @@ export function belgeGovdesiMd(belge: string, derinlik = 4): string {
 //    Sınıflar (sk-*) eklentinin onizleme.css'inde editör paletiyle eşlenir.
 
 const ANAHTAR_SOZ = new Set(["çağır", "Tip", "Kural", "ve", "veya", "değil"]);
+// İngilizce yazımlar. `not:` bir alandır, işlem değildir; bu yüzden ardından iki nokta gelen sözcük anahtar sayılmaz.
+// The English spellings. `not:` is a field and no operator, so a word followed by a colon is not a keyword here.
+const KEYWORDS_EN = new Set([...ANAHTAR_SOZ].map((tr) => wordFor(tr, "keyword", "en")));
 const KOD_DESENI = /^[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜ0-9]*(-[A-ZÇĞİÖŞÜ0-9]+)*(\.[0-9]+){0,2}$/u;
 
 function span(sinif: string, metin: string): string {
@@ -134,10 +140,10 @@ export function kodBoya(kod: string, tipRenk?: (ad: string) => string | undefine
       while (j < n && (/[\p{L}\p{N}_]/u.test(kod[j]) || (kod[j] === "-" && /[\p{L}\p{N}_]/u.test(kod[j + 1] ?? "")))) j++;
       const soz = kod.slice(i, j);
       let k = j; while (k < n && (kod[k] === " " || kod[k] === "\t")) k++;
-      if (ANAHTAR_SOZ.has(soz)) out += span("anahtar", soz);
+      if (ANAHTAR_SOZ.has(soz) || (KEYWORDS_EN.has(soz) && kod[k] !== ":")) out += span("anahtar", soz);
       else if (KOD_DESENI.test(soz) && soz.length >= 2) out += span("kod", soz);
       else if (kod[k] === "(") {
-        const renk = tipRenk?.(soz);
+        const renk = tipRenk?.(canonicalOf(soz, "type") ?? soz);
         out += renk ? `<span class="sk-tip" style="color:${renk}">${kacisla(soz)}</span>` : span("tip", soz);
       } else if (kod[k] === ":") out += span("param", soz);
       else out += kacisla(soz);
@@ -272,8 +278,10 @@ export function kodBoyaSatirlari(kod: string, tipRenk?: (ad: string) => string |
  *  (önizleme — editör paritesi); verilmezse `sarmal` kod çiti (CLI/GitHub). */
 export interface BelgeSecenek {
   boya?: boolean;
-  /** widget tip adı → hex renk (aile rengi — eklenti SNF'den besler). */
+  /** widget tip adı → hex renk (aile rengi — eklenti SNF'den besler). İşlev her zaman asıl Türkçe adı alır. / It always gets the canonical name. */
   tipRenk?: (ad: string) => string | undefined;
+  /** Okuyanın dili; yalnız boş dosyanın notunda geçer. / The reader's language, used only for the note of an empty file. */
+  lang?: Lang;
 }
 
 /**
@@ -297,5 +305,5 @@ export function belgeMd(kaynak: string, secenek?: BelgeSecenek): string {
         ? `<pre class="sarmal-kod">${kodBoya(p.metin, secenek.tipRenk)}</pre>`
         : citle(p.metin, "sarmal"))
       : belgeGovdesiMd(p.metin));
-  return parcalar.length ? `${parcalar.join("\n\n")}\n` : "*Boş .sar — henüz düğüm yok.*\n";
+  return parcalar.length ? `${parcalar.join("\n\n")}\n` : secenek?.lang === "en" ? "*Empty .sar file — no nodes yet.*\n" : "*Boş .sar — henüz düğüm yok.*\n";
 }

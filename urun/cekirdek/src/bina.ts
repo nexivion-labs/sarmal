@@ -27,6 +27,8 @@
 
 import type { Dugum, Param, Program } from "./sozdizim.ts";
 import { degerMetni } from "./yolcoz.ts";
+import { toUpper } from "./vocabulary.ts";
+import type { Lang } from "./vocabulary.ts";
 
 /** Binanın bir Kitaplık ilanı: çözülmüş dizini, kendi katı ve etkin katı. */
 export interface BinaKitapligi {
@@ -351,34 +353,39 @@ const YASA_ROLU = new Set(["Anayasa", "Kural", "Karar", "Politika", "Mevzuat"]);
 const kuralMi = (d: Dugum): boolean => (d.tur === "kuralTanım") || (d.tur === "widget" && d.ad === "Kural");
 
 /** Tanım adı (`yasaKatmanları`) → görünen ad (`Yasa Katmanları`). */
-function tanimAdi(ad: string): string {
-  return ad.replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2").replace(/^\p{Ll}/u, (h) => h.toLocaleUpperCase("tr"));
+function tanimAdi(ad: string, lang: Lang): string {
+  return ad.replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2").replace(/^\p{Ll}/u, (h) => toUpper(h, lang));
 }
 
 /**
  * Yasa satırının görünen adı: `ad` alanı; Kural tanımında kuralın adı; o da yoksa `ne` alanının kısa
  * hâli (baştaki simge atılır, iki nokta ya da uzun çizgiden önceki parça alınır, uzun metin kısaltılır).
+ * `lang` dosyanın dilidir: `insan` Türkçede `İnsan`, `invoice` İngilizcede `Invoice` olur.
+ * `lang` is the language of the file; it decides how a letter is capitalised.
  */
-export function yasaAdi(d: Dugum, kod: string): string {
+export function yasaAdi(d: Dugum, kod: string, lang: Lang = "tr"): string {
   const ad = metin(d, "ad");
   if (ad) return ad;
-  if (d.tur === "kuralTanım" && d.ad) return tanimAdi(d.ad);
+  if (d.tur === "kuralTanım" && d.ad) return tanimAdi(d.ad, lang);
   const ne = metin(d, "ne").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").replace(/\s+/g, " ").trim();
-  const ilk = baslikHarfi(ne.split(/:\s|\s—\s|\.\s/)[0]!.trim());
+  const ilk = baslikHarfi(ne.split(/:\s|\s—\s|\.\s/)[0]!.trim(), lang);
   if (!ilk) return kod;
   return ilk.length > 60 ? `${ilk.slice(0, 58).trimEnd()}…` : ilk;
 }
 
 /** Bağlaçlar başlıkta küçük kalır. */
-const BAGLACLAR = new Set(["ve", "ile", "ya", "da", "de", "ki", "veya", "için"]);
+const BAGLACLAR: Readonly<Record<Lang, ReadonlySet<string>>> = {
+  tr: new Set(["ve", "ile", "ya", "da", "de", "ki", "veya", "için"]),
+  en: new Set(["a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "by", "for", "with", "from", "as"]),
+};
 
 /**
  * `ne` metninden türeyen adın başlık biçimi: her sözcüğün yalnız ilk harfi büyür, sözcüğün geri kalanı
  * olduğu gibi kalır (`ASCII`, `WhatsApp` bozulmaz); ilk sözcük dışındaki bağlaçlar küçük kalır.
  */
-function baslikHarfi(metin: string): string {
-  return metin.split(" ").map((s, i) => (i > 0 && BAGLACLAR.has(s)) ? s
-    : s.replace(/^\p{Ll}/u, (h) => h.toLocaleUpperCase("tr"))).join(" ");
+function baslikHarfi(metin: string, lang: Lang): string {
+  return metin.split(" ").map((s, i) => (i > 0 && BAGLACLAR[lang].has(s)) ? s
+    : s.replace(/^\p{Ll}/u, (h) => toUpper(h, lang))).join(" ");
 }
 
 /** Bir proje kökünün (Proje ya da Uygulama) Kitaplık dizinleri; `yol:` üst Kitaplığa göreli çözülür. */
@@ -422,10 +429,11 @@ export function yasaOku(dosyalar: Iterable<readonly [string, Program]>, kitaplik
     const k = enDerinKitaplik(dosya);
     if (k && yasaVarMi(p.bildirimler)) yasaKitapliklari.add(k);
   }
+  const diller = new Map(liste.map(([dosya, p]) => [dosya, p.language ?? "tr"] as const));
   const dugum = (d: Dugum, dosya: string, tip: string): YasaDugumu => {
     const kod = metin(d, "kod") || d.ad;
     const durum = tip === "Karar" ? metin(d, "durum") : "";
-    return { kod, tip, ad: yasaAdi(d, kod), dosya, satir: d.satir, ...(durum ? { durum } : {}), cocuklar: [] };
+    return { kod, tip, ad: yasaAdi(d, kod, diller.get(dosya)), dosya, satir: d.satir, ...(durum ? { durum } : {}), cocuklar: [] };
   };
   /** Saran düğümün içindeki Kurallar ve Politikalar. */
   const ic = (d: Dugum, dosya: string): YasaDugumu[] => {
