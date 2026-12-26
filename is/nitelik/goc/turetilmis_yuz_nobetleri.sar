@@ -33,7 +33,7 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
 | `urun/cekirdek/src/mcp-metinleri.ts` | `c415cd474b7830870eb6265174123e1564b3d724afef0053626927a4b278d648` |
-| `urun/cekirdek/src/dil-baglami.ts` | `37212e330b73a9cf577f69ecab5134bab257b1c6403f03e169e2df5467980f69` |
+| `urun/cekirdek/src/dil-baglami.ts` | `f2121337429ffd46fdbbf5428a978fed19a8beafe15aa7cf450543204cfe5199` |
 | `urun/eklenti/package.nls.tr.json` | `710c3906fd42650e902ef1ae1e86ce7d8c6b92e1a2224857a7f89eda4f2b522e` |
 | `urun/eklenti/package.nls.json` | `81ff58445c4c5e08328449c702c1157c209f8a597589b6c5cff18611bb7eaeb5` |
 | `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `32424d20614a6fc0dd9080e2f4db247a0bbdb88370461ca6d35450661559fecd` |
@@ -52,6 +52,10 @@ uydurulmuştur. Kanon 163 maddeden 164 maddeye, Kural kümesi 125'ten 126'ya ç�
 Karar sayısı ve tanı kimlikleri değişmemiştir. Kaynak mühürlerinden yalnız kanon demeti
 ilerlemiştir. Mühür bundan sonra dosyanın asıl Türkçe metninden alınır; Türkçe dosyada bu,
 dosyanın kendi özetidir ve öteki altı bölümün mührü bu yüzden aynı kalmıştır.
+
+Tazeleme notu (2026-12-26 · dil bağlamının iki dili · IKD-DIL-A07): Dil bağlamının
+İngilizce yüzü İngilizce sözcükleri ve İngilizce örnek kodu öğretmeye başlamıştır. Türkçe
+yüz bayt bayt aynıdır; yalnız `urun/cekirdek/src/dil-baglami.ts` mührü ilerlemiştir.
 
 Tazeleme notu (2026-12-26 · panelin editör sekmesi): Eklentiye panelin tamamını bir
 editör sekmesinde açan komut eklenmiştir. İki yerelleştirme kataloğuna yalnız bu komutun

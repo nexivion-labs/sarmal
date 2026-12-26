@@ -21,7 +21,6 @@ import { KONI_ALANLARI } from "./koni.ts";
 import {
   dilHanesi,
   etkinCiktiDili,
-  sozlukAdi,
   sozlukDuzYazisi,
   type CiktiDili,
   type DuzYaziBolumu,
@@ -32,6 +31,7 @@ import { EMOJI_TIPLER, EMOJI_PARAMETRELER, EMOJI_DURUMLAR } from "./emoji-yazim.
 // KPS-MHR-A01 (OGR-3 geriye-bağlantısı · MIM-3.4): dosya mühürleri ajan bağlamına
 // karşılama kartı ve doğuş rehberiyle AYNI üreticiden gelir — ikinci metin yazılmaz.
 import { dosyaMuhruOgretisi } from "./ogret.ts";
+import { TYPES, canonicalOf, wordFor, type WordRole } from "./vocabulary.ts";
 
 // Bu üç yol modül yüklenirken değil, ilk gerçek okumada çözülür. Sebebi
 // ölçülmüştür: eklenti esbuild ile CommonJS paketine çevrildiğinde `import.meta.url`
@@ -63,14 +63,16 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
   const ekle = (tr: readonly string[], en: readonly string[]): void => {
     b.push(...dilHanesi({ tr, en }, dil));
   };
-  // MGZ-A11 · İngilizce yüzün tek ilkesi (Founder hükmü 2026-10-10 · 2026-10-16): bağlam
-  // her dilde dosyadaki gerçek adı anar. İngilizce karşılık (Phase, Step, `dependsOn:`)
-  // öğretilseydi ajan motorun bilinmeyen tip ya da şema dışı alan saydığı bir dosya
-  // yazardı; sözlük düzyazısının ad jetonları da dosyadaki adla çözülür (`kaynak` kipi).
+  // İki dil hükmü (2026-12-26): bağlam okuyanın dilindeki sözcükleri öğretir; İngilizce eşit bir yazımdır.
+  // The bilingual rule: the context teaches the words of the reader's language; English is an equal spelling.
   const sozlukMetni = (bolum: DuzYaziBolumu, anahtar: string, turkce: string): string =>
-    sozlukDuzYazisi(bolum, anahtar, turkce, dil, "kaynak");
-  const kaynakAdi = (_bolum: "widget" | "kenar" | "parametre", ad: string): string => ad;
-  const yonOkumaYuzu = (yon: string): string => yon;
+    sozlukDuzYazisi(bolum, anahtar, turkce, dil, "ceviri");
+  const word = (name: string, role: WordRole, field?: string): string => wordFor(name, role, dil, field);
+  const type = (name: string): string => word(name, "type");
+  // Parametre yüzünde bir anahtar sözcük de vardır: çağır. / One emoji of the parameter table is a keyword: call.
+  const field = (name: string): string => (canonicalOf(name, "field") ? word(name, "field") : word(name, "keyword"));
+  // Kenar yönündeki tip adları da çevrilir ("Blok -> Faz"). / Type names inside an edge direction ("Block -> Phase").
+  const direction = (text: string): string => text.replace(/[\p{L}]+/gu, (name) => (TYPES.toEn.has(name) ? type(name) : name));
 
   ekle([
     "# Sarmal Dil Bağlamı — bu projede çalışan her AI ajanı için",
@@ -90,7 +92,7 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
   ], [
     "# Sarmal Language Context — for every AI agent working in this project",
     "",
-    `> ⚙️ GENERATED FILE — DO NOT EDIT by hand. Producer: \`sarmal doğuş\` (dil-baglami.ts) · ` +
+    `> ⚙️ GENERATED FILE — DO NOT EDIT by hand. Producer: \`sarmal dogus\` (dil-baglami.ts) · ` +
     `type canon ${k.surum} · generated: ${tarih}. Regenerate it when canon changes; ` +
     `if a correction is needed, fix the source (oz/siniflama/kayit.json or the producer template).`,
     "",
@@ -99,8 +101,12 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "it produces **intent** — an AI agent like you writes the code, while the engine (checker)",
     "detects drift between plan and disk and guides you with diagnostics. This file is the",
     "MAP of the language, not the final answer: the live ruling is always in the tools — consult",
-    "the MCP `basla` guide before writing, call `sef` before working on an Adım, and verify with",
+    "the MCP `basla` guide before writing, call `sef` before working on a Step, and verify with",
     "`denetle` after writing; the target is always zero errors.",
+    "",
+    "The language has two equal spellings, English and Turkish, and both build the same tree. This project",
+    "is written in English and this file teaches the English words; the Turkish spelling is just as valid.",
+    "A file keeps the language it is written in, so do not mix the two and do not translate a file by hand.",
     "",
   ]);
 
@@ -153,42 +159,39 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "(`ters-faz-bağımlılığı`).",
     "",
   ], [
-    "## Plan axes, discipline, and the complete chain",
+    "## Plan axes, department, and the complete chain",
     "",
-    "In strict mode the chain must be complete — **Faz › Blok › Katman › AltKatman › Adım**:",
+    "In strict mode the chain must be complete — **Phase › Block › Layer › Sublayer › Step**:",
     "",
-    "- **Faz = TIME** — a growth period (year-ring). Every Faz lives in its own prefix-numbered file under `is/plan/faz/`; sibling Faz nodes are ordered.",
-    "- **Blok = WORK** — a vertical slice (frontend+backend+security together, not silos). A Blok is wrapped in the body of the Faz it lives in.",
-    "- **Katman = TECHNOLOGY** — expects a Takım/Teknoloji binding inside the `bağımlı:` field.",
-    "- **AltKatman = DISCIPLINE** — groups work in a declared `departman` module and can grow through an additive overlay.",
-    "- **Adım = FLOW** — the leaf of work; one Adım is one agent session (a crumb-sized Adım is an anti-pattern).",
+    "- **Phase = TIME** — a growth period (year-ring). Every Phase lives in its own prefix-numbered file under `work/plan/phase/`; sibling phases are ordered.",
+    "- **Block = WORK** — a vertical slice (frontend+backend+security together, not silos). A Block is wrapped in the body of the Phase it lives in.",
+    "- **Layer = TECHNOLOGY** — expects a Team/Technology binding inside the `dependsOn:` field.",
+    "- **Sublayer = DEPARTMENT** — groups work in a declared `department` module and can grow through an additive overlay.",
+    "- **Step = FLOW** — the leaf of work; one Step is one agent session (a crumb-sized Step is an anti-pattern).",
     "",
-    "Every Blok lives under a Faz and every Adım under an AltKatman; the engine reports a broken chain with a diagnostic.",
+    "Every Block lives under a Phase and every Step under a Sublayer; the engine reports a broken chain with a diagnostic.",
     "",
-    "### Time binding — gentle regime",
+    "### Time binding — a gentle rule",
     "",
-    "A date is STRONGLY RECOMMENDED, not imposed: if you give a Faz `hedefTarih` (\"YYYY-AA-GG\";",
-    "when the day is unknown, \"YYYY-AA\" is also valid and the engine gently asks for a day), the deadline",
-    "guard tracks overdue and approaching milestones for you. Without a date the Faz STILL opens; the engine",
+    "A date is STRONGLY RECOMMENDED, not imposed: if you give a Phase `dueDate` (\"YYYY-MM-DD\";",
+    "when the day is unknown, \"YYYY-MM\" is also valid and the engine gently asks for a day), the deadline",
+    "guard tracks overdue and approaching milestones for you. Without a date the Phase STILL opens; the engine",
     "reminds at information level and blocks no workflow. A date that cannot be met may be postponed",
-    "(update the date — commitment history remains in git). The Faz file layout is this (MIM-1.2): every",
-    "Faz lives in its own prefix-numbered file under `is/plan/faz/` (`1_dogus.sar`, `2_surum.sar`, …), the",
-    "Faz declaration stands at the top of the file, and Blok nodes are wrapped inside the Faz body; the next",
-    "Faz is born in a new file. This is the only way to bind a Blok to time: the `mevsim: FAZ-…` field and",
-    "the Faz node's `çağır BLK-…` list are retired as Blok bindings and are reported by the `faz-dışı-blok`",
-    "observation. There is no escape for a Blok without a Faz: work awaiting prioritization is bound to a Faz",
-    "as well, and a `planlanmamış:` declaration does not lift the `fazsız-blok` error. The Faz nodes of one",
-    "Proje form a single chain: they are ordered by date and, on a tie, by the",
-    "natural numeric order of the file prefix (`1_`, `2_`, … `10_`); work does not start in a later Faz before",
-    "the earlier Faz is closed (`erken-faz-işi`), and an Adım cannot depend on work in a later Faz",
-    "(`ters-faz-bağımlılığı`).",
+    "(update the date — commitment history remains in git). The phase file layout is this (MIM-1.2): every",
+    "Phase lives in its own prefix-numbered file under `work/plan/phase/` (`1_foundation.sar`, `2_release.sar`, …), the",
+    "Phase declaration stands at the top of the file, and Blocks are wrapped inside the Phase body; the next",
+    "Phase is born in a new file. This is the only way to bind a Block to time: the `season: PHS-…` field and",
+    `the Phase's \`call BLK-…\` list are retired as Block bindings and are reported by the \`${word("faz-dışı-blok", "diagnostic")}\``,
+    "observation. There is no escape for a Block without a Phase: work awaiting prioritization is bound to a Phase",
+    `as well, and an \`unplanned:\` declaration does not lift the \`${word("fazsız-blok", "diagnostic")}\` error. The phases of one`,
+    "Project form a single chain: they are ordered by date and, on a tie, by the",
+    "natural numeric order of the file prefix (`1_`, `2_`, … `10_`); work does not start in a later Phase before",
+    `the earlier Phase is closed (\`${word("erken-faz-işi", "diagnostic")}\`), and a Step cannot depend on work in a later Phase`,
+    `(\`${word("ters-faz-bağımlılığı", "diagnostic")}\`).`,
     "",
   ]);
 
-  const koniAlanlari = KONI_ALANLARI.map((ad) => {
-    const kenar = sozlukAdi("kenar", ad, dil);
-    return kaynakAdi(kenar === ad ? "parametre" : "kenar", ad);
-  });
+  const koniAlanlari = KONI_ALANLARI.map((ad) => word(ad, "field"));
   ekle([
     "## Adım'ın bağlam konisi",
     "",
@@ -213,35 +216,36 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "doğru alana ayrılır; \"çalışıyor\" tek başına kabul ölçütü olamaz.",
     "",
   ], [
-    "## The Adım's context cone",
+    "## The Step's context cone",
     "",
-    `An Adım is a rich node; its cone fields are: **${koniAlanlari.join(" · ")}** (+ the \`üretir\` fruit edge).`,
-    "An empty-but-valid shell is forbidden (blind drift): an Adım in `geliştirmede` must have a full cone —",
-    "`bağımlı:` is mandatory, `görev`/`kabul` are filled, and an `üretir:` fruit is written at closure.",
+    `A Step is a rich node; its cone fields are: **${koniAlanlari.join(" · ")}** (+ the \`produces\` fruit edge).`,
+    "An empty-but-valid shell is forbidden (blind drift): a Step in `in-progress` must have a full cone —",
+    "`dependsOn:` is mandatory, `task`/`acceptance` are filled, and a `produces:` fruit is written at closure.",
     "",
-    "### Adım lifecycle",
+    "### Step lifecycle",
     "",
-    "`beklemede → geliştirmede → tamamlandı` — skipping is FORBIDDEN. At the start, mark",
-    "`durum: geliştirmede` (a light *started* commit); at closure, write evidence to `koşu:` and the",
-    "product to the `üretir:` edge. The engine REJECTS `bloklu → tamamlandı`. The fifth value is",
-    "`doğrulanmamış`: the orchestrator run delivered the work but independent evidence (run registry)",
-    "is absent — `doğrulanmamış → tamamlandı` CANNOT be written by hand; evidence-backed promotion",
+    "`pending → in-progress → done` — skipping is FORBIDDEN. At the start, mark",
+    "`status: in-progress` (a light *started* commit); at closure, write evidence to `lastRun:` and the",
+    "product to the `produces:` edge. The engine REJECTS `blocked → done`. The fifth value is",
+    "`unverified`: the orchestrator run delivered the work but independent evidence (run registry)",
+    "is absent — `unverified → done` CANNOT be written by hand; evidence-backed promotion",
     "comes only from a registry-backed VERIFIED run.",
     "",
     "### Intent language",
     "",
     "Intent fields are HUMAN LANGUAGE, not code: complete sentences with complete grammar and an",
-    "academic, respectful tone. Field boundaries: `ne`=purpose+problem · `görev`=operations ·",
-    "`kabul`=testable conditions · `sınır`=out-of-scope+invariants · `koşu`=date/approval/test records.",
+    "academic, respectful tone. Field boundaries: `what`=purpose+problem · `task`=operations ·",
+    "`acceptance`=testable conditions · `boundary`=out-of-scope+invariants · `lastRun`=date/approval/test records.",
     "Information is not deleted; it is separated into the correct field. \"It works\" alone cannot be an",
     "acceptance criterion.",
     "",
   ]);
 
   b.push(
-    y("## Sözdizim örneği — koni-dolu Adım", "## Syntax example — an Adım with a full cone"),
+    y("## Sözdizim örneği — koni-dolu Adım", "## Syntax example — a Step with a full cone"),
     "",
     "```sar",
+    ...dilHanesi({ tr: [
     "Faz( kod: FAZ-MVP, ad: \"mvp\", hedefTarih: \"2026-09-30\",   // tarih güçlü tavsiyedir — verirsen vade nöbeti çalışır (\"YYYY-AA\" ay hassasiyeti de geçerli); vermezsen Faz yine açılır, motor yalnız hatırlatır",
     "  ne: \"🌀 İlk büyüme dönemi\" ) {",
     "  // ⚠️ Belge bloğu KENDİNDEN SONRAKİ düğüme bağlanır — aşağıdaki belge Blok'undur, Faz'ın DEĞİL.",
@@ -277,6 +281,37 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "    }",
     "  }",
     "}",
+    ], en: [
+    "Phase( id: PHS-MVP, name: \"MVP Season\", dueDate: \"2026-09-30\",   // a date is strongly recommended: with it the deadline guard works (month precision \"YYYY-MM\" is valid too); without it the Phase still opens and the engine only reminds you",
+    "  what: \"🌀 The first growth period\" ) {",
+    "  // ⚠️ A document block belongs to the node that FOLLOWS it — the document below is the Block's, NOT the Phase's.",
+    "  //    Every Block carries its own document block; if you open a second Block, write one for it too.",
+    "  -->|",
+    "    ## Purpose",
+    "    🎯 Build the sign-in slice from end to end — the user signs in safely.",
+    "    ## Scope",
+    "    📦 Covers: the sign-in screen and the session endpoint. Does not cover: password reset.",
+    "    ## Outcome",
+    "    ✅ Accepted when a valid identity signs in and an invalid identity gets a clear error.",
+    "  |<--",
+    "  Block( id: BLK-SIGNIN, name: \"Sign-In\", what: \"🪵 The vertical slice of sign-in\" ) {",
+    "    Layer( id: LYR-FRONTEND, name: \"Frontend\", team: TEAM-FRONTEND,",
+    "      what: \"🌿 The frontend technology\" ) {",
+    "      // Layer → Sublayer → Step: steps are gathered in department modules.",
+    "      Sublayer( id: SUB-FRONTEND-CODE, name: \"Coding\", department: coding,",
+    "        what: \"☘️ The coding module of the frontend\" ) {",
+    // Bölünmüş kod, yukarıdaki hijyen nöbeti içindir. / The split id is for the hygiene guard described above.
+    "        Step( id: STP-SIG" + "NIN-01, status: pending, dependsOn: [],",
+    "          what: \"🍃 Build the sign-in screen — the user signs in with e-mail and password\" ) {",
+    "          task: \"Write the sign-in screen component; add form validation; connect it to the session endpoint\"",
+    "          acceptance: [ \"an empty form cannot be sent (tested)\", \"a successful sign-in opens the home screen\" ]",
+    "          boundary: \"password reset is outside this Step — a separate Step is opened for it\"",
+    "        }",
+    "      }",
+    "    }",
+    "  }",
+    "}",
+    ] }, dil),
     "```",
     "");
   ekle([
@@ -291,16 +326,16 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "düğümden HEMEN önce durur; Blok ve Proje için anlatı belgesi zorunludur.",
     "",
   ], [
-    "The AltKatman's `departman:` field is a CLOSED set. If the work does not fit this set,",
+    "The Sublayer's `department:` field is a CLOSED set. If the work does not fit this set,",
     "do not choose a nearby value: the engine cannot detect the false label, the gate stays green,",
     "and the plan silently becomes false. The correct solution is an additive overlay: write",
-    "`oz/siniflama/ortu.json` at the ÇalışmaAlanı root and add your value to the set; the `ogret` card",
+    "`core/taxonomy/overlay.json` at the Workspace root and add your value to the set; the `ogret` card",
     "explains the details.",
     "",
-    "Identity lives in the `kod:` parameter and is unique; other nodes bind to that code",
+    "Identity lives in the `id:` parameter and is unique; other nodes bind to that id",
     "through edges. Write the narrative document as MULTILINE text exactly as above — each of",
-    "`## Amaç`, `## Kapsam`, and `## Sonuç` stands on its own line with real sentences underneath.",
-    "The document stands IMMEDIATELY before the node it belongs to; Blok and Proje require one.",
+    "`## Purpose`, `## Scope`, and `## Outcome` stands on its own line with real sentences underneath.",
+    "The document stands IMMEDIATELY before the node it belongs to; Block and Project require one.",
     "",
   ]);
 
@@ -315,20 +350,17 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
   }
   for (const [aile, tipler] of ailePlani) {
     const aileOkumaAdi = sozlukMetni("aileAdi", aile, aile);
-    const aileBasligi = dil === "tr" || aileOkumaAdi === aile
-      ? aileOkumaAdi
-      : `${aileOkumaAdi} (\`${aile}\`)`;
     const aileAciklamasi = sozlukMetni("aileNe", aile, k.aileler[aile] ?? "");
-    b.push(`### ${aileBasligi} — ${aileAciklamasi}`, "");
+    b.push(`### ${aileOkumaAdi} — ${aileAciklamasi}`, "");
     for (const t of tipler) {
-      b.push(`- **${kaynakAdi("widget", t.ad)}** — ${sozlukMetni("widgetNe", t.ad, t.ne)}`);
+      b.push(`- **${type(t.ad)}** — ${sozlukMetni("widgetNe", t.ad, t.ne)}`);
     }
     // OGR-3.1 geriye-bağlantısı (GBR-A11 · MIM-1.4 ③): ayakizi konvansiyonu kanondaki
     // şema kuralından okunur (tek kaynak) — teknoloji ailesinin dip notu.
     if (aile === "teknoloji" && k.semalar?.["Teknoloji"]?.kural) {
       b.push("", y(
         `> **\`ayakizi:\` konvansiyonu** — ${k.semalar["Teknoloji"].kural}`,
-        `> **Canonical \`ayakizi:\` convention** — ${sozlukMetni("semaKural", "Teknoloji", k.semalar["Teknoloji"].kural)}`,
+        `> **The \`footprint:\` convention** — ${sozlukMetni("semaKural", "Teknoloji", k.semalar["Teknoloji"].kural)}`,
       ));
     }
     b.push("");
@@ -339,15 +371,15 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     `## Edge canon — ${k.kenarTipleri.length} edge types`,
   ), "");
   for (const kn of k.kenarTipleri) {
-    b.push(`- **${kaynakAdi("kenar", kn.ad)}**${kn.yon ? ` (${yonOkumaYuzu(kn.yon)})` : ""} — ${sozlukMetni("kenarNe", kn.ad, kn.ne)}`);
+    b.push(`- **${word(kn.ad, "field")}**${kn.yon ? ` (${direction(kn.yon)})` : ""} — ${sozlukMetni("kenarNe", kn.ad, kn.ne)}`);
   }
   ekle(["",
     "Kenarlar Adım'da beyan edilir; kapsayıcılar (Faz/Blok/Katman) kenar taşımaz — tek istisna",
     "Katman'ın Takım/Teknoloji eksen bağıdır. İlansız koda atıf KIRIK REFERANSTIR.",
     "",
   ], ["",
-    "Edges are declared on an Adım; containers (Faz/Blok/Katman) carry no edges — the only",
-    "exception is the Katman's Takım/Teknoloji axis binding. A reference to an undeclared code",
+    "Edges are declared on a Step; containers (Phase/Block/Layer) carry no edges — the only",
+    "exception is the Layer's Team/Technology axis binding. A reference to an undeclared id",
     "is a BROKEN REFERENCE.",
     "",
   ]);
@@ -357,13 +389,14 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "## Wrapping grammar — which type may wrap which",
   ), "");
   for (const [ebeveyn, cocuklar] of Object.entries(k.izinliSarma)) {
-    b.push(`- **${kaynakAdi("widget", ebeveyn)}** → ${cocuklar.map((ad) => kaynakAdi("widget", ad)).join(" · ")}`);
+    b.push(`- **${type(ebeveyn)}** → ${cocuklar.map(type).join(" · ")}`);
   }
   b.push("");
 
   // OGR-3.1 geriye-bağlantısı (EMJ-A03): emoji yazımı — ikinci yüz kanondan derlenir.
-  const esle = (tablo: Record<string, string>): string =>
-    Object.entries(tablo).map(([emoji, ad]) => `${emoji}=\`${ad}\``).join(" · ");
+  const esle = (tablo: Record<string, string>, read: (name: string) => string): string =>
+    Object.entries(tablo).map(([emoji, ad]) => `${emoji}=\`${read(ad)}\``).join(" · ");
+  const status = (name: string): string => word(name, "value", "durum");
   ekle([
     "## Emoji yazımı — dilden bağımsız ikinci yüz",
     "",
@@ -371,28 +404,28 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "yazım **aynı grafı üretir**, karışık yazım serbesttir (kanon: `oz/siniflama/kayit.json`",
     "`emojiYazimi`). Emoji yüzüyle yazılmış bir dosyayla karşılaşırsan şaşırma — şu tablolarla oku:",
     "",
-    `- **Kademeler**: ${esle(EMOJI_TIPLER)}`,
-    `- **Parametreler**: ${esle(EMOJI_PARAMETRELER)}`,
-    `- **Durum değerleri**: ${esle(EMOJI_DURUMLAR)}`,
+    `- **Kademeler**: ${esle(EMOJI_TIPLER, type)}`,
+    `- **Parametreler**: ${esle(EMOJI_PARAMETRELER, field)}`,
+    `- **Durum değerleri**: ${esle(EMOJI_DURUMLAR, status)}`,
     "",
     "Dizgi, yorum ve belge bloğundaki emoji İÇERİKTİR — kanon anlamı taşımaz. Kanon dışı",
     "çıplak emoji söz dizimi hatasıdır. Türkçe yazım birinci sınıf kalır; bir dosyayı",
     "düzenlerken dosyanın SEÇTİĞİ yazım yüzünü koru (emoji yazan emoji kalır, Türkçe yazan Türkçe).",
     "",
   ], [
-    "## Emoji notation — the language-independent second face",
+    "## Emoji notation — the language-independent face",
     "",
-    "Keywords have Founder-approved emoji aliases: emoji notation and canonical Turkish notation",
+    "Keywords have Founder-approved emoji aliases: emoji notation and written words",
     "**produce the same graph**, and mixed notation is allowed (canon: `oz/siniflama/kayit.json`,",
     "`emojiYazimi`). Do not be surprised by a file written through the emoji face — read it with these tables:",
     "",
-    `- **Tiers**: ${esle(EMOJI_TIPLER)}`,
-    `- **Parameters**: ${esle(EMOJI_PARAMETRELER)}`,
-    `- **Status values**: ${esle(EMOJI_DURUMLAR)}`,
+    `- **Tiers**: ${esle(EMOJI_TIPLER, type)}`,
+    `- **Parameters**: ${esle(EMOJI_PARAMETRELER, field)}`,
+    `- **Status values**: ${esle(EMOJI_DURUMLAR, status)}`,
     "",
     "Emoji inside strings, comments, and document blocks is CONTENT and carries no canonical meaning.",
-    "A bare emoji outside canon is a syntax error. Turkish notation remains first-class; when editing",
-    "a file, preserve the notation face CHOSEN by that file (emoji stays emoji, Turkish stays Turkish).",
+    "A bare emoji outside canon is a syntax error. Written words remain first-class; when editing",
+    "a file, preserve the notation CHOSEN by that file (emoji stays emoji, words stay words in their language).",
     "",
   ]);
 
@@ -413,16 +446,18 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
       "boşsa derece BASILMAZ — 'henüz sicil yok' denir; hiçbir yüzeyde puan uydurulmaz (`karne` aracı).",
       "",
     ], [
-      "## Etmen scorecard scale (Founder-approved)",
+      "## Agent scorecard scale (Founder-approved)",
       "",
-      `Etmen performance is read through the language-independent ${ks.birim} grade (${ks.birim} is used ONLY`,
+      `Agent performance is read through the language-independent ${ks.birim} grade (${ks.birim} is used ONLY`,
       "as a grade unit on language surfaces):",
       "",
       ...Object.entries(ks.dereceler).map(([d, anlam]) =>
         `- ${ks.birim.repeat(Number(d))} — ${sozlukMetni("karneDerece", d, anlam)}`),
       "",
-      `The grade is derived from these registry components: ${Object.entries(ks.bilesenler).map(([ad, anlam]) =>
-        `\`${ad}\` (${sozlukMetni("karneBilesen", ad, anlam)})`).join(" · ")}.`,
+      "The grade is derived from these registry components:",
+      "",
+      ...Object.entries(ks.bilesenler).map(([ad, anlam]) => `- ${sozlukMetni("karneBilesen", ad, anlam)}`),
+      "",
       "Weights and the conversion formula DO NOT LIVE in this context; they are hidden overlay policy.",
       "HONESTY: when registry data is empty, no grade is printed — say 'no registry yet'; no surface",
       "invents a score (the `karne` tool).",
@@ -471,15 +506,15 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     `\`onyuz.bilesen.menü\`) — do not invent a concept name; consult canon first. Sections and concept counts: ${bolumOzeti}.`,
     "Each concept carries a neutral Turkish name plus counterparts for several stacks. That mapping is",
     "a LOOKUP TABLE only and does NOT set the project's technology: the technology is whatever the",
-    "anadizin declares with a `Teknoloji` node. Seeing a stack name in the dictionary does not mean",
+    "root file declares with a `Technology` node. Seeing a stack name in the dictionary does not mean",
     "that stack was chosen — the technology decision is the human's, and none is assumed until declared.",
     "",
     "When the user's intent is ambiguous (such as \"put a menu at the top\"), use",
-    "`ogreti/bilgi/tasarim_sozlugu/baglam-haritasi.json` as your guide: context (node type or `tip.alan`; the most",
+    "`ogreti/bilgi/tasarim_sozlugu/baglam-haritasi.json` as your guide: context (node type or `Type.field`; the most",
     "specific key wins) → candidate concept families" +
     ` (today: ${Object.keys(harita.aileler).map((a) => `**${a}**`).join(" · ")}).`,
     "The map **SUGGESTS; it does not impose** — it produces no diagnostic or rule. Ask the family's",
-    "question using Turkish options, write the selected concept into the cone by its **canonical path**;",
+    "question with clear options, write the selected concept into the cone by its **canonical path**;",
     "and teach the term once — never force it.",
     "",
   ]);
@@ -548,23 +583,23 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "| Tool | When to use it |",
     "|---|---|",
     "| `basla` | BEFORE WRITING — birth guide + architecture dialogue + full-cone templates |",
-    "| `sef` | BEFORE WORKING ON AN Adım — cone, critical constraints, and triggered skill cards as a ready prompt |",
+    "| `sef` | BEFORE WORKING ON A STEP — cone, critical constraints, and triggered skill cards as a ready prompt |",
     "| `kavram` | Concept query — word → canon path+mappings; context → candidate families (suggestion, not imposition) |",
-    "| `karne` | Etmen scorecard — ⭐ scale + roster breakdown (no grade for an empty registry; no invented score) |",
+    "| `karne` | Agent scorecard — ⭐ scale + roster breakdown (no grade for an empty registry; no invented score) |",
     "| `dogus` | Create a working project in an empty directory (this package itself) |",
     "| `denetle` | Validate one file (immediately after writing) |",
     "| `denetle-proje` | Complete ruling for the WHOLE project — the only answer to \"is everything green?\" |",
     "| `kurallar` | List the rules in force |",
     "| `siniflama` | Query the type canon (do not invent a type — ask first) |",
-    "| `gezin` | Definition + references for a CODE (use THIS instead of scanning files) |",
+    "| `gezin` | Definition + references for an ID (use THIS instead of scanning files) |",
     "| `graf` / `etki` | Dependency graph / a node's impact area |",
     "| `bul` / `bicimle` | Text search / formatting |",
     "| `iskelet` | Scaffold the declared structure on disk |",
-    "| `durum-guncelle` | Update an Adım's `durum` safely (state-machine guarded) |",
+    "| `durum-guncelle` | Update a Step's `status` safely (state-machine guarded) |",
     "",
-    "Call `sef` before working on an Adım; its cone, constraints, and the skill cards triggered for that",
-    "Adım come from there. Cards live on the `ogreti/ogrenme/` shelf; if a card is trimmed with a ✂️ mark",
-    "because it does not fit its budget share, open the full text with `gezin <KART-KODU>`.",
+    "Call `sef` before working on a Step; its cone, constraints, and the skill cards triggered for that",
+    "Step come from there. Cards live on the `learning/notes/` shelf; if a card is trimmed with a ✂️ mark",
+    "because it does not fit its budget share, open the full text with `gezin <CARD-ID>`.",
     "",
     "### When the tools do not appear: a server that cannot connect is not an undefined server",
     "",
@@ -586,7 +621,7 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "",
     "## Working routine",
     "",
-    "1. **Decision → plan → Adım first**: for substantial work, write and approve the plan first; the plan is `.sar`.",
+    "1. **Decision → plan → step first**: for substantial work, write and approve the plan first; the plan is `.sar`.",
     "2. **Work check-clean**: run `denetle` after every meaningful change — target zero errors.",
     "3. **Generated files are not edited by hand** (including this one) — fix the source and regenerate.",
     "4. **Do not invent a rule you are unsure about**: ask `kurallar` and `siniflama`; if absent, ask a human.",

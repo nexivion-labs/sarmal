@@ -214,4 +214,5 @@ test("⑦ öğretim yüzlerinin ortak üreticisi klasör mührünü iki dilde ö
   assert.match(tr, /KLASÖRÜN adının başına/);
   assert.match(tr, /`arsiv\/@ARSIV@_eski\/`/);
   assert.match(en, /FOLDER name/);
+  assert.match(en, /`archive\/@ARCHIVE@_old\/`/);
 });

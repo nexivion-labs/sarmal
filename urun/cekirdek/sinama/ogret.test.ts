@@ -6,14 +6,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { belirtecle } from "../src/belirtec.ts";
 import { ayristir } from "../src/ayristirici.ts";
 import { dogrula } from "../src/dogrulayici.ts";
 import { siniflamaYukle, type Siniflama } from "../src/siniflama.ts";
 import { iskeletPlani } from "../src/iskeletci.ts";
-import { ogretKarti, MINIMAL_ANADIZIN, MINIMAL_PLAN } from "../src/ogret.ts";
+import { ogretKarti, minimalExample, MINIMAL_ANADIZIN, MINIMAL_PLAN } from "../src/ogret.ts";
+import { dilBaglami } from "../src/dil-baglami.ts";
 import { denetimKos } from "../src/denetim.ts";
 
 const SNF_YOL = fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url));
@@ -74,6 +75,38 @@ test("DVR-A01: kartın örneği TAM denetimden geçer — CLI denetle boru hatt�
   const sonuc = denetimKos(dizin, { snfYol: SNF_YOL });
   assert.equal(sonuc.toplamHata, 0, "kart örneği tam denetimde hata taşıyamaz — kartın ⛔0 vaadi CLI boru hattında kanıtlanır");
   assert.equal(sonuc.toplamUyari, 0, "kart örneği tam denetimde uyarı da taşıyamaz");
+});
+
+/** Dosyaları boş bir köke yazar ve tam denetimi koşar. / Writes the files into an empty root and runs the whole check. */
+function auditOf(files: ReadonlyArray<{ readonly path: string; readonly content: string }>): string[] {
+  const root = mkdtempSync(join(tmpdir(), "ogret-en-"));
+  for (const file of files) {
+    mkdirSync(dirname(join(root, file.path)), { recursive: true });
+    writeFileSync(join(root, file.path), file.content);
+  }
+  return denetimKos(root, { snfYol: SNF_YOL }).akis.flatMap((r) => r.tanilar).filter((t) => t.duzey !== "bilgi").map((t) => `${t.duzey} ${t.kod}: ${t.mesaj}`);
+}
+
+// Belge başlıklarının İngilizcesini (`## Purpose`) motorun okuması ayrı bir Adımın işidir; o iş gelene dek yalnız uyarı kolu bekler,
+// geldiği anda nöbet kendiliğinden sertleşir. / Reading `## Purpose` is the work of another step; until it lands only the warning
+// part waits, and the guard becomes strict by itself the moment it does.
+const HEADINGS_ARE_READ = dogrula(ayristir(belirtecle('-->|\n## Purpose\nx\n## Scope\nx\n## Outcome\nx\n|<--\nBlock( id: BLK-X, name: "X", what: "x" )')), SNF)
+  .every((t) => t.kod !== "eksik-alan");
+
+test("IKD-DIL-A07: İngilizce örnekler tam denetimden hatasız geçer / the English examples pass the whole check without errors", () => {
+  assert.deepEqual(auditOf(minimalExample("en")).filter((t) => t.startsWith("hata")), []);
+});
+
+test("IKD-DIL-A07: İngilizce örnekler uyarı da üretmez / the English examples raise no warning either", { todo: HEADINGS_ARE_READ ? false : "motor İngilizce belge başlıklarını okuyunca (IKD-DIL-A02)" }, () => {
+  assert.deepEqual(auditOf(minimalExample("en")), []);
+});
+
+test("IKD-DIL-A07: dil bağlamının İngilizce örneği, takımı ilan edilince hatasız geçer / the example of the language context passes once its team is declared", () => {
+  const [root] = minimalExample("en");
+  const example = dilBaglami("2026-12-26", "en").match(/```sar\n([\s\S]*?)\n```/u)![1];
+  const withTeam = root.content.replace('what: "TypeScript as the working language" )', 'what: "TypeScript as the working language" )\n  Team( id: TEAM-FRONTEND, name: "Frontend", what: "the people of the frontend", dependsOn: [ TEC-TS ] )');
+  assert.notEqual(withTeam, root.content);
+  assert.deepEqual(auditOf([{ path: root.path, content: withTeam }, { path: "work/plan/phase/1_mvp.sar", content: example }]).filter((t) => t.startsWith("hata")), []);
 });
 
 test("DVR-A01: kart kanondan ÜRETİLİR — yeni zorunlu kenar kartta kendiliğinden görünür (elle bakım yok)", () => {

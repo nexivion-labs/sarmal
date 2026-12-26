@@ -5,6 +5,13 @@
 //   dosya her dilde olduğu gibi Türkçe kalır, yüz İngilizce konuşur ve dosyadaki
 //   gerçek Türkçe adları anar. 2026-10-16 hükmüyle aynı ilke MCP yüzüne uygulanır.
 //
+//   İKİ DİL HÜKMÜ (Founder 2026-12-26 · IKD-DIL-A07) bu ilkenin yerine geçer: karşılama
+//   kartı, doğuş anlatısı ve AGENTS.md artık İngilizce sözcükleri öğretir ve yeni ölçerle
+//   (src/mixed-language.ts) ölçülür. Araç metinleri ile şef brifingi kendi Adımlarında
+//   (IKD-DIL-A05) taşınana dek eski ölçerde kalır.
+//   The teaching texts now teach the English words and are measured with the new meter; the
+//   tool texts and the briefing stay on the old meter until their own step moves them.
+//
 //   ① ÖĞRETİM NÖBETİ. İngilizce kipteki bir ajan .sar yazmayı sunucu talimatından,
 //      araç açıklamalarından, karşılama kartından, doğuş rehberinden, şablonlardan,
 //      doğuş aracından, onun yazdığı dil bağlamından (AGENTS.md) ve şef
@@ -39,6 +46,8 @@ import { fileURLToPath } from "node:url";
 import { ingilizceYuzKusurlari } from "../src/ingilizce-yuz.ts";
 import { sablonTurleri } from "../src/sablon.ts";
 import { MINIMAL_ANADIZIN, MINIMAL_PLAN } from "../src/ogret.ts";
+import { MCP_ARAC_ADI } from "../src/mcp-metinleri.ts";
+import { foreignWords } from "../src/mixed-language.ts";
 import { cevir } from "../src/cevir.ts";
 
 const MCP = fileURLToPath(new URL("../src/mcp.ts", import.meta.url));
@@ -108,15 +117,20 @@ test("MGZ-A11 nöbeti ①: İngilizce kipte öğretim yüzleri dosyada bulunmaya
       kusurlar.push(...adKusurlari(`${a.name}.title`, a.title), ...adKusurlari(`${a.name}.description`, a.description));
       for (const [p, s] of Object.entries(a.inputSchema.properties)) kusurlar.push(...adKusurlari(`${a.name}.${p}`, s.description));
     }
-    // IKD-DIL-A06 · yeni kural: doğuş rehberi, şablonlar ve doğuş aracı İngilizce okuyana İngilizce dosyanın adlarını
-    // öğretir, çünkü doğan dosya artık İngilizcedir. Bu yüzleri birth-english.test.ts yeni kuralla ölçer.
-    // The new rule: the birth guide, the templates and the birth tool teach the names of the English file, because the
-    // new file is English now. birth-english.test.ts measures these surfaces with the new rule.
-    cagrilar.forEach(([ad, args], i) => ad === "basla" || ad === "dogus" || kusurlar.push(...adKusurlari(`${ad}${JSON.stringify(args)}`, en.cevaplar[i]!)));
+    // Doğuş rehberi, şablonlar, doğuş aracı ve karşılama kartı İngilizce okuyana İngilizce dosyanın adlarını öğretir. Onları
+    // birth-english.test.ts ile aşağıdaki yeni ölçer ölçer; burada Türkçe ağaç üzerinde koşan brifing kalır.
+    // The birth guide, the templates, the birth tool and the welcome card teach the names of the English file. They are
+    // measured by birth-english.test.ts and by the new meter below; what stays here is the briefing on a Turkish tree.
+    cagrilar.forEach(([ad, args], i) => ["ogret", "basla", "dogus"].includes(ad) || kusurlar.push(...adKusurlari(`${ad}${JSON.stringify(args)}`, en.cevaplar[i]!)));
     // İngilizce kipteki doğuş aracının yazdığı ajan dil bağlamı (AGENTS.md) da bir öğretim yüzüdür.
     const baglam = readFileSync(join(kok, "yeni", "AGENTS.md"), "utf8");
     assert.match(baglam, /^# Sarmal Language Context/u, "İngilizce kipteki doğuş İngilizce dil bağlamı yazmadı");
-    kusurlar.push(...adKusurlari("dogus → AGENTS.md", baglam));
+    // Öğretim metni hiçbir Türkçe dil sözcüğü taşımaz; izinli olanlar araç adları, Sarmal kurulumunun yolları ve kavram kimlikleridir.
+    // The teaching text keeps no Turkish word; tool names, paths of the Sarmal installation and concept ids are allowed.
+    const allowed = [...Object.values(MCP_ARAC_ADI), "niyet-diyalogu", "oz/siniflama/kayit.json", "oz/kayit/asistan_kontrolcu.sar",
+      "ogreti/bilgi/tasarim_sozlugu/kayit.json", "ogreti/bilgi/tasarim_sozlugu/baglam-haritasi.json", "onyuz.bilesen.menü", "arkayuz", "menü-ailesi"];
+    assert.deepEqual(foreignWords(en.cevaplar[0]!, "en", allowed), [], "ogret");
+    assert.deepEqual(foreignWords(baglam, "en", allowed), [], "dogus → AGENTS.md");
     assert.deepEqual(kusurlar, [], `İngilizce kipte dosyada bulunmayan ${kusurlar.length} ad öğretiliyor:\n${kusurlar.join("\n")}`);
   } finally {
     rmSync(kok, { recursive: true, force: true });

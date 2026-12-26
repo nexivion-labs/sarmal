@@ -21,6 +21,7 @@ import {
   sozlukDuzYazisi,
   type CiktiDili,
 } from "./cevir.ts";
+import { wordFor } from "./vocabulary.ts";
 
 /** Kopyalanabilir MİNİMAL GEÇERLİ proje — kartın kendi kendini kanıtlayan çekirdeği:
  *  test iki dosyayı diske yazar ve `denetle` ⛔0 bekler (kart yalan söyleyemez).
@@ -68,6 +69,57 @@ export const MINIMAL_PLAN = `Faz( kod: FAZ-MVP, ad: "İlk Sürüm Mevsimi", ne: 
     }
   }
 }`;
+
+/** Örneğin İngilizce ikizi; aynı ağacı kurar, cümleleri de İngilizcedir. / The English twin: the same tree, English sentences. */
+export const MINIMAL_ROOT_EN = `-->|
+## Purpose
+A first project with Sarmal: this file draws the architecture, the plan grows in its own file.
+## Scope
+One technology and the library of the work; the first work is in work/plan/phase/1_first_release.sar.
+## Outcome
+The check reports zero errors, so the example proves itself.
+|<--
+Project( id: PRJ-FIRST, name: "first_project", mode: strict, what: "First project with Sarmal" ) {
+  Technology( id: TEC-TS, what: "TypeScript as the working language" )
+  // ⚠️ THE LIBRARY LEVEL IS MANDATORY: every folder that branches is a Library and the
+  //    shelves live INSIDE libraries. A bare Shelf is never written under the root, because
+  //    the root would turn into an unreadable list of shelves as the tree grows.
+  Library( id: LIB-WORK, path: "work/", what: "The library of the work; the shelf of the plan lives here" ) {
+    Shelf( id: SHF-PLAN, path: "plan/", what: "shelf of the plan files" )
+  }
+}`;
+
+export const MINIMAL_PLAN_EN = `Phase( id: PHS-MVP, name: "First Release Season", what: "the period of the first release", dueDate: "2026-12-31" ) {
+  // ⚠️ A document block belongs to the node that FOLLOWS it: this one documents the Block, not the Phase.
+  //    Every Block carries its own document (Purpose · Scope · Outcome are required).
+  -->|
+  ## Purpose
+  The core trunk that carries the first work; a Block is the home of work that grows inside its Phase.
+  ## Scope
+  One technology layer, one department module and two steps of work.
+  ## Outcome
+  The trunk is finished when its steps are closed; the evidence is written into the last run.
+  |<--
+  Block( id: BLK-CORE, name: "Core Trunk", what: "core work" ) {
+    Layer( id: LYR-BACKEND, name: "Backend", what: "backend technology", uses: TEC-TS ) {
+      // Layer → Sublayer → Step: steps are gathered in department modules.
+      Sublayer( id: SUB-CODING, name: "Coding", department: coding, what: "module for writing code" ) {
+        Step( id: STP-FIRST, status: pending, what: "purpose of the first work and the problem it solves",
+              task: "the operations are described here in full sentences",
+              acceptance: [ "a testable end condition is written here" ] )
+        Step( id: STP-SECOND, status: pending, what: "purpose of the second work",
+              task: "operations", acceptance: [ "end condition" ] )
+      }
+    }
+  }
+}`;
+
+/** Kartın iki örnek dosyası, okuyanın dilinde. / The two example files of the card, in the reader's language. */
+export function minimalExample(lang: CiktiDili): ReadonlyArray<{ readonly path: string; readonly content: string }> {
+  return lang === "en"
+    ? [{ path: "first_project_main.sar", content: MINIMAL_ROOT_EN }, { path: "work/plan/phase/1_first_release.sar", content: MINIMAL_PLAN_EN }]
+    : [{ path: "ilk_proje_anadizin.sar", content: MINIMAL_ANADIZIN }, { path: "is/plan/faz/1_ilk_surum.sar", content: MINIMAL_PLAN }];
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🌱 DOĞUŞ ANLATISI — BKM-DNT-A16 · Founder hükmü 2026-09-09
@@ -147,7 +199,7 @@ export function dogusAnlatisi(dil: CiktiDili = etkinCiktiDili()): string {
   ));
   b.push(y(
     "   Teknoloji ile Takım ilanı → Kitaplık ve Raf mimarisi → plan ekseni (② bölümündeki",
-    "   declaring Teknoloji and Takım → the Kitaplık/Raf architecture → the plan axes (the chain in",
+    "   declaring Technology and Team → the Library/Shelf architecture → the plan axes (the chain in",
   ));
   b.push(y(
     "   zincir). Üst kademe onaylanmadan alt kademe yazılmaz; bir kademe atlanıp doğrudan",
@@ -159,7 +211,7 @@ export function dogusAnlatisi(dil: CiktiDili = etkinCiktiDili()): string {
   ));
   b.push(y(
     "   ekseni (Faz) giriş ilanına HİÇ yazılmaz (bekçi: anadizin-plan-karışması).",
-    "   grows in a SEPARATE file, and the time axis (Faz) is NEVER written into the entry declaration.",
+    "   grows in a SEPARATE file, and the time axis (Phase) is NEVER written into the entry declaration.",
   ));
   b.push("");
 
@@ -210,7 +262,7 @@ export function dogusAnlatisi(dil: CiktiDili = etkinCiktiDili()): string {
   ));
   b.push(y(
     "     • zaman eksenini (Faz) giriş ilanına yazmak;",
-    "     • writing the time axis (Faz) into the entry declaration;",
+    "     • writing the time axis (Phase) into the entry declaration;",
   ));
   b.push(y(
     "     • üretilen dosyayı denetlemeden teslim etmek.",
@@ -255,26 +307,26 @@ export function dosyaMuhruOgretisi(dil: CiktiDili = etkinCiktiDili()): string[] 
   ));
   b.push(y(
     "   Mühür dosya ADININ başına yazılır: `@ETİKET@_ad.sar`. Etiket büyük ASCII harfleriyle yazılır ve mührü izleyen ad küçük harfle sürer. Dosyayı silme, taşıma ya da adına \"eski\" ekleme; mühürle.",
-    "   The seal is written at the START of the file NAME: `@ETİKET@_ad.sar`. The tag uses upper-case ASCII letters and the name after the seal continues in lower case. Do not delete, move or rename the file to \"old\"; seal it.",
+    "   The seal is written at the START of the file NAME: `@TAG@_name.sar`. The tag uses upper-case ASCII letters and the name after the seal continues in lower case. Do not delete, move or rename the file to \"old\"; seal it.",
   ));
   for (const [etiket, tur] of DOSYA_MUHRU_KUMESI) {
     // İm `▸` seçildi: `•` imi bu anlatıda ölçülmüş anti-desenlere ayrılmıştır ve nöbet onları sayar.
-    b.push(`     ▸ \`@${etiket}@_\` — ${dil === "tr" ? MUHUR_DAVRANISI[tur].tr : MUHUR_DAVRANISI[tur].en}`);
+    b.push(`     ▸ \`@${wordFor(etiket, "fileSeal", dil)}@_\` — ${dil === "tr" ? MUHUR_DAVRANISI[tur].tr : MUHUR_DAVRANISI[tur].en}`);
   }
   // KPS-MHR-A02 (OGR-3): klasör mührü aynı üreticiden öğretilir; karşılama kartı,
   // doğuş rehberi ve ajan bağlam paketi bu cümleyi tek kaynaktan alır.
   b.push(y(
     "   Aynı mühür bir KLASÖRÜN adının başına da yazılabilir ve klasörün bütün içeriğini kapsar: `arsiv/@ARSIV@_eski/`. Arşiv ya da sonra mühürlü klasörün içine motor inmez ve içindeki Proje kökü kardeş kök sayılmaz; eğitim mühürlü klasör okunur fakat karneye sayılmaz. Bitmiş bir projeyi arşive almak için içindeki dosyaları tek tek yeniden adlandırma, klasörünü mühürle.",
-    "   The same seal can also be written at the start of a FOLDER name and then covers the folder's whole content: `arsiv/@ARSIV@_eski/`. The engine does not descend into an archive- or deferral-sealed folder and a Proje root inside it is not a sibling root; a teaching-sealed folder is read but not counted in the scorecard. To archive a finished project, do not rename its files one by one; seal its folder.",
+    "   The same seal can also be written at the start of a FOLDER name and then covers the folder's whole content: `archive/@ARCHIVE@_old/`. The engine does not descend into an archive- or deferral-sealed folder and a Project root inside it is not a sibling root; a teaching-sealed folder is read but not counted in the scorecard. To archive a finished project, do not rename its files one by one; seal its folder.",
   ));
-  const tanilar = YENI_TANI_KANONU.filter((t) => t.madde === "MIM-3.4").map((t) => `\`${t.kod}\` (${t.kademe})`).join(" · ");
+  const tanilar = YENI_TANI_KANONU.filter((t) => t.madde === "MIM-3.4").map((t) => `\`${wordFor(t.kod, "diagnostic", dil)}\` (${wordFor(t.kademe, "value", dil, "düzey")})`).join(" · ");
   b.push(y(
     `   Küme kapalıdır. Mühür sessiz değildir: her denetim mühürlü dosyayı türüyle ve adıyla listeler ve biçime uymayan adı uyarır — ${tanilar}.`,
     `   The set is closed. A seal is never silent: every check lists the sealed file with its type and name and warns about a name that breaks the form — ${tanilar}.`,
   ));
   b.push(y(
     "   Mühür bir bulguyu susturmak için kullanılamaz ve ebedî kural taşıyan dosya arşiv mührü alamaz (`ebedi-ihlal`).",
-    "   A seal cannot be used to silence a finding, and a file carrying an eternal rule cannot take the archive seal (`ebedi-ihlal`).",
+    `   A seal cannot be used to silence a finding, and a file carrying an immutable rule cannot take the archive seal (\`${wordFor("ebedi-ihlal", "diagnostic", "en")}\`).`,
   ));
   return b;
 }
@@ -282,14 +334,12 @@ export function dosyaMuhruOgretisi(dil: CiktiDili = etkinCiktiDili()): string[] 
 /** Karşılama kartını kanondan derler (saf). Tek iskelet, iki düzyazı hanesi. */
 export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): string {
   const y = (tr: string, en: string): string => dilHanesi({ tr, en }, dil);
-  // MGZ-A11 · İngilizce yüzün tek ilkesi (Founder hükmü 2026-10-10): kart her dilde
-  // dosyadaki gerçek adı anar. Tip, kenar ve alan adı çevrilmez; İngilizce karşılık
-  // (Phase, Step, `dependsOn:`) öğretilseydi ajan motorun bilinmeyen tip ya da şema
-  // dışı alan saydığı bir dosya yazardı. Tip düzyazısının ad jetonları da dosyadaki
-  // adla çözülür (`kaynak` kipi).
+  // İki dil hükmü (2026-12-26): kart okuyanın dilindeki sözcükleri öğretir; İngilizce eşit bir yazımdır.
+  // The bilingual rule: the card teaches the words of the reader's language; English is an equal spelling.
   const ne = new Map(snf.widgetTipleri.map((t) => [t.ad, t.ne]));
   const tipNe = (ad: string, yedek: string): string =>
-    sozlukDuzYazisi("widgetNe", ad, ne.get(ad) ?? yedek, dil, "kaynak");
+    sozlukDuzYazisi("widgetNe", ad, ne.get(ad) ?? yedek, dil, "ceviri");
+  const type = (name: string): string => wordFor(name, "type", dil);
   const b: string[] = [];
 
   b.push(y(
@@ -305,6 +355,12 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
     "tanımlar; kod üretmez, NİYET üretir — motor plan↔disk driftini denetler.",
     "not produce code, it produces INTENT — the engine checks plan↔disk drift.",
   ));
+  // Eşit yazım bir kez söylenir. / The equal spelling is said once.
+  if (dil === "en") b.push(
+    "The language has two equal spellings, English and Turkish; both build the same tree. This card teaches",
+    "the English one. A file keeps its own language and a project keeps its folder names: where the words and",
+    "folders are Turkish, go on with the Turkish ones.",
+  );
   b.push("");
   // 🌱 DOĞUŞ ANLATISI (BKM-DNT-A16): kartın en ağır bölümü buradadır, çünkü boş bir
   //    dizinde ajanın GÖRDÜĞÜ İLK ŞEY bu karttır ve hiçbir beceri kartı o anda
@@ -320,20 +376,15 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
     "   after saving them, run `sarmal denetle .`; the result is ⛔0:",
   ));
   b.push("");
-  b.push("─── ilk_proje_anadizin.sar ───");
-  b.push(MINIMAL_ANADIZIN);
-  b.push("");
-  b.push("─── is/plan/faz/1_ilk_surum.sar ───");
-  b.push(MINIMAL_PLAN);
-  b.push("");
+  for (const file of minimalExample(dil)) b.push(`─── ${file.path} ───`, file.content, "");
   b.push(y(
     "② PLAN EKSENLERİ VE DEPARTMAN (katı rejimde Faz → Blok → Katman → AltKatman → Adım):",
-    "② THE FOUR AXES AND THE DISCIPLINE (strict mode uses Faz → Blok → Katman → AltKatman → Adım):",
+    "② THE FOUR AXES AND THE DEPARTMENT (strict mode uses Phase → Block → Layer → Sublayer → Step):",
   ));
-  b.push(`   🌀 Faz — ${tipNe("Faz", "ZAMAN")}`);
-  b.push(`   🪵 Blok — ${tipNe("Blok", "İŞ")}`);
-  b.push(`   🌿 Katman — ${tipNe("Katman", "TEKNOLOJİ")}`);
-  b.push(`   🍃 Adım — ${tipNe("Adım", "AKIŞ")}`);
+  b.push(`   🌀 ${type("Faz")} — ${tipNe("Faz", "ZAMAN")}`);
+  b.push(`   🪵 ${type("Blok")} — ${tipNe("Blok", "İŞ")}`);
+  b.push(`   🌿 ${type("Katman")} — ${tipNe("Katman", "TEKNOLOJİ")}`);
+  b.push(`   🍃 ${type("Adım")} — ${tipNe("Adım", "AKIŞ")}`);
   // DEPARTMAN EKSENİ — kapalı küme + kaçış kapısı (TIP-2.5 katkılı örtü).
   // Ölçülmüş boşluk (2026-07-28): bu mekanizma iki öğretim yüzeyinde de SIFIR kez
   // geçiyordu ve depoda tek bir ortu.json yoktu. Sonucu sessiz yalan beyandı: işi
@@ -342,15 +393,14 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
   const departmanlar = snf.semalar?.["AltKatman"]?.enum?.["departman"] ?? [];
   if (departmanlar.length) {
     const altSimge = snf.tipSimgeleri?.["AltKatman"] ?? "🌾";
-    // MGZ-A11: enum değeri de dosyaya yazıldığı gibi anılır (`departman: kodlama`).
-    const degerler = departmanlar;
+    const degerler = departmanlar.map((value) => wordFor(value, "value", dil, "departman"));
     b.push(y(
       `   ${altSimge} AltKatman — DEPARTMAN ekseni: her AltKatman çekirdek kümeden tam olarak`,
-      `   ${altSimge} AltKatman — DISCIPLINE axis: every AltKatman carries exactly one`,
+      `   ${altSimge} Sublayer — DEPARTMENT axis: every Sublayer carries exactly one`,
     ));
     b.push(y(
       `   birini \`departman:\` alanıyla taşır (${degerler.join(" · ")}).`,
-      `   member of the core set through the \`departman:\` field (${degerler.join(" · ")}).`,
+      `   member of the core set through the \`department:\` field (${degerler.join(" · ")}).`,
     ));
     b.push(y(
       "   İşin bu kümeye GİRMİYORSA yanlış etiket yazma: motor yanlış etiketi yakalayamaz,",
@@ -362,7 +412,7 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
     ));
     b.push(y(
       "   (TIP-2.5): ÇalışmaAlanı kökünde `oz/siniflama/ortu.json` dosyasına kendi",
-      "   (TIP-2.5): add your own value to `oz/siniflama/ortu.json` at the ÇalışmaAlanı root.",
+      "   (TIP-2.5): add your own value to `core/taxonomy/overlay.json` at the Workspace root.",
     ));
     b.push(y(
       "   değerini EKLERSİN; taban küme silinmez ya da yeniden adlandırılmaz, örtü",
@@ -379,41 +429,41 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
   }
   b.push(y(
     "   🕰️ Zaman bağı: tarih GÜÇLÜ TAVSİYEDİR — hedefTarih verirsen",
-    "   🕰️ Time binding: a date is STRONGLY RECOMMENDED — if you provide `hedefTarih`,",
+    "   🕰️ Time binding: a date is STRONGLY RECOMMENDED — if you provide `dueDate`,",
   ));
   b.push(y(
     "   (\"YYYY-AA-GG\" ya da ay hassasiyetiyle \"YYYY-AA\") vade nöbeti rötarı/yaklaşanı",
-    "   (`\"YYYY-AA-GG\"` or month precision `\"YYYY-AA\"`) the deadline guard tracks overdue",
+    "   (`\"YYYY-MM-DD\"` or month precision `\"YYYY-MM\"`) the deadline guard tracks overdue",
   ));
   b.push(y(
     "   takip eder; vermezsen Faz yine açılır, motor yalnız hatırlatır (yol kesmez).",
-    "   and approaching work; without it the Faz still opens and the engine only reminds you.",
+    "   and approaching work; without it the Phase still opens and the engine only reminds you.",
   ));
   b.push(y(
     "   Her Faz is/plan/faz/ altında sıra önekli kendi dosyasında yaşar ve Bloklar Faz",
-    "   Every Faz lives in its own prefix-numbered file under is/plan/faz/ and every Blok is",
+    "   Every Phase lives in its own prefix-numbered file under work/plan/phase/ and every Block is",
   ));
   b.push(y(
     "   gövdesine sarılır (MIM-1.2); Fazsız Blok hatadır, bekleyen iş de bir Faza bağlanır.",
-    "   wrapped in the Faz body (MIM-1.2); a Blok without a Faz is an error, and waiting work is bound to a Faz too.",
+    "   wrapped in the Phase body (MIM-1.2); a Block without a Phase is an error, and waiting work is bound to a Phase too.",
   ));
   b.push("");
   b.push(y(
     "③ KONİ ALANLARI (Adım'ın zengin alanları — orkestratör buradan prompt üretir):",
-    "③ CONTEXT-CONE FIELDS (the Adım's rich fields — the orchestrator builds the prompt from them):",
+    "③ CONTEXT-CONE FIELDS (the Step's rich fields — the orchestrator builds the prompt from them):",
   ));
-  const koniAlanlari = [...KONI_ALANLARI];
+  const koniAlanlari = KONI_ALANLARI.map((name) => wordFor(name, "field", dil));
   b.push(y(
     `   ${koniAlanlari.join(" · ")} (+ kapanışta \`üretir:\` meyve kenarı)`,
-    `   ${koniAlanlari.join(" · ")} (+ the \`üretir:\` fruit edge at closure)`,
+    `   ${koniAlanlari.join(" · ")} (+ the \`produces:\` fruit edge at closure)`,
   ));
   b.push(y(
     "   `geliştirmede` Adım koni-dolu olmalı ve `bağımlı:` alanı zorunludur; kademe atlamak yasaktır:",
-    "   An Adım in `geliştirmede` must have a full cone and the `bağımlı:` field is mandatory; skipping stages is forbidden:",
+    "   A Step in `in-progress` must have a full cone and the `dependsOn:` field is mandatory; skipping stages is forbidden:",
   ));
   b.push(y(
     "   beklemede → geliştirmede → tamamlandı.",
-    "   pending (`beklemede`) → in progress (`geliştirmede`) → done (`tamamlandı`).",
+    "   pending → in-progress → done.",
   ));
   b.push("");
 
@@ -422,13 +472,13 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
   if (zk.length) {
     b.push(y(
       "④ ZORUNLU KENARLAR (kanon zorunluKenarlar — motor bu tanılarla denetler):",
-      "④ REQUIRED EDGES (canon `zorunluKenarlar` — the engine checks them through these diagnostics):",
+      "④ REQUIRED EDGES (from the canon — the engine checks them through these diagnostics):",
     ));
     for (const [tip, kurallar] of zk) {
-      const gorunenTip = tip;
+      const gorunenTip = type(tip);
       for (const k of kurallar) {
-        const grup = k.grup;
-        b.push(`   ${gorunenTip} → ${grup.join("|")} (${y("tanı", "diagnostic")}: ${k.tanı})`);
+        const grup = k.grup.map((name) => wordFor(name, "field", dil));
+        b.push(`   ${gorunenTip} → ${grup.join("|")} (${y("tanı", "diagnostic")}: ${wordFor(k.tanı, "diagnostic", dil)})`);
       }
     }
     b.push("");
@@ -436,11 +486,11 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
 
   b.push(y(
     "⚖️ DAYANAK KENARI: bir Kural hangi karardan doğduğunu `dayanak: [ YAS-2 ]`",
-    "⚖️ RATIONALE EDGE: a Kural states which decision gave rise to it with `dayanak: [ YAS-2 ]`;",
+    "⚖️ RATIONALE EDGE: a Rule states which decision gave rise to it with `basedOn: [ YAS-2 ]`;",
   ));
   b.push(y(
     "   ile söyler — hedef KARAR düğümüdür (başka tip uyarılır), revize/tarihçe karara",
-    "   the target is a DECISION node (other types are flagged). Do not bind to a revised or",
+    "   the target is a DECISION node (other types are flagged). Do not bind to a superseded or",
   ));
   b.push(y(
     "   yaslanılmaz (yürürlük halefte); graf/gezin bu kenarı iki yönde izler.",
@@ -461,15 +511,15 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
   // liste maddesi değildir — aracın NE ZAMAN çağrılacağını söyler.
   b.push(y(
     "🚦 BİR ADIMI İŞLEMEYE BAŞLAMADAN ÖNCE `sef` ARACINI ÇAĞIR. Adımın konisini, kritik",
-    "🚦 BEFORE YOU START WORKING ON AN Adım, CALL THE `sef` TOOL. It gives you the Adım's cone,",
+    "🚦 BEFORE YOU START WORKING ON A STEP, CALL THE `sef` TOOL. It gives you the Step's cone,",
   ));
   b.push(y(
     "   kısıtlarını ve o Adımda ateşleyen beceri kartlarını hazır bir prompt olarak sana",
-    "   critical constraints, and the skill cards triggered for that Adım as a ready prompt;",
+    "   critical constraints, and the skill cards triggered for that Step as a ready prompt;",
   ));
   b.push(y(
     "   bu araç verir; bağlamı elle toplamaya çalışma. Beceri kartları `ogreti/ogrenme/` rafında",
-    "   do not gather context by hand. Skill cards live on the `ogreti/ogrenme/` shelf and `sef`",
+    "   do not gather context by hand. Skill cards live on the `learning/notes/` shelf and `sef`",
   ));
   b.push(y(
     "   yaşar ve `sef` bunları kendiliğinden enjekte eder; bir kart bütçe payına sığmayıp",
@@ -477,15 +527,15 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
   ));
   b.push(y(
     "   ✂️ damgasıyla kırpıldıysa tam metnini `sarmal gezin <KART-KODU>` ile açarsın.",
-    "   with a ✂️ mark, open its full text with `sarmal gezin <KART-KODU>`.",
+    "   with a ✂️ mark, open its full text with `sarmal gezin <CARD-ID>`.",
   ));
   b.push(y(
     "   Kontrolcü asistanın anayasası, kuralları ve Etmen tanımı `oz/kayit/asistan_kontrolcu.sar`",
-    "   The controller assistant's constitution, rules, and Etmen declaration are in",
+    "   The controller assistant's constitution, rules, and Agent declaration are in",
   ));
   b.push(y(
     "   dosyasındadır; bu depoda çalışıyorsan işe oradan başlarsın.",
-    "   `oz/kayit/asistan_kontrolcu.sar`; if you work in this repository, start there.",
+    "   `oz/kayit/asistan_kontrolcu.sar`; if you work in Sarmal's own repository, start there.",
   ));
   b.push("");
   // 🤖 Asistan Protokolü (ADM-STD-OGRET-PROTOKOL · STR-3.2 ④): her yürütücü
@@ -516,15 +566,15 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
   ));
   b.push(y(
     "     plansız bırakma; bekliyor kararı UYGULAMA (önce Founder kilidi).",
-    "     requires implementation unplanned; DO NOT implement a waiting decision (Founder locks it first).",
+    "     requires implementation unplanned; DO NOT implement a proposed decision (Founder locks it first).",
   ));
   b.push(y(
     "   ④ DURUM AKIŞI: beklemede → geliştirmede → tamamlandı; kademe atlamak yasaktır,",
-    "   ④ STATUS FLOW: pending (`beklemede`) → in progress (`geliştirmede`) → done (`tamamlandı`);",
+    "   ④ STATUS FLOW: pending → in-progress → done;",
   ));
   b.push(y(
     "     kapanış koşu kanıtı + üretir meyvesi ister.",
-    "     stage skipping is forbidden, and closure requires run evidence plus a `üretir` fruit.",
+    "     stage skipping is forbidden, and closure requires run evidence plus a `produces` fruit.",
   ));
   b.push(y(
     "   ⑤ TEK FORMAT: içerik yalnız .sar'da yaşar, .md yalnız işaretçidir —",

@@ -1,8 +1,11 @@
 // ogretim-ceviri.test.ts — CDL-A06 öğretim yüzeyi çeviri ve tek-kaynak nöbeti.
 //
-// Türkçe kanonik kaynak ve `.sar` örnekleri değişmez. İngilizce yüz aynı üretici
-// iskeletinden, sabit anlatım hanelerinden ve kanonik listeler için dil sözlüğünden
-// doğar. Ayrı bir İngilizce kart/AGENTS şablonu bu sözleşmeyi bozar.
+// Öğretim metni okuyanın dilindeki sözcükleri öğretir (IKD-DIL-A07 · iki dil hükmü 2026-12-26):
+// İngilizce yüzde hiçbir Türkçe dil sözcüğü kalmaz ve örnek kod İngilizcedir. İki yüz aynı üretici
+// iskeletinden doğar; ayrı bir İngilizce kart ya da AGENTS şablonu bu sözleşmeyi bozar. Eski ilke
+// ("dosya her dilde Türkçedir, İngilizce yüz Türkçe adı anar") bu hükümle kalkmıştır.
+// The teaching text teaches the words of the reader's language: the English face keeps no Turkish word
+// of the language and its example code is English. Both faces come from the same producer.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +15,12 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { dilBaglami } from "../src/dil-baglami.ts";
-import { MINIMAL_ANADIZIN, MINIMAL_PLAN, ogretKarti } from "../src/ogret.ts";
+import { ayristir } from "../src/ayristirici.ts";
+import { belirtecle } from "../src/belirtec.ts";
+import { MCP_ARAC_ADI } from "../src/mcp-metinleri.ts";
+import { foreignWords } from "../src/mixed-language.ts";
+import type { Dugum } from "../src/sozdizim.ts";
+import { dosyaMuhruOgretisi, dogusAnlatisi, minimalExample, ogretKarti } from "../src/ogret.ts";
 import { siniflamaYukle, type Siniflama } from "../src/siniflama.ts";
 
 const CEKIRDEK = fileURLToPath(new URL("..", import.meta.url));
@@ -47,44 +55,69 @@ test("CDL-A06: karşılama kartı ve dil bağlamı iki düzyazı hanesini seçer
   const kartEn = ogretKarti(SNF, "en");
   assert.match(kartTr, /^🚪 SARMAL KARŞILAMA KARTI/u);
   assert.match(kartEn, /^🚪 Sarmal WELCOME CARD/u);
-  // MGZ-A11 · Founder hükmü 2026-10-10: İngilizce yüz dosyadaki gerçek adı anar.
-  // Tip açıklaması sözlüğün İngilizce hanesinden gelir, ad ise çevrilmez.
-  assert.match(kartEn, /🌀 Faz — .*TIME axis/u,
-    "tip adı dosyadaki adla, açıklaması sözlüğün İngilizce hanesinden gelmeli");
-  assert.match(kartEn, /Adım → görev\|kabul\|üretir/u,
-    "zorunlu kenar adları dosyadaki adla anılmalı");
-  assert.doesNotMatch(kartEn, /\bPhase\b|\bStep\b|dependsOn|canonical: /u,
-    "kart dosyada bulunmayan ad karşılığı öğretmemeli");
+  assert.match(kartEn, /🌀 Phase — .*TIME axis/u, "tip adı ve açıklaması İngilizce olmalı");
+  assert.match(kartEn, /Step → task\|acceptance\|produces/u, "zorunlu kenar adları İngilizce olmalı");
+  assert.match(kartEn, /\(diagnostic: step-without-cone\)/u, "tanı kimliği İngilizce yüzüyle anılmalı");
 
   const baglamTr = dilBaglami("2026-08-02", "tr");
   const baglamEn = dilBaglami("2026-08-02", "en");
   assert.match(baglamTr, /^# Sarmal Dil Bağlamı/u);
   assert.match(baglamEn, /^# Sarmal Language Context/u);
-  // MGZ-A11: dil bağlamı da dosyadaki adı anar; açıklama sözlüğün İngilizce hanesinden gelir.
-  assert.match(baglamEn, /\*\*Faz\*\* — a season or a year-ring/u,
-    "tip kanonu dosyadaki adla, açıklaması widgetNe sözlük hanesinden derlenmeli");
-  assert.match(baglamEn, /\*\*bağımlı\*\* \(A->B\) — A depends on B/u,
-    "kenar kanonu dosyadaki adla, açıklaması kenarNe sözlük hanesinden derlenmeli");
-  assert.match(baglamEn, /Canonical `ayakizi:` convention.*The `ayakizi:` field/u,
-    "şema kuralı semaKural sözlük hanesinden derlenmeli ve alanı dosyadaki adla anmalı");
-  assert.doesNotMatch(baglamEn, /\bPhase\b|\bStep\b|dependsOn|`footprint:`/u,
-    "dil bağlamı dosyada bulunmayan ad karşılığı öğretmemeli");
+  assert.match(baglamEn, /\*\*Phase\*\* — a season or a year-ring/u, "tip kanonu İngilizce adla derlenmeli");
+  assert.match(baglamEn, /\*\*dependsOn\*\* \(A->B\) — A depends on B/u, "kenar kanonu İngilizce adla derlenmeli");
+  assert.match(baglamEn, /\*\*season\*\* \(Block -> Phase\)/u, "kenarın yönündeki tip adları da İngilizce olmalı");
+  assert.match(baglamEn, /The `footprint:` convention.*The `footprint:` field/u, "şema kuralı alanı İngilizce adla anmalı");
+  assert.match(baglamEn, /📞=`call`/u, "emoji çizelgesindeki anahtar sözcük de İngilizce olmalı");
 });
 
-test("CDL-A06: `.sar` örnekleri iki dilde de aynı kanonik Türkçe kaynaktır", () => {
-  const kartTr = ogretKarti(SNF, "tr");
-  const kartEn = ogretKarti(SNF, "en");
-  for (const kaynak of [MINIMAL_ANADIZIN, MINIMAL_PLAN]) {
-    assert.ok(kartTr.includes(kaynak), "Türkçe kart kanonik örneği birebir taşımalı");
-    assert.ok(kartEn.includes(kaynak), "İngilizce kart kanonik örneği birebir taşımalı");
+/** Metne bilerek giren Türkçe: MCP araç adları, Sarmal kurulumunun kendi yolları ve kavram kanonunun kimlikleri. / Content that belongs there. */
+const ALLOWED = [
+  ...Object.values(MCP_ARAC_ADI), "niyet-diyalogu",
+  "oz/siniflama/kayit.json", "oz/kayit/asistan_kontrolcu.sar",
+  "ogreti/bilgi/tasarim_sozlugu/kayit.json", "ogreti/bilgi/tasarim_sozlugu/baglam-haritasi.json",
+  "onyuz.bilesen.menü", "arkayuz", "menü-ailesi",
+];
+
+test("IKD-DIL-A07: İngilizce öğretim metinlerinde hiçbir Türkçe dil sözcüğü kalmaz / the English texts keep no Turkish word", () => {
+  const faces: Record<string, string> = {
+    "ogretKarti": ogretKarti(SNF, "en"),
+    "dogusAnlatisi": dogusAnlatisi("en"),
+    "dosyaMuhruOgretisi": dosyaMuhruOgretisi("en").join("\n"),
+    "dilBaglami": dilBaglami("2026-12-26", "en"),
+  };
+  for (const [name, text] of Object.entries(faces)) assert.deepEqual(foreignWords(text, "en", ALLOWED), [], name);
+  // Ölçer kör değildir. / The meter is not blind.
+  assert.deepEqual(foreignWords(faces["dilBaglami"].replace("`status: in-progress`", "`durum: geliştirmede`"), "en", ALLOWED), ["durum", "geliştirmede"]);
+});
+
+test("IKD-DIL-A07: eşit yazım bir kez söylenir / the equal spelling is said once", () => {
+  for (const text of [ogretKarti(SNF, "en"), dilBaglami("2026-12-26", "en")]) {
+    assert.equal(text.match(/two equal spellings, English and Turkish/gu)?.length, 1);
+    assert.equal(text.match(/file keeps (?:its own language|the language it is written in)/gu)?.length, 1);
   }
-  assert.match(kartEn, /\/\/ ⚠️ Belge bloğu KENDİNDEN SONRAKİ/u,
-    "örnek içindeki Türkçe yorum İngilizce yüzde de çevrilmemeli");
-  assert.equal(
-    sarOrnegi(dilBaglami("2026-08-02", "en")),
-    sarOrnegi(dilBaglami("2026-08-02", "tr")),
-    "dil bağlamındaki fenced sar örneği tek gövde olmalı",
-  );
+});
+
+/** Ağacın iskeleti: tip, alan adları ve kapalı değerler; cümle ve kod dışarıda kalır. / The shape of a tree: types, field names and closed values. */
+function shape(source: string): unknown[] {
+  const node = (d: Dugum): unknown => [d.ad, d.belge !== undefined,
+    [...d.parametreler, ...d.ozellikler].map((p) => [p.ad, p.deger.tur, p.ad === "durum" || p.ad === "departman" || p.ad === "rejim" ? p.deger.metin : p.deger.ogeler?.length]),
+    d.cocuklar.map(node)];
+  return ayristir(belirtecle(source)).bildirimler.map(node);
+}
+
+test("IKD-DIL-A07: örnek kod okuyanın dilindedir ve iki dilde aynı ağacı kurar / the example code is in the reader's language and builds the same tree", () => {
+  for (const dil of ["tr", "en"] as const) {
+    const kart = ogretKarti(SNF, dil);
+    for (const file of minimalExample(dil)) {
+      assert.ok(kart.includes(`─── ${file.path} ───\n${file.content}`), `${dil}: kart ${file.path} örneğini birebir taşımalı`);
+      assert.equal(ayristir(belirtecle(file.content)).language, dil, `${file.path} örneği ${dil} yazılmalı`);
+    }
+    assert.equal(ayristir(belirtecle(sarOrnegi(dilBaglami("2026-08-02", dil)))).language, dil);
+  }
+  minimalExample("tr").forEach((file, i) => assert.deepEqual(shape(minimalExample("en")[i].content), shape(file.content), file.path));
+  assert.deepEqual(shape(sarOrnegi(dilBaglami("x", "en"))), shape(sarOrnegi(dilBaglami("x", "tr"))));
+  // İngilizce örnekte Türkçe hiçbir şey kalmaz: yorum ve cümle de İngilizcedir. / Comments and sentences are English too.
+  for (const text of [...minimalExample("en").map((f) => f.content), sarOrnegi(dilBaglami("x", "en"))]) assert.deepEqual(foreignWords(text, "en"), []);
 });
 
 test("CDL-A06: iki dil aynı bölüm iskeletini taşır; başlık silme mutasyonu yakalanır", () => {

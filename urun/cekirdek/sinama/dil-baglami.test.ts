@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { dilBaglami } from "../src/dil-baglami.ts";
 import { KONI_ALANLARI } from "../src/koni.ts";
 import { dogusManifesti } from "../src/dogus.ts";
+import { wordFor } from "../src/vocabulary.ts";
 
 const KAYIT = JSON.parse(readFileSync(
   fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url)), "utf8")) as {
@@ -29,6 +30,21 @@ test("dil bağlamı kanonla senkron: her tip, her kenar ve koni alanları içeri
     assert.ok(m.includes(`**${k.ad}**`), `kenar kanondan düşmüş: ${k.ad}`);
   for (const alan of KONI_ALANLARI)
     assert.ok(m.includes(alan), `koni alanı anlatılmamış: ${alan}`);
+});
+
+test("İngilizce dil bağlamı da kanonla senkron: her tip, kenar ve koni alanı İngilizce adıyla içerikte / the English context lists every type, edge and cone field by its English word", () => {
+  const m = dilBaglami("2026-12-26", "en");
+  for (const t of KAYIT.widgetTipleri) assert.ok(m.includes(`- **${wordFor(t.ad, "type", "en")}** — `), t.ad);
+  for (const k of KAYIT.kenarTipleri) assert.ok(m.includes(`- **${wordFor(k.ad, "field", "en")}**`), k.ad);
+  for (const alan of KONI_ALANLARI) assert.ok(m.includes(wordFor(alan, "field", "en")), alan);
+});
+
+test("İngilizce dil bağlamının klasörleri doğuş paketinin İngilizce klasörleridir / the folders are the ones an English project is born with", () => {
+  const m = dilBaglami("2026-12-26", "en");
+  const phase = wordFor("is/plan/faz/1_dogus.sar", "birthPath", "en");
+  for (const path of [phase.slice(0, phase.lastIndexOf("/") + 1), phase.slice(phase.lastIndexOf("/") + 1),
+    wordFor("oz/siniflama/ortu.json", "birthPath", "en"), wordFor("ogreti/ogrenme/dersler.sar", "birthPath", "en").replace(/[^/]+$/u, "")])
+    assert.ok(m.includes(`\`${path}\``), `${path} anlatılmamış`);
 });
 
 test("dil bağlamı kavram kanonunu ve bağlam haritasını anlatır — aileler haritayla senkron (OGR-3)", () => {
