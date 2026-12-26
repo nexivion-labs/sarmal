@@ -415,7 +415,7 @@
       ]
     },
     "anahtarlar": {
-      "match": "(?<![\\p{L}\\p{N}_])(çağır|Tip|Kural)(?![\\p{L}\\p{N}_])",
+      "match": "(?<![\\p{L}\\p{N}_-])(çağır|Tip|Kural|call|Type|Rule)(?![\\p{L}\\p{N}_-])(?!\\s*:)",
       "name": "keyword.control.sar"
     },
     "widgetler": {
@@ -443,7 +443,7 @@
       "name": "constant.language.anahtar.sar"
     },
     "mantik-islecleri": {
-      "match": "(?<![\\p{L}\\p{N}_])(ve|veya|değil)(?![\\p{L}\\p{N}_])",
+      "match": "(?<![\\p{L}\\p{N}_-])(ve|veya|değil|and|or|not)(?![\\p{L}\\p{N}_-])(?!\\s*:)",
       "name": "keyword.operator.logical.sar"
     },
     "islecler": {
@@ -498,7 +498,7 @@
       ]
     },
     "kuralAdi": {
-      "match": "\\b(Kural|Tip)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)(?=\\s*\\()",
+      "match": "\\b(Kural|Tip|Rule|Type)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)(?=\\s*\\()",
       "captures": {
         "1": {
           "name": "keyword.control.sar"

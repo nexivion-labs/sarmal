@@ -1202,12 +1202,12 @@
     ]
   },
   "scripts": {
-    "build": "node arac/renk-uret.mjs && node arac/simge-uret.mjs && node esbuild.mjs",
+    "build": "node arac/grammar-generate.mjs && node arac/renk-uret.mjs && node arac/simge-uret.mjs && node esbuild.mjs",
     "tip-denetle": "tsc --noEmit -p . && tsc --noEmit -p sinama && tsc --noEmit -p sinama_vscode",
     "dil-denetle": "eslint .",
     "watch": "node esbuild.mjs --watch",
     "package": "vsce package --no-dependencies --readme-path README.en.md",
-    "vscode:prepublish": "node arac/renk-uret.mjs && node arac/simge-uret.mjs && node esbuild.mjs --production",
+    "vscode:prepublish": "node arac/grammar-generate.mjs && node arac/renk-uret.mjs && node arac/simge-uret.mjs && node esbuild.mjs --production",
     "test": "node arac/renk-uret.mjs && node arac/simge-uret.mjs && node --import ./sinama/dil-kur.ts --test \"sinama/*.test.ts\"",
     "build:sinama": "node arac/renk-uret.mjs && node arac/simge-uret.mjs && node esbuild.mjs && node esbuild-sinama.mjs",
     "test:vscode": "node arac/renk-uret.mjs && node arac/simge-uret.mjs && node esbuild.mjs && node esbuild-sinama.mjs && node dist-sinama/calistir.js"
