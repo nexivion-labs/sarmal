@@ -55,6 +55,7 @@ import { onayKuyruguKaydi, onayYuzeyiOlcumleri } from "./onay-kuyrugu.ts"; // NT
 import { tarayiciOlcumleri } from "./onay-tarayici.ts";   // PRF-TA-A03: susuş bildirimi diye bir olay yok, görüntü kapalı denetimde de yayınlanır
 import { turGoruntusunuYayinla, turGoruntusuOlcumleri, sonTurGoruntusu } from "./tur-goruntusu.ts";   // 🗺️ PRF-TA-A02: turun tek yayın noktası · PRF-TA-A04: salt okur ölçüm kapıları
 import { dallarKaydi } from "./dallar.ts";
+import { rowAfterEdit } from "./dallar-cekirdek.ts";
 import { satiriciKaydi } from "./satirici.ts";
 import { onizlemeKaydi } from "./onizleme.ts";
 import { yolHaritasiKaydi, panelOlcumleri, projeKimligi, type YolHaritasiYuzu } from "./yolharitasi.ts";
@@ -1061,7 +1062,18 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     izleyiciAtif.onDidDelete((u) => { mercek.olayGeldi("atıf"); kimlikIndeksi.dosyaSil(u.fsPath); }),
     // Bir .sar AÇILINCA hemen denetlen — yazmayı beklemeden (çalışma-alanı dışı dosyalar da).
     vscode.workspace.onDidOpenTextDocument((doc) => checkAfterPaint(doc)),
-    vscode.workspace.onDidChangeTextDocument((e) => denetle(e.document)),
+    vscode.workspace.onDidChangeTextDocument((e) => {
+      // Öbür dosyalardan gelen tanılar sıradaki tura kadar yazıyla birlikte kayar; yeri silinen düşer.
+      // Findings that come from other files move with the text until the next round; one whose place was deleted is dropped.
+      const cross = caprazOnbellek.get(e.document.uri.fsPath);
+      if (cross?.length && e.contentChanges.length) {
+        caprazOnbellek.set(e.document.uri.fsPath, cross.flatMap((t) => {
+          const row = rowAfterEdit({ line: t.satir - 1, character: t.sutun }, e.contentChanges);
+          return row === undefined ? [] : [{ ...t, satir: row + 1 }];
+        }));
+      }
+      denetle(e.document);
+    }),
     // ⚡ EKL-F9-A06: kapanan belge AST önbelleğinden düşer (ölü-thread nöbeti dersi)
     // + kapsam-dışı (ornek/arsiv…) belge kimlik indeksinden de düşer — gezinme
     //   tazelemesi onu AÇIKKEN eklemişti (gezinme.ts); kirlilik açık-süreyle sınırlı.

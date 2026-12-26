@@ -595,6 +595,17 @@ export interface EtkinEklenti {
   kapat(): void;
 }
 
+/** İki metnin farkı tek değişiklik olarak, yeri eski metinde; VS Code'un olayı gibi. / The difference as one change, placed in the old text like the event of VS Code. */
+function changeBetween(before: string, after: string): { range: Range; rangeOffset: number; rangeLength: number; text: string } {
+  const most = Math.min(before.length, after.length);
+  let head = 0, tail = 0;
+  while (head < most && before[head] === after[head]) head++;
+  while (tail < most - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  const at = (offset: number): Position => { const rows = before.slice(0, offset).split("\n"); return new Position(rows.length - 1, rows.at(-1)!.length); };
+  const end = before.length - tail;
+  return { range: new Range(at(head), at(end)), rangeOffset: head, rangeLength: end - head, text: after.slice(head, after.length - tail) };
+}
+
 /** Klasörün altındaki dosyaları yürür; gizli dizinler, paket klasörleri ve dışlanan adlar atlanır. */
 function dosyalariYuru(kok: string, uygun: (yol: string) => boolean, cikti: string[], dislanan?: ReadonlySet<string>): void {
   let girdiler: import("node:fs").Dirent[];
@@ -898,7 +909,7 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
       const { firstRow } = etkinEditor;
       etkinEditor = Object.assign(new SahteEditor(belge, dekorKaydet), { firstRow });
     }
-    belgeOlayi.fire({ document: belge, contentChanges: [], reason: undefined });
+    belgeOlayi.fire({ document: belge, contentChanges: before ? [changeBetween(before.getText(), metin)] : [], reason: undefined });
   };
   const ayarDegistir = (anahtar: string, deger: unknown): void => {
     const tam = `sarmal.${anahtar}`;

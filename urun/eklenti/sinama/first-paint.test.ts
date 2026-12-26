@@ -166,3 +166,13 @@ test("links to files and decisions are searched after the colours", async () => 
     assert.equal(coloured, true, "the search for links ran before the colours of the file");
   }));
 });
+
+test("findings from other files move with the text until the next round", async () => {
+  const { e, file } = start({ ayarlar: { sorunlarPaneli: true } });   // Fazın bir Projenin altında durmadığını yalnız tam tur bilir / only the full round knows that no Project holds the Phase
+  await e.turBekle();
+  const rows = (): number[] => (e.kayit.tanilar.get(file) ?? []).filter((t) => /Proje kökünün altında/u.test(t.message)).map((t) => t.range.start.line).sort((a, b) => a - b);
+  const before = rows();
+  assert.ok(before.length > 0, "the full round reports them");
+  e.belgeDuzenle(file, `\n\n${PLAN}`);
+  assert.deepEqual(rows(), before.map((row) => row + 2));
+});

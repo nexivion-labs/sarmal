@@ -134,9 +134,9 @@ export function satiriciCiz(editor: vscode.TextEditor | undefined): void {
         },
       },
     });
-    if (d === "hata") {   // YUZ-3 ①: hata nabız çiftine gider (parlak ↔ %55 sönük)
+    if (d === "hata") {   // YUZ-3 ①: hata nabız çiftine gider (parlak ↔ %55 görünür); 8C = %55, metin sönükken de okunur / 8C is 55 percent, so the dim text stays readable
       hataParlakDekor.push(secenek(RENK.hata));
-      hataSonukDekor.push(secenek(RENK.hata + "55"));
+      hataSonukDekor.push(secenek(RENK.hata + "8C"));
     } else {
       dekor.push(secenek(RENK[d]));
     }

@@ -2280,7 +2280,6 @@ export const YOL_METINLERI = {
   caprazFazIpucu: (faz: string, proje: string): string => yuzeyMetni(`\n\n${proje} projesinin ${faz} Fazına bağlıdır. Blok kendi projesinin altında durur ve o Fazın sayacına katılmaz.`, `\n\nBound to the Phase ${faz} of ${proje}. The Block stays under its own project and is not counted in that Phase.`),
   blokluAlt: (adet: number): string => yuzeyMetni(` · altında ${adet} bloklu`, ` · ${adet} blocked below`),
   get ac(): string { return yuzeyMetni("Aç", "Open"); },
-  yasakGecis: (turkce: string, kod: string, eski: string, yeni: string): string => yuzeyMetni(turkce, `${kod}: going from ${stateName(eski)} to ${stateName(yeni)} is not allowed.`),
   geriAlma: (kod: string, eski: string, yeni: string): string => yuzeyMetni(`${kod}: ${eski} → ${yeni} (geri-alma — denetim bilgi notu düşer)`, `${kod}: ${stateName(eski)} → ${stateName(yeni)} (rollback — an audit note will be recorded)`),
   kartBasligi: (kod: string): string => kod,
   rayBloklari: (tamam: number, toplam: number, adet: number): string => yuzeyMetni(`[${tamam}/${toplam}] · ${adet} blok`, `[${tamam}/${toplam}] · ${adet} Block${adet === 1 ? "" : "s"}`),

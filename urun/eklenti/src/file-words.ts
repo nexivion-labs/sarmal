@@ -32,6 +32,8 @@ const VALUE_FIELDS = Object.keys(VOCABULARY_DATA.values);
 
 /** Alanı söylenmemiş değer: bütün alanlar aynı karşılığı veriyorsa o yazılır. / A value without its field: used when every field agrees. */
 function loneValue(word: string, lang: Lang): string | undefined {
+  // Durum sözcüğü önce gelir: `bekliyor` durumda ve sonuçta ayrı karşılık taşır. / A status comes first: `bekliyor` has two English words.
+  if (canonicalOf(word, "value", "durum") !== undefined) return inLanguage(word, "value", lang, "durum");
   const found = new Set<string>();
   for (const field of VALUE_FIELDS) if (canonicalOf(word, "value", field) !== undefined) found.add(inLanguage(word, "value", lang, field));
   return found.size === 1 ? [...found][0] : undefined;

@@ -285,7 +285,6 @@ test("KAPANDI: bildirim, durum çubuğu iletisi, satır sonu notu ve planlanmam�
         ["klasör gerekli bildirimi", m.EKLENTI_KABUK_METINLERI.giydirKlasorGerekli, tr ? "klasör aç" : "Open a folder"],
         ["eski kopya bildirimi", m.EKLENTI_KABUK_METINLERI.eskiKopyaSaltOkunur, tr ? "ESKİ kopya" : "HISTORICAL copy"],
         ["iskelet bildirimi", m.iskeletKuruldu(2, 1), tr ? "Iskelet kuruldu" : "Scaffold built"],
-        ["yasak geçiş bildirimi", m.YOL_METINLERI.yasakGecis("'ADM-1' bloklu → tamamlandı YAZILAMAZ", "ADM-1", "bloklu", "tamamlandı"), tr ? "YAZILAMAZ" : "not allowed"],
         ["panel odağı iletisi", m.panelOdakMesaji("sarmal"), tr ? "panel odağı" : "panel focus"],
         ["geri alma iletisi", m.YOL_METINLERI.geriAlma("ADM-1", "tamamlandı", "beklemede"), tr ? "geri-alma" : "rollback"],
         ["onay notu", m.ONAY_YUZEY_METINLERI.bekliyorSus, tr ? "Founder onayını bekliyor" : "awaiting Founder approval"],

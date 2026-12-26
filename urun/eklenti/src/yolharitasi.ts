@@ -1524,19 +1524,20 @@ ${kurallarBolum}
     //    tablo gömülü kanondan (üç yazıcı aynı tabloyu okur, aynı cümleyi söyler).
     const gecisler = (GOMULU_KAYIT as { durumGecisleri?: DurumGecisleri }).durumGecisleri;
     const sinif = gecisSinifla(o.durum, yeni, gecisler);
+    panelSayacı.belgeAcma += 1;   // kullanıcı gezinmesi — panel TURU belge açmaz
+    const doc = await vscode.workspace.openTextDocument(o.dosya);
+    // Yazılan sözcük DOSYANIN dilindedir, panelin değil. / The written word is in the language of the FILE, not of the panel.
+    const language = sourceLanguage(doc.getText(), projectLanguage(dirname(o.dosya.fsPath)));
     if (sinif === "yasak") {
-      void vscode.window.showWarningMessage(YOL_METINLERI.yasakGecis(yasakGecisMesaji(o.durum, yeni, o.kod), o.kod, statusWord(o.durum), statusWord(yeni)));
+      // Cümle okuyanın, durumun adı dosyanın dilindedir. / The sentence is for the reader, the status is named as in the file.
+      void vscode.window.showWarningMessage(yasakGecisMesaji(o.durum, yeni, o.kod, panelLanguage(), language));
       this.degisti.fire();   // reddedilen checkbox görsel durumu geri alınsın
       return;
     }
     if (sinif === "bilgi") {
       void vscode.window.setStatusBarMessage(YOL_METINLERI.geriAlma(o.kod, statusWord(o.durum), statusWord(yeni)), 5000);
     }
-    panelSayacı.belgeAcma += 1;   // kullanıcı gezinmesi — panel TURU belge açmaz
-    const doc = await vscode.workspace.openTextDocument(o.dosya);
     const edit = new vscode.WorkspaceEdit();
-    // Yazılan sözcük DOSYANIN dilindedir, panelin değil. / The written word is in the language of the FILE, not of the panel.
-    const language = sourceLanguage(doc.getText(), projectLanguage(dirname(o.dosya.fsPath)));
     const word = wordFor(yeni, "value", language, "durum");
     if (o.durumSatir !== undefined && o.durumSutun !== undefined && o.durumUzunluk) {
       // mevcut değeri quote-güvenli değiştir (EKL-F9-A09): tırnak sınırları otomatik
