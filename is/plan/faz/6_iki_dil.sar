@@ -363,6 +363,32 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Onayların ve hatırlatıcıların anlamı değişmez; kullanıcının yazdığı cümle çevrilmez."
         }
+
+        /// Founder'ın bu işin kapsamına verdiği onay (EKL-F6-A09): 2026-09-15 · Founder BLK-EKLENTI
+        /// Blokunun bütün Adımlarının geliştirmeye alınmasına ve Bloka dokunan hatırlatıcıların
+        /// plana dahil edilmesine hükmetmiştir; bu Adım HTR-PANEL-KOR-NOKTASI-COK-KOKLU-PENCERE ile
+        /// HTR-TABAN-KANON-IPUCU-ESKI-COZUM-ONERIYOR kaydından doğmuştur
+        Adım( kod: EKL-F6-A09, ad: "Plan Dosyasında Çizgi ve Boyanın Doğruluğu", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [],
+          koşu: Koşum( kod: KSM-EKL-F6-A09, tarih: 2026-09-15, mühür: COMPLETED, karar: eskalasyon, kanıt: "çekirdek süiti 1380/1380 · eklenti süiti 795/795 · iki paketin tip denetimi ve eslint temiz · depo denetimi sıfır hata sıfır uyarı · vsce ls paketin dist/kanon/oz/siniflama altındaki kayit.json ve rehber.json kopyalarını listeliyor · işaretçisiz fikstürde paket kopyasıyla koşan denetim gerçek kayıtla aynı kırık-referans hatasını verdi · bağımsız mutasyon: paket kopyası zincirin başına alınınca kanon keşfi süiti 23/24 · panel dışı üreticiler: dogusEksikTanilari uyarı düzeyinde ve yalnız MCP yüzeyinde; olgunlukOnayiTanilari, acikAdimTanilari, acikAdimGosterimi, acikHatirlaticiGosterimi, tekCocukTanilari, adAyraciTanilari, dilTanilari, kullanimsizTipTanilari ve terfiKanitiTanilari bilgi düzeyinde ve yalnız komut satırında · işlemeler b8f562d, d57488c (0.9.190)", ne: "Eklentinin tip kaydını bulamadığı kökte tam proje denetimi artık paketin kendi kanon kopyasıyla koşar; kopya da okunamazsa kök sessizce atlanmaz ve durum çubuğu tam denetimin koşmadığını açıkça söyler. Taban kanon işaretinin ipucu kanon işaretçisini önerir ve yeni Sarmal: Kanon İşaretçisini Yaz komutu sürüme bağlı eklenti klasörünü asla yazmadan işaretçiyi kurar; panelde koşmayan on üreticinin hiçbiri hata düzeyinde değildir ve her birinin gerekçesi kapı kapsamı ilanının cliGerekcesi alanında yazılıdır. Adım, Founder işaretçisiz bir ağaçta paneli canlı pencerede görene kadar açık kalır; kapsam dışı üç bulgu HTR-TAM-DENETIM-COKUSU-SESSIZ-DUSUYOR, HTR-PAKET-NOBETI-KANON-KOPYASINI-OLCMUYOR ve HTR-SINAMA-TIP-DENETIMI-KAPSAM-DISI hatırlatıcılarına yazılmıştır." ),
+          referans: [ YUZ-4.1, YUZ-4.2, HTR-PLAN-DOSYASINDA-BAGLILIK-CIZGISI-VE-GEC-BOYAMA ],
+          üretir:   [ KOD-EKL-EKLENTI, KOD-TABAN-KANON, KOD-KANON-KESIF, KOD-EKL-GIRINTI, KOD-EKL-DALLAR, KOD-EKL-SATIRICI ],
+          ne: "🎨 Founder 2026-12-09 tarihinde plan dosyalarında iki kusur görmüştür: Faz, Blok ve Katmanı birbirine bağlayan çizgiler bazen yanlış yerden geçmekte, renklendirme de dosya açıldıktan sonra geç gelmektedir. Durum dosyalarında ikisi de doğrudur. Bu Adımın ilk işi, yani eklentinin tip kaydını bulamadığı klasörde de tam denetim koşması, 2026-09-15 tarihinde bitmiştir; sonucu koşu alanında yazılıdır." ) {
+          görev: [
+            "Kusuru yeniden üret: Faz, Blok, Katman ve AltKatman taşıyan gerçek bir plan dosyasını kurulu eklentide aç, yanlış çizginin ve geç boyanın ekran görüntüsünü al ve hangi satırda, hangi durumda doğduğunu yaz.",
+            "Yanlış çizginin sebebini bul ve düzelt: çizgi her satırda o satırı kapsayan düğümün hizasından geçsin; çok satırlı metin, belge bloğu ve yorum satırları da buna dahildir.",
+            "Boyamanın neden geciktiğini ölç ve düzelt: renk, simge ve çizgi dosya ilk göründüğünde yerinde olsun, denetim turunun bitmesini beklemesin.",
+            "IKD-EDT-A01 bitince aynı dosyanın Türkçe ve İngilizce hâlini yan yana aç ve iki pencerede de aynı ölçümü yinele.",
+            "Tip kaydı bulunmayan bir klasörü açıp panelin tam denetim sonucunu gösterdiğini gözle doğrula."
+          ]
+          kabul: [
+            "Deponun en büyük plan dosyasında her bağ çizgisi doğru hizadadır; bunu, çizginin sütununu düğümün sütunuyla karşılaştıran bir nöbet ölçer ve nöbet onarımdan önce kırmızıdır.",
+            "Dosya açıldığında renk, simge ve çizgi denetim turu beklenmeden gelir; ilk boyanın süresi önce ve sonra ölçülmüş ve kayda yazılmıştır.",
+            "Aynı dosyanın Türkçe ve İngilizce hâlinde çizgi, simge ve renk aynı yerdedir; iki ekran görüntüsü yan yana saklanmıştır.",
+            "Tip kaydı bulunmayan bir klasörde panel komut satırıyla aynı hataları gösterir; bugünkü nöbet yeşil kalır ve Founder bunu canlı pencerede görmüştür.",
+            "Eklenti süiti yeşildir; depo denetimi sıfır hata ve sıfır uyarı verir ve Founder plan dosyasını kendi penceresinde görmüştür."
+          ]
+          sınır: "Renk paleti, simge ailesi ve tanıların anlamı değişmez. İngilizce sözcüklerin tanınması IKD-EDT-A01'in işidir; bu Adım yalnız çizginin yerini ve boyanın zamanını düzeltir."
+        }
       }
     }
   }
