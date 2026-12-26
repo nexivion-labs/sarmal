@@ -34,6 +34,7 @@ import type { ProjeKarnesi, Dag } from "./dag.ts";
 import { ebediEnvanter, ebediTanilar, muhurTanilari, birlesimCatismaTanilari, EBEDI_KILIT_ADI } from "./kuralci.ts";
 import type { EbediKilit } from "./kuralci.ts";
 import { yolTuru, rejimTanilari, katiRejimliDosyalar, omurgaTanilari, iliskiSinifiTanilari, authTanilari, sefAkisiTanilari, dilKanonTanilari, ogretimTanilari, stratejiTanilari, tipEvreniTanilari, terfiKanitiTanilari, yuzTanilari } from "./denetci.ts";
+import { linkedDecisions, type LinkedDecisions } from "./decision-links.ts";
 import { dizindenIndeks, DERS_DUNYASI, projeKapsamlari, onekKapsar } from "./kimlik.ts";
 import { YENI_TANI_INDEKS, taniSicili, terfiKapisiBulgulari, terfiKapisiKusurlari } from "./tani-sicili.ts";
 import type { YeniTaniKaydi } from "./tani-sicili.ts";
@@ -80,6 +81,12 @@ export interface DenetimSecenek {
    * götürüyor ve boş panel temiz ağaç sanılıyordu (ölçüm 2026-10-10: 91 → 42).
    */
   kirikDosyayiAtla?: boolean;
+  /**
+   * İÇ ALAN (IKD-DIL-A08): kök devrinde üst koşum, klasördeki bütün projelerden bağ
+   * alan kararları alt koşuma geçirir; dışarıdan verilmez.
+   * INTERNAL: the outer run hands the decisions linked from any project to the run of each project.
+   */
+  linkedDecisions?: LinkedDecisions;
 }
 
 /** Atlama kipinde evrenden düşürülen kırık dosya: etiketi, konumu ve söz dizimi iletisi. */
@@ -447,7 +454,10 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   }
 
   // YAS-2.1: karar yönlendirme kapısı — gerekli+kilitli+bağsız karar uyarısı.
-  for (const { dosya, tani } of koklendirKayit("uygulanmamisKararTanilari", uygulanmamisKararTanilari(programlar))) {
+  // Bağ, klasördeki bütün projelerden sayılır; tek projede ek tarama yoktur.
+  // Links count from every project in the folder; one project alone needs no extra scan.
+  const decisions = secenek.linkedDecisions ?? (devir.length ? linkedDecisions(evren) : undefined);
+  for (const { dosya, tani } of koklendirKayit("uygulanmamisKararTanilari", uygulanmamisKararTanilari(programlar, decisions))) {
     if (muaflar.has(dosya)) continue;
     say([tani], dosya);
     bas(dosya, [tani]);
@@ -905,7 +915,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   //   gelir, dolayısıyla eklentinin üretici süzgeci çatı kökünde de aynı kararı
   //   verir. Hanenin karnesi de kökün kendi koşumundan okunur.
   for (const k of devir) {
-    const alt = denetimKosGovde(join(dizin, k.onek.replace(/\/+$/, "")), { ...secenek, anaYolu: undefined });
+    const alt = denetimKosGovde(join(dizin, k.onek.replace(/\/+$/, "")), { ...secenek, anaYolu: undefined, linkedDecisions: decisions });
     const etiketle = (d: string): string => (isAbsolute(d) ? d : `${k.onek}${d}`);
     for (const r of alt.akis) {
       for (const t of r.tanilar) { const u = alt.koken.get(t); if (u !== undefined) koken.set(t, u); }

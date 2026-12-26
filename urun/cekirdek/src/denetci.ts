@@ -43,6 +43,7 @@ import { kurallariCikar, ciftCatismasi, KAPSAM_JOKER, ebediEnvanter } from "./ku
 import type { KuralBilgi } from "./kuralci.ts";
 import { DERS_DUNYASI, AYRISTIRILMAZ_SENTETIK, dosyaMuhru, girisSinifi, canliGirisSec, okunmazMuhurlu, dosyaAdiKusuru, klasorAdiKusuru, klasorMuhru, sealKind, sealLabels, DOSYA_MUHRU_BICIMI, kapsamOneki, adAlaniAyir, projeKapsamlari, sahipProjeKapsami, kesinProjeKapsami, onekKapsar, adAlaniKapsamiKur, MADDE_KUYRUGU, type AdAlaniKapsami, type KimlikIndeksi, type ProjeKapsami } from "./kimlik.ts";   // kanıt-ekseni turu: gezginin GÖZÜ ödünç (indeksler AYRI) · OGR-5: ders-kapsamı tek kaynaktan · ORK-4: proje kapsamı TEK kaynaktan (KPS-ADA-A01) · HST-MTR-A10: şekil süzgecinin madde kuyruğu kimlik tanımından
 import { projectLanguage } from "./project-language.ts";
+import { resolveLinks, scanDecisions, type LinkedDecisions } from "./decision-links.ts";
 import { canonicalOf, toLower, wordFor, wordTable, type Lang } from "./vocabulary.ts";
 import { rbacGrafDenetle, rbacKapsami } from "./rbac.ts";   // V1B-RBAC-A01: RBAC ihlalleri proje-çapı akışa iş bölümü kapısından katılır; kapsam süzgeci iki yüzeyde ortaktır
 import { GIZLI_KOK_ADI } from "./kok-yuzeyi.ts";   // açık-gizli sınır nöbeti kapalı ürünün kök adını TEK kaynaktan okur (ad koda gömülü kalırsa yeniden adlandırmada nöbet sessizce körleşir)
@@ -3329,47 +3330,17 @@ export function yersizTeknolojiKacisiTanilari(
 //     alanı karar KOD'unu hedefliyorsa karar "inmiş" sayılır (Karar tipi hariç:
 //     halef zinciri uygulama bağı değildir).
 //   ③ Bağ yoksa UYARI — karar verilmiş ama plana inmemiş iş, açık iştir.
-const KARAR_TERS_BAG_ALANLARI = new Set(["dayanak", "uygular", "referans"]);
+//   ④ Bağ, denetlenen klasördeki BÜTÜN projelerden toplanır (IKD-DIL-A08 · decision-links.ts).
+//     Links are collected from all projects in the audited folder.
 export function uygulanmamisKararTanilari(
   programlar: ReadonlyMap<string, Program>,
+  linkedElsewhere?: LinkedDecisions,
 ): Array<{ dosya: string; tani: Tani }> {
   const out: Array<{ dosya: string; tani: Tani }> = [];
-  // 1. geçiş: gerekli-kilitli kararlar + Karar-dışı düğümlerden ters-bağ hedefleri.
-  const adaylar: Array<{ dosya: string; kod: string; node: Dugum }> = [];
-  const bagliKodlar = new Set<string>();
-  for (const [dosya, program] of programlar) {
-    // BKM-BUG-A12: ters bağ YALNIZ `widget` türünde aranmaz. `Kural ad( … )` biçiminde
-    // adlı yazılan Kural ayrıştırıcıda `kuralTanım` türüne düşer; eski koşul onu
-    // gezmediği için kurala inmiş kararlar sahte uyarı alıyordu. Karar tipi (halef
-    // zinciri) dışındaki HER düğüm türü sayılır; parametre değerine gömülü widget'lar da
-    // dayanak haritasıyla (dayanaksizKararlar) aynı biçimde gezilir.
-    const gez = (node: Dugum): void => {
-      const al = (ad: string): string | undefined =>
-        [...node.parametreler, ...node.ozellikler].find((p) => p.ad === ad)?.deger.metin;
-      if (node.tur === "widget" && node.ad === "Karar") {
-        const kod = al("kod");
-        if (kod && al("durum") === "kilitli" && al("uygulama") === "gerekli") {
-          adaylar.push({ dosya, kod, node });
-        }
-      } else {
-        for (const p of [...node.parametreler, ...node.ozellikler]) {
-          if (!KARAR_TERS_BAG_ALANLARI.has(p.ad)) continue;
-          const topla = (d: typeof p.deger | undefined): void => {
-            if (!d) return;
-            if (d.tur === "liste") (d.ogeler ?? []).forEach(topla);
-            else if (d.metin) bagliKodlar.add(d.metin);
-          };
-          topla(p.deger);
-        }
-      }
-      for (const c of node.cocuklar) gez(c);
-      icin(node, (v) => { if (v.tur === "widget" && v.dugum) gez(v.dugum); });
-    };
-    for (const b of program.bildirimler) gez(b);
-  }
-  // 2. geçiş: bağsız kalan gerekli-kilitli karar → uyarı.
-  for (const { dosya, kod, node } of adaylar) {
-    if (bagliKodlar.has(kod)) continue;
+  const scan = scanDecisions(programlar), linked = resolveLinks(scan);
+  // Bağsız kalan gerekli-kilitli karar → uyarı. / A locked, required decision without a link warns.
+  for (const { file: dosya, code: kod, node, key, required } of scan.decisions) {
+    if (!required || linked.has(key) || linkedElsewhere?.has(key)) continue;
     out.push({ dosya, tani: eskiTani("uygulanmamış-karar", "uyarı",
       { kod }, { satir: node.satir, sutun: node.sutun }) });
   }
