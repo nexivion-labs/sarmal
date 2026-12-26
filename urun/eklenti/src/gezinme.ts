@@ -18,7 +18,8 @@
 
 import * as vscode from "vscode";
 import { kimlikIndeksi, gezinmeSuzgeci, adAlanliTanimlar, butunAtiflar, MADDE_KUYRUGU, type DosyaSuzgeci } from "../../cekirdek/src/kimlik.ts";   // ORK-4: ad alanlı kod kardeş kökte çözülür (KPS-ADA-A01)
-import { GEZINME_METINLERI, gezinmeRetCumlesi, kanonikWidgetAdi } from "./yuzey-metinleri.ts";
+import { GEZINME_METINLERI, gezinmeRetCumlesi, surfaceLanguage } from "./yuzey-metinleri.ts";
+import { canonicalOf, toLower, wordFor, type Lang } from "../../cekirdek/src/vocabulary.ts";
 import { gezinmeRetSebebi } from "./gezinme-cekirdek.ts";   // VIT-K78-A09: sessiz ret biter
 
 /** Kod sözcesi: tire/alt-çizgi İÇEREN tam sözce (EKL-F11-A01 · şüphedeDur).
@@ -30,6 +31,22 @@ import { gezinmeRetSebebi } from "./gezinme-cekirdek.ts";   // VIT-K78-A09: sess
  *  kaynaktan okur (HST-YUZ-A05), üç yüz aynı sözceyi seçer. */
 export const KOD_SOZCUK = new RegExp(
   String.raw`[0-9A-Za-zÇĞİÖŞÜçğıöşü_][0-9A-Za-zÇĞİÖŞÜçğıöşü_-]*(?:::[0-9A-Za-zÇĞİÖŞÜçğıöşü_][0-9A-Za-zÇĞİÖŞÜçğıöşü_-]*)?${MADDE_KUYRUGU}`);
+
+/**
+ * Kod Türkçe de İngilizce de olabilir; `INVOICE` Türkçe kuralla `ınvoıce` olur ve "invoice" araması onu bulamazdı.
+ * An id may be Turkish or English. By the Turkish rule `INVOICE` becomes `ınvoıce`, and a search for "invoice" missed it.
+ */
+export function includesName(text: string, part: string): boolean {
+  return (["tr", "en"] as const).some((lang) => toLower(text, lang).includes(toLower(part, lang)));
+}
+
+/** Sembol listesinde tipin adı okuyanın dilinde; liste bütün dosyaları birden gösterir. / Type name in the symbol list, in the reader's language. */
+export function symbolTypeName(type: string, reader: Lang): string {
+  if (reader === "tr") return type;
+  if (type === "tipTanım") return wordFor("Tip", "keyword", reader);
+  if (type === "kuralTanım") return wordFor("Kural", "keyword", reader);
+  return wordFor(type, canonicalOf(type, "type") === undefined ? "keyword" : "type", reader);
+}
 
 export function gezinmeKaydi(
   context: vscode.ExtensionContext,
@@ -153,9 +170,9 @@ export function gezinmeKaydi(
             new vscode.Range(k.satir - 1, k.sutun - 1, k.satir - 1, k.sutun - 1 + kod.length), yeniAd);
         }
         // Dosya adı koddan türemişse (kod→ad indirme izi) elle taşınmalı — dürüst bilgi.
-        const adGovdesi = kod.toLocaleLowerCase("tr").replace(/-/g, "_");
+        const adGovdesi = kod.replace(/-/g, "_");
         const dosyaEsli = kimlikIndeksi.tanimlar(kod, s)
-          .filter((t) => t.dosya.toLocaleLowerCase("tr").includes(adGovdesi));
+          .filter((t) => includesName(t.dosya, adGovdesi));
         if (dosyaEsli.length) {
           void vscode.window.showInformationMessage(GEZINME_METINLERI.dosyaAdlari(kod, dosyaEsli.length));
         }
@@ -165,13 +182,12 @@ export function gezinmeKaydi(
     // Ctrl+T · Çalışma-alanı sembolleri (A03) — tüm kod tanımları + ad: değerleri.
     vscode.languages.registerWorkspaceSymbolProvider({
       provideWorkspaceSymbols(sorgu) {
-        const kucuk = sorgu.toLocaleLowerCase("tr");
         return kimlikIndeksi.tumTanimlar()
           .filter((t) => !sorgu
-            || t.kod.toLocaleLowerCase("tr").includes(kucuk)
-            || (t.ad ?? "").toLocaleLowerCase("tr").includes(kucuk))
+            || includesName(t.kod, sorgu)
+            || includesName(t.ad ?? "", sorgu))
           .map((t) => {
-            const gorunenTip = kanonikWidgetAdi(t.tip, t.tip);
+            const gorunenTip = symbolTypeName(t.tip, surfaceLanguage());
             return new vscode.SymbolInformation(
               t.kod,
               t.tip === "tipTanım" ? vscode.SymbolKind.Class
