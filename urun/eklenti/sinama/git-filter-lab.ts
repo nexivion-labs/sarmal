@@ -111,7 +111,7 @@ ${Array.from({ length: steps }, (_, i) => step(i + 1)).join("\n")}    }
 }
 
 /** Çeviriden birebir dönmeyen dosya: iki dilde farklı uzunlukta adlar elle, eğri hizalanmış. / A file whose translation does not return exactly: columns aligned by hand and crooked. */
-export const CROOKED = `Karar( kod: KRR-1, ad: "Eğri", durum: kilitli ) {
+export const CROOKED = `Karar( kod: KRR-X, ad: "Eğri", durum: kilitli ) {
   ne:       "bir"
   neden:    "iki"
   sonuç:  "üç"

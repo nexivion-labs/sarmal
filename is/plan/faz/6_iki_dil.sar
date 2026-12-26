@@ -299,6 +299,16 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-EDT-A01, ad: "Renk, Simge ve Dilbilgisinin İki Dilde Eşitliği", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02, IKD-DIL-A03 ],
           referans: [ OZK-19, OZK-21 ],
+          üretir: [
+            Kod( kod: KOD-DILBILGISI-URET, dosya: "urun/eklenti/arac/grammar-generate.mjs", ne: "🍎 Dilbilgisi üreticisi: üç sözcük kuralını sözlükten iki dilde yazar" ),
+            Kod( kod: KOD-ILK-BOYA, dosya: "urun/eklenti/src/first-paint.ts", ne: "🍎 İlk boya kapısı: denetim turu ilk renkleri bekler" ),
+            Kod( kod: KOD-GORUNEN-EDITORLER, dosya: "urun/eklenti/src/visible-editors.ts", ne: "🍎 Yan yana açılan dosyayı da boyatan görünen editör listesi" ),
+            Kod( kod: KOD-SNM-DILBILGISI, dosya: "urun/eklenti/sinama/grammar.test.ts", ne: "🍎 Dilbilgisinin iki dilde aynı renk sınıflarını verdiği sınama" ),
+            Kod( kod: KOD-SNM-TEXTMATE-MINI, dosya: "urun/eklenti/sinama/textmate-mini.ts", ne: "🍎 Dilbilgisi sınamasının küçük okuyucusu" ),
+            Kod( kod: KOD-SNM-IKI-DIL-ESITLIGI, dosya: "urun/eklenti/sinama/two-language-surfaces.test.ts", ne: "🍎 Aynı dosyanın iki dilde aynı göründüğünü tek tek karşılaştıran sınama" ),
+            Kod( kod: KOD-SNM-HAM-SOZCUK, dosya: "urun/eklenti/sinama/raw-word.test.ts", ne: "🍎 Dosyanın diline kör kodu yakalayan sınama" ),
+            Kod( kod: KOD-SNM-ILK-BOYA, dosya: "urun/eklenti/sinama/first-paint.test.ts", ne: "🍎 Renklerin denetim turundan önce geldiğini ölçen sınama" )
+          ],
           ne: "🎨 Adım, sınır, Katman, Blok ve öteki bütün ailelerin İngilizce yazımında Türkçedeki simgeyi, rengi ve yeri taşıması. Bugün aynı plan Türkçe açıldığında 74 simge, İngilizce açıldığında sıfır simge çizilir ve 36 sözcük rengini yitirir." ) {
           görev: [
             "Renk, simge ve kapsül tablolarını yalnız asıl Türkçe adla ara; dosyadaki yazımı ise uzunluk ve yer hesabında kullan. Tablo tektir, bu yüzden iki dil birbirinden ayrılamaz.",
@@ -322,6 +332,20 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-EDT-A02, ad: "İpucu, Tamamlama ve Hızlı Düzeltmelerin Dosyanın Dilini İzlemesi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
           referans: [ OZK-19, OZK-20 ],
+          üretir: [
+            Kod( kod: KOD-YARDIM-METINLERI, dosya: "urun/eklenti/src/assist-texts.ts", ne: "🍎 İpucu ve tamamlamanın iki dilli yeni metinleri" ),
+            Kod( kod: KOD-DOSYA-SOZCUKLERI, dosya: "urun/eklenti/src/file-words.ts", ne: "🍎 Metindeki adları dosyanın diline çeviren yardımcılar" ),
+            Kod( kod: KOD-ACIK-BELGE, dosya: "urun/eklenti/src/open-document.ts", ne: "🍎 Açık belgenin dilini ve imleçteki sözcüğü bulan okuyucu" ),
+            Kod( kod: KOD-HAZIR-PARCA, dosya: "urun/eklenti/src/snippets.ts", ne: "🍎 İki dilde hazır kod parçaları" ),
+            Kod( kod: KOD-SOZLUK-REHBERI, dosya: "urun/eklenti/src/vocabulary-guide.ts", ne: "🍎 Alan, değer ve tiplerin kısa İngilizce açıklamaları" ),
+            Kod( kod: KOD-SNM-YARDIM-DUZENEK, dosya: "urun/eklenti/sinama/assist-fixture.ts", ne: "🍎 Editör yardımı sınamalarının ortak düzeneği" ),
+            Kod( kod: KOD-SNM-IPUCU-DILI, dosya: "urun/eklenti/sinama/hover-language.test.ts", ne: "🍎 İpucunun iki dildeki sınaması" ),
+            Kod( kod: KOD-SNM-TAMAMLAMA-DILI, dosya: "urun/eklenti/sinama/completion-language.test.ts", ne: "🍎 Tamamlamanın iki dildeki sınaması" ),
+            Kod( kod: KOD-SNM-IMZA-DILI, dosya: "urun/eklenti/sinama/signature-language.test.ts", ne: "🍎 İmza yardımının iki dildeki sınaması" ),
+            Kod( kod: KOD-SNM-DUZELTME-DILI, dosya: "urun/eklenti/sinama/quick-fix-language.test.ts", ne: "🍎 Yedi hızlı düzeltmenin iki dildeki sınaması" ),
+            Kod( kod: KOD-SNM-OKUMA-DILI, dosya: "urun/eklenti/sinama/reading-language.test.ts", ne: "🍎 Okuma kipinin iki dildeki sınaması" ),
+            Kod( kod: KOD-SNM-GEZINME-DILI, dosya: "urun/eklenti/sinama/navigation-language.test.ts", ne: "🍎 İngilizce kodun küçük harfle de bulunduğunu ölçen sınama" )
+          ],
           ne: "💡 İngilizce bir dosyada çalışan kullanıcının ipucunu, tamamlama önerisini, hazır parçayı ve hızlı düzeltmeyi İngilizce sözcüklerle alması. Bugün İngilizce bir tipin üstünde ipucu açılmaz, tamamlama Türkçe sözcük yazar ve yedi hızlı düzeltmeden beşi hiç görünmez." ) {
           görev: [
             "İpucu, imza yardımı ve tamamlamada bağlamı ham metin aramasından değil ağaçtan bul; adları dosyanın diliyle göster ve yaz.",
@@ -341,6 +365,12 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-EDT-A03, ad: "Panel, Graf ve Arayüz Metinlerinin Seçilen Dilde Konuşması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A01 ],
           referans: [ OZK-20, HTR-INGILIZCE-YUZ-YALNIZ-ETIKET ],
+          üretir: [
+            Kod( kod: KOD-PANEL-SOZCUKLERI, dosya: "urun/eklenti/src/panel-words.ts", ne: "🍎 Panellerde tür, durum ve değer adlarını okuyanın dilinde veren tek kapı" ),
+            Kod( kod: KOD-SNM-PANEL-DILI, dosya: "urun/eklenti/sinama/panel-language.test.ts", ne: "🍎 İngilizce panelde Türkçe sözcük kalmadığını sayan sınama" ),
+            Kod( kod: KOD-SNM-PANEL-DILI-DUZENEK, dosya: "urun/eklenti/sinama/panel-language-fixture.ts", ne: "🍎 Panel dili sınamasının iki dilli örnek şirketi" ),
+            Kod( kod: KOD-SNM-BULGU-KONUSU, dosya: "urun/eklenti/sinama/finding-subject.test.ts", ne: "🍎 Ateşlemiş hatırlatıcının iki dilde bir kez sayıldığını ölçen sınama" )
+          ],
           ne: "🗂️ Ray, Tren, Makinist, Sinyaller ve Ayarlar sekmeleri ile Mini Graf'ın bütün tür, durum ve alan adlarını seçilen dilde söylemesi. Founder 2026-12-10 tarihinde İngilizce yüzü bu yüzden kabul etmemiştir: panelde kilitli, revize, Faz ve Adım gibi sözcükler Türkçe kalıyordu." ) {
           görev: [
             "Panel ve graf metinlerindeki tür, aile ve durum adlarını elle yazılmış metinden çıkarıp sözlükten al.",
@@ -362,6 +392,18 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-EDT-A04, ad: "Dil Seçimi ve Dosyaların Dil Değişimi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
           referans: [ OZK-20, OZK-21 ],
+          üretir: [
+            Kod( kod: KOD-DIL-DEGISIMI, dosya: "urun/eklenti/src/language-switch.ts", ne: "🍎 Dil sorusu, çeviri, sonuç ve geri alma akışı" ),
+            Kod( kod: KOD-DIL-DEGISIM-METINLERI, dosya: "urun/eklenti/src/language-switch-texts.ts", ne: "🍎 Dil değişiminin iki dildeki iletileri" ),
+            Kod( kod: KOD-KAYITTA-DIL, dosya: "urun/eklenti/src/language-on-save.ts", ne: "🍎 Kayıt sırasında öteki dilin sözcüklerini dosyanın diline getiren dinleyici" ),
+            Kod( kod: KOD-DIL-PROJESI, dosya: "urun/eklenti/src/language-project.ts", ne: "🍎 Projenin yeri, git durumu ve hatırlanan cevabı" ),
+            Kod( kod: KOD-PROJE-CEVIRISI, dosya: "urun/eklenti/src/project-translation.ts", ne: "🍎 Projenin dosyalarını kayıpsız çeviren ve geri alan yol" ),
+            Kod( kod: KOD-SNM-DIL-DEGISIMI, dosya: "urun/eklenti/sinama/language-switch.test.ts", ne: "🍎 Dil değişiminin uçtan uca sınaması" ),
+            Kod( kod: KOD-SNM-DIL-DEGISIMI-GIT, dosya: "urun/eklenti/sinama/language-switch-git.test.ts", ne: "🍎 Dil değişiminin gerçek git ve gerçek süzgeçle sınaması" ),
+            Kod( kod: KOD-SNM-KAYITTA-DIL, dosya: "urun/eklenti/sinama/language-on-save.test.ts", ne: "🍎 Kayıtta ve dışarıdan yazımda dil birliğinin sınaması" ),
+            Kod( kod: KOD-SNM-PROJE-CEVIRISI, dosya: "urun/eklenti/sinama/project-translation.test.ts", ne: "🍎 Proje çevirisinin dosya güvenliği sınaması" ),
+            Kod( kod: KOD-SNM-EDITOR-BENZETIMI, dosya: "urun/eklenti/sinama/editor-simulation.ts", ne: "🍎 Belgesi gerçekten değişen sahte editör" )
+          ],
           ne: "🌐 Eklentinin dilinin kendiliğinden VS Code'u izlemesi, kullanıcının isterse İngilizceye ya da Türkçeye sabitlemesi ve projedeki .sar dosyalarının bir soru sorularak o dile çevrilmesi" ) {
           görev: [
             "sarmal.dil ayarının üç değerini bütün yüzlere bağla: otomatik değer VS Code'un görüntü dilini izler, öteki iki değer dili İngilizceye ya da Türkçeye sabitler. Sabitlenen seçimi motorun da okuyacağı kullanıcı ayar dosyasına yaz.",
@@ -384,6 +426,16 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-EDT-A05, ad: "Depoda Tek Dil: Git Süzgeci", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
           referans: [ OZK-21 ],
+          üretir: [
+            Kod( kod: KOD-GIT-SUZGECI, dosya: "urun/eklenti/src/git-filter.ts", ne: "🍎 Git süzgecini kuran, denetleyen, onaran ve kaldıran yüz" ),
+            Kod( kod: KOD-GIT-SUZGECI-CEKIRDEK, dosya: "urun/eklenti/src/git-filter-core.ts", ne: "🍎 Satır belleğiyle depo dili ve kullanıcı dili arasındaki çeviri" ),
+            Kod( kod: KOD-GIT-SUZGECI-PROGRAM, dosya: "urun/eklenti/src/git-filter-program.ts", ne: "🍎 Git'in çalıştırdığı süzgeç programı" ),
+            Kod( kod: KOD-GIT-SUZGECI-BASLATICI, dosya: "urun/eklenti/src/git-filter-launcher.ts", ne: "🍎 Süzgeç programını bulan başlatıcı betik" ),
+            Kod( kod: KOD-SNM-GIT-SUZGECI, dosya: "urun/eklenti/sinama/git-filter.test.ts", ne: "🍎 Süzgecin gerçek git ile sınaması" ),
+            Kod( kod: KOD-SNM-GIT-SUZGECI-BAKIM, dosya: "urun/eklenti/sinama/git-filter-care.test.ts", ne: "🍎 Süzgecin kurulum, onarım ve kaldırma sınaması" ),
+            Kod( kod: KOD-SNM-GIT-SUZGECI-CEKIRDEK, dosya: "urun/eklenti/sinama/git-filter-core.test.ts", ne: "🍎 Süzgeç çekirdeğinin birim sınaması" ),
+            Kod( kod: KOD-SNM-GIT-SUZGECI-DUZENEK, dosya: "urun/eklenti/sinama/git-filter-lab.ts", ne: "🍎 Süzgeç sınamalarının geçici depo düzeneği" )
+          ],
           ne: "🧷 Kullanıcı dosyaları kendi dilinde görürken git deposunun tek bir dilde kalması. Süzgeç olmazsa her dil değişimi bütün dosyaları değişmiş gösterir ve farklı dil kullanan iki kişi birbirinin dosyasını sürekli yeniden yazar." ) {
           görev: [
             "Git'in dosyayı okurken depo diline, yazarken kullanıcının diline çevirmesini sağlayan yerel süzgeci yaz. Süzgeç yalnız o kopyanın kendi git ayarlarına kurulur.",
@@ -404,6 +456,11 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
         Adım( kod: IKD-EDT-A06, ad: "Editörden Yazan Yüzlerin Dosyanın Dilini Koruması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A04 ],
           referans: [ OZK-19 ],
+          üretir: [
+            Kod( kod: KOD-BELGE-DILI, dosya: "urun/eklenti/src/document-language.ts", ne: "🍎 Yazan düğmelere dosyanın dilini söyleyen işlev" ),
+            Kod( kod: KOD-SNM-YAZAN-DIL, dosya: "urun/eklenti/sinama/writer-language.test.ts", ne: "🍎 Onay, geribildirim ve hatırlatıcı yazımının iki dildeki sınaması" ),
+            Kod( kod: KOD-SNM-PANEL-YAZIMI, dosya: "urun/eklenti/sinama/panel-writes.test.ts", ne: "🍎 Panelden durum yazımının dosyanın dilinde olduğunu ölçen sınama" )
+          ],
           ne: "🖊️ Panelden durum değiştirme, onay verme, geribildirim yazma ve hatırlatıcı kapatma düğmelerinin dosyaya dosyanın kendi dilinde yazması. Bugün hepsi Türkçe sözcük yazar ve İngilizce dosyayı karışık hâle getirir." ) {
           görev: [
             "Yol haritası, onay kuyruğu, geribildirim ve hatırlatıcı düğmelerinin yazdığı alan adlarını ve değerleri dosyanın diline bağla.",

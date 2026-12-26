@@ -38,7 +38,7 @@ export const ENGLISH_COMPANY: Files = {
   [`${ROOT}/management/rules/law/regulations.sar`]: `Mechanism( id: MEC-1, name: "Review" ) {
   Rule reviewEveryChange( id: RUL-2, authority: policy, scope: Step, layer: structural, what: "Every change is reviewed" )
 }
-Policy( id: POL-1, name: "Payments", what: "Payment policy" )
+Policy( id: POL-X, name: "Payments", what: "Payment policy" )
 `,
   [`${ROOT}/management/rules/law/decisions.sar`]:
     [["locked", 1], ["locked", 2], ["proposed", 3], ["superseded", 4], ["archived", 5]].map(([status, n]) =>
@@ -60,7 +60,7 @@ Agent( id: AGT-AUD, name: "Auditor", kind: specialist, access: L5, memory: isola
 Task( id: TSK-1, implements: STP-2, assignee: [ AGT-DEV ] )
 `,
   [PLAN]: `Phase( id: PHS-1, name: "first release", dueDate: "2026-07-31", what: "The first release" ) {
-  Block( id: BLK-1, name: "checkout", what: "Checkout works" ) {
+  Block( id: BLK-X, name: "checkout", what: "Checkout works" ) {
     Layer( id: LYR-1, name: "Screens", team: TEM-WEB, uses: TEC-NODE ) {
       Sublayer( id: SUB-1, name: "Payment screens", department: coding ) {
         Step( id: STP-1, name: "Draw the screen", status: done, what: "The screen is drawn", acceptance: [ "It opens" ],
@@ -74,7 +74,7 @@ Task( id: TSK-1, implements: STP-2, assignee: [ AGT-DEV ] )
       }
     }
   }
-  Block( id: BLK-2, name: "Loose block", unplanned: "waits for the client" ) {
+  Block( id: BLK-Y, name: "Loose block", unplanned: "waits for the client" ) {
     Step( id: STP-6, name: "Ask the client", status: pending, acceptance: [ "The client answers" ] )
   }
 }
