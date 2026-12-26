@@ -13,6 +13,8 @@
 //   kurulur; 429'da kardeş model ayakta kalır.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { runTexts } from "../run-texts.ts";
+import { etkinCiktiDili, type CiktiDili } from "../cevir.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { anahtarBul, jsonAyıkla, nvidiaÇağır } from "./nvidia.ts";
@@ -41,7 +43,22 @@ export interface Gorus {
 }
 
 // ── Sistem promptu — görüş sözleşmesini dikte eder ───────────────────────────
-export function ligSistemPrompt(): string {
+export function ligSistemPrompt(dil: CiktiDili = etkinCiktiDili()): string {
+  // Görüşler ekrana basılır; bu yüzden istem okuyanın dilindedir. JSON anahtarları aynı kalır.
+  // The opinions are printed, so the prompt is in the reader's language. The JSON keys stay the same.
+  if (dil === "en") return (
+    "You are an experienced software architect and you review plans. You get the plan of an application " +
+    "written in the Sarmal language (.sar), sometimes with the decisions it depends on. Think and answer in English.\n" +
+    "Your task is to HARDEN the plan: no praise, find the gaps. Look for:\n" +
+    "• missing or weak acceptance criteria (not measurable, without proof, easy to fake)\n" +
+    "• gaps in the scope (work that is needed but no step contains it; unclear boundaries)\n" +
+    "• risks (wrong order or dependencies, steps that cannot be undone, blind spots of integration)\n" +
+    "• concrete suggestions (which criterion belongs to which step — with the id of the step)\n" +
+    "Return ONLY a valid JSON object — no explanation, no markdown, no ``` block. Schema:\n" +
+    '{ "eksikKabulKriterleri": ["STEP-ID: missing criterion ..."], "kapsamBosluklari": [".."],\n' +
+    '  "riskler": [".."], "oneriler": [".."], "genelPuan": 0-10 }\n' +
+    "Keep every item short and concrete and name the step id; at most 6 items each."
+  );
   return (
     "Sen deneyimli bir yazılım mimarı ve plan hakemisin. Sana Sarmal dilinde (.sar) " +
     "yazılmış bir uygulama planı (ve varsa ilgili mimari kararlar) verilecek. Türkçe düşün.\n" +
@@ -90,34 +107,30 @@ export function ligGorusTopla(planMetni: string, kararMetni: string | undefined,
 }
 
 // ── Sentez (SAF — birim-testlenebilir) ────────────────────────────────────────
-const KATEGORILER: Array<{ anahtar: keyof Pick<Gorus, "eksikKabulKriterleri" | "kapsamBosluklari" | "riskler" | "oneriler">; baslik: string }> = [
-  { anahtar: "eksikKabulKriterleri", baslik: "🎯 Eksik/zayıf kabul kriterleri" },
-  { anahtar: "kapsamBosluklari", baslik: "🕳️ Kapsam boşlukları" },
-  { anahtar: "riskler", baslik: "⚠️ Riskler" },
-  { anahtar: "oneriler", baslik: "💡 Öneriler" },
-];
+const KATEGORILER = ["eksikKabulKriterleri", "kapsamBosluklari", "riskler", "oneriler"] as const satisfies ReadonlyArray<keyof Gorus>;
 
 /** Görüşleri tek markdown sentezine indirger: puan tablosu + kategori başına
  *  model-imzalı maddeler + kategori-uzlaşı sayacı (kaç model o kategoride konuştu). */
 export function ligSentezle(gorusler: Gorus[]): string {
-  const satirlar: string[] = ["# 🎻 Çalgıcı Ligi — Plan Görüş Sentezi", ""];
+  const t = runTexts().league;
+  const satirlar: string[] = [t.title, ""];
 
-  satirlar.push("## Puanlar");
+  satirlar.push(t.scores);
   for (const g of gorusler) {
     satirlar.push(g.hata
-      ? `- **${g.model}**: ⛔ görüş alınamadı — ${g.hata}`
+      ? t.failed(g.model, g.hata)
       : `- **${g.model}**: ${g.genelPuan ?? "—"}/10 (token ${g.tokenGiris ?? "?"}→${g.tokenCikis ?? "?"})`);
   }
   satirlar.push("");
 
   const saglam = gorusler.filter((g) => !g.hata);
-  for (const { anahtar, baslik } of KATEGORILER) {
+  for (const anahtar of KATEGORILER) {
     const konusan = saglam.filter((g) => g[anahtar].length > 0);
-    satirlar.push(`## ${baslik} — uzlaşı: ${konusan.length}/${saglam.length} model`);
+    satirlar.push(t.agreement(t.headings[anahtar], konusan.length, saglam.length));
     for (const g of konusan) for (const madde of g[anahtar]) {
       satirlar.push(`- ${madde}  \`[${g.model.split("/")[1] ?? g.model}]\``);
     }
-    if (!konusan.length) satirlar.push("- (hiçbir model bu kategoride bulgu vermedi)");
+    if (!konusan.length) satirlar.push(t.nothing);
     satirlar.push("");
   }
   return satirlar.join("\n");
@@ -125,11 +138,11 @@ export function ligSentezle(gorusler: Gorus[]): string {
 
 // ── CLI kabuğu (etkili — dosya I/O + rapor) ───────────────────────────────────
 export function ligKomutu(planYolu: string, kararYolu: string | undefined, modeller: string[]): number {
-  if (!existsSync(planYolu)) { console.error(`✖ plan bulunamadı: ${planYolu}`); return 2; }
+  if (!existsSync(planYolu)) { console.error(runTexts().league.planMissing(planYolu)); return 2; }
   const planMetni = readFileSync(planYolu, "utf8");
   const kararMetni = kararYolu ? readFileSync(kararYolu, "utf8") : undefined;
 
-  console.log(`🎻 Lig toplanıyor — ${modeller.length} çalgıcı: ${modeller.join(" · ")}`);
+  console.log(runTexts().league.starting(modeller));
   const gorusler = ligGorusTopla(planMetni, kararMetni, modeller);
 
   // ham görüşler + sentez → .sarmal/lig/ (gitignore'daki .sarmal çatısı altında)
@@ -142,6 +155,6 @@ export function ligKomutu(planYolu: string, kararYolu: string | undefined, model
   writeFileSync(join(dizin, "sentez.md"), sentez);
 
   console.log(sentez);
-  console.log(`📁 Ham görüşler + sentez → ${dizin}`);
+  console.log(runTexts().league.saved(dizin));
   return gorusler.every((g) => g.hata) ? 4 : 0;   // hepsi çöktüyse hata
 }

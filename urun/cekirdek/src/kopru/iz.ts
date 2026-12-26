@@ -10,6 +10,7 @@
 //   (panel 10K satırda tıkanmaz — dosya-2, dosya-3… diye devam eder).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { runTexts } from "../run-texts.ts";
 import { appendFileSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { EtmenÇağır, EtmenÇağrı } from "../dongu.ts";
@@ -77,7 +78,7 @@ export function izliEtmenYap(ic: EtmenÇağır, sec: IzSecenek): EtmenÇağır {
       } catch { /* dosya henüz yok — ilk satır */ }
       appendFileSync(hedef(), JSON.stringify(satir) + "\n", "utf8");
     } catch (e) {
-      console.error(`📜 iz: trace yazılamadı (koşu sürüyor): ${(e as Error).message}`);
+      console.error(runTexts().traceFailed((e as Error).message));
     }
     return yanıt;
   };
@@ -135,6 +136,6 @@ export function yurutucuIziYaz(dizin: string, dosya: string, satir: YurutucuIziS
     mkdirSync(klasor, { recursive: true });
     appendFileSync(join(klasor, dosya), JSON.stringify(satir) + "\n", "utf8");
   } catch (e) {
-    console.error(`📜 iz: yürütücü izi yazılamadı (çağrı sürüyor): ${(e as Error).message}`);
+    console.error(runTexts().clientTraceFailed((e as Error).message));
   }
 }

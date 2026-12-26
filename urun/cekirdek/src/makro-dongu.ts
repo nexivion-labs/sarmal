@@ -21,6 +21,7 @@
 //   yine `sarmal denetle` (kopya-mantık değil, çekirdek aynı fonksiyonlar).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { runTexts } from "./run-texts.ts";
 import { appendFileSync, mkdirSync, watch } from "node:fs";
 import { join } from "node:path";
 import { dogrula } from "./dogrulayici.ts";
@@ -133,7 +134,7 @@ function turAt(dizin: string, tanim: DonguTanim, tur: number, etmen: EtmenÇağ�
     if (dugum?.tip === "Adım") {
       kosulan.push({ kod: hedef, cikis: sefDonguKomutu(dizin, hedef, etmen) });
     } else {
-      console.log(`↷ ${hedef} atlandı (${dugum ? dugum.tip + " — şimdilik yalnız Adım koşar" : "tanımsız"}).`);
+      console.log(runTexts().loop.skipped(hedef, dugum?.tip));
       kosulan.push({ kod: hedef, cikis: -1 });
     }
   }
@@ -152,7 +153,7 @@ function izYaz(dizin: string, dosya: string, satir: object): void {
 export function donguKos(dizin: string, kod: string, etmen: EtmenÇağır): KosumSonucu {
   const { programlar } = programlariYukle(dizin);
   const tanim = donguBul(programlar, kod);
-  if (!tanim) return { cikis: 4, turlar: [], gerekce: `'${kod}' kodlu Döngü bulunamadı.` };
+  if (!tanim) return { cikis: 4, turlar: [], gerekce: runTexts().loop.missing(kod) };
 
   const izDosya = `dongu-${kod}-${new Date().toISOString().replace(/[:.]/g, "-")}.jsonl`;
   const turlar: TurSonucu[] = [];
@@ -162,10 +163,10 @@ export function donguKos(dizin: string, kod: string, etmen: EtmenÇağır): Kosu
     // koşul tetiği: TUR ÖNCESİ bak — baştan sağlıysa SIFIR tur (deterministik).
     const on = turKarnesi(dizin);
     if (tanim.tetik === "koşul" && duruncaDegerlendir(tanim.durunca, on, on.dag) === true) {
-      return { cikis: 0, turlar, gerekce: turlar.length ? "durunca sağlandı." : "durunca baştan sağlı — sıfır tur." };
+      return { cikis: 0, turlar, gerekce: turlar.length ? runTexts().loop.met : runTexts().loop.metAtOnce };
     }
     if (tanim.turLimiti !== undefined && turlar.length >= tanim.turLimiti) {
-      return { cikis: 0, turlar, gerekce: `turLimiti (${tanim.turLimiti}) doldu.` };
+      return { cikis: 0, turlar, gerekce: runTexts().loop.limit(tanim.turLimiti!) };
     }
 
     const sonuc = turAt(dizin, tanim, turlar.length + 1, etmen, on.dag);
@@ -184,14 +185,14 @@ export function donguKos(dizin: string, kod: string, etmen: EtmenÇağır): Kosu
     }
     izYaz(dizin, izDosya, { zaman: new Date().toISOString(), döngü: kod, ...sonuc });
 
-    if (sonuc.karar === "durunca") return { cikis: 0, turlar, gerekce: "durunca sağlandı." };
-    if (sonuc.karar === "turLimiti") return { cikis: 0, turlar, gerekce: `turLimiti (${tanim.turLimiti}) doldu.` };
+    if (sonuc.karar === "durunca") return { cikis: 0, turlar, gerekce: runTexts().loop.met };
+    if (sonuc.karar === "turLimiti") return { cikis: 0, turlar, gerekce: runTexts().loop.limit(tanim.turLimiti!) };
     if (sonuc.karar === "ilerlemesiz-döngü") {
-      return { cikis: 5, turlar, gerekce: "ardışık iki tur ÖZDEŞ bitti — ilerleme yok, insan bakmalı." };
+      return { cikis: 5, turlar, gerekce: runTexts().loop.stuck };
     }
     if (tanim.tetik === "el" && !tanim.durunca && tanim.turLimiti === undefined) {
       // şema buna izin vermez (enAzBiri) ama koşucu fail-safe: tek tur at, dur.
-      return { cikis: 0, turlar, gerekce: "çıkış beyanı yok — fail-safe tek tur." };
+      return { cikis: 0, turlar, gerekce: runTexts().loop.noExit };
     }
   }
 }
@@ -204,7 +205,7 @@ export function donguIzle(
 ): Promise<KosumSonucu> {
   const { programlar } = programlariYukle(dizin);
   const tanim = donguBul(programlar, kod);
-  if (!tanim) return Promise.resolve({ cikis: 4, turlar: [], gerekce: `'${kod}' kodlu Döngü bulunamadı.` });
+  if (!tanim) return Promise.resolve({ cikis: 4, turlar: [], gerekce: runTexts().loop.missing(kod) });
 
   const izDosya = `dongu-${kod}-${new Date().toISOString().replace(/[:.]/g, "-")}.jsonl`;
   const turlar: TurSonucu[] = [];
@@ -222,9 +223,9 @@ export function donguIzle(
       mesgul = true;
       try {
         const on = turKarnesi(dizin);
-        if (duruncaDegerlendir(tanim.durunca, on, on.dag) === true) return bitir(0, "durunca sağlandı.");
+        if (duruncaDegerlendir(tanim.durunca, on, on.dag) === true) return bitir(0, runTexts().loop.met);
         if (tanim.turLimiti !== undefined && turlar.length >= tanim.turLimiti) {
-          return bitir(0, `turLimiti (${tanim.turLimiti}) doldu — izle kipi kapandı.`);
+          return bitir(0, runTexts().loop.limitWatch(tanim.turLimiti));
         }
         const sonuc = turAt(dizin, tanim, turlar.length + 1, etmen, on.dag);
         turlar.push(sonuc);
@@ -232,9 +233,9 @@ export function donguIzle(
         if (ozet === onceki) sonuc.karar = "ilerlemesiz-döngü";
         onceki = ozet;
         izYaz(dizin, izDosya, { zaman: new Date().toISOString(), döngü: kod, ...sonuc });
-        if (sonuc.karar === "ilerlemesiz-döngü") return bitir(5, "ardışık iki tur özdeş — ilerleme yok.");
+        if (sonuc.karar === "ilerlemesiz-döngü") return bitir(5, runTexts().loop.stuckWatch);
         if (tanim.turLimiti !== undefined && turlar.length >= tanim.turLimiti) {
-          return bitir(0, `turLimiti (${tanim.turLimiti}) doldu — izle kipi kapandı.`);
+          return bitir(0, runTexts().loop.limitWatch(tanim.turLimiti));
         }
       } finally { mesgul = false; }
     };
@@ -249,7 +250,7 @@ export function donguIzle(
       const s = donguKos(dizin, kod, etmen);
       coz(s);
     } else {
-      console.log(`👁️ izle: ${kod} (${tanim.tetik}) — Ctrl+C ile çık; durunca/turLimiti kendiliğinden kapatır.`);
+      console.log(runTexts().loop.watching(kod, tanim.tetik));
     }
   });
 }

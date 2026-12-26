@@ -10,6 +10,7 @@
 //   DEMO politikasıdır; gerçek ürün etmen-zekâsı GİZLİ kalır (_KapaliUrun).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { runTexts } from "../run-texts.ts";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -616,13 +617,14 @@ function kanitPrompt(okunacakYol: string): string {
 
 function kanitRaporla(başlık: string, çıktı: EtmenÇıktı): { araçKullandı: boolean; izinli: boolean; red: boolean } {
   const turlar = Array.isArray(çıktı.araçTurları) ? (çıktı.araçTurları as AraçSonuç[]) : [];
-  console.log(`\n▸ ${başlık} — araç-turu: ${turlar.length}`);
+  const metinler = runTexts().proof;
+  console.log(metinler.rounds(başlık, turlar.length));
   for (const t of turlar) {
-    const iz = t.durum === "izinli" ? "✅ izinli" : t.durum === "red" ? "⛔ RED" : "⚠️ hata";
+    const iz = metinler.state(t.durum);
     console.log(`   ${iz}  ${t.araç}:${t.mod}${t.sebep ? ` — ${t.sebep}` : ""}${t.durum === "izinli" && t.sonuç ? ` — ${String(t.sonuç).slice(0, 60).replace(/\n/g, " ")}…` : ""}`);
   }
   const özet = typeof çıktı.gerekçe === "string" ? çıktı.gerekçe : (typeof çıktı.testSonucu === "string" ? çıktı.testSonucu : "");
-  if (özet) console.log(`   ↳ model devam etti: "${özet.slice(0, 100)}"`);
+  if (özet) console.log(metinler.continued(özet.slice(0, 100)));
   return {
     araçKullandı: turlar.length > 0,
     izinli: turlar.some((t) => t.durum === "izinli"),
@@ -646,7 +648,7 @@ function hızLimitiMi(çıktı: EtmenÇıktı): boolean {
 function kanitSeneryoKos(çağır: EtmenÇağır, çağrı: EtmenÇağrı, maxDeneme = 3): EtmenÇıktı {
   let çıktı = çağır(çağrı);
   for (let d = 1; d < maxDeneme && hızLimitiMi(çıktı); d++) {
-    console.log(`   ⏳ hız-limiti — ${2 * d}sn backoff, tekrar (${d + 1}/${maxDeneme})…`);
+    console.log(runTexts().proof.waiting(2 * d, d + 1, maxDeneme));
     uyuSenkron(2000 * d);
     çıktı = çağır(çağrı);
   }
@@ -656,8 +658,9 @@ function kanitSeneryoKos(çağır: EtmenÇağır, çağrı: EtmenÇağrı, maxDe
 /** `sarmal sef-arac-kanit <dizin>` — canlı tool-round kanıtı (gerçek NVIDIA). */
 export function sefAracKanitKomutu(dizin: string, okunacakYol = "README.md"): number {
   const okuyucu = kanitOkuyucuYap(dizin);
-  console.log(`🧪 canlı tool-round kanıtı — gerçek NVIDIA (model=${process.env.NVIDIA_MODEL ?? VARSAYILAN_MODEL})`);
-  console.log(`   araç: dosya-oku · kök: ${resolve(dizin)} · hedef: ${okunacakYol}`);
+  const t = runTexts().proof;
+  console.log(t.heading(process.env.NVIDIA_MODEL ?? VARSAYILAN_MODEL));
+  console.log(t.setup(resolve(dizin), okunacakYol));
 
   let çıktıA: EtmenÇıktı, çıktıB: EtmenÇıktı;
   try {
@@ -677,18 +680,18 @@ export function sefAracKanitKomutu(dizin: string, okunacakYol = "README.md"): nu
     });
     çıktıB = kanitSeneryoKos(izinsizÇağır, { adımKod: "KANIT-A29", rol: "üretici", prompt: kanitPrompt(okunacakYol) });
   } catch (e) {
-    console.error(`✖ kanıt koşusu başarısız: ${(e as Error).message}`);
+    console.error(t.failed((e as Error).message));
     return 1;
   }
 
-  const a = kanitRaporla("① İZİNLİ senaryo", çıktıA);
-  const b = kanitRaporla("② İZİNSİZ senaryo (boş matris → fail-closed)", çıktıB);
+  const a = kanitRaporla(t.allowed, çıktıA);
+  const b = kanitRaporla(t.refused, çıktıB);
 
-  console.log("\n── Hüküm ──");
+  console.log(t.verdict);
   const izinliZincir = a.araçKullandı && a.izinli;
   const redKanıt = b.araçKullandı && b.red && !b.izinli;
-  console.log(`  ① izinli zincir (talep→gateway→sonuç→devam): ${izinliZincir ? "✅ KANITLANDI" : "⚠️ model aracı çağırmadı — tekrar dene"}`);
-  console.log(`  ② izinsiz RED (fail-closed, koşu sürdü): ${redKanıt ? "✅ KANITLANDI" : "⚠️ model aracı çağırmadı — tekrar dene"}`);
+  console.log(t.chain(izinliZincir));
+  console.log(t.refusal(redKanıt));
   // Model nondeterministik: araç çağırmazsa kanıt EKSİK (hata değil) — kabul Founder gözüyle.
   return izinliZincir && redKanıt ? 0 : 2;
 }

@@ -24,6 +24,8 @@
 //   SİCİLİ diske bakar, döngü SİCİLİ okur; kabuk I/O'su (kontrol noktası) enjekte edilir.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { runTexts } from "./run-texts.ts";
+import { etkinCiktiDili } from "./cevir.ts";
 import type { BaglamPaket, DurakÖzet, KancaÖzet, KancaEvre } from "./sef.ts";
 import { promptUret, baglamMontajla, atananEtmenler, sozlesmeBul, programHaritasi, referansDosyalariniDogrula } from "./sef.ts";
 import type { Program } from "./sozdizim.ts";
@@ -296,15 +298,16 @@ const doluMu = (s: string | undefined): boolean => !!s && s.trim() !== "" && s !
  *  eksik var → DUR (donguÇalıştır BLOCKED üretir). Saf — yan etkisiz. */
 export function baglamKilidi(paket: BaglamPaket): Bulgu[] {
   const bulgular: Bulgu[] = [];
+  const t = runTexts().finding;
   for (const r of paket.referanslar) {
-    if (!r.çözüldü) bulgular.push({ mesaj: `AŞ-0 bağlam eksik: ${r.tür} '${r.kod}' çözülmedi (eksik→DUR)` });
+    if (!r.çözüldü) bulgular.push({ mesaj: t.reference(r.tür, r.kod) });
   }
   for (const b of paket.beceriler) {
-    if (!b.çözüldü) bulgular.push({ mesaj: `AŞ-0 bağlam eksik: beceri '${b.kod}' yüklenemedi (eksik→DUR)` });
+    if (!b.çözüldü) bulgular.push({ mesaj: t.skill(b.kod) });
   }
   const değişmezKaynak = [paket.koni.dokunulmaz, paket.koni.sınır].filter(doluMu).length;
   if (değişmezKaynak < 2) {
-    bulgular.push({ mesaj: `AŞ-0 bağlam eksik: ≥2 değişmez kaynağı gerekli (dokunulmaz + sınır) — ${değişmezKaynak} tanımlı (eksik→DUR)` });
+    bulgular.push({ mesaj: t.fixedPoints(değişmezKaynak) });
   }
   return bulgular;
 }
@@ -557,8 +560,8 @@ export function donguÇalıştır(
   const denetçiProfil = profiller["denetçi"] ?? VARSAYILAN_ROL_PROFIL["denetçi"];
   // Çağrı-anı yetki kapısı (D.1): yetkisiz kadro ile döngü BAŞLAMAZ (red/BLOCKED).
   const rbacİhlaller = [
-    ...rbacÇağrıDenetle("üretici", üreticiProfil),
-    ...rbacÇağrıDenetle("denetçi", denetçiProfil),
+    ...rbacÇağrıDenetle("üretici", üreticiProfil, etkinCiktiDili()),
+    ...rbacÇağrıDenetle("denetçi", denetçiProfil, etkinCiktiDili()),
   ];
   if (rbacİhlaller.length) {
     const bulgular: Bulgu[] = rbacİhlaller.map((i) => ({ mesaj: `RBAC (${i.kural}): ${i.mesaj}` }));
@@ -591,7 +594,7 @@ export function donguÇalıştır(
   kancaSonuçları.push(...öncekiSonuçlar);
   const öncekiHata = öncekiSonuçlar.find((r) => r.durum === "hata");
   if (öncekiHata) {
-    const bulgular: Bulgu[] = [{ mesaj: `önce-hook engeli (${öncekiHata.kod}): ${öncekiHata.mesaj ?? "kanca 'hata' döndü"}` }];
+    const bulgular: Bulgu[] = [{ mesaj: runTexts().finding.hook(öncekiHata.kod, öncekiHata.mesaj) }];
     const gerekçe = gerekceKur(paket.adimKod, "red", bulgular, undefined);
     return {
       adımKod: paket.adimKod, karar: "red",
@@ -632,9 +635,9 @@ export function donguÇalıştır(
     if (değişmezSayı < 2 || semaIhlaller.length) {
       const bulgular: Bulgu[] = [];
       if (değişmezSayı < 2) {
-        bulgular.push({ mesaj: `AŞ-2 tasarım eksik: ≥2 değişmez gerekli (${değişmezSayı} verildi) — bağlam kilidi kanıtsız kapanamaz` });
+        bulgular.push({ mesaj: runTexts().finding.design(değişmezSayı) });
       }
-      for (const i of semaIhlaller) bulgular.push({ mesaj: `AŞ-2 SZL-TASARIM ihlali (${i.alan}): ${i.mesaj}` });
+      for (const i of semaIhlaller) bulgular.push({ mesaj: runTexts().finding.designContract(i.alan, i.mesaj) });
       const gerekçe = gerekceKur(paket.adimKod, "red", bulgular, undefined);
       return {
         adımKod: paket.adimKod, karar: "red",
@@ -716,7 +719,7 @@ export function donguÇalıştır(
         for (const mz of muzakereler) {
           for (const tur of mz.turlar) {
             for (const ih of sozlesmeDenetle(m.sema, tur as unknown as Record<string, unknown>)) {
-              muzakereIhlalleri.push({ mesaj: `SZL-MÜZAKERE ihlali: ${ih.mesaj}` });
+              muzakereIhlalleri.push({ mesaj: runTexts().finding.debate(ih.mesaj) });
             }
           }
         }
@@ -735,18 +738,18 @@ export function donguÇalıştır(
     // ③b Bulgular = (müzakere-sonrası) denetçi bulguları + üretici şema-ihlalleri + müzakere-şema ihlalleri
     const bulgular: Bulgu[] = [
       ...denetciBulgular,
-      ...üreticiIhlaller.map((ih) => ({ mesaj: `sözleşme ihlali (üretici): ${ih.mesaj}` })),
+      ...üreticiIhlaller.map((ih) => ({ mesaj: runTexts().finding.producer(ih.mesaj) })),
       ...muzakereIhlalleri,
     ];
     // ④ Sahte-yeşil (YAS-4.1): temiz görünüyor ama ne beyan-tutarlı iddia ne SİCİL kanıtı
     //    var → reddet (Sol teftişi). kanıt-ekseni turu ayrımı: beyanTutarli = zayıf kabul-yolu
     //    süzgeci (mühür VEREMEZ) · sicildeKanitVar = mekanik kanıt (VERIFIED'ın tek kaynağı).
     if (bulgular.length === 0 && !beyanTutarli(denetçiÇıktı, üreticiÇıktı) && !sicildeKanitVar(denetçiÇıktı, üreticiÇıktı)) {
-      bulgular.push({ mesaj: "sahte-yeşil: denetçi davranışsal kanıt sunmadı ya da kanıt üretilen bir dosyayı göstermiyor (file:line ∈ üretilenDosyalar şart) — VARLIK≠DOĞRULUK" });
+      bulgular.push({ mesaj: runTexts().finding.noProof });
     }
     // ④b RBAC (D.1): denetçi üretim taşıyamaz (yönetici/denetçi üretmez, yargılar — kural 2 ruhu)
     if (Array.isArray(denetçiÇıktı.üretilenDosyalar) && denetçiÇıktı.üretilenDosyalar.length > 0) {
-      bulgular.push({ mesaj: "RBAC: denetçi çıktısı 'üretilenDosyalar' taşıyamaz — denetçi üretmez" });
+      bulgular.push({ mesaj: runTexts().finding.auditorProduced });
     }
 
     const durum: DonguIterasyon["durum"] = bulgular.length === 0 ? "RESOLVED" : no === 0 ? "GAP" : "NOT-RESOLVED";
@@ -789,7 +792,7 @@ export function donguÇalıştır(
   const guvenlikErtelenen: string[] = [];
   if (seç.guvenlikAktif && karar === "kabul" && sonÜretici) {
     const guvProfil = profiller["güvenlik"] ?? VARSAYILAN_ROL_PROFIL["güvenlik"];
-    const guvIhlal = rbacÇağrıDenetle("güvenlik", guvProfil);
+    const guvIhlal = rbacÇağrıDenetle("güvenlik", guvProfil, etkinCiktiDili());
     if (guvIhlal.length) {
       karar = "red";
       sonBulgular = [...sonBulgular, ...guvIhlal.map((i) => ({ mesaj: `RBAC (${i.kural}): ${i.mesaj}` }))];
@@ -802,10 +805,10 @@ export function donguÇalıştır(
       const ciddiler = guvenlikBulgular.filter(ciddiMi);
       if (ciddiler.length) {
         karar = "red";   // ciddi bulgu = BLOCKED (aşağıda mühür karardan türer)
-        sonBulgular = [...sonBulgular, ...ciddiler.map((b) => ({ mesaj: `🛡️ CİDDİ (${b.kategori}): ${b.mesaj}`, kanıt: b.kanıt }))];
+        sonBulgular = [...sonBulgular, ...ciddiler.map((b) => ({ mesaj: runTexts().finding.serious(b.kategori, b.mesaj), kanıt: b.kanıt }))];
       }
       for (const b of guvenlikBulgular.filter((x) => !ciddiMi(x))) {
-        guvenlikErtelenen.push(`🛡️ güvenlik (${b.kategori ?? "diğer"}): ${b.mesaj}`);
+        guvenlikErtelenen.push(runTexts().finding.security(b.kategori, b.mesaj));
       }
     }
   }
@@ -824,7 +827,7 @@ export function donguÇalıştır(
     kanitsizSayisi += sonBulg.filter((b) => !b.kanıt).length;
     if (sonBulg.length) {
       karar = "red";
-      sonBulgular = [...sonBulgular, ...sonBulg.map((b) => ({ mesaj: `✅ AŞ-10 son kontrol: ${b.mesaj}`, kanıt: b.kanıt }))];
+      sonBulgular = [...sonBulgular, ...sonBulg.map((b) => ({ mesaj: runTexts().finding.lastCheck(b.mesaj), kanıt: b.kanıt }))];
     }
   }
 
@@ -1039,18 +1042,18 @@ export function sefDonguKomutu(dizin: string, adımKod: string, etmenÇağır: E
   const programlar = programlariTopla(dizin, sozlesmeDizin);
   const paket = donguPaketiKur(programlar, dizin, adımKod);
   if (!paket) {
-    console.error(`✖ '${adımKod}' kodlu Adım bulunamadı (${programlar.size} .sar tarandı). Kodu doğrula (sarmal gezin ${adımKod}) ya da doğru çalışma dizinini ver — açık Adımlar denetle çıktısının motor-susmaz listesindedir.`);
+    console.error(runTexts().stepMissingLong(adımKod, programlar.size));
     return 4;
   }
   const ciktiNode = sozlesmeBul(programlar, ETMEN_CIKTI_KOD);
   const gerekceNode = sozlesmeBul(programlar, GEREKCE_KOD);
   if (!ciktiNode || !gerekceNode) {
-    console.error(`✖ ŞEF sözleşmeleri bulunamadı (${ETMEN_CIKTI_KOD} / ${GEREKCE_KOD}) — mek_sef.sar dizinde mi?`);
+    console.error(runTexts().contractsMissing(ETMEN_CIKTI_KOD, GEREKCE_KOD));
     return 4;
   }
   // HALKA-ORK-A04: kayıp beceri = uyarı (beyan edilen ama çözülemeyen beceri sessiz kalamaz)
   for (const b of paket.beceriler.filter((x) => !x.çözüldü)) {
-    console.warn(`⚠️ kayıp beceri: '${b.kod}' beyan edilmiş ama hiçbir .sar'da çözülemedi — koni eksik gidiyor (HALKA-ORK-A04).`);
+    console.warn(runTexts().skillMissing(b.kod));
   }
   ek?.onBasla?.(adımKod);   // IZLE-A02: panel koşuyu ANLIK görür (durum: geliştirmede)
   // A32: birden çok atanan Etmen → pay-başına paket (her pay kendi koni+beceri bağlamıyla).
@@ -1059,7 +1062,7 @@ export function sefDonguKomutu(dizin: string, adımKod: string, etmenÇağır: E
     ? etmenler.map((e) => donguPaketiKur(programlar, dizin, adımKod, undefined, e.kod)).filter((p): p is BaglamPaket => !!p)
     : [];
   if (payPaketleri.length > 1) {
-    console.log(`👥 çok-Etmen üretim (A32): ${etmenler.map((e) => e.kod).join(" → ")} — paylar sıralı, denetçi birleşik çıktıyı görür.`);
+    console.log(runTexts().manyAgents(etmenler.map((e) => e.kod)));
   }
   const sonuç = donguÇalıştır(paket, sozlesmeSema(ciktiNode), sozlesmeSema(gerekceNode), etmenÇağır, {
     kancaÇağır: demoKancaYap(),   // K9 · A25 · demo hook-yürütücü (mekanizmayı görünür kılar)
@@ -1091,14 +1094,14 @@ function kontrolNoktasiYolu(dizin: string, adımKodları: string[]): string {
  */
 export function sefAkisKomutu(dizin: string, adımKodları: string[], etmenÇağır: EtmenÇağır, sozlesmeDizin?: string, sonYaz?: SonYaz, ek?: KomutEk): number {
   if (adımKodları.length === 0) {
-    console.error("✖ sef-akis: en az bir Adım KOD'u gerekir.");
+    console.error(runTexts().chainEmpty);
     return 4;
   }
   const programlar = programlariTopla(dizin, sozlesmeDizin);
   const ciktiNode = sozlesmeBul(programlar, ETMEN_CIKTI_KOD);
   const gerekceNode = sozlesmeBul(programlar, GEREKCE_KOD);
   if (!ciktiNode || !gerekceNode) {
-    console.error(`✖ ŞEF sözleşmeleri bulunamadı (${ETMEN_CIKTI_KOD} / ${GEREKCE_KOD}) — mek_sef.sar dizinde mi?`);
+    console.error(runTexts().contractsMissing(ETMEN_CIKTI_KOD, GEREKCE_KOD));
     return 4;
   }
   const ciktiSema = sozlesmeSema(ciktiNode);
@@ -1115,15 +1118,15 @@ export function sefAkisKomutu(dizin: string, adımKodları: string[], etmenÇağ
   if (durum.akış.join("-") !== adımKodları.join("-")) durum = { akış: adımKodları, tamamlanan: [] };
 
   const başla = durum.tamamlanan.length;
-  if (başla > 0) console.log(`↻ Kontrol noktası bulundu — ilk ${başla} Adım atlanıyor (${knYol}).`);
-  console.log(`═══ ŞEF AKIŞI (${adımKodları.length} Adım) ═══`);
+  if (başla > 0) console.log(runTexts().chainResumed(başla, knYol));
+  console.log(runTexts().chainHeading(adımKodları.length));
 
   for (let i = başla; i < adımKodları.length; i++) {
     const adımKod = adımKodları[i];
     const öncekiDurak = durum.tamamlanan.length ? durum.tamamlanan[durum.tamamlanan.length - 1] : undefined;
     const paket = donguPaketiKur(programlar, dizin, adımKod, öncekiDurak);
     if (!paket) {
-      console.error(`✖ '${adımKod}' kodlu Adım bulunamadı — akış durdu (Adım ${i + 1}/${adımKodları.length}).`);
+      console.error(runTexts().chainStepMissing(adımKod, i + 1, adımKodları.length));
       return 4;
     }
     ek?.onBasla?.(adımKod);   // IZLE-A02: her durakta panel koşuyu anlık görür
@@ -1133,7 +1136,7 @@ export function sefAkisKomutu(dizin: string, adımKodları: string[], etmenÇağ
     raporBas(sonuç);
     sonYaz?.(adımKod, sonuç);   // STR-4: her durağın kararı plana yazılır (--yaz)
     if (sonuç.karar !== "kabul") {
-      console.log(`\n⛔ Akış '${adımKod}' (${i + 1}/${adımKodları.length}) '${sonuç.karar}' ile durdu — kontrol noktası korunuyor, düzeltip yeniden koşun.`);
+      console.log(runTexts().chainStopped(adımKod, i + 1, adımKodları.length, sonuç.karar));
       return 4;
     }
     durum.tamamlanan.push(durakOzetle(sonuç));
@@ -1142,41 +1145,41 @@ export function sefAkisKomutu(dizin: string, adımKodları: string[], etmenÇağ
     ek?.knDeposu?.yaz(knYol, kontrolNoktasiYaz(durum));
   }
 
-  console.log(`\n✅ AKIŞ TAMAM — ${adımKodları.length}/${adımKodları.length} Adım kabul. Duraklar: ${durum.tamamlanan.map((d) => `${d.adım}(${d.mühür})`).join(" → ")}`);
+  console.log(runTexts().chainDone(adımKodları.length, durum.tamamlanan.map((d) => `${d.adım}(${d.mühür})`).join(" → ")));
   return 0;
 }
 
 /** Döngü sonucunu insan-okur rapora döker. */
 function raporBas(s: DonguSonuç): void {
-  console.log(`── ŞEF DÖNGÜSÜ → ${s.adımKod} ──`);
+  const t = runTexts();
+  console.log(t.runHeading(s.adımKod));
   for (const it of s.iterasyonlar) {
-    const rol = `üretici✎ → denetçi🕵️`;
-    console.log(`  iter ${it.no}: ${rol} · ${it.durum}${it.bulgular.length ? ` · ${it.bulgular.length} bulgu` : ""}`);
+    console.log(t.iteration(it.no, it.durum, it.bulgular.length));
     for (const b of it.bulgular) {
       const kanıtEk = b.kanıt && !b.mesaj.includes(b.kanıt) ? ` (${b.kanıt})` : "";
       console.log(`      • ${b.mesaj}${kanıtEk}`);
     }
   }
   if (s.kancaSonuçları?.length) {
-    console.log(`🪝 Kanca ateşlemeleri (${s.kancaSonuçları.length}):`);
+    console.log(t.hooks(s.kancaSonuçları.length));
     for (const k of s.kancaSonuçları) {
       const im = k.durum === "tamam" ? "✓" : k.durum === "hata" ? "✖" : "·";
-      console.log(`   ${im} [${k.evre}] ${k.kod}${k.mesaj ? ` — ${k.mesaj}` : ""}`);
+      console.log(`   ${im} [${t.hookStage(k.evre)}] ${k.kod}${k.mesaj ? ` — ${k.mesaj}` : ""}`);
     }
   }
   if (s.guvenlikBulgular) {
     const ciddi = s.guvenlikBulgular.filter(ciddiMi).length;
-    console.log(`🛡️ Güvenlik halkası: ${s.guvenlikBulgular.length} bulgu (${ciddi} CİDDİ)${ciddi ? " → BLOCKED" : " — temiz"}`);
-    for (const b of s.guvenlikBulgular) console.log(`   ${ciddiMi(b) ? "⛔" : "•"} [${b.kategori ?? "diğer"}] ${b.mesaj}${b.kanıt ? ` (${b.kanıt})` : ""}`);
+    console.log(t.security(s.guvenlikBulgular.length, ciddi));
+    for (const b of s.guvenlikBulgular) console.log(`   ${ciddiMi(b) ? "⛔" : "•"} [${t.category(b.kategori)}] ${b.mesaj}${b.kanıt ? ` (${b.kanıt})` : ""}`);
   }
   // kanıt-ekseni turu · STR-4 v1 uyarı: kanıtsız denetçi bulgusu sayılmaya devam eder ama artık
   // görünür — oran, HATA'ya terfi kararının verisidir (kanıtsız GEÇTİ ↔ KALDI simetrisi).
   if (s.kanitDisiplini && s.kanitDisiplini.kanitsiz > 0) {
-    console.log(`⚠️ kanıt disiplini: ${s.kanitDisiplini.kanitsiz}/${s.kanitDisiplini.toplam} denetçi bulgusu kanıtsız (file:line yok) — bulgular sayıldı, oran terfi verisi olarak ölçülüyor`);
+    console.log(t.noEvidence(s.kanitDisiplini.kanitsiz, s.kanitDisiplini.toplam));
   }
   const simge = s.mühür === "VERIFIED" ? "✅" : s.mühür === "COMPLETED" ? "🟡" : "⛔";
-  console.log(`\n${simge} KARAR: ${s.karar} · kabulDurumu: ${s.kabulDurumu ?? "—"} · mühür: ${s.mühür} · ${s.iterasyonlar.length} iterasyon`);
-  if (s.ertelenenler.length) console.log(`⏭️  ertelenen (sahiplenmek için Hatırlatıcıya geçer): ${s.ertelenenler.join(" · ")}`);
+  console.log(t.verdict(simge, s.karar, s.kabulDurumu, s.mühür, s.iterasyonlar.length));
+  if (s.ertelenenler.length) console.log(t.postponed(s.ertelenenler));
 }
 
 /**
@@ -1187,7 +1190,7 @@ function raporBas(s: DonguSonuç): void {
 export function demoKancaYap(): KancaÇağır {
   return (kanca) => ({
     kod: kanca.kod, evre: kanca.evre, durum: "tamam",
-    mesaj: `${kanca.evre}-hook çalıştı (demo · ${kanca.ne || kanca.kod})`,
+    mesaj: runTexts().demoHook(kanca.evre, kanca.ne || kanca.kod),
   });
 }
 
@@ -1232,7 +1235,7 @@ export function demoEtmenYap(): EtmenÇağır {
       güven: kanıtlı ? 0.95 : 0.5,
       gerekçe: kanıtlı ? "davranışsal kanıt doğrulandı" : "kanıt eksik — sahte-yeşil riski",
       testSonucu: kanıtlı ? "geçti — davranışsal kanıt: taslak.test.ts:12" : "kaldı — kanıt sunulmadı",
-      kırılganNoktalar: kanıtlı ? [] : ["davranışsal test/kanıt yok (taslak.ts:1)"],
+      kırılganNoktalar: kanıtlı ? [] : [runTexts().demoNoProof],
     };
   };
 }
@@ -1258,20 +1261,20 @@ export async function sefParalelKomutu(
   const ciktiNode = sozlesmeBul(programlar, ETMEN_CIKTI_KOD);
   const gerekceNode = sozlesmeBul(programlar, GEREKCE_KOD);
   if (!ciktiNode || !gerekceNode) {
-    console.error(`✖ ŞEF sözleşmeleri bulunamadı (${ETMEN_CIKTI_KOD} / ${GEREKCE_KOD}) — mek_sef.sar dizinde mi?`);
+    console.error(runTexts().contractsMissing(ETMEN_CIKTI_KOD, GEREKCE_KOD));
     return 4;
   }
   const ciktiSema = sozlesmeSema(ciktiNode);
   const gerekceSema = sozlesmeSema(gerekceNode);
   const dag = dagKur(programlar);
   const kumeler = paralelKumeler(dag, adımKodları);
-  console.log(`═══ ŞEF PARALEL (${adımKodları.length} Adım · ${kumeler.length} seviye · limit ${ek?.esZamanLimit ?? 4}) ═══`);
-  kumeler.forEach((k, i) => console.log(`  seviye ${i}: ${k.join(" ∥ ")}`));
+  console.log(runTexts().parallelHeading(adımKodları.length, kumeler.length, ek?.esZamanLimit ?? 4));
+  kumeler.forEach((k, i) => console.log(runTexts().level(i, k.join(" ∥ "))));
 
   const kayitlar = await paralelYurut(dag, adımKodları, async (adımKod) => {
     const paket = donguPaketiKur(programlar, dizin, adımKod);
     // MDR-A03: üçlü tam — gözlem + gerekçe + düzeltme yolu (envanter R4 kapanışı).
-    if (!paket) throw new Error(`'${adımKod}' kodlu Adım bulunamadı — verilen kod, taranan plan dosyalarındaki hiçbir Adım'la eşleşmiyor. Kodu doğrula (sarmal gezin ${adımKod}) ya da doğru çalışma dizinini ver.`);
+    if (!paket) throw new Error(runTexts().parallelStepMissing(adımKod));
     ek?.onBasla?.(adımKod);
     const sonuç = donguÇalıştır(paket, ciktiSema, gerekceSema, etmenÇağır, {
       kancaÇağır: demoKancaYap(), guvenlikAktif: ek?.guvenlikAktif,
@@ -1281,13 +1284,13 @@ export async function sefParalelKomutu(
     return sonuç;
   }, { esZamanLimit: ek?.esZamanLimit });
 
-  console.log(`\n═══ PARALEL ÖZET ═══`);
+  console.log(runTexts().parallelSummary);
   let kirmizi = 0;
   for (const k of kayitlar) {
     const im = k.hata ? "✖" : k.sonuç?.karar === "kabul" ? "✅" : "⛔";
     if (k.hata || k.sonuç?.karar !== "kabul") kirmizi++;
-    console.log(`  ${im} [sev ${k.seviye}] ${k.adımKod} · ${k.bitis - k.baslangic}ms${k.hata ? ` · HATA: ${k.hata}` : k.sonuç ? ` · ${k.sonuç.mühür}` : ""}`);
+    console.log(runTexts().parallelRow(im, k.seviye, k.adımKod, k.bitis - k.baslangic, k.hata, k.sonuç?.mühür));
   }
-  console.log(kirmizi ? `⛔ ${kirmizi}/${kayitlar.length} Adım kabul edilmedi.` : `✅ ${kayitlar.length}/${kayitlar.length} Adım kabul.`);
+  console.log(kirmizi ? runTexts().parallelRejected(kirmizi, kayitlar.length) : runTexts().parallelAccepted(kayitlar.length));
   return kirmizi ? 4 : 0;
 }

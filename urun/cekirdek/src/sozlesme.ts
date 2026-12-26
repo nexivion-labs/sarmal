@@ -8,6 +8,9 @@
 //   Kaynak desen: eski OS tpl-001(agent-output) · tpl-007(rationale) · pol-024(kabul).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { runTexts } from "./run-texts.ts";
+import { fileLanguage } from "./file-language.ts";
+import { wordFor } from "./vocabulary.ts";
 import { readFileSync } from "node:fs";
 import type { Dugum } from "./sozdizim.ts";
 import { degerMetni } from "./yolcoz.ts";
@@ -66,24 +69,25 @@ export function sozlesmeSema(node: Dugum): Map<string, AlanSema> {
 /** Bir nesneyi sözleşme şemasına vurur (saf). Boş liste = geçerli. */
 export function sozlesmeDenetle(sema: Map<string, AlanSema>, nesne: Record<string, unknown>): Ihlal[] {
   const ihlaller: Ihlal[] = [];
+  const t = runTexts().violation;
   for (const [alan, s] of sema) {
     const v = nesne[alan];
     // Yok / null / boş-dize = "sağlanmadı" (boş niyet alanı = eksik). Sayı 0 GEÇERLİ değer,
     // eksik sayılmaz — yalnız string'in boşluğu boşluk sayılır (falsy-0 tuzağı).
     if (v === undefined || v === null || (typeof v === "string" && v.trim() === "")) {
-      if (s.zorunlu) ihlaller.push({ alan, tür: "eksik-alan", mesaj: `zorunlu alan eksik: ${alan}` });
+      if (s.zorunlu) ihlaller.push({ alan, tür: "eksik-alan", mesaj: t.missing(alan) });
       continue;
     }
     const tipOk = s.tip === "liste" ? Array.isArray(v) : s.tip === "sayı" ? typeof v === "number" : typeof v === "string";
     if (!tipOk) {
-      ihlaller.push({ alan, tür: "tip-hatası", mesaj: `${alan}: ${s.tip} bekleniyordu (${typeof v} geldi)` });
+      ihlaller.push({ alan, tür: "tip-hatası", mesaj: t.type(alan, s.tip, typeof v) });
       continue; // tip yanlışsa enum/aralık anlamsız
     }
     if (s.enum && typeof v === "string" && !s.enum.includes(v)) {
-      ihlaller.push({ alan, tür: "geçersiz-enum", mesaj: `${alan}: "${v}" geçersiz — ${s.enum.join("|")}` });
+      ihlaller.push({ alan, tür: "geçersiz-enum", mesaj: t.value(alan, v, s.enum) });
     }
     if (s.aralık && typeof v === "number" && (v < s.aralık[0] || v > s.aralık[1])) {
-      ihlaller.push({ alan, tür: "aralık-hatası", mesaj: `${alan}: ${v} aralık dışı [${s.aralık[0]}..${s.aralık[1]}]` });
+      ihlaller.push({ alan, tür: "aralık-hatası", mesaj: t.range(alan, v, s.aralık[0], s.aralık[1]) });
     }
   }
   return ihlaller;
@@ -112,17 +116,18 @@ export function kabulGate(gerekçe: Record<string, unknown>, sema: Map<string, A
 
 /** `sarmal sef-dogrula <SOZLESME-KOD> <cikti.json> [dizin]` — çıktıyı sözleşmeye vurur. */
 export function sefDogrulaKomutu(dizin: string, sozlesmeKod: string, ciktiYolu: string): number {
+  const t = runTexts();
   const programlar = programHaritasi(dizin);
   const node = sozlesmeBul(programlar, sozlesmeKod);
   if (!node) {
-    console.error(`✖ '${sozlesmeKod}' kodlu Sözleşme bulunamadı (${programlar.size} .sar tarandı).`);
+    console.error(t.contractMissing(sozlesmeKod, programlar.size));
     return 4;
   }
   let nesne: Record<string, unknown>;
   try {
     nesne = JSON.parse(readFileSync(ciktiYolu, "utf8"));
   } catch (e) {
-    console.error(`✖ '${ciktiYolu}' okunamadı/JSON değil: ${(e as Error).message}`);
+    console.error(t.notJson(ciktiYolu, (e as Error).message));
     return 2;
   }
   const sema = sozlesmeSema(node);
@@ -130,15 +135,19 @@ export function sefDogrulaKomutu(dizin: string, sozlesmeKod: string, ciktiYolu: 
     // `alanlar` haritası yok → şema boş. sozlesmeDenetle her nesneyi geçirirdi;
     // "GEÇTİ" demek YANILTICI olur (hiçbir şey doğrulanmadı). İstek/yanıt biçimli
     // uç-sözleşmeleri bu yola düşer — sef-dogrula yalnız `alanlar` şemasını doğrular.
-    console.error(`✖ '${sozlesmeKod}' sözleşmesinde 'alanlar' şeması yok — doğrulanacak alan bulunamadı (istek/yanıt biçimli uç-sözleşmesi olabilir). Doğrulama YAPILMADI.`);
+    // Alan adı dosyada yazdığı gibi anılır. / The field is named as the file spells it.
+    const dosya = [...programlar.values()].find((p) => p.bildirimler.some((b) => iceriyor(b, node)));
+    console.error(t.noFields(sozlesmeKod, wordFor("alanlar", "field", dosya ? fileLanguage(dosya, "tr") : "tr")));
     return 3;
   }
   const ihlaller = sozlesmeDenetle(sema, nesne);
   if (ihlaller.length === 0) {
-    console.log(`✅ GEÇTİ — çıktı ${sozlesmeKod} sözleşmesine uygun.`);
+    console.log(t.outputValid(sozlesmeKod));
     return 0;
   }
-  console.log(`✖ KALDI — ${ihlaller.length} ihlal (${sozlesmeKod}):`);
-  for (const i of ihlaller) console.log(`   • [${i.tür}] ${i.mesaj}`);
+  console.log(t.outputInvalid(sozlesmeKod, ihlaller.length));
+  for (const i of ihlaller) console.log(`   • [${t.violationKind(i.tür)}] ${i.mesaj}`);
   return 4;
 }
+
+const iceriyor = (d: Dugum, aranan: Dugum): boolean => d === aranan || d.cocuklar.some((c) => iceriyor(c, aranan));
