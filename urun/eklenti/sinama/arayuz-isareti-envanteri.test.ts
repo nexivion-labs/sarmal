@@ -280,9 +280,9 @@ test("KAPANDI: bildirim, durum çubuğu iletisi, satır sonu notu ve planlanmam�
       m.yuzeyDiliniAyarla(dil);
       const tr = dil === "tr";
       for (const [ad, metin, kelime] of [
-        ["giydirme sorusu", m.GIYDIR_METINLERI.soru, tr ? "giydirilmemiş" : "appearance applied"],
-        ["giydirildi bildirimi", m.EKLENTI_KABUK_METINLERI.giydirildi, tr ? "giydirildi" : "Workspace dressed"],
-        ["klasör gerekli bildirimi", m.EKLENTI_KABUK_METINLERI.giydirKlasorGerekli, tr ? "klasör aç" : "open a folder"],
+        ["giydirme sorusu", m.GIYDIR_METINLERI.soru, tr ? "giydirilmemiş" : "Sarmal appearance"],
+        ["giydirildi bildirimi", m.EKLENTI_KABUK_METINLERI.giydirildi, tr ? "giydirildi" : "appearance is now active"],
+        ["klasör gerekli bildirimi", m.EKLENTI_KABUK_METINLERI.giydirKlasorGerekli, tr ? "klasör aç" : "Open a folder"],
         ["eski kopya bildirimi", m.EKLENTI_KABUK_METINLERI.eskiKopyaSaltOkunur, tr ? "ESKİ kopya" : "HISTORICAL copy"],
         ["iskelet bildirimi", m.iskeletKuruldu(2, 1), tr ? "Iskelet kuruldu" : "Scaffold built"],
         ["yasak geçiş bildirimi", m.YOL_METINLERI.yasakGecis("'ADM-1' bloklu → tamamlandı YAZILAMAZ", "ADM-1", "bloklu", "tamamlandı"), tr ? "YAZILAMAZ" : "not allowed"],

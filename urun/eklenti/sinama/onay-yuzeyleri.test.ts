@@ -528,7 +528,7 @@ test("emekli karar komutları KARAR VAAT ETMEZ: adları hükmün nerede verildi�
     assert.match(tr, /Onaylar panelinde verilir/,
       `${kimlik} adı kararın nerede verildiğini söylemiyor: ${tr}`);
     const en = cozumle(kimlik, PAKET_NLS_EN);
-    assert.match(en, /Approvals panel/,
+    assert.match(en, /made in Approvals$/u,
       `${kimlik} İngilizce adı kararın nerede verildiğini söylemiyor: ${en}`);
   }
 });

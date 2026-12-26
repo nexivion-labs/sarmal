@@ -91,6 +91,9 @@ export function approvalText(record: string): string {
   return known ? word(known, "approval") + record.slice(known.length) : record;
 }
 
+/** İngilizce sayı ve ad: `1 gate` · `3 gates`. / A number with its noun, singular for one. */
+const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
 /** Metindeki `⟦…⟧` jetonlarını dosyanın diliyle çözer. / Solves the `⟦…⟧` tokens of a text in the language of the file. */
 function withNames(text: string, names: Lang = surfaceLanguage()): string {
   return adJetonlariniCoz(text, "en", names === "tr" ? "kaynak" : "ceviri");
@@ -213,10 +216,10 @@ export const YUZEY_BOS_DURUM = {
         "biten bir dosyayla ilan eder. Boş bir klasörde Doğuş komutunu çalıştırın " +
         "ya da var olan bir projenin anadizinini açın; ilan yazıldığı an harita dolar.",
       "There is nothing to show on the map yet. The roadmap shows the plan of every " +
-        "entity in your workspace as a chain of Phases, Blocks, Layers and Steps; " +
-        "an entity declares itself with a root file whose name ends in _main.sar. " +
+        "project in your workspace as a chain of Phases, Blocks, Layers and Steps; " +
+        "a project declares itself with a root file whose name ends in _main.sar. " +
         "Run `sarmal new .` in an empty folder or open the root file of an " +
-        "existing project; the map fills in the moment the declaration is written.",
+        "existing project; the map fills in as soon as the root file is saved.",
     );
   },
   get hatırlatıcılar(): string {
@@ -259,10 +262,10 @@ export const YUZEY_BOS_DURUM = {
     return yuzeyMetni(
       "Gösterilecek bir gözlem yok. Motorun sizden düzeltme istemediği, yalnız " +
         "haber verdiği ölçüm ve durum satırları burada toplanır; düzeltme " +
-        "gerektiren sapmalar ise Sorunlar sekmesine düşer.",
-      "There are no observations to show. This panel collects measurement and " +
-        "status rows the engine reports without asking you to fix them; drift " +
-        "that requires a fix lands in the Problems tab instead.",
+        "gerektiren sapmalar ise Sinyaller sekmesinde Dur ve Dikkat altında görünür.",
+      "There are no observations to show. An observation is a measurement or a " +
+        "status note that asks for no fix; drift that requires a fix appears in " +
+        "the Signals tab under Stop or Caution.",
     );
   },
   get onayPaneli(): string {
@@ -271,7 +274,7 @@ export const YUZEY_BOS_DURUM = {
         "onayınızı şart koştuğunda kapısı buraya kendiliğinden düşer; " +
         "verdiğiniz karar Adımın kendi kaydına yazılır.",
       "No gate is awaiting your decision. When the acceptance criteria of a Step " +
-        "require your approval, its gate lands here automatically; the decision " +
+        "require your approval, its gate appears here by itself; the decision " +
         "you make is written back to the Step's own record.",
     );
   },
@@ -453,16 +456,16 @@ const GRUP_BASLIKLARI: Readonly<Record<string, string>> = {
 const GRUP_BASLIKLARI_EN: Readonly<Record<string, string>> = {
   "şema-dışı-alan": "A field is used but was not declared in the type schema",
   "çok-satırlı-değer-drift": "A multiline value loses content during formatting",
-  "belge-şekil-drift": "Document-block line layout changes in the formatted view",
-  "kanonik-kaynak-biçimi": "A text file carries a canonical ruling as though it were source",
+  "belge-şekil-drift": "The lines of a document block change when the file is formatted",
+  "kanonik-kaynak-biçimi": "A text file states a rule of the canon as if it were the source",
   "orthografi-kaybı": "A name is written without its Turkish letters",
-  "geçersiz-enum": "A field contains a value that is absent from its vocabulary",
+  "geçersiz-enum": "A field has a value that its list does not contain",
   "yanlış-alan": "The field name does not belong to this type",
   "eksik-alan": "A required field is missing",
-  "bilinmeyen-tip": "A type name absent from the canon is used",
+  "bilinmeyen-tip": "A type name is used that the canon does not know",
   "ad-ayracı": "The filename uses a hyphen where an underscore is required",
   "kullanımsız-tip": "A type declared in the canon is not used anywhere",
-  "ilgili-önek-geçersiz": "The related list leaves the canonical prefix set",
+  "ilgili-önek-geçersiz": "The related list uses an id prefix the canon does not allow",
   "madde-kodu-uyumsuz": "The article id does not match the numbering",
   "kanon-kodu-uyumsuz": "The canon id does not match the expected numbering",
   "çıplak-adımlı-katman": "A Layer holds Steps directly, with no level in between",
@@ -473,10 +476,10 @@ const GRUP_BASLIKLARI_EN: Readonly<Record<string, string>> = {
   "proje-köksüz-üretim": "Work is produced without a Project root",
   "katmansız-teknoloji": "A Technology is not bound to any Layer",
   "yersiz-teknoloji-kaçışı": "A Layer still claims to need no technology in a project that has declared one",
-  "kopuk-zincir": "The chain is broken; a node has no resolvable predecessor",
-  "kayıp-kenar": "An expected relationship was never established",
+  "kopuk-zincir": "The chain is broken; a node has no predecessor",
+  "kayıp-kenar": "An expected link is missing",
   "durum-tutarsızlığı": "A status conflicts with the status of a predecessor",
-  "silo-blok": "A Block never connects to the trunk where work meets",
+  "silo-blok": "A Block never connects to the place where the work meets",
   "kavuşumsuz-paralellik": "Parallel work has no meeting point",
   "kavuşumsuz-dilim": "A slice is not connected to a meeting point",
   "kural-sözleşmesi-eksik": "A Rule does not declare all three of authority, layer and scope",
@@ -485,21 +488,21 @@ const GRUP_BASLIKLARI_EN: Readonly<Record<string, string>> = {
   "dayanaksız-kural": "A Rule is not based on any Decision",
   "politika-dayanaksız": "A Policy does not name the Decision it came from",
   "uygulanmamış-karar": "A locked Decision has not been applied anywhere",
-  "yürütücü-bağımlılığı": "A ruling is tied to a specific external executor",
-  "üretim-kökeni-ihlali": "A generated surface is edited as source",
-  "yürütme-kenarı-sözleşmesi": "An execution edge does not complete its contract",
+  "yürütücü-bağımlılığı": "A rule is tied to one specific external executor",
+  "üretim-kökeni-ihlali": "A generated file was edited as if it were the source",
+  "yürütme-kenarı-sözleşmesi": "An edge of the execution is incomplete",
   "rejim-beyanı-eksik": "The Project does not declare its mode",
   "açık-gizli-sınır-ihlali": "The open core binds directly to the private product side",
-  "yüz-idempotans-drifti": "The generated surface differs across runs from the same source",
+  "yüz-idempotans-drifti": "The same source produces a different generated file on each run",
   "görünürlük-sözleşmesi-eksik": "A surface does not declare its visibility",
   "beceri-kartı-eksik": "A Skill does not carry its own card",
   "açık-hatırlatıcı": "Work deliberately left for later and not yet decided",
   "kararlaşmış-hatırlatıcı": "A decided Reminder waiting for its place in the chain",
   "açık-adım": "A Step that is not yet closed",
-  "geliştirmede-çapa": "An anchor currently in development",
-  "bloklu-çapa": "An anchor whose path is blocked",
+  "geliştirmede-çapa": "Work that is in progress now",
+  "bloklu-çapa": "Work that is blocked",
   "doğrulanmamış-çapa": "Work delivered without independent evidence",
-  "karşılıksız-metin-atfı": "A document refers to an identity defined by no source",
+  "karşılıksız-metin-atfı": "A document refers to an id that is defined nowhere",
   "doc-drift": "The document and source have diverged",
   "sahipsiz-belge": "A document is not bound to any node",
 } as const;
@@ -1030,10 +1033,10 @@ export const KAPSAM_METINLERI = {
 /** Durum çubuğunda görünen yüzeylerin adları ve tıklama vaadi. */
 export const DURUM_CUBUGU_METINLERI = {
   get sorunlar(): { ad: string; eylem: string } { return { ad: yuzeyMetni("Sorunlar", "Problems"), eylem: yuzeyMetni("Tıklayınca Problems paneli açılır.", "Select to open the Problems panel.") }; },
-  get gözlemler(): { ad: string; eylem: string } { return { ad: yuzeyMetni("Gözlemler", "Observations"), eylem: yuzeyMetni("Tıklayınca Gözlemler paneli açılır.", "Select to open the Observations panel.") }; },
-  get hatırlatıcılar(): { ad: string; eylem: string } { return { ad: yuzeyMetni("Hatırlatıcılar", "Reminders"), eylem: yuzeyMetni("Tıklayınca Hatırlatıcılar paneli açılır.", "Select to open the Reminders panel.") }; },
-  get fikirler(): { ad: string; eylem: string } { return { ad: yuzeyMetni("Fikirler", "Ideas"), eylem: yuzeyMetni("Tıklayınca Fikirler paneli açılır.", "Select to open the Ideas panel.") }; },
-  get onayPaneli(): { ad: string; eylem: string } { return { ad: yuzeyMetni("Onaylar", "Approvals"), eylem: yuzeyMetni("Tıklayınca Onaylar paneli açılır.", "Select to open the Approvals panel.") }; },
+  get gözlemler(): { ad: string; eylem: string } { return { ad: yuzeyMetni("Gözlemler", "Observations"), eylem: yuzeyMetni("Tıklayınca Sinyaller sekmesi açılır.", "Select to open Observations in the Signals tab.") }; },
+  get hatırlatıcılar(): { ad: string; eylem: string } { return { ad: yuzeyMetni("Hatırlatıcılar", "Reminders"), eylem: yuzeyMetni("Tıklayınca Makinist sekmesi açılır.", "Select to open Reminders in the Driver tab.") }; },
+  get fikirler(): { ad: string; eylem: string } { return { ad: yuzeyMetni("Fikirler", "Ideas"), eylem: yuzeyMetni("Tıklayınca Makinist sekmesi açılır.", "Select to open Ideas in the Driver tab.") }; },
+  get onayPaneli(): { ad: string; eylem: string } { return { ad: yuzeyMetni("Onaylar", "Approvals"), eylem: yuzeyMetni("Tıklayınca Makinist sekmesi açılır.", "Select to open Approvals in the Driver tab.") }; },
   /** PNL-A08: Sorunlar paneline gönderim kapalıyken VS Code'un kendi sayacı Sarmal tanılarını saymaz; bu girdi sayar. */
   get sinyaller(): { ad: string; eylem: string } {
     return {
@@ -1069,10 +1072,10 @@ export const TABAN_KANON_METINLERI = {
   cubukIpucu(belgeYolu?: string): string {
     const ozet = yuzeyMetni(
       "Bu klasörde tip kaydı yok; eklentinin gömülü kanonu kullanılıyor.",
-      "This folder has no type record; the extension's built-in canon is in use.");
+      "This folder has no type record; the canon built into the extension is in use.");
     const baslik = yuzeyMetni(
       "Bu projede tip sistemi kaydı da kanon işaretçisi de bulunamadı; Sarmal eklentinin kendi kanon kopyasıyla çalışıyor ve tam proje denetimi de bu kopyayla koşuyor.",
-      "Neither a type system record nor a canon pointer was found for this project, so Sarmal is running on the extension's own canon copy, and the full project check runs on that copy as well.");
+      "Neither a type record nor a canon pointer was found for this project, so Sarmal uses the canon built into the extension, and the full project check uses it as well.");
     const cozum = yuzeyMetni(
       "Projenin kendi kanonunu göstermek için komut paletinden Sarmal: Kanon İşaretçisini Yaz komutunu çalıştırın; komut, çalışma alanında bulduğu Sarmal kanon kökünün adresini projenin oz/siniflama/isaretci.json dosyasına yazar. Bu işarete tıklamak da aynı komutu çalıştırır.",
       "To show the project's own canon, run Sarmal: Write Canon Pointer from the command palette; the command writes the address of the Sarmal canon root it finds in the workspace into the project's pointer file (core/taxonomy/pointer.json in an English project, oz/siniflama/isaretci.json in a Turkish one). Clicking this indicator runs the same command.");
@@ -1090,13 +1093,13 @@ export const TABAN_KANON_METINLERI = {
     const liste = kokler.join(", ");
     const baslik = yuzeyMetni(
       `Şu kökte tip sistemi kaydı bulunamadığı ve eklentinin kendi kanon kopyası da okunamadığı için tam proje denetimi koşmadı: ${liste}.`,
-      `The full project check did not run for this root because no type system record was found and the extension's own canon copy could not be read either: ${liste}.`);
+      `The full project check did not run for this root because no type record was found and the canon built into the extension could not be read either: ${liste}.`);
     const sonuc = yuzeyMetni(
       "Kırık atıf, disk mutabakatı ve bağımlılık grafı tanıları bu kökte üretilmiyor; panelin boş görünmesi ağacın temiz olduğu anlamına gelmez.",
       "Broken reference, disk reconciliation and dependency graph diagnostics are not produced for this root, so an empty panel does not mean the tree is clean.");
     const cozum = yuzeyMetni(
       "Eklentiyi yeniden kurmak kanon kopyasını geri getirir; çalışma alanında bir Sarmal kanon kökü varsa Sarmal: Kanon İşaretçisini Yaz komutu da denetimi geri açar. Komut satırındaki sarmal denetle komutu ise tam hükmü her durumda verir.",
-      "Reinstalling the extension restores the canon copy, and if the workspace holds a Sarmal canon root, Sarmal: Write Canon Pointer also brings the check back. The sarmal check command on the command line gives the full verdict in every case.");
+      "Reinstalling the extension restores its built-in canon, and if the workspace holds a Sarmal canon root, Sarmal: Write Canon Pointer also brings the check back. The sarmal check command on the command line gives the full verdict in every case.");
     return [baslik, sonuc, cozum].join("\n");
   },
   /**
@@ -1148,16 +1151,16 @@ export const TABAN_KANON_METINLERI = {
     const baslik = cogul
       ? yuzeyMetni(
         `Şu köklerde tam proje denetimi eksik koştu, çünkü söz dizimi hatası taşıyan şu dosyalar ayrıştırılamadı ve tur dışında bırakıldı: ${liste}.`,
-        `The full project check ran incompletely for these roots because the following files could not be parsed due to a syntax error and were left out of the run: ${liste}.`)
+        `The full project check is incomplete for these roots, because the following files have a syntax error and were left out: ${liste}.`)
       : yuzeyMetni(
         `Şu kökte tam proje denetimi eksik koştu, çünkü söz dizimi hatası taşıyan şu dosya ayrıştırılamadı ve tur dışında bırakıldı: ${liste}.`,
-        `The full project check ran incompletely for this root because the following file could not be parsed due to a syntax error and was left out of the run: ${liste}.`);
+        `The full project check is incomplete for this root, because the following file has a syntax error and was left out: ${liste}.`);
     const sonuc = yuzeyMetni(
       "Öteki dosyaların kırık atıf, disk mutabakatı ve bağımlılık grafı tanıları üretildi; kırık dosyanın ilan ettiği kodlar ve kenarlar ise bu turda yoktur, dolayısıyla ona atıf veren satırlar kırık atıf görünebilir ve panel o dosya için eksik konuşur.",
-      "Broken reference, disk reconciliation and dependency graph diagnostics were produced for the other files; the codes and edges declared by the broken file are missing from this run, so lines that refer to it may show as broken references and the panel speaks incompletely about that file.");
+      "Broken reference, disk reconciliation and dependency graph diagnostics were produced for the other files; the ids and edges declared by the broken file are missing from this run, so lines that refer to it may show as broken references and the panel is incomplete for that file.");
     const cozum = yuzeyMetni(
-      "Kırık dosyanın söz dizimi tanısı Sorunlar panelinde yerini gösterir; dosya onarıldığında bir sonraki denetim turu bu işareti kendiliğinden kaldırır.",
-      "The syntax diagnostic of the broken file in the Problems panel points to the spot; once the file is repaired the next check run removes this indicator by itself.");
+      "Kırık dosyanın söz dizimi tanısı Sinyaller sekmesinde yerini gösterir; dosya onarıldığında bir sonraki denetim turu bu işareti kendiliğinden kaldırır.",
+      "The syntax diagnostic of the broken file in the Signals tab points to the spot; once the file is repaired the next check run removes this indicator by itself.");
     return [baslik, sonuc, cozum].join("\n");
   },
 } as const;
@@ -1244,19 +1247,19 @@ export const KANON_ISARETCISI_METINLERI = {
   gereksiz(proje: string): string {
     return yuzeyMetni(
       `${proje} projesi kanonunu zaten buluyor; kendi tip sistemi kaydı ya da geçerli bir kanon işaretçisi olduğu için yeni bir işaretçiye gerek yok.`,
-      `${proje} already finds its canon through its own type system record or a valid canon pointer, so no new pointer is needed.`);
+      `${proje} already finds its canon through its own type record or a valid canon pointer, so no new pointer is needed.`);
   },
   /** Kullanılabilir kanon kökü yok; eklentinin kendi kanonu zaten çalışıyor. */
   get eklentiKanonu(): string {
     return yuzeyMetni(
       "Çalışma alanında işaretçinin gösterebileceği bir Sarmal kanon kökü bulunamadı; eklenti kendi kanon kopyasıyla zaten çalışıyor ve işaretçiye gerek yok. Sürüme göre adı değişen eklenti klasörü işaretçiye asla yazılmaz, çünkü eklenti güncellendiğinde o adres kırılır.",
-      "No Sarmal canon root that a pointer could point to was found in the workspace; the extension already runs on its own canon copy, so no pointer is needed. The extension folder, whose name changes with every version, is never written into a pointer because that address breaks when the extension updates.");
+      "No Sarmal canon root that a pointer could point to was found in the workspace; the extension already uses its built-in canon, so no pointer is needed. The extension folder, whose name changes with every version, is never written into a pointer because that address breaks when the extension updates.");
   },
   /** Hedefte raf yok; ilansız klasör doğmasın diye yazılmadı. */
   rafYok(proje: string): string {
     return yuzeyMetni(
       `${proje} projesinde oz/siniflama klasörü yok; işaretçi ilan edilmemiş bir klasör doğurmasın diye yazılmadı. Giriş dosyası bu klasörü ilan ediyorsa önce İskeleti Kur komutuyla klasörü oluşturun, ilan etmiyorsa önce ilanı yazın.`,
-      `${proje} has no taxonomy folder (core/taxonomy or oz/siniflama), so the pointer was not written to avoid creating an undeclared folder. If the entry file declares this folder, create it first with the Build Scaffold command; otherwise add the declaration first.`);
+      `${proje} has no taxonomy folder (core/taxonomy or oz/siniflama), so the pointer was not written to avoid creating an undeclared folder. If the root file declares this folder, create it with the Build Scaffold command; otherwise add it to the root file first.`);
   },
 } as const;
 
@@ -1360,7 +1363,7 @@ export function onayKapiIpucu(p: {
 }): string {
   return yuzeyMetni(
     [`**${p.kod}** kararınızı bekliyor.`, "", p.ne ? `**Adımın amacı:** ${p.ne}` : "**Adımın amacı:** yazılmamış.", "", `**Onay isteyen ölçüt:**\n> ${p.olcut}`, "", `Kaynak: ${p.dosya}:${p.satir}`, "", "Tek tıkla bu satır açılır ve Adım kaynağında önizleme sekmesinde gösterilir; odak panelde kalır. Hemen altında panelin kendi gerekçe kutusu açılır, onun altında da üç karar satırı durur: onayla, şerhle onayla ya da reddet."].join("\n"),
-    [`**${p.kod}** is awaiting a decision.`, "", p.ne ? `**Purpose of the Step:** ${p.ne}` : "**Purpose of the Step:** not stated.", "", `**Criterion requiring approval:**\n> ${p.olcut}`, "", `Source: ${p.dosya}:${p.satir}`, "", "Select this row to open it and show the Step's source in a preview tab while focus remains in the panel. The panel's rationale box appears directly below it, followed by three decision rows: approve, approve with note, or reject."].join("\n"),
+    [`**${p.kod}** is awaiting a decision.`, "", p.ne ? `**Purpose of the Step:** ${p.ne}` : "**Purpose of the Step:** not stated.", "", `**Criterion requiring approval:**\n> ${p.olcut}`, "", `Source: ${p.dosya}:${p.satir}`, "", "Select this row to open it and show the Step's source in a preview tab while focus remains in the panel. The box for your rationale appears directly below it, followed by the three decisions: Approve, Approve with note and Reject."].join("\n"),
   );
 }
 
@@ -1387,7 +1390,7 @@ export function onayKararIpucu(p: {
       "yine de yazmaz ve seni uyarır; gerekçeli onay için şerh satırını seç. ";
   const notEn = p.notIster
     ? "Write the required rationale in the box immediately ABOVE this row, inside the panel. This row writes nothing while the box is empty. When the gate opens, focus moves to the box. Escape or Shift+Tab returns to the gate row without writing or discarding text; a second Escape on the gate row closes it. "
-    : "No additional question is asked. If the box above contains a rationale, this row writes nothing and warns you; choose the noted-approval row instead. ";
+    : "No additional question is asked. If the box above contains a rationale, this row writes nothing and warns you; choose Approve with note instead. ";
   return yuzeyMetni(
     `**${p.kod}** kapısına "${p.damga}" hükmünü yazar. ${notTr}Karar, Adımın kendi satırına \`onay: "${p.damga} — tarih"\` kaydı olarak işlenir ve ancak kayıt diskten geri okunduktan sonra başarı bildirilir.`,
     `Writes the decision "${approvalText(p.damga)}" to gate **${p.kod}**. ${notEn}The decision is written to the Step's own row as \`approval: "${approvalText(p.damga)} — YYYY-MM-DD"\` and success is reported only after the record is read back from disk.`,
@@ -1451,7 +1454,7 @@ export function onayBaglamKopyalandi(kod: string): string {
 export function onayBaglamKapiYok(kod: string): string {
   return yuzeyMetni(
     `${kod} kapısının bağlamı kopyalanamadı, çünkü kapı panelin defterinde artık bulunmuyor; bu arada karara bağlanmış olabilir. Panoya hiçbir şey yazılmadı.`,
-    `The context of gate ${kod} could not be copied because the gate is no longer in the panel's ledger; it may have been decided meanwhile. Nothing was written to the clipboard.`,
+    `The context of gate ${kod} could not be copied because the gate is no longer in the list; it may have been decided meanwhile. Nothing was written to the clipboard.`,
   );
 }
 
@@ -1543,7 +1546,7 @@ export function etkinKararAdi(): string {
 export function onayPaneliniAcBasligi(): string {
   return yuzeyMetni(
     "Onaylar panelini aç (Founder kararını bekleyen kapılar)",
-    "Open the Approvals panel (gates awaiting the Founder's decision)",
+    "Open Approvals (gates awaiting the Founder's decision)",
   );
 }
 
@@ -1606,7 +1609,7 @@ export function kararKimlikCakismasi(kod: string, adet: number, dosyaAdi: string
 export function kararUygulanamadi(kod: string, neden: string): string {
   return yuzeyMetni(
     `Karar İŞLENEMEDİ — ${kod}: düzenleme uygulanamadı (${neden}). Dosya bu sırada değişmiş olabilir. Kapı Onaylar panelinde duruyor; yeniden dene.`,
-    `Decision COULD NOT BE APPLIED — ${kod}: the edit failed (${neden}). The file may have changed meanwhile. The gate remains in the Approvals panel; try again.`,
+    `Decision COULD NOT BE APPLIED — ${kod}: the edit failed (${neden}). The file may have changed meanwhile. The gate remains in Approvals; try again.`,
   );
 }
 
@@ -1614,7 +1617,7 @@ export function kararUygulanamadi(kod: string, neden: string): string {
 export function kararKaydedilemedi(kod: string, neden: string, geriAlindi: boolean): string {
   return yuzeyMetni(
     `Karar DİSKE YAZILAMADI — ${kod}: kaydetme başarısız oldu (${neden}). ${geriAlindi ? "Bellekteki ek geri alındı, dosyan karar öncesindeki hâlinde. " : "Bellekteki ek geri ALINAMADI; dosyayı aç ve durum satırını gözle kontrol et. "}Kapı Onaylar panelinde kararını beklemeye devam ediyor.`,
-    `Decision NOT WRITTEN TO DISK — ${kod}: save failed (${neden}). ${geriAlindi ? "The in-memory addition was reverted and the file is back to its pre-decision state. " : "The in-memory addition COULD NOT be reverted; open the file and inspect the status row. "}The gate remains in the Approvals panel.`,
+    `Decision NOT WRITTEN TO DISK — ${kod}: save failed (${neden}). ${geriAlindi ? "The in-memory addition was reverted and the file is back to its pre-decision state. " : "The in-memory addition COULD NOT be reverted; open the file and inspect the status row. "}The gate remains in Approvals.`,
   );
 }
 
@@ -1702,7 +1705,7 @@ export function kararBasarili(kod: string, damga: string): string {
 export function kararIptalEdildi(kod: string): string {
   return yuzeyMetni(
     `${kod} için karar verilmedi — kapı Onaylar panelinde duruyor.`,
-    `No decision was made for ${kod}; the gate remains in the Approvals panel.`,
+    `No decision was made for ${kod}; the gate remains in Approvals.`,
   );
 }
 
@@ -1716,7 +1719,7 @@ export function kararIptalEdildi(kod: string): string {
 
 /** Kutunun üstündeki etiket — ne için yazıldığını söyler. */
 export function notBasligi(): string {
-  return yuzeyMetni("Gerekçe (şerh ve ret için zorunlu):", "Rationale (required for noted approval and rejection):");
+  return yuzeyMetni("Gerekçe (şerh ve ret için zorunlu):", "Rationale (required for Approve with note and Reject):");
 }
 
 /** Boş kutunun içindeki yol gösterici cümle. */
@@ -1735,7 +1738,7 @@ export function notYerTutucu(): string {
 export function gerekceZorunlu(): string {
   return yuzeyMetni(
     "Gerekçe zorunludur: yukarıdaki kutuya kısa bir cümle yaz. Kutu boşken şerh ve ret yazılmaz; gerekçesiz onaylamak istiyorsan Onayla satırını seç.",
-    "A rationale is required: write a short sentence in the box above. Noted approval and rejection are not written while it is empty; choose Approve for an approval without rationale.",
+    "A rationale is required: write a short sentence in the box above. Approve with note and Reject write nothing while it is empty; choose Approve for an approval without a rationale.",
   );
 }
 
@@ -1751,7 +1754,7 @@ export function gerekceZorunlu(): string {
 export function gerekceArtik(): string {
   return yuzeyMetni(
     "Kutuda bir gerekçe yazılı. Düz onay gerekçe taşımaz ve yazdığın metni sessizce atmayız: gerekçeli onay istiyorsan Şerhle onayla satırını seç, gerekçesiz onaylamak istiyorsan kutuyu boşalt.",
-    "The box contains a rationale. A plain approval carries no rationale and your text will not be discarded silently: choose Approve with note to keep it, or clear the box for an approval without rationale.",
+    "The box contains a rationale, but a plain approval carries none, and your text is never thrown away silently. Choose Approve with note to keep it, or clear the box to approve without a rationale.",
   );
 }
 
@@ -1763,7 +1766,7 @@ export function gerekceArtik(): string {
 export function kararArgumaniGecersiz(kod: string): string {
   return yuzeyMetni(
     `${kod} için karar yazılmadı: komut geçersiz türde bir argüman aldı. Kararı Onaylar panelinden ver.`,
-    `No decision was written for ${kod}: the command received an argument of an invalid type. Make the decision in the Approvals panel.`,
+    `No decision was written for ${kod}: the command received an argument of an invalid type. Make the decision in Approvals.`,
   );
 }
 
@@ -1775,7 +1778,7 @@ export function kararArgumaniGecersiz(kod: string): string {
 export function commentsEmekli(): string {
   return yuzeyMetni(
     "Karar artık Onaylar panelinde veriliyor: kapı satırını aç ve altındaki karar satırlarından birini seç. Açıklamalar panelindeki eski karar yüzeyi emekliye ayrıldı.",
-    "Decisions are now made in the Approvals panel: expand the gate row and choose a decision below it. The former decision surface in Comments has been retired.",
+    "Decisions are now made in Approvals: expand the gate row and choose a decision below it. The former decision surface in Comments has been retired.",
   );
 }
 
@@ -1785,10 +1788,10 @@ export const ONAY_YUZEY_METINLERI = {
   get bekliyorSus(): string { return yuzeyMetni("Founder onayını bekliyor", "awaiting Founder approval"); },
   hover: (kod: string, olcut: string): string => yuzeyMetni(
     `**${kod}** Founder onayını bekliyor — üstündeki lense tıklayın, bu kapı Onaylar panelinde seçili gelir; kararınızı orada Onayla, Şerhle onayla ya da Reddet satırlarından verirsiniz.\n\n**Onay isteyen ölçüt:**\n> ${olcut}`,
-    `**${kod}** is awaiting Founder approval. Select the lens above to reveal this gate in the Approvals panel, then choose Approve, Approve with note, or Reject.\n\n**Criterion requiring approval:**\n> ${olcut}`,
+    `**${kod}** is awaiting Founder approval. Select the lens above to reveal this gate in Approvals, then choose Approve, Approve with note, or Reject.\n\n**Criterion requiring approval:**\n> ${olcut}`,
   ),
   lensBasligi: (kod: string): string => yuzeyMetni(`${kod} — Founder onayı bekliyor · Onaylar panelinde aç`, `${kod} — awaiting Founder approval · open in Approvals`),
-  get lensIpucu(): string { return yuzeyMetni("Bu kapı Onaylar panelinde seçili gelir ve satırı açılır; kararınızı orada verirsiniz (Onayla · Şerhle onayla · Reddet) ve kayıt Adım'a onay: olarak işlenir", "This gate is selected and expanded in the Approvals panel. Decide there (Approve · Approve with note · Reject); the record is written to the Step in its approval field."); },
+  get lensIpucu(): string { return yuzeyMetni("Bu kapı Onaylar panelinde seçili gelir ve satırı açılır; kararınızı orada verirsiniz (Onayla · Şerhle onayla · Reddet) ve kayıt Adım'a onay: olarak işlenir", "This gate is selected and expanded in Approvals. Decide there (Approve · Approve with note · Reject); the record is written to the Step in its approval field."); },
   paneldeBulunamadi: (kod: string): string => yuzeyMetni(`${kod} panelde bulunamadı — kuyruk henüz tazelenmemiş olabilir. Onaylar açıldı; kapı bir sonraki tazelemede görünür.`, `${kod} was not found in the panel; the queue may not have refreshed yet. Approvals was opened and the gate will appear on the next refresh.`),
   kararDosyasiOkunamiyor: (dosya: string): string => yuzeyMetni(`Karar işlenemedi — "${dosya}" okunamıyor. Dosya taşınmış ya da silinmiş olabilir.`, `The decision could not be applied because "${dosya}" cannot be read. The file may have been moved or deleted.`),
   kapiDosyasiOkunamiyor: (dosya: string): string => yuzeyMetni(`Kapı açılamadı — "${dosya}" okunamıyor. Dosya taşınmış ya da silinmiş olabilir; panel bir sonraki tazelemede düzelir.`, `The gate could not be opened because "${dosya}" cannot be read. The file may have been moved or deleted; the panel will correct itself on the next refresh.`),
@@ -1813,19 +1816,19 @@ export const EKLENTI_KABUK_METINLERI = {
   get siniflamaBulunamadi(): string {
     return yuzeyMetni(
       "Sarmal: SNF-0 bulunamadi — iskelet kurulamadi.",
-      "Sarmal: SNF-0 was not found, so the scaffold could not be built.",
+      "Sarmal: the type record was not found, so the scaffold could not be built.",
     );
   },
   get giydirKlasorGerekli(): string {
     return yuzeyMetni(
       "Giydir çalışma alanı ister — önce bir klasör aç (ayarlar Workspace hedefine yazılır, kullanıcı ayarına değil).",
-      "Dressing requires a workspace — open a folder first (the settings are written at workspace level, not in user settings).",
+      "Open a folder first: the Sarmal appearance is saved in the workspace, not in your user settings.",
     );
   },
   get giydirildi(): string {
     return yuzeyMetni(
       "Çalışma alanı giydirildi — Sarmal görünümü bu çalışma alanında etkin (kullanıcı ayarına dokunulmadı).",
-      "Workspace dressed — the Sarmal appearance is active in this workspace (user settings were not changed).",
+      "The Sarmal appearance is now active in this workspace. Your user settings were not changed.",
     );
   },
   get eskiKopyaSaltOkunur(): string {
@@ -1853,7 +1856,7 @@ export const IZ_METINLERI = {
   // MGZ-A12: bir kökün tam denetimi kırık dosya dışarıda bırakılarak eksik koştuğunda kanala düşen satır.
   kokDenetimiEksik: (kok: string, dosyalar: readonly string[]): string => yuzeyMetni(
     `tam denetim şu kökte kırık dosya dışarıda bırakılarak eksik koştu: ${kok} (${dosyalar.join(", ")})`,
-    `full check ran incompletely for this root, leaving out a broken file: ${kok} (${dosyalar.join(", ")})`),
+    `full check is incomplete for this root, a broken file was left out: ${kok} (${dosyalar.join(", ")})`),
   // 🎯 PNL-A26: odak değişiminin tur kararı performans kanalına gerekçesiyle yazılır.
   odakKarari: (proje: string, tur: "yok" | "dar" | "tam"): string => ({
     yok: yuzeyMetni(`odak ${proje}: proje taze, denetim turu başlatılmadı; panel son turun kayıtlarını yeni odağa göre gösterir`,
@@ -1866,7 +1869,7 @@ export const IZ_METINLERI = {
   get eklentiEtkin(): string { return yuzeyMetni("🌀 Sarmal eklentisi etkin — .sar canlı denetim + tamamlama.", "🌀 Sarmal extension active — live .sar validation and completion."); },
   performansTuru: (p: { saat: string; sure: number; dosya: number; tetik: string; olaylar: string; suzulen: number; atlanan: number; ertelenen: number; belgeler?: string; asamalar?: string }): string => yuzeyMetni(
     `🔬 ${p.saat} denetim turu: ${p.sure} ms · ${p.dosya} dosya · tetik=${p.tetik} | aradaki olaylar: ${p.olaylar} · süzülen ${p.suzulen} · atlanan ${p.atlanan} · ertelenen ${p.ertelenen}${p.belgeler ? ` | ${p.belgeler}` : ""}${p.asamalar ? ` | ${p.asamalar}` : ""}`,
-    `🔬 ${p.saat} validation run: ${p.sure} ms · ${p.dosya} files · trigger=${p.tetik} | intervening events: ${p.olaylar} · filtered ${p.suzulen} · skipped ${p.atlanan} · deferred ${p.ertelenen}${p.belgeler ? ` | ${p.belgeler}` : ""}${p.asamalar ? ` | ${p.asamalar}` : ""}`,
+    `🔬 ${p.saat} validation run: ${p.sure} ms · ${count(p.dosya, "file")} · trigger=${p.tetik} | intervening events: ${p.olaylar} · filtered ${p.suzulen} · skipped ${p.atlanan} · deferred ${p.ertelenen}${p.belgeler ? ` | ${p.belgeler}` : ""}${p.asamalar ? ` | ${p.asamalar}` : ""}`,
   ),
   // ⏱️ PNL-A14: denetim turu satırının aşama bölümü. Denetim, çapraz ve dosya
   // paylarının toplamıdır; bölünmez blok, belge toplamadan sonra ana iş
@@ -1894,14 +1897,14 @@ export const IZ_METINLERI = {
   ),
   panelTuru: (saat: string, sure: number, dosya: number, tetik: string): string => yuzeyMetni(
     `🗺️ ${saat} panel turu: ${sure} ms · ${dosya} dosya · tetik=${tetik}`,
-    `🗺️ ${saat} panel run: ${sure} ms · ${dosya} files · trigger=${tetik}`,
+    `🗺️ ${saat} panel run: ${sure} ms · ${count(dosya, "file")} · trigger=${tetik}`,
   ),
   // VIT-KIMLIK-A08: parametre simge dekorasyonunun bir boyaması. Süre iki
   // ondalıkla yazılır, çünkü görünür aralık boyaması milisaniyenin altında
   // kalır ve tam sayıya yuvarlamak ölçümü sıfıra indirirdi.
   dekorTuru: (p: { saat: string; sure: number; simge: number; satir: number; tetik: string }): string => yuzeyMetni(
     `${p.saat} parametre dekoru: ${p.sure.toFixed(2)} ms · ${p.simge} simge · ${p.satir} satır · tetik=${traceWord(p.tetik)}`,
-    `${p.saat} parameter decoration: ${p.sure.toFixed(2)} ms · ${p.simge} icons · ${p.satir} lines · trigger=${traceWord(p.tetik)}`,
+    `${p.saat} parameter decoration: ${p.sure.toFixed(2)} ms · ${count(p.simge, "icon")} · ${count(p.satir, "line")} · trigger=${traceWord(p.tetik)}`,
   ),
   yavasGenisletme: (saat: string, detay: string): string => yuzeyMetni(
     `🐢 ${saat} yavaş genişletme: ${detay}`,
@@ -1918,7 +1921,7 @@ export const IZ_METINLERI = {
   kararYazilmadi: (kod: string, neden: string): string => yuzeyMetni(`karar YAZILMADI · ${kod} · ${neden}`, `decision NOT WRITTEN · ${kod} · ${neden}`),
   kararIptal: (kod: string): string => yuzeyMetni(`karar İPTAL · ${kod}`, `decision CANCELLED · ${kod}`),
   kapiAyrisilamadi: (kod: string): string => yuzeyMetni(`kapı açılamadı · ${kod} · belge ayrıştırılamıyor`, `gate could not be opened · ${kod} · document cannot be parsed`),
-  kapiAraniyor: (kod: string, adet: number): string => yuzeyMetni(`kapı aranıyor · ${kod} · belgede ${adet} kapı var`, `searching for gate · ${kod} · document contains ${adet} gates`),
+  kapiAraniyor: (kod: string, adet: number): string => yuzeyMetni(`kapı aranıyor · ${kod} · belgede ${adet} kapı var`, `searching for gate · ${kod} · document contains ${count(adet, "gate")}`),
   kapiBulunamadi: (kod: string): string => yuzeyMetni(`kapı BULUNAMADI · ${kod}`, `gate NOT FOUND · ${kod}`),
   komutlarKayitli: (panelBagli: boolean): string => yuzeyMetni(
     `komutlar kayıtlı · panel bağlı: ${panelBagli ? "evet" : "HAYIR"}`,
@@ -1969,7 +1972,7 @@ export function baglantiAcIpucu(metin: string): string {
 export function caprazBakisIpucu(kod: string): string {
   return yuzeyMetni(
     `${kod} öbür varlıkta yaşıyor — salt okunur bakış olarak açılır`,
-    `${kod} lives in the other entity — opens as a read-only view`,
+    `${kod} is defined in another project — it opens as a read-only view`,
   );
 }
 
@@ -1999,7 +2002,7 @@ export const DUZELTME_METINLERI = {
     );
   },
   get tabloyuHizala(): string {
-    return yuzeyMetni("Tabloyu hizala (sütunlar nizami)", "Align table (orderly columns)");
+    return yuzeyMetni("Tabloyu hizala (sütunlar nizami)", "Align the columns of the table");
   },
   get uzunNiyetiKatla(): string {
     return yuzeyMetni(
@@ -2010,7 +2013,7 @@ export const DUZELTME_METINLERI = {
   get kosuyaBasla(): string {
     return yuzeyMetni(
       "Koşuya başla — durumu geliştirmede yap (işe başlarken işaretlenir)",
-      "Start the run — set the status to in-progress",
+      "Start the Step — set the status to in-progress",
     );
   },
   get adimiTamamla(): string {
@@ -2133,7 +2136,7 @@ export const HATIRLATICI_KAPATMA_METINLERI = {
 } as const;
 
 export const GIYDIR_METINLERI = {
-  get soru(): string { return yuzeyMetni("Bu çalışma alanında Sarmal görünümü giydirilmemiş — kanondaki renk/dekor ayarları uygulansın mı? (yalnız bu çalışma alanına yazılır)", "This workspace does not have the Sarmal appearance applied. Apply the canonical color and decoration settings? (Only this workspace is changed.)"); },
+  get soru(): string { return yuzeyMetni("Bu çalışma alanında Sarmal görünümü giydirilmemiş — kanondaki renk/dekor ayarları uygulansın mı? (yalnız bu çalışma alanına yazılır)", "This workspace does not use the Sarmal appearance yet. Apply its color and decoration settings? (Only this workspace is changed.)"); },
   get giydir(): string { return yuzeyMetni("Giydir", "Apply appearance"); },
   get birDahaSorma(): string { return yuzeyMetni("Bu projede sorma", "Don't ask in this project"); },
 } as const;
@@ -2146,7 +2149,7 @@ export function imzaAlanBelgesi(zorunlu: boolean, tur?: string, degerler?: reado
 }
 
 export function imzaBelgesi(): string {
-  return yuzeyMetni("Kanondan (SNF-0) — `[ad]` = isteğe bağlı.", "From the canon (SNF-0) — a field in `[brackets]` is optional.");
+  return yuzeyMetni("Kanondan (SNF-0) — `[ad]` = isteğe bağlı.", "From the canon — a field in `[brackets]` is optional.");
 }
 
 export const YILDIZ_METINLERI = {
@@ -2171,7 +2174,7 @@ export const YILDIZ_METINLERI = {
 export function takdirKanallari(): ReadonlyArray<{ param: string; emoji: string; ad: string; ipucu: string }> {
   return [
     { param: "teşekkür", emoji: "🙏", ad: yuzeyMetni("Teşekkür", "Thanks"), ipucu: yuzeyMetni("minnet — emeğe selam", "gratitude — recognition for the work") },
-    { param: "takdir", emoji: "❤️", ad: yuzeyMetni("Takdir", "Appreciation"), ipucu: yuzeyMetni("memnuniyet — tam isabet", "satisfaction — exactly right") },
+    { param: "takdir", emoji: "❤️", ad: yuzeyMetni("Takdir", "Praise"), ipucu: yuzeyMetni("memnuniyet — tam isabet", "satisfaction — exactly right") },
     { param: "onur", emoji: "🏅", ad: yuzeyMetni("Onur", "Honor"), ipucu: yuzeyMetni("üstün başarı — onurlandırma", "outstanding achievement — recognition") },
     { param: "öneri", emoji: "💡", ad: yuzeyMetni("Öneri", "Suggestion"), ipucu: yuzeyMetni("yapıcı geribildirim — daha iyisi için", "constructive feedback — toward something better") },
   ];
@@ -2180,7 +2183,7 @@ export function takdirKanallari(): ReadonlyArray<{ param: string; emoji: string;
 export const TAKDIR_METINLERI = {
   get yerTutucu(): string { return yuzeyMetni("Kadroya notun... yazıp aşağıdan kanalını seç: 🙏 ❤️ 🏅 💡", "Your note to the team... then choose its channel below: 🙏 ❤️ 🏅 💡"); },
   get istem(): string { return yuzeyMetni("Yazdığın geribildirim dile işlenir ve ajanın hafızasına geçer", "Your feedback is recorded in the plan and enters the agent's memory"); },
-  karsilama: (kod: string): string => yuzeyMetni(`**${kod}** tamamlandı 🕊️ Notunu aşağıya yaz, kanalını alttaki düğmeyle seç: 🙏 teşekkür · ❤️ takdir · 🏅 onur · 💡 öneri`, `**${kod}** is complete 🕊️ Write your note below, then choose its channel: 🙏 thanks · ❤️ appreciation · 🏅 honor · 💡 suggestion`),
+  karsilama: (kod: string): string => yuzeyMetni(`**${kod}** tamamlandı 🕊️ Notunu aşağıya yaz, kanalını alttaki düğmeyle seç: 🙏 teşekkür · ❤️ takdir · 🏅 onur · 💡 öneri`, `**${kod}** is complete 🕊️ Write your note below, then choose its channel: 🙏 thanks · ❤️ praise · 🏅 honor · 💡 suggestion`),
   etiket: (kod: string): string => yuzeyMetni(`${kod} — kadroya geribildirim`, `${kod} — feedback to the team`),
   eklemeNoktasi: (kod: string, bulunan: string): string => yuzeyMetni(
     `Geribildirim yazılamadı — ${kod} satırındaki ekleme noktası doğrulanamadı (beklenen "tamamlandı", bulunan "${bulunan}"). Dosya bozulmasın diye yazım durdu; değeri elle işleyebilirsin.`,
@@ -2192,21 +2195,21 @@ export const TAKDIR_METINLERI = {
   ),
   islendi: (emoji: string, kod: string): string => yuzeyMetni(`${emoji} Geribildirim kadroya işlendi — ${kod}`, `${emoji} Feedback recorded for the team — ${kod}`),
   get bekliyorSus(): string { return yuzeyMetni("  ❤️  geribildirimini bekliyor", "  ❤️  awaiting your feedback"); },
-  get bosDavetIpucu(): string { return yuzeyMetni("💓 Bu adım tamamlandı — üstündeki lense tıklayın: 🙏 teşekkür · ❤️ takdir · 🏅 onur · 💡 öneri", "💓 This Step is complete — select the lens above: 🙏 thanks · ❤️ appreciation · 🏅 honor · 💡 suggestion"); },
+  get bosDavetIpucu(): string { return yuzeyMetni("💓 Bu adım tamamlandı — üstündeki lense tıklayın: 🙏 teşekkür · ❤️ takdir · 🏅 onur · 💡 öneri", "💓 This Step is complete — select the lens above: 🙏 thanks · ❤️ praise · 🏅 honor · 💡 suggestion"); },
   lensBasligi: (dolu: boolean, emojiler: string): string => dolu
     ? yuzeyMetni(`${emojiler}  geribildirim (ekle/düzenle)`, `${emojiler}  feedback (add/edit)`)
-    : yuzeyMetni("🤍 geribildirim — teşekkür · takdir · onur · öneri", "🤍 feedback — thanks · appreciation · honor · suggestion"),
-  lensIpucu: (kod: string): string => yuzeyMetni(`${kod} tamamlandı — kadro kalbini bekliyor`, `${kod} is complete — the team awaits your response`),
+    : yuzeyMetni("🤍 geribildirim — teşekkür · takdir · onur · öneri", "🤍 feedback — thanks · praise · honor · suggestion"),
+  lensIpucu: (kod: string): string => yuzeyMetni(`${kod} tamamlandı — kadro kalbini bekliyor`, `${kod} is complete — the team is waiting for your feedback`),
   mevcutNot: (not: string): string => yuzeyMetni(`Mevcut not: ${not}`, `Current note: ${not}`),
-  kanalSec: (kod: string): string => yuzeyMetni(`${kod} için bir kanal seçin — notunuz bu etmenin siciline işlenir ve zamanla hafızasına aktarılır.`, `Choose a channel for ${kod}. Your note is recorded in this agent's history and carried into its memory over time.`),
+  kanalSec: (kod: string): string => yuzeyMetni(`${kod} için bir kanal seçin — notunuz bu etmenin siciline işlenir ve zamanla hafızasına aktarılır.`, `Choose a channel for ${kod}. Your note is written into the Step; collecting the feedback carries it into the memory of the agents.`),
   notIstemi: (emoji: string, ad: string): string => yuzeyMetni(`${emoji} ${ad} — kadroya notun`, `${emoji} ${ad} — your note to the team`),
-  get hasatBos(): string { return yuzeyMetni("🌾 Hasat boş — henüz geribildirim notu yazılmamış.", "🌾 Harvest is empty; no feedback note has been written yet."); },
+  get hasatBos(): string { return yuzeyMetni("🌾 Hasat boş — henüz geribildirim notu yazılmamış.", "🌾 There is no feedback to collect; no note has been written yet."); },
   // EKL-F6-A10: yol sabit yazılmaz; hasadın gerçekten yazdığı köke göreli yol verilir.
-  hasat: (adet: number, yol: string): string => yuzeyMetni(`🌾 Hasat tamam: ${adet} geribildirim → ${yol} (STR-4)`, `🌾 Harvest finished: ${adet} feedback records → ${yol} (STR-4)`),
+  hasat: (adet: number, yol: string): string => yuzeyMetni(`🌾 Hasat tamam: ${adet} geribildirim → ${yol} (STR-4)`, `🌾 Feedback collected: ${count(adet, "feedback record")} → ${yol}`),
   get rafYok(): string {
     return yuzeyMetni(
       "Geribildirim hasadı yazılmadı, çünkü kökün giriş dosyası bir öğrenme rafı (ogrenme/) ilan etmiyor. Rafı giriş dosyasındaki bir Kitaplığın içinde ilan et ve hasadı yeniden koştur.",
-      "The feedback harvest was not written because the entry file of the root declares no learning shelf (learning/notes/). Declare the Shelf inside a Library in the entry file and run the harvest again.",
+      "The feedback was not collected because the root file declares no learning shelf (learning/notes/). Declare the Shelf inside a Library in the root file and run the command again.",
     );
   },
 } as const;
@@ -2217,7 +2220,7 @@ export const TAKDIR_METINLERI = {
 
 export const YOL_METINLERI = {
   daha: (adet: number): string => yuzeyMetni(`… +${adet} daha`, `… +${adet} more`),
-  get grafinTamami(): string { return yuzeyMetni("tamamı: sarmal graf / etki", "all: Sarmal graph / impact"); },
+  get grafinTamami(): string { return yuzeyMetni("tamamı: sarmal graf / etki", "all of them: sarmal graph / impact"); },
   get bagimli(): string { return yuzeyMetni("bağımlı", "depends on"); },
   get etkiler(): string { return yuzeyMetni("etkiler", "affects"); },
   get gecisli(): string { return yuzeyMetni("🌊 geçişli", "🌊 transitive"); },
@@ -2230,7 +2233,7 @@ export const YOL_METINLERI = {
   etkiSayaci: (dogrudan: number, gecisli: number): string => yuzeyMetni(`${dogrudan} doğrudan · ${gecisli} geçişli`, `${dogrudan} direct · ${gecisli} transitive`),
   kabul: (adet: number): string => yuzeyMetni(`↳ kabul · ${adet} madde`, `↳ acceptance · ${adet} item${adet === 1 ? "" : "s"}`),
   get koniDetayi(): string { return yuzeyMetni("detay: koni kartı", "details: cone card"); },
-  yavasGenisletme: (sure: number, kim: string, adet: number): string => yuzeyMetni(`${sure} ms · ${kim} · ${adet} çocuk`, `${sure} ms · ${kim} · ${adet} children`),
+  yavasGenisletme: (sure: number, kim: string, adet: number): string => yuzeyMetni(`${sure} ms · ${kim} · ${adet} çocuk`, `${sure} ms · ${kim} · ${count(adet, "child", "children")}`),
   kirikDosya: (adet: number): string => yuzeyMetni(`${adet} dosya ayrıştırılamadı`, `${adet} file${adet === 1 ? "" : "s"} could not be parsed`),
   get kirikDosyaAciklamasi(): string { return yuzeyMetni("sözdizimi kırık — harita bu dosyaları göremiyor", "syntax is broken — the map cannot see these files"); },
   // 🗺️ PRF-TA-A03: okunamayan dosya ayrı sayılır. Turun görüntüsü kırık ile
@@ -2251,7 +2254,7 @@ export const YOL_METINLERI = {
     [yurutucu ?? "", durum ? `→ ${MINI_GRAF_METINLERI.durum(durum)}` : ""].filter(Boolean).join(" · "),
   yurutucuIpucu: (etiket: string, zaman: string): string => yuzeyMetni(`${etiket}\n${zaman}\nyürütücü teması: yalnız çağrının kendisi kaydedilir; ham istem ve yanıt toplanmaz`, `${etiket}\n${zaman}\nexecutor contact: only the call itself is recorded; the raw prompt and response are not collected`),
   get konusmaDetayi(): string { return yuzeyMetni("Konuşma Detayı", "Conversation Details"); },
-  get bosRay(): string { return yuzeyMetni("ray döşendi — vagon bekleniyor", "track laid — awaiting a car"); },
+  get bosRay(): string { return yuzeyMetni("ray döşendi — vagon bekleniyor", "no work here yet"); },
   // 🪆 EKL-F7-A09: kapsayıcı varlık satırı kaç projeyi sardığını söyler (küme kimliği).
   kumeAciklama: (sayi: number): string => yuzeyMetni(`${sayi} proje`, `${sayi} project${sayi === 1 ? "" : "s"}`),
   varlikIpucu: (tip: string, kod: string, kok: string, blok: number, bloklu: number): string => {
@@ -2259,10 +2262,10 @@ export const YOL_METINLERI = {
     return yuzeyMetni(`${gorunenTip} · ${kod}\n${kok}\nBlok: ${blok}${bloklu ? `\naltında ${bloklu} bloklu adım` : ""}`, `${gorunenTip} · ${kod}\n${kok}\nBlocks: ${blok}${bloklu ? `\n${bloklu} blocked Step${bloklu === 1 ? "" : "s"} below` : ""}`);
   },
   aktifAciklama: (aciklama: string): string => yuzeyMetni(`aktif · ${aciklama}`, `active · ${aciklama}`),
-  aktifIpucu: (ipucu: string): string => yuzeyMetni(`AKTİF VARLIK — imleç bu projede\n${ipucu}`, `ACTIVE ENTITY — the cursor is in this project\n${ipucu}`),
-  get varligaOdaklan(): string { return yuzeyMetni("Varlığa odaklan", "Focus entity"); },
+  aktifIpucu: (ipucu: string): string => yuzeyMetni(`AKTİF VARLIK — imleç bu projede\n${ipucu}`, `ACTIVE PROJECT — the cursor is in this project\n${ipucu}`),
+  get varligaOdaklan(): string { return yuzeyMetni("Varlığa odaklan", "Focus this project"); },
   get gelistiriliyor(): string { return yuzeyMetni("geliştiriliyor", "in progress"); },
-  tarife: (tarih: string): string => yuzeyMetni(`\n\n${ipucuIsareti("zaman")}tarife: **${tarih}** (motor nöbeti: rötar/yaklaşıyor — faz-vade)`, `\n\n${ipucuIsareti("zaman")}schedule: **${tarih}** (the engine checks for overdue and approaching dates)`),
+  tarife: (tarih: string): string => yuzeyMetni(`\n\n${ipucuIsareti("zaman")}tarife: **${tarih}** (tarih geçtiği hâlde açık Adım kalmışsa motor bildirir)`, `\n\n${ipucuIsareti("zaman")}schedule: **${tarih}** (the engine reports it when the date has passed and work is still open)`),
   // VIT-KIMLIK-A07 (Founder sade hâli, 2026-09-13): Blok satırının planlanmamış
   // sayacı kelimeye iner. Ağaç açıklaması düz metindir ve resim taşımaz; eski buz
   // işaretinin anlamını artık kelimenin kendisi taşır.
@@ -2280,12 +2283,12 @@ export const YOL_METINLERI = {
   geriAlma: (kod: string, eski: string, yeni: string): string => yuzeyMetni(`${kod}: ${eski} → ${yeni} (geri-alma — denetim bilgi notu düşer)`, `${kod}: ${stateName(eski)} → ${stateName(yeni)} (rollback — an audit note will be recorded)`),
   kartBasligi: (kod: string): string => kod,
   rayBloklari: (tamam: number, toplam: number, adet: number): string => yuzeyMetni(`[${tamam}/${toplam}] · ${adet} blok`, `[${tamam}/${toplam}] · ${adet} Block${adet === 1 ? "" : "s"}`),
-  get raySec(): string { return yuzeyMetni("Hangi rayın makinisti olalım?", "Which track should we drive?"); },
+  get raySec(): string { return yuzeyMetni("Hangi rayın makinisti olalım?", "Which project do you want to open?"); },
   get webDili(): string { return yuzeyDili === "en" ? "en" : "tr"; },
   get yok(): string { return yuzeyMetni("— yok —", "— none —"); },
   kuralKapsami: (katman: string, kapsam: string): string => yuzeyMetni(`${katman ? ` · ${katman}` : ""} · kapsam: ${kapsam}`, `${katman ? ` · ${valueName("katman", katman)}` : ""} · scope: ${valueName("kapsam", kapsam)}`),
   genelYasa: (adet: number): string => yuzeyMetni(`+ ${adet} genel yasa (tüm düğümlere düşer — kapsam: genel/tümü)`, `+ ${adet} general rule${adet === 1 ? "" : "s"} (${adet === 1 ? "applies" : "apply"} to every node — scope: global/all)`),
-  bagliKurallar: (adet?: number): string => yuzeyMetni(`📏 bağlı kurallar${adet === undefined ? "" : ` (${adet})`}`, `📏 bound rules${adet === undefined ? "" : ` (${adet})`}`),
+  bagliKurallar: (adet?: number): string => yuzeyMetni(`📏 bağlı kurallar${adet === undefined ? "" : ` (${adet})`}`, `📏 rules that apply${adet === undefined ? "" : ` (${adet})`}`),
   get ozelKuralYok(): string { return yuzeyMetni("— bu düğüme ÖZEL kural yok —", "— no rule specific to this node —"); },
   get dosyadaAc(): string { return yuzeyMetni("📂 dosyada aç", "📂 open in file"); },
   alan: (alan: "görev" | "kabul" | "sınır" | "dokunulmaz" | "referans" | "rapor" | "yama"): string => ({
@@ -2301,8 +2304,8 @@ export const YOL_METINLERI = {
   konusmaOzeti: (zaman: string, ajan: string, giris: string, cikis: string, sira: string): string => yuzeyMetni(`🕐 ${zaman} · 👤 ajan: <b>${ajan}</b> · 🎫 token: <b>${giris}</b> → <b>${cikis}</b> · sıra #${sira}`, `🕐 ${zaman} · 👤 agent: <b>${ajan}</b> · 🎫 tokens: <b>${giris}</b> → <b>${cikis}</b> · sequence #${sira}`),
   beceriler: (beceriler: string): string => yuzeyMetni(`⚙️ beceriler: ${beceriler}`, `⚙️ skills: ${beceriler}`),
   beceriSayisi: (adet: number): string => yuzeyMetni(`${adet} beceri`, `${adet} skill${adet === 1 ? "" : "s"}`),
-  get hamPrompt(): string { return yuzeyMetni("📤 ŞEF'in ham prompt'u", "📤 Raw lead prompt"); },
-  get hamYanit(): string { return yuzeyMetni("📥 Etmenin ham yanıtı", "📥 Raw agent response"); },
+  get hamPrompt(): string { return yuzeyMetni("📤 ŞEF'in ham prompt'u", "📤 Raw prompt of the lead agent"); },
+  get hamYanit(): string { return yuzeyMetni("📥 Etmenin ham yanıtı", "📥 Raw response of the agent"); },
   /** Kök dosyası olmayan klasör. / A folder without a root file. */
   get koksuz(): string { return yuzeyMetni("Köksüz", "No root file"); },
   /** Ölçüm satırında ağacın kökü. / The root of the tree in a measuring line. */
@@ -2323,8 +2326,8 @@ export const MINI_GRAF_METINLERI = {
   kaynakIpucu: (baslik: string): string => yuzeyMetni(`${baslik}\ntıklayın: kaynağa atla`, `${baslik}\nselect to jump to source`),
   get ariaGraf(): string { return yuzeyMetni("tüm proje mini grafı", "whole-project mini graph"); },
   get bosGraf(): string { return yuzeyMetni("henüz Faz, Blok, Katman, AltKatman veya Adım yok", "no Phase, Block, Layer, Sublayer or Step yet"); },
-  get dugum(): string { return yuzeyMetni("düğüm", "node"); },
-  get bag(): string { return yuzeyMetni("bağ", "edge"); },
+  get dugum(): string { return yuzeyMetni("düğüm", "nodes"); },
+  get bag(): string { return yuzeyMetni("bağ", "edges"); },
   get kuruluyor(): string { return yuzeyMetni("harita kuruluyor…", "building map…"); },
   // Görünüm seçici (Founder 2026-10-21): üç görünümün adı ve bir cümlelik tarifi.
   gorunumAdi: (g: string): string => ({
@@ -2338,7 +2341,9 @@ export const MINI_GRAF_METINLERI = {
     ilerleme: yuzeyMetni("Her Katman bir kart: tamamlanan ve toplam Adım, ince ilerleme çubuğu.", "One card per Layer: completed and total Steps, with a thin progress bar."),
   }[g] ?? g),
   get gorunumBasligi(): string { return yuzeyMetni("Görünüm seç", "Choose a view"); },
-  gizliSatir: (n: number): string => yuzeyMetni(`+${n} tamamlanmış satır gizli`, `+${n} completed rows hidden`),
+  gizliSatir: (n: number): string => yuzeyMetni(`+${n} tamamlanmış satır gizli`, `+${count(n, "completed row")} hidden`),
+  /** Dar satırda görünen kısa yazı; tam cümle ipucunda durur. / The short text of a narrow row; the hover keeps the full sentence. */
+  gizliKisa: (n: number): string => yuzeyMetni(`+${n} gizli`, `+${n} hidden`),
   get gorunumKapat(): string { return yuzeyMetni("Kapat", "Close"); },
   /** İlerleme kartının sayacı. / The counter of a progress card. */
   adimSayisi: (tamam: number, toplam: number): string => yuzeyMetni(`${tamam}/${toplam} Adım`, `${tamam}/${toplam} Step${toplam === 1 ? "" : "s"}`),
@@ -2361,9 +2366,9 @@ export const TAMAMLAMA_ORTAK_PARAMETRELERI: Readonly<Record<string, (names?: Lan
   renk: () => yuzeyMetni("aile/tip rengi (#RRGGBB)", "family/type color (#RRGGBB)"),
   her: () => yuzeyMetni("koleksiyondan üret — döngünün bildirimsel karşılığıdır", "produce from a collection — the declarative counterpart of a loop"),
   görünür: (names) => yuzeyMetni("koşullu göster — örnek: `görünür: yaş >= 18`", withNames("show conditionally — example: `⟦görünür⟧: age >= 18`", names)),
-  boşsa: () => yuzeyMetni("liste boşken ne gösterileceğinin niyeti", "intent for what to show when the list is empty"),
+  boşsa: () => yuzeyMetni("liste boşken ne gösterileceğinin niyeti", "what to show when the list is empty"),
   rota: () => yuzeyMetni("adlandırılmış gezinme yolu", "named navigation path"),
-  yetki: (names) => yuzeyMetni("erişim ilanı (herkese · girişli · rol) — D5 ortak sözlük", withNames("access declaration (⟦yetki=herkese⟧ · ⟦yetki=girişli⟧ · a role) — shared D5 vocabulary", names)),
+  yetki: (names) => yuzeyMetni("erişim ilanı (herkese · girişli · rol) — D5 ortak sözlük", withNames("access declaration (⟦yetki=herkese⟧ · ⟦yetki=girişli⟧ · a role)", names)),
   yol: () => yuzeyMetni("ucun HTTP yolu", "the endpoint's HTTP path"),
   metod: () => yuzeyMetni("istek yöntemi (GET · POST …) — kanonla aynı tek kelime yazılır", "request method (GET · POST …) — one word, as in the canon"),
 };
@@ -2377,13 +2382,13 @@ export function documentIdDetail(names?: Lang): string {
 export function typographyRoleDetail(names?: Lang): string {
   return yuzeyMetni(
     "tipografi ROLÜ (Tema sözleşmesi — sayısal değer teknoloji temasında yaşar)",
-    withNames("typography role (⟦Tema⟧ contract — the number itself lives in the theme file of the technology)", names),
+    withNames("typography role of the ⟦Tema⟧ — the exact size lives in the theme file of the app", names),
   );
 }
 
 export const TAMAMLAMA_METINLERI = {
   get belgeKodu(): string { return documentIdDetail(); },
-  get yetkiKademesi(): string { return yuzeyMetni("yetki kademesi", "clearance tier"); },
+  get yetkiKademesi(): string { return yuzeyMetni("yetki kademesi", "access tier"); },
   get tipografiRolu(): string { return typographyRoleDetail(); },
 } as const;
 
@@ -2510,7 +2515,7 @@ const IPUCU_PARAM_TR: Readonly<Record<string, string>> = {
   yargıAlanı: "Mevzuat'ın hukuk alanı: `TR · AB · ABD · küresel`",
   yaptırım: "Mevzuat ihlal sonucu: ceza/SLA özeti (`\"72 saat VERBİS bildirimi\"`)",
   zorunluKılar: "Mevzuat kenarı: hangi Adım/Kapı/Politika'yı bağlıyor — bağsız Mevzuat = öksüz",
-  hatırlat: "Hatırlatıcı kenarı: hedef aktifleşince koniyle GELİR; açıkken hedef kapatılırsa `kaçırılmış-hatırlatıcı`",
+  hatırlat: "Hatırlatıcı kenarı: hedef aktifleşince koniyle GELİR; hedef tamamlanır da o hâlâ açık kalırsa motor `ateşlemiş-hatırlatıcı` bildirir",
   çapa: "Hatırlatıcı sınıfı: `mimari ≫ adım > yasa/nitelik > gelecek` — backlog önceliği",
   dönüşTetikleyici: "park edilen Fikir/Hatırlatıcı'nın dönüş koşulu",
   boyutlar: "Değerlendirme ağırlık haritası: toplam 1.0 — Denetçi doğrular",
@@ -2536,7 +2541,7 @@ const IPUCU_PARAM_EN: Readonly<Record<string, string>> = {
   kabul: "acceptance criteria — ⟦a:Sınama⟧ checks the ⟦Meyve⟧ against them",
   dokunulmaz: "what must not be changed (locked)",
   sınır: "where this ⟦Adım⟧ stops",
-  her: "produce from a collection: `⟦her⟧: cart.items` — the declarative counterpart of a for loop; the agent translates it",
+  her: "produce from a collection: `⟦her⟧: cart.items` — the declarative counterpart of a for loop; the agent turns it into code",
   görünür: "show conditionally: `⟦görünür⟧: age >= 18 ⟦ve⟧ ⟦değil⟧ locked` — the declarative counterpart of an if statement",
   boşsa: "empty-state intent: what is shown when the collection is empty (`⟦boşsa⟧: MSG-EMPTY`)",
   rota: "named navigation path (`⟦rota⟧: \"/login\"`)",
@@ -2553,7 +2558,7 @@ const IPUCU_PARAM_EN: Readonly<Record<string, string>> = {
   yetki: "access declaration — on ⟦a:Uç⟧: `⟦yetki=herkese⟧` · `⟦yetki=girişli⟧` · a role; on ⟦a:Etmen⟧: the RBAC tier L1–L6",
   şema: "table schema — derived from ⟦a:Sözleşme⟧ (single source of truth)",
   otorite: "rule precedence: `⟦otorite=anayasa⟧` › `⟦otorite=politika⟧` › `⟦otorite=tercih⟧` — in a conflict the higher one overrides the lower one (default: ⟦otorite=tercih⟧)",
-  ebedi: "immutability flag: `⟦ebedi⟧: ⟦ebedi=evet⟧` — only on a constitutional rule; any change raises `⟦ebedi-ihlal⟧` (not even the founder can change it)",
+  ebedi: "immutability flag: `⟦ebedi⟧: ⟦ebedi=evet⟧` — only on a constitutional rule; once the rule is locked, any change raises `⟦ebedi-ihlal⟧` (not even the founder can change it)",
   katman: "WHO enforces the rule: `⟦katman=yapısal⟧` (graph and auditor) · `⟦katman=eşik⟧` (condition engine) · `⟦katman=niyet⟧` (cannot be enforced; the text in ⟦ne⟧ goes into the prompt)",
   kapsam: "what the rule covers: a family (`⟦kapsam=etmen⟧`) · a type (`⟦Adım⟧`) · one id · `⟦kapsam=tümü⟧` — the rule binds to all of it by itself",
   uzmanlık: "the field of ⟦a:Etmen⟧: `frontend · backend · security · ai · test · infrastructure · oversight`",
@@ -2574,20 +2579,20 @@ const IPUCU_PARAM_EN: Readonly<Record<string, string>> = {
   alanlar: "schema of a data contract: a compact map — `⟦alanlar⟧: { email: \"text · required · email\" }`",
   hatalar: "error map of an endpoint contract: `401: \"#error.invalid-credentials\"`",
   sürüm: "contract version: raise it on a breaking change — the check for breaking changes at run time is still pending",
-  nasılUygula: "required on a lesson: how to apply it, step by step — a lesson without a reason is only learned by heart",
+  nasılUygula: "required on a lesson: how to apply it, step by step — a lesson needs its reason, otherwise nobody knows when it applies",
   aşama: "promotion path of a memory: `⟦aşama=pratik⟧ → ⟦aşama=bellek⟧ → ⟦aşama=karar⟧ → ⟦aşama=yasa-taslağı⟧ → ⟦aşama=yasa⟧` — the auditor counts what is waiting",
   alan: "the area of the ⟦Politika⟧: `⟦alan=öğrenme⟧ · ⟦alan=maliyet⟧ · ⟦alan=güvenlik⟧ · ⟦alan=hız⟧ · ⟦alan=içerik⟧`",
   yargıAlanı: "where the ⟦Mevzuat⟧ applies: `⟦yargıAlanı=TR⟧ · ⟦yargıAlanı=AB⟧ · ⟦yargıAlanı=ABD⟧ · ⟦yargıAlanı=küresel⟧`",
   yaptırım: "what a violation of the ⟦Mevzuat⟧ costs: a summary of the penalty or deadline (`\"notify the regulator within 72 hours\"`)",
   zorunluKılar: "the ⟦Adım⟧, ⟦Kapı⟧ or ⟦Politika⟧ the ⟦Mevzuat⟧ binds — ⟦a:Mevzuat⟧ that binds nothing is an orphan",
-  hatırlat: "the target of the ⟦Hatırlatıcı⟧: when the target becomes active the ⟦Hatırlatıcı⟧ comes with its cone; closing the target while it is open is an error",
+  hatırlat: "the target of the ⟦Hatırlatıcı⟧: when the target becomes active the ⟦Hatırlatıcı⟧ comes with its cone; if the target is done and it is still open, the engine reports `⟦ateşlemiş-hatırlatıcı⟧`",
   çapa: "class of the ⟦Hatırlatıcı⟧: `⟦çapa=mimari⟧ ≫ ⟦çapa=adım⟧ > ⟦çapa=yasa⟧/⟦çapa=nitelik⟧ > ⟦çapa=gelecek⟧` — its priority in the backlog",
   dönüşTetikleyici: "when a parked ⟦Fikir⟧ or ⟦Hatırlatıcı⟧ comes back",
   boyutlar: "weights of the ⟦Değerlendirme⟧: they add up to 1.0 — the auditor checks the sum",
   eşikler: "from score to action in the ⟦Değerlendirme⟧: accept, accept with notes, monitor, revise — anything lower is rejected and escalated",
   hedef: "what the ⟦Değerlendirme⟧ scores: `⟦hedef=etmen-çıktısı⟧ · ⟦hedef=meyve⟧ · ⟦hedef=adım⟧`",
   gerekçe: "the reason for the ⟦Karar⟧ (required): ⟦a:Karar⟧ without a reason is not valid",
-  teşekkür: "🙏 the Founder's thanks — a feedback channel; the harvest carries it into the memory of the agents",
+  teşekkür: "🙏 the Founder's thanks — a feedback channel; collecting the feedback carries it into the memory of the agents",
   onur: "🏅 honor from the Founder — a record of outstanding work",
   öneri: "💡 constructive feedback from the Founder — for a better result",
   takdir: "❤️ the Founder's note to the team — written on the finished ⟦Adım⟧; the orchestrator CARRIES it to the agents when it builds a cone",
@@ -2829,7 +2834,7 @@ export const ONIZLEME_METINLERI = {
   },
   get beklenmeyenHata(): string { return yuzeyMetni("Beklenmeyen hata.", "Unexpected error."); },
   /** Dosya başındaki teknik bandın katlanmış künyesinin etiketi (EKL-F6-A05). */
-  get kunyeEtiketi(): string { return yuzeyMetni("Künye", "Colophon"); },
+  get kunyeEtiketi(): string { return yuzeyMetni("Künye", "Details"); },
   /** Künyenin kaynakta kapladığı satır aralığı — katlıyken de yeri okunur. */
   kunyeYeri(ilk: number, son: number): string {
     return yuzeyMetni(`satır ${ilk}–${son}`, `lines ${ilk}–${son}`);
@@ -2861,15 +2866,15 @@ export function bildirimRozetMetni(tur: "bilgi" | "uyarı" | "hata"): string {
   return {
     bilgi: yuzeyMetni(
       "Bu kayıt bilgi düzeyindedir: motor yalnız haber veriyor, sizden bir düzeltme beklemiyor.",
-      "This record has information severity: the engine is only informing you and expects no correction.",
+      "This is only information; nothing has to be fixed.",
     ),
     "uyarı": yuzeyMetni(
       "Bu kayıt uyarı düzeyindedir; düzeyi motorun kanonik tanı nesnesinden gelir.",
-      "This record has warning severity, read from the engine's canonical diagnostic object.",
+      "This is a warning.",
     ),
     hata: yuzeyMetni(
       "Bu kayıt hata düzeyindedir; düzeyi motorun kanonik tanı nesnesinden gelir.",
-      "This record has error severity, read from the engine's canonical diagnostic object.",
+      "This is an error.",
     ),
   }[tur];
 }
@@ -2920,7 +2925,7 @@ export const ONAY_GOVDE_METINLERI: GovdeMetinleri = {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export const BOLUM_SIRASI_METINLERI = {
-  get digerYerTutucu(): string { return yuzeyMetni("Bir bölüm seçin", "Pick a section"); },
+  get digerYerTutucu(): string { return yuzeyMetni("Bir bölüm seçin", "Choose a section"); },
   kayitReddi(sebep: string, kimlik: string): string {
     const neden: Record<string, [string, string]> = {
       "kimlik-bicimi": [
@@ -2959,13 +2964,13 @@ export const MAKINIST_METINLERI = {
   get fikirler(): string { return yuzeyMetni("Fikirler", "Ideas"); },
   /** YUZ-3.5 · UYM-DRM-A02: her projenin durum kaydına götüren üst düğüm. */
   get durumlar(): string { return yuzeyMetni("Durumlar", "Status records"); },
-  rozetIpucu: (n: number): string => yuzeyMetni(`Sizi bekleyen ${n} kayıt: onay kapıları ve hatırlatıcılar`, `${n} items waiting for you: approval gates and reminders`),
+  rozetIpucu: (n: number): string => yuzeyMetni(`Sizi bekleyen ${n} kayıt: onay kapıları ve hatırlatıcılar`, `${count(n, "item")} waiting for you: approval gates and reminders`),
   /** PNL-A08: Adımı beklemede olan kapıların grubu; bugün karar istemez ve hiçbir sayaca girmez. */
   get ileride(): string { return yuzeyMetni("İleride onay isteyecek", "Will ask for approval later"); },
   get ilerideIpucu(): string {
     return yuzeyMetni(
       "Adımı henüz beklemede olan onay kapıları. Bugün bir karar istemezler ve hiçbir sayaca girmezler; Adım geliştirmeye geçince Onaylar grubuna taşınırlar.",
-      "Approval gates whose Step is still pending. They ask for no decision today and enter no counter; they move to Approvals when the Step is in progress.");
+      "Approval gates whose Step is still pending. They need no decision today and are not counted; they move to Approvals when the Step is in progress.");
   },
   /**
    * Dış Sarmal rozetinin ipucu (PNL-A08 · Founder 2026-10-28): rozet bir alarmdır ve yalnız acil işi
@@ -2978,7 +2983,7 @@ export const MAKINIST_METINLERI = {
       yuzeyMetni(`${bas}: ${n} acil iş`, `${bas}: ${n} urgent ${n === 1 ? "item" : "items"}`),
       yuzeyMetni(
         `${a.onay} onay bekleyen kapı · ${a.dur} Dur sinyali · ${a.atesmis} ateşlemiş hatırlatıcı`,
-        `${a.onay} gates awaiting approval · ${a.dur} Stop signals · ${a.atesmis} fired reminders`),
+        `${count(a.onay, "gate")} awaiting approval · ${count(a.dur, "Stop signal")} · ${count(a.atesmis, "fired reminder")}`),
       ...(dokulur(kapsam) ? KAPSAM_METINLERI.dokum(paylar) : []),
     ].join("\n");
   },
@@ -2994,11 +2999,11 @@ export const TREN_METINLERI = {
   get bosDurum(): string {
     return yuzeyMetni(
       "Bu projede ilan edilmiş ajan ya da geliştirmede Adım yok.",
-      "This project has no declared agents and no Steps in development.",
+      "This project has no declared agents and no Steps in progress.",
     );
   },
   get ajanlarBasligi(): string { return yuzeyMetni("Ajanlar", "Agents"); },
-  get adimlarBasligi(): string { return yuzeyMetni("Geliştirmedeki Adımlar", "Steps in development"); },
+  get adimlarBasligi(): string { return yuzeyMetni("Geliştirmedeki Adımlar", "Steps in progress"); },
   get muhurBasligi(): string { return yuzeyMetni("Son Koşum mührü", "Latest run seal"); },
   get aciklama(): string { return yuzeyMetni("ajanlar ve sürmekte olan işler", "agents and work in progress"); },
   muhurAciklamasi(muhur: string, karar: string): string {
@@ -3017,7 +3022,7 @@ export const TREN_METINLERI = {
   /** Adımı kapsayan Katman yok (esnek rejim ya da Katmansız Adım). */
   get katmansiz(): string { return yuzeyMetni("Katmansız", "no Layer"); },
   /** Katman var, fakat takım ya da teknoloji beyanı yok. */
-  get zeminsiz(): string { return yuzeyMetni("zemin beyanı yok", "no ground declared"); },
+  get zeminsiz(): string { return yuzeyMetni("zemin beyanı yok", "no team or technology declared"); },
   /** Adımı kapsayan AltKatman yok. */
   get altKatmansiz(): string { return yuzeyMetni("AltKatmansız", "no Sublayer"); },
   /** AltKatman var, fakat departman beyanı yok. */
@@ -3028,7 +3033,7 @@ export const TREN_METINLERI = {
       case "ajan": return yuzeyMetni("ajan", "agent");
       case "takım": return yuzeyMetni("takım", "team");
       case "teknoloji": return yuzeyMetni("teknoloji", "technology");
-      case "zemin": return yuzeyMetni("zemin", "ground");
+      case "zemin": return yuzeyMetni("zemin", "team or technology");
       default: return yuzeyMetni("departman", "department");
     }
   },
@@ -3051,7 +3056,7 @@ export const TREN_METINLERI = {
   get yoneticisizIpucu(): string {
     return yuzeyMetni(
       "Tepe koltuğu bu sayıda değildir; yöneticisi Makinist'teki insandır. Sayı, tepe koltuğu dışında yönetir kenarıyla bir kayıtlı ajana bağlanmayan ajanları sayar. Denetim gözleri bu sayıda durur, çünkü bağları bir ajana değil insana gider.",
-      "The lead seat is not in this count, because its manager is the person in the Driver tab. The count is every other registered agent that no other registered agent manages. Auditors stay in the count, because they report to the person and not to an agent.",
+      "The lead agent is not counted here, because its manager is the person in the Driver tab. Every other agent that no agent manages is counted. Auditors are counted too, because they report to the person and not to an agent.",
     );
   },
   get yoneticisi(): string { return yuzeyMetni("yöneticisi", "manager"); },
@@ -3063,17 +3068,17 @@ export const TREN_METINLERI = {
   ekipSayisi(n: number): string { return yuzeyMetni(`yönettiği ${n} ajan`, `manages ${n} ${n === 1 ? "agent" : "agents"}`); },
   ajanSayisi(n: number): string { return yuzeyMetni(`${n} ajan`, `${n} ${n === 1 ? "agent" : "agents"}`); },
   semaSayaci(toplam: number, yonetici: number, uzman: number): string {
-    return yuzeyMetni(`${toplam} ajan · ${yonetici} yönetici · ${uzman} uzman`, `${toplam} agents · ${yonetici} managers · ${uzman} specialists`);
+    return yuzeyMetni(`${toplam} ajan · ${yonetici} yönetici · ${uzman} uzman`, `${count(toplam, "agent")} · ${count(yonetici, "manager")} · ${count(uzman, "specialist")}`);
   },
   /** Etmen türünün (apex · yönetici · uzman) lejant adı. */
   turAdi(t: "apex" | "yönetici" | "uzman"): string {
-    return t === "apex" ? "apex" : t === "yönetici" ? yuzeyMetni("yönetici", "manager") : yuzeyMetni("uzman", "specialist");
+    return t === "apex" ? yuzeyMetni("tepe", "apex") : t === "yönetici" ? yuzeyMetni("yönetici", "manager") : yuzeyMetni("uzman", "specialist");
   },
   /** Kartın alan satırının adı. */
   alanAdi(a: "uzmanlık" | "yetki" | "bellek" | "ne" | "sınır" | "uygular" | "yönetir"): string {
     switch (a) {
       case "uzmanlık": return yuzeyMetni("Uzmanlık", "Expertise");
-      case "yetki": return yuzeyMetni("Yetki", "Authority");
+      case "yetki": return yuzeyMetni("Yetki", "Access");
       case "bellek": return yuzeyMetni("Bellek", "Memory");
       case "ne": return yuzeyMetni("Ne", "Purpose");
       case "sınır": return yuzeyMetni("Sınır", "Boundary");
@@ -3089,19 +3094,19 @@ export const TREN_METINLERI = {
   /** Kardeşin Canlı kaydının reddi (Error iletisi). */
   canliReddi(sebep: "dolu" | "sahip-yok" | "govde-tur" | "govde-buyuk"): string {
     switch (sebep) {
-      case "dolu": return yuzeyMetni("Tren Canlı yuvası dolu: başka bir eklenti kayıtlı.", "Train live slot is taken: another extension is registered.");
+      case "dolu": return yuzeyMetni("Tren Canlı yuvası dolu: başka bir eklenti kayıtlı.", "The Live view of the Train tab is already taken by another extension.");
       case "sahip-yok": return yuzeyMetni("Kaydı yapan eklenti çağrı yığınından okunamadı; kayıt kardeşin kendi kodundan doğrudan yapılmalıdır.",
-        "The registering extension could not be read from the call stack; register directly from the sibling's own code.");
+        "The registering extension could not be read from the call stack; register directly from the code of that extension.");
       case "govde-tur": return yuzeyMetni("Canlı gövde düz HTML metni olmalıdır.", "The live body must be a plain HTML string.");
       default: return yuzeyMetni("Canlı gövde boy sınırını aşıyor.", "The live body exceeds the size limit.");
     }
   },
   /** Yetki rozetinin ipucu: kanonda anlamı yazılı kademeler anlamıyla, öbürleri yalnız adıyla (PNL-A11). */
   yetkiIpucu(y: string): string {
-    if (!y) return yuzeyMetni("yetki ilan edilmemiş", "authority not declared");
-    if (y === "L5") return yuzeyMetni("yetki L5 · yalnız denetim ailesi; bellek izole olmak zorundadır", "authority L5 · audit family only; memory must be isolated");
-    if (y === "L6") return yuzeyMetni("yetki L6 · kalıcı atanamaz", "authority L6 · cannot be assigned permanently");
-    return yuzeyMetni(`yetki ${y}`, `authority ${y}`);
+    if (!y) return yuzeyMetni("yetki ilan edilmemiş", "access not declared");
+    if (y === "L5") return yuzeyMetni("yetki L5 · yalnız denetim ailesi; bellek izole olmak zorundadır", "access L5 · auditors only; memory must be isolated");
+    if (y === "L6") return yuzeyMetni("yetki L6 · kalıcı atanamaz", "access L6 · cannot be given permanently");
+    return yuzeyMetni(`yetki ${y}`, `access ${y}`);
   },
   get izoleIpucu(): string { return yuzeyMetni("bellek izole (yalıtılmış)", "memory isolated"); },
   sinirIpucu(s: string): string { return yuzeyMetni(`sınır: ${s}`, `boundary: ${s}`); },
@@ -3113,7 +3118,7 @@ export const TREN_METINLERI = {
     return [
       `${typeName("Adım")}: ${adim}`,
       `${yuzeyMetni("Ajan", "Agent")}: ${ajan}`,
-      `${yuzeyMetni("Zemin", "Ground")}: ${zemin}${katman ? ` (${typeName("Katman")} ${katman})` : ""}`,
+      `${yuzeyMetni("Zemin", "Team or technology")}: ${zemin}${katman ? ` (${typeName("Katman")} ${katman})` : ""}`,
       `${yuzeyMetni("Departman", "Department")}: ${departman}${altKatman ? ` (${typeName("AltKatman")} ${altKatman})` : ""}`,
     ].join("\n");
   },
@@ -3158,7 +3163,7 @@ export const PANEL_METINLERI = {
   },
   get yolHaritasiBasligi(): string { return yuzeyMetni("Yol Haritası", "Roadmap"); },
   get miniGrafBasligi(): string { return yuzeyMetni("Mini Graf", "Mini Graph"); },
-  get kardesBaglantisi(): string { return yuzeyMetni("Koşular paneli kardeş eklentide", "The runs panel lives in the sibling extension"); },
+  get kardesBaglantisi(): string { return yuzeyMetni("Koşular paneli kardeş eklentide", "The runs panel is in a separate extension"); },
   get koniKarti(): string { return yuzeyMetni("Koni kartını aç", "Open the cone card"); },
   get satiriKopyala(): string { return yuzeyMetni("Satırı kopyala", "Copy row"); },
   get hatirlaticiKapat(): string {
@@ -3229,9 +3234,9 @@ export const SINYAL_METINLERI = {
   }[b] ?? b),
   /** YAS-3.1: HATA kapıyı kapatan yapısal ihlal, UYARI tam yeşilden önce giderilecek drift riski, BİLGİ kapıyı kapatmayan işaret. */
   bantAnlami: (b: string): string => ({
-    dur: yuzeyMetni("Kapıyı kapatan yapısal ihlal; Sarmal bunu kabul etmez.", "A structural violation that closes the gate; Sarmal does not accept it."),
-    dikkat: yuzeyMetni("Tam yeşilden önce giderilmesi gereken drift riski.", "A drift risk to clear before full green."),
-    bilgi: yuzeyMetni("Kapıyı kapatmayan ölçüm, istisna ya da yönlendirme işareti.", "A measurement, exception or pointer that does not close the gate."),
+    dur: yuzeyMetni("Kapıyı kapatan yapısal ihlal; Sarmal bunu kabul etmez.", "A structural error. The check fails until it is fixed."),
+    dikkat: yuzeyMetni("Tam yeşilden önce giderilmesi gereken drift riski.", "A risk of drift; clear it before you call the project clean."),
+    bilgi: yuzeyMetni("Kapıyı kapatmayan ölçüm, istisna ya da yönlendirme işareti.", "A measurement, an exception or a pointer. It does not fail the check."),
   }[b] ?? ""),
   get oneri(): string { return yuzeyMetni("Öneri", "Suggestion"); },
   /** Tür satırının altındaki, türün bütün kayıtlarında aynen geçen öneri (PNL-A28). */
@@ -3254,11 +3259,11 @@ export const SINYAL_METINLERI = {
     return yuzeyMetni("Bu kapsamda kopyalanacak sinyal yok.", "There are no signals to copy in this scope.");
   },
   rozetIpucu: (dur: number, dikkat: number): string => yuzeyMetni(
-    `${dur} Dur · ${dikkat} Dikkat sinyali`, `${dur} Stop · ${dikkat} Caution signals`),
+    `${dur} Dur · ${dikkat} Dikkat sinyali`, `${count(dur, "Stop signal")} · ${count(dikkat, "Caution signal")}`),
   /** PNL-A21: Ray satırındaki işaretin ipucu; açık dal kendi, kapalı dal alt ağacının tanılarını sayar. */
   rayIsaretIpucu: (dur: number, dikkat: number): string => yuzeyMetni(
     `${dur} Dur · ${dikkat} Dikkat sinyali. Tıklayınca Sinyaller sekmesinde bu düğümün satırları seçilir.`,
-    `${dur} Stop · ${dikkat} Caution signals. Select to highlight this node's rows in the Signals tab.`),
+    `${count(dur, "Stop signal")} · ${count(dikkat, "Caution signal")}. Select to highlight this node's rows in the Signals tab.`),
 } as const;
 
 // ── 🏢 PNL-A31: ÇALIŞMA ALANININ KATLARI VE LOGOSU ──────────────────────────

@@ -35,7 +35,7 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `urun/cekirdek/src/mcp-metinleri.ts` | `64faf05948fb2db199d9e213838040f728a5baec05c72c14bb8da4739f999b4e` |
 | `urun/cekirdek/src/dil-baglami.ts` | `b1e9a82762e55a0996e314c6a77037eaccecf0315f16b409488408dfd2a91232` |
 | `urun/eklenti/package.nls.tr.json` | `afd68b5437628554fe1eccc6569e0cf64ab93419d46a10845fc7c49d6cb64e20` |
-| `urun/eklenti/package.nls.json` | `d0869ab951998c01570655562e518ed3556014105563bf936a4783faf39f4943` |
+| `urun/eklenti/package.nls.json` | `0bf38ac3e870a7f6b553466272093a868cc99333b2db33101d1f47f949b7d86f` |
 | `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `32424d20614a6fc0dd9080e2f4db247a0bbdb88370461ca6d35450661559fecd` |
 
 Tazeleme notları aşağıdadır ve tabloyu bölmemeleri için buraya toplanmıştır;
@@ -46,6 +46,10 @@ listesine ve panel sekmelerinin sırasına iki dilde okunur adlar yazılmıştı
 tanı, etkin varlık odağı ve tanıtım metinleri artık var olan sekmeleri söyler; İngilizce
 komut adları başlık yazımına geçmiştir. Kaynak mühürlerinden yalnız iki yerelleştirme
 kataloğu ilerlemiştir.
+
+Tazeleme notu (2026-12-26 · İngilizce komut adları · IKD-EDT-A03): Eklentinin İngilizce
+paket metninde komut adları başlık düzenine geçmiş, takdir "Praise", giydirme "Apply
+Sarmal Appearance" olmuştur. Türkçe paket metni değişmemiştir.
 
 Tazeleme notu (2026-12-26 · plandan kalkan Adım kodları): Tanı sicilinin tek bir yorum
 satırında, plandan kalkan Adımın kodu yerine aynı kuralı ölçen dosyanın kodu yazılmıştır.

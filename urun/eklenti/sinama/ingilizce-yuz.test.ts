@@ -37,12 +37,14 @@ import { dogusYaz } from "../../cekirdek/src/dogus.ts";
 import { COMMAND_ALIASES, FLAG_ALIASES } from "../../cekirdek/src/command-texts.ts";
 import { foreignWords } from "../../cekirdek/src/mixed-language.ts";
 import { adJetonlariniCoz, sozlukDuzYazisi } from "../../cekirdek/src/cevir.ts";
-import { wordFor, wordTable } from "../../cekirdek/src/vocabulary.ts";
+import { canonicalOf, wordFor, wordTable } from "../../cekirdek/src/vocabulary.ts";
+import { SABIT_TANI_KODLARI } from "../../cekirdek/src/tani-sicili.ts";
 import { siniflamaYukle } from "../../cekirdek/src/siniflama.ts";
 import { etkinlestir, geciciAlan, kabukTemizle, type EtkinEklenti, type KabukKaydi } from "./etkinlesme-kabugu.ts";
 import { belgeKoy } from "./kabuk-kur.ts";
 import { Position, Uri, workspace } from "./vscode-sahtesi.ts";
 import { yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
+import { DURUM_CUBUGU_GIRDILERI, MAKINIST_ODAK_KOMUTU, SINYALLER_ODAK_KOMUTU } from "../src/yuzey-cekirdek.ts";
 
 // Kabuğu içeri alan modüller kanca kurulduktan SONRA yüklenir (kabuk-kur.ts).
 const { ipucuSaglayici } = await import("../src/ipucu.ts");
@@ -441,6 +443,69 @@ test("IKD-EDT-A03 ④ İngilizce metin komutu İngilizce adıyla söyler / Engli
   assert.deepEqual(commands.filter((c) => turkish.has(fold(c.name)) || c.flags.some((f) => Object.values(FLAG_ALIASES).includes(f))).map((c) => `${c.yer}: sarmal ${c.name} ${c.flags.join(" ")}`), []);
 });
 
+/** Paletteki komut adları; tire ve ayraçtan sonrası açıklamadır. / The command titles; the part after a dash or bracket explains. */
+const commandTitles = (): Array<{ yer: string; metin: string }> =>
+  Object.entries(JSON.parse(readFileSync(join(EKLENTI_KOKU, "package.nls.json"), "utf8")) as Record<string, string>)
+    .filter(([key]) => key.startsWith("command.")).map(([yer, metin]) => ({ yer, metin }));
+
+test("IKD-EDT-A03 ④ bir şeyin tek adı vardır ve iç sözcük kullanıcıya çıkmaz / one name for each thing, no inner words", () => {
+  // Eski ad → bugünkü: takdir praise, yetki access, anadizin root file, onaylar bir panel değil Driver sekmesinin grubudur.
+  // The old name of a thing, or a word only this project knows.
+  const retired = /appreciation|clearance|\bauthority (?:L\d|not)|"Authority"|entry file|\bdress|sibling|\bharvest|other entity|focus entity|active entity|full green|track laid|canon copy|\bD5\b|STR-4|SNF-0|noted.approval|(?:Approvals|Observations|Reminders|Ideas) panel/iu;
+  const found = [...katalogIngilizceHaneleri(), ...commandTitles()].filter((t) => retired.test(t.metin) || t.metin === "Authority");
+  assert.deepEqual(found.map((t) => `${t.yer}: ${t.metin.slice(0, 90)}`), []);
+});
+
+test("IKD-EDT-A03 ④ İngilizce komut adları başlık düzenindedir / English command titles use Title Case", () => {
+  const small = new Set(["a", "an", "the", "for", "in", "into", "of", "to", "with", "this"]);
+  const titles = commandTitles();
+  assert.ok(titles.length > 30, "komut adı okunmadı / no title was read");
+  assert.deepEqual(titles.filter(({ metin }) => (metin.split(/ — | \(/u)[0]!.match(/[A-Za-z']+/gu) ?? []).some((w) => /^[a-z]/u.test(w) && !small.has(w))).map((t) => t.metin), []);
+});
+
+test("IKD-EDT-A03 ④ bir ile çok ayrı yazılır / singular for one, plural for many", () => {
+  yuzeyDiliniAyarla("en");
+  try {
+    const { MAKINIST_METINLERI: driver, TREN_METINLERI: train, SINYAL_METINLERI: signals, MINI_GRAF_METINLERI: graph, TAKDIR_METINLERI: praise, IZ_METINLERI: trace, YOL_METINLERI: rail } = yuzey;
+    const urgent = (n: number): string => driver.acilRozetIpucu(undefined, { onay: n, dur: n, atesmis: n }, []);
+    for (const [write, one, many] of [
+      [driver.rozetIpucu, "1 item waiting for you: approval gates and reminders", "2 items waiting for you: approval gates and reminders"],
+      [urgent, "Sarmal: 3 urgent items\n1 gate awaiting approval · 1 Stop signal · 1 fired reminder", "Sarmal: 6 urgent items\n2 gates awaiting approval · 2 Stop signals · 2 fired reminders"],
+      [(n: number) => train.semaSayaci(n, n, n), "1 agent · 1 manager · 1 specialist", "2 agents · 2 managers · 2 specialists"],
+      [(n: number) => signals.rozetIpucu(n, n), "1 Stop signal · 1 Caution signal", "2 Stop signals · 2 Caution signals"],
+      [(n: number) => signals.rayIsaretIpucu(n, n), "1 Stop signal · 1 Caution signal. Select to highlight this node's rows in the Signals tab.", "2 Stop signals · 2 Caution signals. Select to highlight this node's rows in the Signals tab."],
+      [graph.gizliSatir, "+1 completed row hidden", "+2 completed rows hidden"],
+      [graph.gizliKisa, "+1 hidden", "+2 hidden"],
+      [(n: number) => praise.hasat(n, "notes.sar"), "🌾 Feedback collected: 1 feedback record → notes.sar", "🌾 Feedback collected: 2 feedback records → notes.sar"],
+      [(n: number) => trace.kapiAraniyor("STP-1", n), "searching for gate · STP-1 · document contains 1 gate", "searching for gate · STP-1 · document contains 2 gates"],
+      [(n: number) => rail.yavasGenisletme(5, "STP-1", n), "5 ms · STP-1 · 1 child", "5 ms · STP-1 · 2 children"],
+    ] as ReadonlyArray<readonly [(n: number) => string, string, string]>) assert.deepEqual([write(1), write(2)], [one, many]);
+  } finally { yuzeyDiliniAyarla("tr"); }
+});
+
+test("IKD-EDT-A03 ④ metin var olmayan yüzey, denetim ve hata vaat etmez / no text promises a panel, a check or an error that does not exist", () => {
+  const tabOf: Readonly<Record<string, "sinyaller" | "makinist">> = { [SINYALLER_ODAK_KOMUTU]: "sinyaller", [MAKINIST_ODAK_KOMUTU]: "makinist" };
+  const known = new Set(SABIT_TANI_KODLARI);
+  for (const lang of ["tr", "en"] as const) {
+    yuzeyDiliniAyarla(lang);
+    try {
+      // Durum çubuğu tıklayınca gerçekten açılan sekmeyi söyler. / The status bar names the tab that really opens.
+      for (const entry of DURUM_CUBUGU_GIRDILERI) {
+        const tab = yuzey.PANEL_METINLERI.sekmeAdi(tabOf[entry.komut]!);
+        assert.ok(yuzey.DURUM_CUBUGU_METINLERI[entry.metin].eylem.includes(tab), `${lang} ${entry.metin}: ${yuzey.DURUM_CUBUGU_METINLERI[entry.metin].eylem}`);
+      }
+      // Yaklaşan tarih denetimi emeklidir; motor yalnız geçmiş tarihi bildirir. / Only a date that has passed is reported.
+      assert.doesNotMatch(yuzey.YOL_METINLERI.tarife("2027-01-05"), /approaching|yaklaş/u);
+      // Hatırlatıcının ipucu gerçek tanıyı anar. / The hover of a reminder names the real diagnostic.
+      const reminder = yuzey.ipucuParamMetni("hatırlat", lang) ?? "";
+      const id = /`([^`]+)`/u.exec(reminder)?.[1] ?? "";
+      assert.ok(known.has(canonicalOf(id, "diagnostic") ?? id), `${lang}: ${reminder}`);
+      assert.doesNotMatch(reminder, /is an error|kaçırılmış/u);
+      assert.match(yuzey.YUZEY_BOS_DURUM.bildirimler, lang === "tr" ? /Sinyaller/u : /Signals/u);
+    } finally { yuzeyDiliniAyarla("tr"); }
+  }
+});
+
 test("IKD-EDT-A03 ④ editörün okuduğu sözlük düzyazısı iki ad diliyle de çözülür / the dictionary prose of the editor", () => {
   const bolumler = ["widgetNe", "kenarNe", "yetkiNe", "semaAlani"] as const;
   const hepsi = bolumler.flatMap((b) => Object.keys((SOZLUK[b] ?? {}) as Record<string, unknown>).map((k) => ({ b, k })));
@@ -466,7 +531,7 @@ test("IKD-EDT-A03 ④ tür, aile, durum ve alan adları sözlükten gelir / name
     assert.equal(yuzey.BINA_METINLERI.yasaSatiriIpucu("Karar", "OZK-20", "bekliyor"), "Decision · OZK-20 · proposed");
     assert.equal(yuzey.YOL_METINLERI.kuralKapsami("yapısal", "tümü"), " · structural · scope: all");
     assert.equal(yuzey.YOL_METINLERI.geriAlma("STP-1", "tamamlandı", "geliştirmede"), "STP-1: done → in-progress (rollback — an audit note will be recorded)");
-    assert.equal(yuzey.TREN_METINLERI.zincirIpucu("STP-1", "a", "z", "d", "LYR-1", "SUB-1"), "Step: STP-1\nAgent: a\nGround: z (Layer LYR-1)\nDepartment: d (Sublayer SUB-1)");
+    assert.equal(yuzey.TREN_METINLERI.zincirIpucu("STP-1", "a", "z", "d", "LYR-1", "SUB-1"), "Step: STP-1\nAgent: a\nTeam or technology: z (Layer LYR-1)\nDepartment: d (Sublayer SUB-1)");
     assert.equal(yuzey.kararBasarili("STP-1", "şerhle onaylandı — 2026-12-26"), "Decision applied and verified on disk — STP-1: approved with notes — 2026-12-26");
     assert.equal(yuzey.taniKisaAdi("kırık-referans"), "broken-reference");
     assert.match(yuzey.kayitIpucu({ kod: "kırık-referans", duzey: "uyarı", mesaj: "m", dosya: "a.sar", satir: 1, sutun: 1 }), /^\*\*broken-reference\*\* · warning severity/u);

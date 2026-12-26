@@ -430,7 +430,8 @@ test("kayıt tazeliği: yayımlanan yönlendirme matrisi kaydı türetilmiş ger
 test("boş-durum cümleleri öğretir: panelin nasıl dolacağı ve yüzey ayrımı açıkça yazılıdır", () => {
   assert.ok(YUZEY_BOS_DURUM.hatırlatıcılar.includes("Hatırlatıcı"),
     "Hatırlatıcılar boş-durumu panelin hangi düğümle dolacağını söylemiyor");
-  assert.ok(YUZEY_BOS_DURUM.bildirimler.includes("Sorunlar"),
+  // Sorunlar paneline gönderim varsayılanda kapalıdır; sapma Sinyaller sekmesinde görünür (PNL-A22). / Problems is off by default.
+  assert.ok(YUZEY_BOS_DURUM.bildirimler.includes("Sinyaller"),
     "Bildirimler boş-durumu düzeltilecek sapmanın gittiği yeri Türkçe sekme adıyla söylemiyor");
   for (const cumle of [YUZEY_BOS_DURUM.hatırlatıcılar, YUZEY_BOS_DURUM.bildirimler]) {
     assert.ok(cumle.trim().endsWith("."), "boş-durum metni tam cümleyle bitmiyor");

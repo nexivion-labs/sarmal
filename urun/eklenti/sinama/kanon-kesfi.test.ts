@@ -775,7 +775,7 @@ test("EKL-F6-A09: işaretin ipucu işaretçiyi önerir, kopya çözümünü öne
   modul.yuzeyDiliniAyarla("tr");
   assert.match(modul.KANON_ISARETCISI_METINLERI.eklentiKanonu, /kendi kanon kopyasıyla zaten çalışıyor ve işaretçiye gerek yok/);
   modul.yuzeyDiliniAyarla("en");
-  assert.match(modul.KANON_ISARETCISI_METINLERI.eklentiKanonu, /already runs on its own canon copy, so no pointer is needed/);
+  assert.match(modul.KANON_ISARETCISI_METINLERI.eklentiKanonu, /already uses its built-in canon, so no pointer is needed/);
 
   // KAYNAK: kabuk komutu bu kimlikle kaydeder ve kararı saf çekirdekten alır.
   const kaynak = readFileSync(join(KOK, "src", "eklenti.ts"), "utf8");
