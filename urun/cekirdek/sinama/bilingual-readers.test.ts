@@ -268,6 +268,27 @@ test("the list of open steps is folded by facts, not by words of the sentence", 
   assert.match(steps("en")[1]!.tani.mesaj, /ADM-1 · ADM-2 · ADM-3/);
 });
 
+// ── yinelenen kod / duplicate id ────────────────────────────────────────────
+
+const PHASE = (id: string, body: string): string => `Faz( kod: FAZ-${id}, ad: "${id}" ) {\n  Blok( kod: BLK-${id}, ad: "x" ) {\n    Katman( kod: KAT-${id}, ad: "x" ) {\n${body}    }\n  }\n}\n`;
+const GROUP = (id: string, step: string): string => `      AltKatman( kod: ${id}, ad: "x", departman: kodlama ) {\n        ${step}\n      }\n`;
+
+test("the second definition of an id is reported at its own line, before the errors that follow from it", () => {
+  const files = {
+    "x_anadizin.sar": 'Proje( kod: PRJ-X, ad: "X" ) { }',
+    "is/plan/faz/1_a.sar": PHASE("A", GROUP("ALT-ORTAK", 'Adım( kod: ADM-1, ad: "x", durum: beklemede )')),
+    "is/plan/faz/2_b.sar": PHASE("B", GROUP("ALT-ORTAK", 'Adım( kod: ADM-2, ad: "x", durum: beklemede, bağımlı: [ ADM-3 ] )') + GROUP("ALT-B", 'Adım( kod: ADM-3, ad: "x", durum: beklemede )')),
+  };
+  for (const twin of [files, Object.fromEntries(Object.entries(files).map(([name, text]) => [name, english(text)]))]) inFolder(twin, (folder) => {
+    const all = audit(folder).akis.flatMap((r) => r.tanilar.map((t) => ({ file: r.dosya, id: t.kod, line: t.satir, text: t.mesaj })));
+    const at = all.findIndex((x) => x.id === "yinelenen-kod");
+    assert.deepEqual([all[at]!.file, all[at]!.line], ["is/plan/faz/2_b.sar", 4]);
+    assert.match(all[at]!.text, /ALT-ORTAK/);
+    const derived = all.findIndex((x) => x.id === "ters-faz-bağımlılığı");
+    assert.ok(derived > at, "türeyen hata vardır ve asıl nedenden sonra gelir / the error that follows comes after its cause");
+  });
+});
+
 // ── bütün / the whole ───────────────────────────────────────────────────────
 
 /** Doğan projenin İngilizce ikizi: sözcükler, klasörler ve başlıklar. / English twin of a born project: words, folders and headings. */

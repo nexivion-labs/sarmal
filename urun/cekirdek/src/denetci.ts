@@ -1716,6 +1716,11 @@ export function varlikSinirlari(etiketler: Iterable<string>): Map<string, string
  *
  * TEKİLLİK VARLIK SINIRINDA ÖLÇÜLÜR. Aynı kodu iki ayrı varlık ilan ettiyse
  * uyarı ÜRETİLMEZ; çakışma yalnız tek bir varlığın içinde anlamlıdır.
+ *
+ * Bulgu İKİNCİ tanımın yerine yazılır (IKD-DIL-A02): düzeltilecek satır odur ve ilk
+ * tanımdan doğan yanıltıcı hatalar da çoğunlukla o dosyada görünür.
+ * The finding stands at the SECOND definition: that is the line to correct, and the
+ * misleading errors that follow from it usually show up in the same file.
  */
 export function yinelenenKodTanilari(programlar: ReadonlyMap<string, Program>): Array<{ dosya: string; tani: Tani }> {
   // KPS-IND-A01: omurga ayrımı klasör ADINDAN değil ders rafının YERİNDEN türer —
@@ -1723,7 +1728,7 @@ export function yinelenenKodTanilari(programlar: ReadonlyMap<string, Program>): 
   const omurgaMi = (e: string): boolean => !DERS_DUNYASI.test(yolNormal(e));
   const sinir = varlikSinirlari(programlar.keys());
   /** Anahtar: varlık sınırı + KOD — iki varlığın aynı kodu iki ayrı kovaya düşer. */
-  const kodSahipleri = new Map<string, { kod: string; sahipler: string[] }>();
+  const kodSahipleri = new Map<string, { kod: string; sahipler: Array<{ etiket: string; satir: number; sutun: number }> }>();
   for (const [etiket, p] of programlar) {
     const varlik = sinir.get(etiket) ?? "";
     const gezKod = (n: Dugum): void => {
@@ -1731,7 +1736,7 @@ export function yinelenenKodTanilari(programlar: ReadonlyMap<string, Program>): 
       if (kp?.deger.metin) {
         const anahtar = `${varlik}\u0000${kp.deger.metin}`;
         const kova = kodSahipleri.get(anahtar) ?? { kod: kp.deger.metin, sahipler: [] };
-        kova.sahipler.push(etiket);
+        kova.sahipler.push({ etiket, satir: kp.deger.satir, sutun: kp.deger.sutun });
         kodSahipleri.set(anahtar, kova);
       }
       for (const c of n.cocuklar) gezKod(c);
@@ -1743,13 +1748,13 @@ export function yinelenenKodTanilari(programlar: ReadonlyMap<string, Program>): 
   }
   const out: Array<{ dosya: string; tani: Tani }> = [];
   for (const { kod, sahipler } of kodSahipleri.values()) {
-    const omurga = sahipler.filter(omurgaMi);
+    const omurga = sahipler.filter((o) => omurgaMi(o.etiket));
     if (omurga.length > 1) {
-      const dosyalar = [...new Set(omurga)];
+      const dosyalar = [...new Set(omurga.map((o) => o.etiket))], second = omurga[1]!;
       out.push({
-        dosya: dosyalar[0],
+        dosya: second.etiket,
         tani: eskiTani("yinelenen-kod", "uyarı",
-          { kod, sayı: omurga.length, dosyalar }, { satir: 0, sutun: 0 }),
+          { kod, sayı: omurga.length, dosyalar }, { satir: second.satir, sutun: second.sutun }),
       });
     }
   }
