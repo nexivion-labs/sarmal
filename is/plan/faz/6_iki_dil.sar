@@ -388,7 +388,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Tip kaydı bulunmayan bir klasörde panel komut satırıyla aynı hataları gösterir; bugünkü nöbet yeşil kalır ve Founder bunu canlı pencerede görmüştür.",
             "Eklenti süiti yeşildir; depo denetimi sıfır hata ve sıfır uyarı verir ve Founder plan dosyasını kendi penceresinde görmüştür."
           ]
-          sınır: "Renk paleti, simge ailesi ve tanıların anlamı değişmez. İngilizce sözcüklerin tanınması IKD-EDT-A01'in işidir; bu Adım yalnız çizginin yerini ve boyanın zamanını düzeltir."
+          sınır: "Renk paleti, simge ailesi ve tanıların anlamı değişmez. İngilizce sözcüklerin tanınması IKD-EDT-A01'in işidir; bu Adım yalnız çizginin yerini ve boyanın zamanını düzeltir. Bu Adımın kod işi IKD-EDT-A01 bittikten sonra tamamlanır ve IKD-CEV-A03 başlamadan işlenir, çünkü çeviri aynı dosyaları baştan sona değiştirir; sonradan yalnız Founder'ın bakışı açık kalabilir."
         }
       }
     }
