@@ -84,8 +84,8 @@ test("diagnostic ids: the reader sees the own language, both spellings are accep
     const english = diagnosticName(id, "en");
     assert.deepEqual(foreignWords(english, "en"), [], id);
     assert.equal(canonicalDiagnostic(english), id);
-    assert.equal(taniKodCoz(canonicalDiagnostic(english) ?? english), id, english);
-    assert.equal(taniKodCoz(canonicalDiagnostic(id) ?? id), id);
+    assert.equal(taniKodCoz(english), id, english);
+    assert.equal(taniKodCoz(id), id);
   }
   assert.equal(canonicalDiagnostic("no-such-finding"), undefined);
   assert.match(eskiTani("mühürsüz-ebedi", "bilgi", { kod: "KRL-A" }, {}, "en").oneri!, /`immutable-violation`/u, "an id inside a message follows the reader");
@@ -96,6 +96,17 @@ test("diagnostic ids: the reader sees the own language, both spellings are accep
 test("subject: both languages name the same node first", () => {
   const code = /"([A-Z]+(?:-[A-Z0-9]+)+)"|\(([A-Z]+(?:-[A-Z0-9]+)+)\)/u;
   const first = (text: string): string | undefined => { const m = code.exec(text.split("\n")[0]!); return m?.[1] ?? m?.[2]; };
+  // Her alan kendi kodunu verir; ad taşıyan alanlar sözcük kalır. / Every key gives its own code; keys that carry a name stay a word.
+  const NAMES = ["ad", "aile", "alan", "alanlar", "ebeveyn", "kenar", "tip", "türler", "çocuk"], KEYS: string[] = [];
+  const own = (key: string): string => { if (!KEYS.includes(key)) KEYS.push(key); return `NODE-${KEYS.indexOf(key)}`; };
+  const differs: string[] = [];
+  for (const [tr, en] of [[TANI_METINLERI, TANI_METINLERI_EN], [ONCEKI_TANI_METINLERI, ONCEKI_TANI_METINLERI_EN]] as const) {
+    for (const id of Object.keys(tr)) for (const branch of [{}, { kusur: "biçim" }, { dolaylı: true }, { enAzBiri: true }, { özet: true }]) {
+      const every = new Proxy<Record<string, unknown>>(branch, { get: (given, key) => given[String(key)] ?? (NAMES.includes(String(key)) ? "word" : own(String(key))) }) as TaniBaglami;
+      if (first(tr[id]!.mesaj(every)) !== first(en[id]!.mesaj(every))) differs.push(`${id}: ${en[id]!.mesaj(every)}`);
+    }
+  }
+  assert.deepEqual(differs, []);
   const p: TaniBaglami = { kimlik: "HTR-OWN", kod: "HTR-OWN", hedef: "ADM-TARGET", ne: "x", durum: "kararlaştı", zincir: "ADM-TARGET" };
   for (const id of ["ateşlemiş-hatırlatıcı"]) for (const catalogue of [TANI_METINLERI, TANI_METINLERI_EN]) assert.equal(first(catalogue[id]!.mesaj(p)), "HTR-OWN", id);
   for (const id of ["açık-hatırlatıcı", "kararlaşmış-hatırlatıcı"]) for (const catalogue of [ONCEKI_TANI_METINLERI, ONCEKI_TANI_METINLERI_EN]) assert.equal(first(catalogue[id]!.mesaj(p)), "HTR-OWN", id);

@@ -28,6 +28,7 @@
 //   deepEqual karşılaştırır (tamamlama YEDEK_ENUM/B5 emsali). Yeni tanı kodu
 //   ekleyen, bu listeye de ekler — yoksa test kırmızı.
 // ═══════════════════════════════════════════════════════════════════════════
+import { canonicalOf } from "./vocabulary.ts";
 import type { Siniflama } from "./siniflama.ts";
 
 import type { Duzey } from "./tani.ts";
@@ -403,8 +404,8 @@ export function katlanmisAd(kod: string): string {
 }
 
 /**
- * Girdiyi kanonik tanı kimliğine çözer. Hem kanonik yazım hem katlanmış
- * yazım kabul edilir; dönen değer HER ZAMAN kanonik kimliktir. Sicilde
+ * Girdiyi kanonik tanı kimliğine çözer. Kanonik yazım, katlanmış yazım ve
+ * İngilizce yazım kabul edilir (`broken-reference`; the English id is accepted too); dönen değer HER ZAMAN kanonik kimliktir. Sicilde
  * karşılığı olmayan ya da iki ayrı kanonik kimliğe düşen belirsiz girdi
  * için `undefined` döner — uydurma kimlik basılmaz.
  */
@@ -415,6 +416,8 @@ export function taniKodCoz(
   const sicil = taniSicili(snf);
   const ham = girdi.normalize("NFC").trim();
   if (sicil.has(ham)) return ham;
+  const english = canonicalOf(ham.toLowerCase(), "diagnostic");
+  if (english !== undefined && sicil.has(english)) return english;
   const aranan = katlanmisAd(ham);
   let bulunan: string | undefined;
   for (const kanonik of sicil) {

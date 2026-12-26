@@ -1262,7 +1262,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   // ── Phase order and Blok structure (MIM-1.2 · MIM-1.3 · MIM-1.6 · KPS-SIR-A01) ──
   "ters-faz-bağımlılığı": {
-    mesaj: (p) => `The \`${a(p, "kenar")}\` edge ("${a(p, "hedef")}") on node "${a(p, "kimlik")}" contradicts the Faz order: the predecessor "${a(p, "oncul")}" sits in the later Faz "${a(p, "onculFazi")}", while the successor sits in the earlier Faz "${a(p, "ardilFazi")}". Work cannot wait for work in a later time slice; the edge was left out of the order calculation (MIM-1.2).${b(p, "tarihsel") ? " Both ends are complete, so the conflict is historical: the Blok body appears to have been handed over to a later Faz together with its finished Adım nodes." : ""}`,
+    mesaj: (p) => `Node "${a(p, "kimlik")}" has a \`${a(p, "kenar")}\` edge ("${a(p, "hedef")}") that contradicts the Faz order: the predecessor "${a(p, "oncul")}" sits in the later Faz "${a(p, "onculFazi")}", while the successor sits in the earlier Faz "${a(p, "ardilFazi")}". Work cannot wait for work in a later time slice; the edge was left out of the order calculation (MIM-1.2).${b(p, "tarihsel") ? " Both ends are complete, so the conflict is historical: the Blok body appears to have been handed over to a later Faz together with its finished Adım nodes." : ""}`,
     oneri: (p) => `Move the successor into the predecessor's Faz or a later one, or move the predecessor into an earlier Faz; if the dependency is not real, remove the edge. Example: move the successor's Blok into the \`Faz( kod: ${a(p, "onculFazi")} ) { … }\` body and keep the \`bağımlı: [ ${a(p, "oncul")} ]\` edge.`,
   },
   "erken-faz-işi": {
@@ -2384,7 +2384,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       const detay = a(p, "kusur") === "daraltmıyor"
         ? `lower authority "${a(p, "alt")}" (${a(p, "altOtorite")}) does not narrow upper rule "${a(p, "üst")}" (${a(p, "üstOtorite")})`
         : "authority is equal and the ranges are disjoint, so both cannot hold";
-      return `⊥ Constraints "${a(p, "kod")}" and "${a(p, "öteki")}" applied to node "${a(p, "kimlik")}" do NOT INTERSECT on "${a(p, "yol")}" (${detay}): ${a(p, "koşul")} ∧ ${a(p, "ötekiKoşul")} = logical bottom.`;
+      return `⊥ Node "${a(p, "kimlik")}" is under the constraints "${a(p, "kod")}" and "${a(p, "öteki")}", which do NOT INTERSECT on "${a(p, "yol")}" (${detay}): ${a(p, "koşul")} ∧ ${a(p, "ötekiKoşul")} = logical bottom.`;
     },
     oneri: () => "Move one rule's condition into a compatible range or remove one uygular binding; a conflict cannot be resolved silently, and the specification cannot lie.",
   },

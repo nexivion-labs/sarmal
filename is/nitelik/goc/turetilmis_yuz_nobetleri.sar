@@ -31,7 +31,7 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `yasa/kanon demeti (A03 formülü)` | `6a9cd977fe7a38661a5c701b3fcd4e7c1d6ec7e5d0efb638e28ebaa80bfdc66d` |
 | `oz/siniflama/kayit.json` | `ca343d8457c895a47d5bd95357245afe1215444787fb3affed66ba5c66885eda` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
-| `urun/cekirdek/src/tani-sicili.ts` | `9a60a15ac038d811544beb6091fd904c2097e8a4f622f8ad49867caf52ab7768` |
+| `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
 | `urun/cekirdek/src/mcp-metinleri.ts` | `cc57bb2fa7b8c303466bb03a93c0a21baab54fdebaa60bb1e20157ac5783b557` |
 | `urun/cekirdek/src/dil-baglami.ts` | `37212e330b73a9cf577f69ecab5134bab257b1c6403f03e169e2df5467980f69` |
 | `urun/eklenti/package.nls.tr.json` | `710c3906fd42650e902ef1ae1e86ce7d8c6b92e1a2224857a7f89eda4f2b522e` |
