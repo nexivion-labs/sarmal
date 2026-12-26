@@ -36,17 +36,10 @@ export function faults(name: string, source: string): Fault[] {
 }
 
 /**
- * 2026-12-26'da kalan yerler; her birinin sahibi başka bir Adımdır (IKD-EDT-A02, A03, A05). Sayı yalnız AZALABİLİR; dosya
- * temizlenince satırı silinir. / Spots left on 2026-12-26; other steps own them. A count may only go down.
+ * Dil sözcüğü OLMAYAN dört yer: dosya adı, görünüm kimliği, onay cümlesi, gösterim kısaltması. Sayı yalnız azalabilir.
+ * Four spots that are NO words of the language: a file name, a view id, an approval sentence, a shortened text. Counts may only go down.
  */
-const LEFT: Readonly<Record<string, number>> = {
-  // Dil sözcüğü değil: dosya adı, serbest metin, görünüm kimliği. / No words of the language: a file name, free text, a view id.
-  "durum-cekirdek.ts": 1, "panel-cekirdek.ts": 1,
-  // İkisi öyle (onay metni, sunum kısaltması), üçü değil. / Two of these are free text, three are not.
-  "onay-cekirdek.ts": 5,
-  "duzeltme.ts": 6, "ipucu-cekirdek.ts": 4, "katla.ts": 1, "takdir.ts": 1, "tamamlama.ts": 1,
-  "yolharitasi-cekirdek.ts": 1, "yolharitasi.ts": 1, "yuzey-cekirdek.ts": 2,
-};
+const LEFT: Readonly<Record<string, number>> = { "durum-cekirdek.ts": 1, "panel-cekirdek.ts": 1, "onay-cekirdek.ts": 2 };
 
 test("no source file measures a written word by its canonical name or searches it with a regular expression", () => {
   const found: Record<string, Fault[]> = {};

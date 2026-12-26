@@ -18,7 +18,7 @@ import type { Program } from "../../cekirdek/src/sozdizim.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
 import type { Tani } from "../../cekirdek/src/tani.ts";
 import { foreignWords } from "../../cekirdek/src/mixed-language.ts";
-import { YOL_METINLERI, yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
+import { yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
 import { projeGrafiCikar } from "../src/minigraf-cekirdek.ts";
 import { gorunumHtml, GORUNUMLER } from "../src/minigraf-gorunum.ts";
 import { IkonDefteri, ayarlarGorunumHtml, rayBolumuHtml, satirlarHtml, satirlariUret, sinyallerBolumuHtml, trenBolumuHtml, type AgacKaynagi } from "../src/panel-cekirdek.ts";
@@ -115,11 +115,7 @@ test("panelin dili dosyanın diline bağlı değildir / the language of the pane
   }
 });
 
-test("İngilizce panelde Türkçe sözcük kalmaz / no Turkish word is left in an English panel", (t) => {
-  // Kalan sözcükler metin kataloğundadır. Katalog b-texts ile çevrilince bu koşul kendiliğinden düşer ve sınama katılaşır.
-  // The remaining words are in the text catalogue. Once b-texts has translated it, this condition turns itself off.
-  yuzeyDiliniAyarla("en");
-  if (YOL_METINLERI.genelYasa(1).includes("kapsam")) t.todo("yuzey-metinleri.ts is not translated on this branch yet");
+test("İngilizce panelde Türkçe sözcük kalmaz / no Turkish word is left in an English panel", () => {
   for (const [face, html] of faces(ENGLISH_COMPANY, "en")) assert.deepEqual([...new Set(foreignWords(readable(html), "en"))], [], face);
 });
 

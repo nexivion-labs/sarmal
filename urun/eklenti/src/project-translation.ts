@@ -19,6 +19,7 @@ import { readFileSync, rmSync } from "node:fs";
 import { findSourceLanguage } from "../../cekirdek/src/file-language.ts";
 import { translateText, type TextEdit } from "../../cekirdek/src/translate-text.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
+import { spellings } from "./file-words.ts";
 import {
   gitContents, gitHolds, gitIndex, gitIsBusy, lockProject, Originals, otherLanguage, sarFiles, writeFileAtomic,
   type LanguageProject,
@@ -204,6 +205,9 @@ async function withGit(request: TranslationRequest, work: (original: Lang) => Pr
   } finally { running--; settlesAt = Date.now() + SETTLING_MS; unlock(); }
 }
 
+/** Okunamayan baytlarda Sarmal dosyasının izi: `kod:` ya da `id:`. / The trace of a Sarmal file in bytes that cannot be read. */
+const ID_FIELD = new RegExp(String.raw`\b${spellings("field", ["kod"])} *:`, "u");
+
 async function translateFiles({ project, language, host, storage, except }: TranslationRequest, original: Lang): Promise<{ changed: ChangedFile[]; left: LeftFile[] }> {
   const changed: ChangedFile[] = [], left: LeftFile[] = [], leftovers: string[] = [];
   const paths = await sarFiles(project, except, leftovers);
@@ -217,7 +221,7 @@ async function translateFiles({ project, language, host, storage, except }: Tran
     try {
       const bytes = readFileSync(path), disk = decode(bytes);
       const open = host.openFile(path), unsaved = open?.isDirty() ?? false;
-      if (!disk && !unsaved) { if (/\b(?:kod|id) *:/u.test(bytes.toString("latin1"))) left.push({ path, reason: "encoding" }); continue; }
+      if (!disk && !unsaved) { if (ID_FIELD.test(bytes.toString("latin1"))) left.push({ path, reason: "encoding" }); continue; }
       const before = unsaved ? open!.text() : disk!.text, mark = disk?.mark ?? "";
       const plan = planTranslation(before, language, () => !unsaved && gitHolds(index.get(path), bytes), () => {
         const old = copies.of(path, bytes) ?? stored.get(index.get(path) ?? "");
