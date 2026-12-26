@@ -790,8 +790,8 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
           onay:     "onaylandı — 2026-07-28 · Founder galeriyi inceledi ve altı eksen tipi için GEOMETRİK aileyi seçti. Founder'ın kendi cümlesi: 'tamam geometrik olsun, bu seti sakla ilerde yine bakarız, şimdilik geometrik olsun.' Dört ailenin tamamı korunur ve arşivlenir; seçim bugünün seçimidir, kapanış değildir. Beş panel simgesi AYRI bir karardır ve henüz verilmemiştir.",
           koşu:  "2026-08-04 · KAPANIŞ. Altı eksen tipi için dört ayrı aile (organik bahçe, geometrik kapsama, yapısal ağaç, sarmal marka dili) çizildi ve tek dosyalık galeri üç boyutta, açık ve koyu zeminde üretildi. Founder 2026-07-28 tarihinde galeriyi inceleyip altı eksen için GEOMETRİK aileyi seçti ve setin korunmasını hükmetti. Beş panel simgesinin ayrı bekleyen kararı 2026-08-04 gecesi verildi: Founder panel ailesi olarak da GEOMETRİK aileyi seçti; panel simgelerinin üretime taşınması sonraki halkanın işidir. Dört ailenin tamamı yirmi dokuz dosyayla tasarım artefaktı olarak korunmaktadır; set o gün geneldurum/yeni-omurga/ikon_konseptleri/ altında yaşıyordu ve 2026-08-08 tarihinde Founder hükmüyle nitelik/ikon_konseptleri/ rafına taşındı. Seçilen aile panellere, satırlara ve editör içine indirildi; Founder 4 Ağustos canlı bakışında bütünü onayladı ve Adım zincir sırasıyla kapandı.",
           bağımlı:  [ VIT-POSTA-A01 ],
-          referans: [ YUZ-4.1, YUZ-1.2, OZK-03 ],
-          üretir:   [ TSR-IKON-AILESI ],
+          referans: [ YUZ-4.1, YUZ-1.2, OZK-03, TSR-IKON-AILESI ],
+          üretir:   [ Meyve( kod: MYV-VIT-KIMLIK-A01, tür: dış-çıktı, ne: "🍎 Simge ailesi galerisi; dosyası atölye deposundadır ve açık depoya girmemiştir" ) ],
           ne:       "🎨 Altı tip ve beş panel için simge konseptleri çizdirmek, Founder'a seçtirmek. Bugün dört eksenin görsel kimliği yalnız emojidir ve panel simgeleri birbirine karışmaktadır; Founder bildirim simgesini açıkça çirkin buldu ve iki panelin aynı simgeyi taşıdığını gözle yakaladı." ) {
           görev:    [
             "Faz, Blok, Katman, AltKatman, Adım ve Meyve tipleri için dörder ayrı konsept çizdir. Dört varyant aynı fikrin dört tonu olmayacak, dört ayrı fikir olacaktır: organik bahçe metaforu, geometrik kapsama, yapısal ağaç diyagramı ve markanın kendi sarmal dilinden doğan cesur bir çizim.",
@@ -1099,7 +1099,7 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
           ]
           sınır: "yalnız Hatırlatıcı tipi zamanlaması — genel görev-takvimi/ajanda sistemi DEĞİL (Sarmal plan aracı, takvim uygulaması değil); takvim entegrasyonları kapsam dışı"
         }
-        Adım( kod: BKM-OLG-A05, durum: tamamlandı, üretir: [ KOD-DOGRULAYICI ], onay: "şerhle onaylandı — 2026-07-17 · onaylıyorum, karakter sınırını da 4000'den 7000'e yükseltelim · şablon onaylandı — 2026-07-18", bağımlı: [ TAKIM-CEKIRDEK ], referans: [ DIL-1.1 ],
+        Adım( kod: BKM-OLG-A05, durum: tamamlandı, üretir: [ KOD-DOGRULAYICI ], onay: "şerhle onaylandı — 2026-07-17 · onaylıyorum, karakter sınırını da 4000'den 7000'e yükseltelim · şablon onaylandı — 2026-07-18", bağımlı: [], referans: [ DIL-1.1 ],
           ne:    "🤝 Durum handoff formatı — durum.sar oturum-devri (handoff) şablonuna evrilir: her oturum bilgisi bir sonrakine kayıpsız, standart bölümlerle devreder (açık-iş: DURUM-HANDOFF-FORMAT · Founder backlog 2026-07-09)" ) {
           görev: "DurumKaydı şemasını handoff bölümleriyle netleştir (neredeyiz · sıradaki · açık-işler · kapı-durumu · devir-notları) + durum.sar'ı yeni şablona geçir + eski oturum özetlerinin arşiv disiplini (git geçmişi = arşiv ilkesi korunur). ⚠️ FOUNDER-ONAY ŞART: Founder 'şimdi değil, ileride' demişti — şablon önerisi hazırlanır, geçiş Founder onayıyla yapılır"
           kabul: [
@@ -2133,7 +2133,7 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
           ]
           sınır: "yalnız bu tek dosyanın kararı — ikon tasarım turu ayrı iş"
         }
-        Adım( kod: BKM-MCP-A01, durum: tamamlandı, çapa: "2026-07-12: Founder 'hepsini neden yapmıyoruz' — 6 araç tek turda kodlanıyor", bağımlı: [], üretir: KOD-MCP,
+        Adım( kod: BKM-MCP-A01, durum: tamamlandı, onay: "onaylandı — 2026-07-12 · Founder altı aracın tek turda kodlanmasını istedi: 'hepsini neden yapmıyoruz'", bağımlı: [], üretir: KOD-MCP,
           ne:    "🔌 MCP araç genişlemesi (ajan kullanım ölçümü · Sınav-3 kronolojisinden doğdu) — ajanın MCP dışına düştüğü her an bir eksik aracın izidir: 6 yeni yüzey eklenir — KAPANIŞ 2026-07-12: sunucu 0.6.0, 13 araç; 6 yeni yüzey + 7 uçtan-uca test (çıktı-eşitliği/idempotenlik/dar-sınır kanıtlı) + kapi_kapsami MCP-ekleri tablosu; durum-guncelle enum'u KANONDAN akar" ) {
           görev: "MCP sunucusuna altı araç ekle: ① denetle-proje{dizin} — CLI TAM-denetimini alt-süreç olarak koş ve çıktıyı aynen döndür (tek-kaynak: aynı komut; saf refaktör RAY-3 önkoşulu olarak ayrı işte kalır) ② etki{kod,dizin} — etkiCoz ile doğrudan+geçişli etkilenenleri listele ③ bul{metin,dizin} — düğüm adı/kodu/niyetinde metin ara (⌘T'nin ajan hâli; KOD bilinmeyenin giriş kapısı) ④ bicimle{kaynak} — bicimle çekirdeğini eklentiden çekirdeğe taşı ve BÇ-standart metni döndür (dosya yazmaz) ⑤ prizma{kaynak,yuz} — json/yaml/xml/md yüzleri ⑥ durum-guncelle{dizin,kod,durum} — İLK YAZAN ARAÇ (Founder onayı 2026-07-12): yalnız Adım'ın durum alanını, yalnız geçerli enum değerine, satirdaDegerDegistir ile günceller. Her araca ajan alışkanlık-tetiği yaz; kapi_kapsami tablosuna satırları ekle",
           kabul: [
@@ -2292,7 +2292,7 @@ Kod( kod: KOD-UZAK-YAYIN, dosya: "urun/cekirdek/uzak-yayin/package.json", ne: "�
           sınır: "Karar metinlerine dokunulmaz — kapı yalnız halef kenarının sağlığını ölçer"
           koşu:  "2026-07-16 · kapı denetci.ts'e kodlanıp canlıya alındı (Founder istişaresiyle; sarmal.ts denetiminde koşuyor). NOT (2026-07-18 · RF-T6-A01 geriye-dönük ilan): bu Adım kod plandan önce yaşamıştı — karşılıksız-metin-atfı bekçisi kod yorumlarındaki BKM-KRR-B02 izini yakalayınca plan kaydı dürüstçe buraya işlendi (kod plandan önde durumu kapandı)"
         }
-        Adım( kod: BKM-EKL-A03, durum: tamamlandı, bağımlı: [ TAKIM-EKLENTI ], referans: [ YUZ-1.2 ], üretir: [ KOD-EKL-EKLENTI ],
+        Adım( kod: BKM-EKL-A03, durum: tamamlandı, bağımlı: [], referans: [ YUZ-1.2 ], üretir: [ KOD-EKL-EKLENTI ],
           ne:    "🩹 Problems paneli sayı dalgası onarımı (Founder saha bulgusu 2026-07-20: 'uyarılar sürekli değişiyor, 57 mi 63 mü?'). Çözülen problem: panel tanı sayısı iki değer arasında sürekli oynuyordu; kök neden — tek-dosya yolu (denetle, yazarken anında) yalnız o dosyanın kendi tanılarını (tanila) yayınlıyor, oysa proje taraması (denetleHepsi) tanila + ÇAPRAZ tanıları (dayanaksız-kural gibi yalnız tam grafta hesaplananlar) yayınlıyordu; bir tuş vuruşu o dosyanın çapraz tanılarını panelden düşürüyor (63→57), debounce'lu tarama geri getiriyor (57→63). İki değer de eksikti: stabil gerçek her ikisinden büyüktür (çapraz tanılar dosyanın gerçek borcudur)" ) {
           görev: [
             "Son taramanın çapraz tanılarını dosya başına önbelleğe al (caprazOnbellek); tek-dosya yolu düzenlerken tanila + önbellekteki çapraz tanıları birlikte yayınlar — panel sayısı düzenlemede sabit kalır",
@@ -6991,7 +6991,7 @@ sessizce körleşmez.
             "Beklemedeki bir Adımın kapısı onay sayacını ve dış rozeti artırmaz, geliştirmedeki bir Adımın kapısı artırır; bunu bir nöbet ölçer."
           ]
           sınır: "Tanıların ve kayıtların sayım kuralı değişmez; değişen yalnız görünürlük, dış rozetin neyi topladığı ve onay sayacının yalnız kararı bugün verilebilecek kapıları sayması kuralıdır."
-          üretir: [ KOD-KAPSAM-SAYACI, KOD-SNM-KAPSAM-SAYACI, KOD-SNM-VSC-KAPSAM-SAYACI, KOD-ONAY-CEKIRDEK, KOD-POSTA-PANEL, KOD-MAKINIST, KOD-DURUM-CUBUGU, KOD-EKL-EKLENTI, KD-GOC-YUZEY-METINLER, KOD-SNM-KABUK-DAVRANIS, KOD-SNM-POSTA, KOD-SNM-ONAY-YUZEYLERI, KOD-SNM-SORUNLAR-PANELI, SN-GOC-YUZEY-AYRIM, KOD-EKL-ESBUILD-SINAMA, KOD-PRF-KABUK-KOPRU ]
+          üretir: [ KOD-KAPSAM-SAYACI, KOD-SNM-KAPSAM-SAYACI, KOD-SNM-VSC-KAPSAM-SAYACI, KOD-ONAY-CEKIRDEK, KOD-POSTA-PANEL, KOD-MAKINIST, KOD-DURUM-CUBUGU, KOD-EKL-EKLENTI, KD-GOC-YUZEY-METINLER, KOD-SNM-KABUK-DAVRANIS, KOD-SNM-POSTA, KOD-SNM-ONAY-YUZEYLERI, KOD-SNM-SORUNLAR-PANELI, KOD-SNM-YUZEYLER, KOD-EKL-ESBUILD-SINAMA, KOD-PRF-KABUK-KOPRU ]
           koşu: Koşum( kod: KSM-PNL-A08, tarih: 2026-10-28, mühür: COMPLETED, model: "claude-opus-5-5", kanıt: "kontrolcü sırayla koşturdu: eklenti süiti 1165/1165, tip ve dil temiz · üretici: gerçek VS Code süiti 79/79, çatı görsel kontrolü 805/805 · on bozmanın onu yakalandı", ne: "Onay sayacı yalnız Adımı geliştirmede ya da doğrulanmamış olan kapıları sayar; beklemedeki kapılar Makinist'te ayrı bir İleride onay isteyecek grubunda durur ve hiçbir sayaca girmez. Dış rozet yalnız onay, Dur ve ateşlemiş hatırlatıcı toplamını gösterir, sayıların ipucu kapsamı adıyla yazar ve Sorunlar ayarı kapalıyken durum çubuğuna Dur ve Dikkat girdisi döner. Yol üstünde onay defterinin değişiklik izinin kapı durumunu taşımadığı ve geliştirmeye geçen kapının sayaçlara yansımadığı kusuru giderilmiştir." )
         }
       }

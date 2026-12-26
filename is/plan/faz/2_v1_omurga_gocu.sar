@@ -989,8 +989,8 @@ Faz( kod: FAZ-GOC-V1, ad: "V1 Omurga Göçü", hedefTarih: "2026-08-07" ) {
             "Kapı kabulünden sonra `geri/omurga-v1-goc-yuzey` açıklamalı geri-dönüş etiketi konur ve etiket listesinde doğrulanır.",
             "Dalın ana gövdeye birleştirilmesi yalnız Founder'ın yazılı onayıyla yapılır; bu Adım birleştirme yapmaz."
           ]
-          bağımlı:  [ GOC-YUZEY-A90, VIT-GRAF-A10, MDR-A06 ]
-          referans: [ STR-2, STR-2.1, YAS-4.1, ORK-3.3 ]
+          bağımlı:  [ GOC-YUZEY-A90, MDR-A06 ]
+          referans: [ VIT-GRAF-A10, STR-2, STR-2.1, YAS-4.1, ORK-3.3 ]
           üretir:   [
             // KÜRASYON (GOC-A08 · KRS-04 · 2026-08-27): bu kayıt laboratuvar deposunda kalır (nitelik/goc/yuzey_devir_kaydi.sar); açık depoda dosya beyanı düşürüldü.
             Veri( kod: VR-GOC-YUZEY-DEVIR,
@@ -1755,8 +1755,8 @@ Faz( kod: FAZ-GOC-V1, ad: "V1 Omurga Göçü", hedefTarih: "2026-08-07" ) {
             "Kapı kabulünden sonra `geri/omurga-v1-goc-belge` açıklamalı geri-dönüş etiketi konur ve etiket listesinde doğrulanır.",
             "Dalın ana gövdeye birleştirilmesi yalnız Founder'ın yazılı onayıyla yapılır; bu Adım birleştirme yapmaz."
           ]
-          bağımlı:  [ GOC-BELGE-A90, RF-T4-A01 ]
-          referans: [ STR-1.2, STR-2, STR-2.1, STR-5, YAS-4.1, ORK-3.3 ]
+          bağımlı:  [ GOC-BELGE-A90 ]
+          referans: [ RF-T4-A01, STR-1.2, STR-2, STR-2.1, STR-5, YAS-4.1, ORK-3.3 ]
           üretir:   [
             Altyapı( kod: ALT-GOC-BELGE-FINAL,
               ne: "Yedi kapılı göçün final kaydı ile çapraz harita, göç planı ve bayat türevin mühürlü arşivi — hedef konum plana gömülmez, yalnız Karar F kaydından tüketilir (repo dışı)." )

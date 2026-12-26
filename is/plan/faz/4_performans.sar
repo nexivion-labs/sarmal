@@ -105,7 +105,7 @@ Faz( kod: FAZ-2026-PERFORMANS, ad: "Performans Denetim Mevsimi", hedefTarih: "20
       AltKatman( kod: ALT-PRF-EKLENTI-IZLEME, departman: sınama, ad: "İzleyici ve Denetim Performansı",
         ne: "🍃 Ölçüm merceğinden saha teyidine kadar tüm izleyici/denetim/panel performans onarımlarının toplandığı tek konu dalı" ) {
 
-        Adım( kod: PRF-A01, durum: tamamlandı, takdir: "Tebrikler, harika işçilik çıkarmışsınız - Ellerinize sağlık...", bağımlı: [ TAKIM-EKLENTI ], referans: [ SRN-IDE-KASMA-SOL-KOSUSU, SRN-RAY-GECIKME ], üretir: [ KOD-PERFORMANS, KOD-SNM-PERFORMANS, KOD-EKL-EKLENTI ],
+        Adım( kod: PRF-A01, durum: tamamlandı, takdir: "Tebrikler, harika işçilik çıkarmışsınız - Ellerinize sağlık...", bağımlı: [], referans: [ SRN-IDE-KASMA-SOL-KOSUSU, SRN-RAY-GECIKME ], üretir: [ KOD-PERFORMANS, KOD-SNM-PERFORMANS, KOD-EKL-EKLENTI ],
           ne:    "🔬 Ölçüm merceğini kurmak. Sorun kaydının ilk şartı ölçümdür: kasmanın kaynağı bugün yalnız kod okumasına dayalı şüphedir; hangi izleyicinin kaç olay ürettiği ve bir tam-proje denetiminin kaç milisaniye sürdüğü hiçbir yerde görünmez. Bu Adım 'Sarmal Performans' çıktı kanalını ve olay/süre sayaçlarını kurar — tanı bu kanaldan okunur, onarımın önce/sonra karşılaştırması da aynı kanaldan yapılır" ) {
           görev: [
             "performans.ts modülünü doğur: 'Sarmal Performans' çıktı kanalı + sayaç toplayıcı (izleyici başına olay sayısı · süzülen olay sayısı · denetim tetik kaynağı · denetleHepsi süresi ve dosya sayısı · atlanan/ertelenen denetim sayısı)",
