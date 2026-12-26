@@ -18,6 +18,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { parseWithWords } from "./ayristirici.ts";
+import type { Word } from "./ayristirici.ts";
 import { belirtecle, SozDizimHatasi } from "./belirtec.ts";
 import { bicimle, valueColumnGroups } from "./bicimle.ts";
 import type { Deger, Dugum, Param } from "./sozdizim.ts";
@@ -121,7 +122,7 @@ function convert(source: string, lang: Lang, mode: TranslateMode): Conversion {
     if (label) { edits[i]!.push(label); changed++; }
   });
   if (mode === "default" && changed > 0) {
-    alignValues(program.bildirimler, lines, layout, nextLength, edits);
+    alignValues(program.bildirimler, words, lines, layout, nextLength, edits);
     moveHangingLines(lines, layout, edits);
     alignComments(lines, layout, edits);
   }
@@ -265,9 +266,9 @@ function fieldGroups(roots: readonly Dugum[], lines: readonly string[]): Param[]
   return groups;
 }
 
-function isFormatted(lines: readonly string[]): boolean {
+function isFormatted(lines: readonly string[], words: readonly Word[]): boolean {
   const text = lines.join("\n").trimEnd();
-  return bicimle(text, "\n").trimEnd() === text;
+  return bicimle(text, "\n", words).trimEnd() === text;
 }
 
 /** Alanın adı, yeni adı ve değerden önceki boşluğu. / Name, new name and the spaces before the value of a field. */
@@ -280,7 +281,7 @@ interface Cell { line: number; opensLine: boolean; name: number; next: number; p
  * alone unless the rest of the file is written in columns. A formatted file keeps the column rule of the formatter,
  * so it is still formatted after the translation.
  */
-function alignValues(roots: readonly Dugum[], lines: readonly string[], layout: Layout, nextLength: ReadonlyMap<string, number>, edits: Edit[][]): void {
+function alignValues(roots: readonly Dugum[], words: readonly Word[], lines: readonly string[], layout: Layout, nextLength: ReadonlyMap<string, number>, edits: Edit[][]): void {
   const cell = (p: Param): Cell | undefined => {
     const line = lines[p.satir - 1]!, name = writtenForm(p).length, end = p.sutun - 1 + name;
     const m = /^\s*:( *)/u.exec(line.slice(end));
@@ -302,7 +303,7 @@ function alignValues(roots: readonly Dugum[], lines: readonly string[], layout: 
 
   const cells = new Map(all.flat().filter((c) => c.opensLine).map((c) => [c.line, c]));
   const formatted = valueColumnGroups(lines, layout.frozen).map((g) => g.map(({ row }) => cells.get(row)));
-  if (formatted.length > 0 && formatted.every((g) => g.every((c) => c !== undefined)) && isFormatted(lines)) {
+  if (formatted.length > 0 && formatted.every((g) => g.every((c) => c !== undefined)) && isFormatted(lines, words)) {
     for (const g of formatted) align(g as Cell[]);
     const done = new Set(formatted.flat().map((c) => c!.line));
     groups = groups.filter((g) => !g.some((c) => done.has(c.line)));

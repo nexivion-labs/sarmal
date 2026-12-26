@@ -258,7 +258,7 @@ test("deponun her .sar dosyası İngilizceye çevrilip geri döner / every .sar 
     assert.equal(back.replace(/ +/gu, ""), source.replace(/ +/gu, ""), `${file}: fark yalnız boşluktur / only spaces differ`);
     const a = source.split("\n"), b = back.split("\n");
     assert.deepEqual(t.inexactLines, a.flatMap((line, i) => (line === b[i] ? [] : [i + 1])), file);
-    if (normal(source) && t.text.split("\n").every((line) => line.length <= 100)) assert.ok(normal(t.text), `${file}: biçimli dosya biçimli kalır / still formatted`);
+    if (normal(source)) assert.ok(normal(t.text), `${file}: biçimli dosya biçimli kalır / still formatted`);
   }
   assert.ok(read > 100, `yalnız ${read} dosya okundu`);
   assert.ok(inexact.length <= read * 0.05, `boşluğu birebir dönmeyen dosya arttı / more inexact files: ${inexact.join(", ")}`);

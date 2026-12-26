@@ -11,7 +11,18 @@
 //       · kullanıcının SÜTUN HİZALAMASI
 //       (yalnız satır-başı girinti değişir; iç boşluk `kod:   ANA` korunur).
 //   Belirteç (belirtec.ts) kurallarını birebir aynalar: string · // · /* */.
+//
+//   İKİ DİL (IKD-DIL-A04): 100 sütun sınırı asıl Türkçe sözcüklerle ölçülür; böylece bir
+//   dosya ve öteki dildeki ikizi aynı yerden bölünür. Hizalama dosyadaki sözcükle yapılır.
+//   TWO LANGUAGES: the 100-column limit is measured with the canonical Turkish words, so a
+//   file and its twin in the other language break at the same places. Columns are aligned
+//   with the words of the file.
 // ═══════════════════════════════════════════════════════════════════════════
+
+import { parseWithWords } from "./ayristirici.ts";
+import type { Word } from "./ayristirici.ts";
+import { belirtecle } from "./belirtec.ts";
+import { sourceLanguage } from "./file-language.ts";
 
 /** Sarmal .sar biçim standardı: 1 kat = 2 boşluk (BÇ · dile ait, sabit). */
 const GIRINTI = "  ";
@@ -30,8 +41,11 @@ function basKapaticiSay(isk: string): number {
   return n;
 }
 
-/** Kaynağı satır-tabanlı, güvenli biçimlendir. */
-export function bicimle(kaynak: string, eol: string): string {
+/**
+ * Kaynağı satır-tabanlı, güvenli biçimlendir. Sözcükleri zaten okumuş olan çağıran onları verir, dosya ikinci kez okunmaz.
+ * Formats the source line by line. A caller that has read the words already hands them over, so the file is not read twice.
+ */
+export function bicimle(kaynak: string, eol: string, words?: readonly Word[]): string {
   const satirlar = kaynak.split(/\r?\n/);
   const cikti: string[] = [];
   // KPS-SIR-A05: birinci geçişin DEĞER İÇİ bulduğu satırlar (belge bloğu, """ ve
@@ -40,7 +54,9 @@ export function bicimle(kaynak: string, eol: string): string {
   // kestirim çok satırlı düz dizginin devam satırını parametre sanıp boşluğunu
   // değiştirir ve değer sessizce bozulur (DIL-2.2).
   const koru: boolean[] = [];
-  const ekle = (s: string, k: boolean): void => { cikti.push(s); koru.push(k); };
+  const origin: number[] = [];   // çıktı satırının kaynaktaki satırı / source line of every output line
+  let row = -1;
+  const ekle = (s: string, k: boolean): void => { cikti.push(s); koru.push(k); origin.push(row); };
   let derinlik = 0;      // açık süs/paren/köşe sayısı
   let blokYorum = false; // /* ... */ içindeyiz
   let ucluDizgi = false; // """ ... """ içindeyiz (DIL-2.2 — içerik AYNEN korunur)
@@ -49,6 +65,7 @@ export function bicimle(kaynak: string, eol: string): string {
   let bosKosusu = 0;     // ardışık boş satır sayacı
 
   for (const ham of satirlar) {
+    row++;
     // -->| belge bloğu (DIL-2): içerik HİÇ dokunulmaz — şekillerdeki [ ] { }
     // derinliği bozmasın, girinti/boş-satır kuralları MD'yi ezmesin (DIL-2.2).
     if (belgeBlok) {
@@ -125,10 +142,11 @@ export function bicimle(kaynak: string, eol: string): string {
   }
 
   // Baş ve son boş satırları at.
-  while (cikti.length && cikti[0] === "" && !koru[0]) { cikti.shift(); koru.shift(); }
-  while (cikti.length && cikti[cikti.length - 1] === "" && !koru[koru.length - 1]) { cikti.pop(); koru.pop(); }
+  while (cikti.length && cikti[0] === "" && !koru[0]) { cikti.shift(); koru.shift(); origin.shift(); }
+  while (cikti.length && cikti[cikti.length - 1] === "" && !koru[koru.length - 1]) { cikti.pop(); koru.pop(); origin.pop(); }
 
   // 2. geçiş: SATIR_SINIRI'nı aşan parametre listelerini alt alta kır.
+  const extra = canonicalExtra(kaynak, words, satirlar, cikti, koru, origin);
   const sigdirilmis: string[] = [];
   const sigdirKoru: boolean[] = [];
   for (let i = 0; i < cikti.length; i++) {
@@ -137,12 +155,48 @@ export function bicimle(kaynak: string, eol: string): string {
     // aynı sınırı taşımak zorundadır; aksi hâlde uzun bir PromQL ya da tablo
     // satırı Sarmal parametresi sanılıp virgülden parçalanır.
     if (koru[i]) { sigdirilmis.push(satir); sigdirKoru.push(true); continue; }
-    for (const p of satiriSigdir(satir)) { sigdirilmis.push(p); sigdirKoru.push(false); }
+    for (const p of satiriSigdir(satir, extra(i))) { sigdirilmis.push(p); sigdirKoru.push(false); }
   }
 
   // 3. geçiş (YUZ-3 · VIT-K77-A04): iki-nokta hizalama — aynı girintideki ardışık
   // parametre satırlarında değerler tek hizada başlar.
   return ikiNoktaHizala(sigdirilmis, sigdirKoru).join(eol);
+}
+
+/**
+ * Her çıktı satırının, asıl Türkçe sözcüklerle yazılsaydı kaç sütun uzun olacağı. Türkçe satırda sıfırdır.
+ * Hizalı bir kümede ad kısalınca boşluk uzar; o fark da sayılır. Ayrıştırılamayan İngilizce dosyada ölçü yoktur ve
+ * hiçbir satır bölünmez, çünkü bölünen satır geri birleşmez.
+ * How many columns longer every output line would be with the canonical Turkish words; zero for a Turkish line. In an
+ * aligned group the spaces grow when the name shrinks, and that counts too. An English file that does not parse cannot
+ * be measured, so no line of it is broken: a broken line is never joined again.
+ */
+function canonicalExtra(source: string, words: readonly Word[] | undefined, lines: readonly string[], output: readonly string[], keep: readonly boolean[], origin: readonly number[]): (row: number) => number {
+  const line = new Map<number, number>(), name = new Map<number, number>();
+  try {
+    for (const w of words ?? parseWithWords(belirtecle(source)).words) {
+      const difference = w.canonical.length - w.written.length;
+      if (difference === 0) continue;
+      line.set(w.line - 1, (line.get(w.line - 1) ?? 0) + difference);
+      const text = lines[w.line - 1]!;
+      if (text.length - text.trimStart().length === w.column - 1) name.set(w.line - 1, difference);
+    }
+  } catch {
+    return isEnglish(source) ? () => -Infinity : () => 0;
+  }
+  if (line.size === 0) return () => 0;
+  const spaces = new Map<number, number>();
+  for (const group of valueColumnGroups(output, keep)) {
+    const cells = group.map((g) => ({ row: g.row, name: g.name, canonical: g.name + (name.get(origin[g.row]!) ?? 0), pad: PARAM_SATIRI.exec(output[g.row]!)![3]!.length }));
+    if (!cells.every((c) => c.name + c.pad === cells[0]!.name + cells[0]!.pad)) continue;
+    const widest = Math.max(...cells.map((c) => c.canonical)), gap = Math.min(...cells.map((c) => c.pad));
+    for (const c of cells) spaces.set(c.row, widest - c.canonical + gap - c.pad);
+  }
+  return (row) => (line.get(origin[row]!) ?? 0) + (spaces.get(row) ?? 0);
+}
+
+function isEnglish(source: string): boolean {
+  try { return sourceLanguage(source, "tr") === "en"; } catch { return false; }
 }
 
 // ── yapısal girinti farkı (KPS-SIR-A02 · girinti-yapı-uyumsuz) ─────────────────
@@ -204,7 +258,7 @@ export function girintiYapiFarklari(kaynak: string): GirintiFarki[] {
 //    anahtara göre tek sütunda başlar (kanon okunabilirlik standardı). Yalnız
 //    iki-nokta SONRASI boşluk değişir (anlam/AST birebir); """ içi, belge bloğu
 //    (-->| |<--) ve // yorumlar DOKUNULMAZ. İdempotent: ikinci koşu aynı çıktı.
-const PARAM_SATIRI = /^(\s*)([\p{L}_][\p{L}\p{N}_]*):\s+(\S.*)$/u;
+const PARAM_SATIRI = /^(\s*)([\p{L}_][\p{L}\p{N}_]*):(\s+)(\S.*)$/u;
 
 /**
  * Değerleri tek sütunda başlaması gereken satır grupları (en az iki satır). Dönüştürücü de aynı kuralı
@@ -239,7 +293,7 @@ function ikiNoktaHizala(satirlar: string[], koru: boolean[]): string[] {
     const enUzun = Math.max(...grup.map((g) => g.name));
     for (const { row } of grup) {
       const m = out[row].match(PARAM_SATIRI)!;
-      out[row] = m[1] + m[2] + ":" + " ".repeat(enUzun - m[2].length + 1) + m[3];
+      out[row] = m[1] + m[2] + ":" + " ".repeat(enUzun - m[2].length + 1) + m[4];
     }
   }
   return out;
@@ -249,8 +303,9 @@ function ikiNoktaHizala(satirlar: string[], koru: boolean[]): string[] {
 // `Ad( a: x, b: y, … )` / `Ad( … ) {` kalıbındaki UZUN satırı parametre-başına-
 // satır biçimine açar. GÜVENLİ sınırlar: yorum içeren, tek parametreli ya da
 // kalıba uymayan satıra DOKUNULMAZ. String/parantez farkındalıklı tarama.
-function satiriSigdir(satir: string): string[] {
-  if (satir.length <= SATIR_SINIRI) return [satir];
+// `extra`: satır asıl Türkçe sözcüklerle kaç sütun uzun olurdu. / How much longer the line is in canonical words.
+function satiriSigdir(satir: string, extra: number): string[] {
+  if (satir.length + extra <= SATIR_SINIRI) return [satir];
   if (satir.includes('"""')) return [satir];   // çok-satırlı değer sınırı — dokunma (DIL-2.2)
 
   const es = /^(\s*)((?:[\p{L}_][\p{L}\p{N}_]*:\s+)?(?:cagir\s+)?[\p{L}_][\p{L}\p{N}_-]*)\(\s?(.*)$/u.exec(satir);
