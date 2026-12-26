@@ -15,7 +15,7 @@
 
 // ── Dil çekirdeği: metin → ağaç ──────────────────────────────────────────────
 Kod( kod: KOD-BELIRTEC, dosya: "urun/cekirdek/src/belirtec.ts",
-  ne: "🍎 Belirteçleyici (lexer) — .sar metnini belirteçlere böler (UTF-8/emoji-güvenli)" )
+  ne: "🍎 Belirteçleyici (lexer) — .sar metnini belirteçlere böler (UTF-8/emoji-güvenli) · Bu dosyanın buraya taşınan eski kimlikleri: KOD-PRF-BELIRTEC-DILIM — Blok dilimleme ve emoji kısa devresi (PRF-MK-A04 ürünü)" )
 Kod( kod: KOD-AYRISTIRICI, dosya: "urun/cekirdek/src/ayristirici.ts",
   ne: "🍎 Ayrıştırıcı (parser) — belirteçlerden Dugum ağacı kurar" )
 Kod( kod: KOD-SOZDIZIM, dosya: "urun/cekirdek/src/sozdizim.ts",
@@ -24,12 +24,14 @@ Kod( kod: KOD-TANI, dosya: "urun/cekirdek/src/tani.ts",
   ne: "🍎 Tanı tipi — Türkçe, konumlu, öneri taşıyan drift bulgusu (hata·uyarı·bilgi)" )
 
 // ── Denetim motoru: ağaç → tanı ──────────────────────────────────────────────
+Kod( kod: KOD-DAG, dosya: "urun/cekirdek/src/dag.ts",
+  ne: "🍎 Bağımlılık grafı — .sar ağaçlarından düğümleri ve kenarları kurar, topolojik sırayı, seçilebilir Adımları ve karneyi hesaplar · Bu dosyanın buraya taşınan eski kimlikleri: KOD-DAG-YIGIN — Topolojik sıranın asgari yığınla koşması — çatıda bin dokuz yüz altmış yediden üç virgül dört milisaniyeye; çıkarma anı doğrulaması PRF-KP-B02 ile gelir (PRF-A06 ürünü · 2026-08-29); KOD-KARNE-URUN-KAPSAMI — Karne özetinin ürün kapsamı — karneOzeti örnek dünyasındaki (INDEKS_DISI) Adımları durum sayaçlarına almaz; karne satırı ürün ağacının gerçeğini söyler (KPN-A05 ürünü · OGR-5); KOD-KPS-FAZ-CEVRIMI — Proje çevrimi — bir plan dosyasının yaşadığı Proje kökünü o dosyanın üst kademesiz plan düğümlerine kapsayan olarak normalize eden gövde; mevsim normalizasyonunun ikizidir, klasörden Projeye çözümü kimlik modülünün tek kaynağından okur ve bağı yalnız plan kademelerine indirir" )
 Kod( kod: KOD-DOGRULAYICI, dosya: "urun/cekirdek/src/dogrulayici.ts",
-  ne: "🍎 Doğrulayıcı — şema·enum·sarma·kimlik·zorunlu-kenar dosya-içi denetimi" )
+  ne: "🍎 Doğrulayıcı — şema·enum·sarma·kimlik·zorunlu-kenar dosya-içi denetimi · Bu dosyanın buraya taşınan eski kimlikleri: KOD-CIPLAK-KATMAN — MIM-1 çıplak-adımlı-katman bekçisi — Katman doğrudan Adım taşırsa BİLGİ tanısı (ideal: Katman→AltKatman→Adım); tek-çocuk Katman{1 Adım} emekli + derin-dal 3→4+ + CLI tek-özet sinyal hijyeni (denetim.ts); KOD-PRF-DOGRULAYICI-MEMO — Ad biçimi denetiminin ilk karakter memosu (PRF-MK-A02 ürünü)" )
 Kod( kod: KOD-DENETCI, dosya: "urun/cekirdek/src/denetci.ts",
-  ne: "🍎 Denetçi — spec↔disk drift kapısı (kayıp-yapı · kırık-referans · yetim-meyve)" )
+  ne: "🍎 Denetçi — spec↔disk drift kapısı (kayıp-yapı · kırık-referans · yetim-meyve) · Bu dosyanın buraya taşınan eski kimlikleri: KOD-DAYANAK-NOBETI — Dayanak nöbet ailesi (RF-T6-A02 ürünü) — dayanakTanilari (hedef-tür · halef · yeniden-açılan dayanaksız-kural bilgi tanısı Sol cümlesiyle) + dayanaksizKararlar ters envanteri; beyan mekanizması dogrulayici.ts (dayanaksız: gerekçe — beyanliDayanaksizKurallar), kenar kaydı dag.ts (kuralTanım düğümleri + dayanıyor/dayananlar); KOD-HIYERARSI — Yapısal-hiyerarşi bekçisi (hiyerarsiTanilari) — fazsız-blok + katmansız-adım: Faz→Blok→Katman→Adım tam zincir zorlaması (MIM-1 Karar② sıkılaştırma; UYARI/kademeli MIM-1) + kullanımsız-tip DOGFOOD-ONLY süzgeci (dış-proje gürültü kapandı) — Founder canlı dogfood 2026-07-14; KOD-PRF-DENETCI-DISK — `programlariYukle` disk parametresi, ham dönüşü ve strateji ön denetimi (PRF-MK-A02 ve PRF-MK-A03 ürünü); KOD-YERSIZ-KACIS-NOBETI — Yersiz teknoloji kaçışı nöbeti — zemin ilanlı Projede ya da zemin bağıyla birlikte teknolojiBağımsız taşıyan Katmanı uyarır; kapsam ORK-4 sınırıyla çizilir, çağır köprüsü meşru kapsamdır ve katmansız-teknoloji nöbetiyle aynı zemin ölçümünü okur (BKM-OLG-A11); TAN-ACIK-ADIM — açık-adım tanısı + motor-susmaz kapanış — beklemede/geliştirmede Adım neden'iyle gündemde, iş bitene dek motor susmaz (Founder 2026-07-14)" )
 Kod( kod: KOD-DENETIM, dosya: "urun/cekirdek/src/denetim.ts",
-  ne: "🍎 Saf denetim çekirdeği (SEF-L3-A37) — denetleme koşumu veri döndürür (konsolsuz·süreçsiz); CLI kabuğu ve runtime aynı çekirdeği çağırır" )
+  ne: "🍎 Saf denetim çekirdeği (SEF-L3-A37) — denetleme koşumu veri döndürür (konsolsuz·süreçsiz); CLI kabuğu ve runtime aynı çekirdeği çağırır · Bu dosyanın buraya taşınan eski kimlikleri: KOD-PRF-DENETIM-DISK — Disk anlık görüntüsünün ve ham metin haritasının tek kez alınıp paylaşılması (PRF-MK-A03 ürünü)" )
 Kod( kod: KOD-YONERGE-IKIZI, dosya: "urun/cekirdek/src/yonerge-ikizi.ts",
   ne: "🍎 Yönerge ikizi nöbeti (KYN-MTR-A02) — çalışma alanı kökündeki CLAUDE.md ile AGENTS.md bayt özdeşliğini zorlar; ayrışmayı satır adresiyle bildirir, sınır gereği EŞİTLEMEZ" )
 Kod( kod: KOD-RAF-HARITASI, dosya: "is/nitelik/raf_baglanma_haritasi.sar",
@@ -73,7 +75,7 @@ Kod( kod: KOD-SEF, dosya: "urun/cekirdek/src/sef.ts",
 Kod( kod: KOD-DONGU, dosya: "urun/cekirdek/src/dongu.ts",
   ne: "🍎 ŞEF çekirdek döngüsü — üret→denetle→yama→karar; izolasyon+sahte-yeşil avı (SEF-L3-K2)" )
 Kod( kod: KOD-OGRET, dosya: "urun/cekirdek/src/ogret.ts",
-  ne: "🍎 Karşılama kartı — sarmal ogret: kanondan üretilen ilk-temas kartı (minimal geçerli dosya + dört eksen + koni + zorunlu kenarlar · DVR-A01, OGR-2.2)" )
+  ne: "🍎 Karşılama kartı — sarmal ogret: kanondan üretilen ilk-temas kartı (minimal geçerli dosya + dört eksen + koni + zorunlu kenarlar · DVR-A01, OGR-2.2) · Bu dosyanın buraya taşınan eski kimlikleri: KOD-OGRET-CEKIRDEK — Karşılama kartı üreticisi — kart kanondan iki dilde derlenir; sabit anlatım metinleri İngilizce hane taşır, MINIMAL_PLAN örneğinin .sar kodu Türkçe kalır" )
 Kod( kod: KOD-KONIYAZ, dosya: "urun/cekirdek/src/koniYaz.ts",
   ne: "🍎 runtime→plan geri-yazımı — mühür→durum eşlemesi (YAS-4) + koşu kaydı; kilitli tek-yazar (STR-4)" )
 Kod( kod: KOD-SOZLESME, dosya: "urun/cekirdek/src/sozlesme.ts",
@@ -89,13 +91,13 @@ Kod( kod: KOD-MUZAKERE, dosya: "urun/cekirdek/src/muzakere.ts",
 
 // ── Kabuk + köprüler ─────────────────────────────────────────────────────────
 Kod( kod: KOD-CLI, dosya: "urun/cekirdek/src/sarmal.ts",
-  ne: "🍎 CLI girişi — denetle·sira·sef·lig·agac·yansıt… tüm komut kabuğu" )
+  ne: "🍎 CLI girişi — denetle·sira·sef·lig·agac·yansıt… tüm komut kabuğu · Bu dosyanın buraya taşınan eski kimlikleri: KOD-CLI-DENETLE-K107 — Denetim çıktısının OGR-5 hizası — motor-susmaz gündemi ürün ağacına bakar, örnek dünyası ayrı bilgi satırıyla raporlanır (KPN-A05 ürünü); KOD-CLI-KAPISI — Komut satırı yardım ve bilinmeyen-komut kapısı — --help/-h/help dalları ile tanınmayan alt komutlar, ham Node yığın izi basmadan sef/kilitle deseniyle karşılanır; yalnızca-MCP sekiz komutun CLI davranışı da bu kapıdan karar bulur (BKM-CLI-A01). Aynı dosya ÇIKIŞ KAPISINI da taşır: çıkış akışlarının tanıtıcısı dağıtıcıdan önce bloklamaya alınır, böylece doksan iki süreç sonlandırma çağrısının hiçbiri kuyrukta bekleyen çıktıyı düşüremez (HTR-YANSIT-JSON-BORUDA-KIRPILIYOR)" )
 Kod( kod: KOD-MCP, dosya: "urun/cekirdek/src/mcp.ts",
   ne: "🍎 MCP sunucusu — ajanın Sarmal-gözü (denetle·kurallar·siniflama·basla·sef·gezin)" )
 Kod( kod: KOD-DEGER-YAZ, dosya: "urun/cekirdek/src/deger-yaz.ts",
   ne: "🍎 Quote-güvenli değer yazıcı — durumYaz+takdir tek yardımcıda (EKL-F9-A09)" )
 Kod( kod: KOD-KIMLIK, dosya: "urun/cekirdek/src/kimlik.ts",
-  ne: "🍎 Kimlik indeksi — kod→tanım+atıf konum haritası; ÜÇ YÜZ tek çekirdek: eklenti F12/⇧F12 · MCP gezin · CLI gezin (EKL-F11-A01/A05)" )
+  ne: "🍎 Kimlik indeksi — kod→tanım+atıf konum haritası; ÜÇ YÜZ tek çekirdek: eklenti F12/⇧F12 · MCP gezin · CLI gezin (EKL-F11-A01/A05) · Bu dosyanın buraya taşınan eski kimlikleri: KOD-KPN-KIMLIK — Kimlik indeksinin varlık/şablon sınır bilinci — gezinmeSuzgeci (ürün gezinmesi ders kopyasından arınır, YAS-3.3 varlık sınırı) + bolgeEtiketi/varlikAdi rozetleri + gezinRaporu rozetli tanımlar (KPN-A01 ürünü; eklenti kablosu gezinme.ts + atif-dekor.ts); KOD-KPS-FAZ-COZUCU — Kesin Proje kapsamı çözücüsü — bir dosyanın Proje kökünü YALNIZ bağ tekil ve kesinse döndüren gövde; aynı derinlikte iki ayrı Proje kodu bulunursa ve dosya ders dünyasında yaşıyorsa bağ kurulmaz, çünkü grafa içerme kenarı yazmak tahminle yapılamaz; KOD-PRF-KIMLIK-SUZGEC — Kimlik indeksinin tire ön süzgeci ve tur ömürlü belirteç memosu (PRF-MK-A02 ve PRF-MK-A03 ürünü)" )
 Kod( kod: KOD-MAKRO-DONGU, dosya: "urun/cekirdek/src/makro-dongu.ts",
   ne: "🍎 Makro-döngü koşucusu — Döngü widget'ının runtime'ı: tetik→tur→durunca/turLimiti; ilerlemesiz-bekçi + Koşum-trace (ORK-3.3 · DNG-KOS)" )
 Kod( kod: KOD-SABLON-DONGU, dosya: "ogreti/sablon/dongu.sar",
@@ -125,7 +127,7 @@ Kod( kod: KOD-EKL-DALLAR, dosya: "urun/eklenti/src/dallar.ts",
 Kod( kod: KOD-EKL-DUZELTME, dosya: "urun/eklenti/src/duzeltme.ts",
   ne: "🍎 Hızlı düzeltme 💡 — üç-tırnak katlama, tablo hizalama" )
 Kod( kod: KOD-EKL-EKLENTI, dosya: "urun/eklenti/src/eklenti.ts",
-  ne: "🍎 Eklenti girişi — aktivasyon, tanı motoru, kayıtlar, YAS-3.3 varlık odağı" )
+  ne: "🍎 Eklenti girişi — aktivasyon, tanı motoru, kayıtlar, YAS-3.3 varlık odağı · Bu dosyanın buraya taşınan eski kimlikleri: KOD-PRF-EKLENTI-TUR — Denetim turunun belge toplama ve görüntü yayını — tur belge açmaz, görüntüyü tek noktadan yayınlar (PRF-KP-A02 ve PRF-TA-A02 ürünü)" )
 Kod( kod: KOD-EKL-GIRINTI, dosya: "urun/eklenti/src/girinti.ts",
   ne: "🍎 Girinti renkleri — derinlik ağaç-gradyanı (kod-dışı boyanmaz)" )
 Kod( kod: KOD-EKL-GRAMMAR, dosya: "urun/eklenti/syntaxes/sarmal.tmLanguage.json",
@@ -165,7 +167,7 @@ Kod( kod: KOD-IMZA, dosya: "urun/eklenti/src/imza.ts",
 Kod( kod: KOD-BAGLANTI, dosya: "urun/eklenti/src/baglanti.ts",
   ne: "🍎 Tıklanır yollar — referans:/yol:/dosya: DocumentLink; olmayan dosyaya link yok (EKL-F11-A04)" )
 Kod( kod: KOD-YOLHARITA, dosya: "urun/eklenti/src/yolharitasi.ts",
-  ne: "🍎 Yol Haritası paneli + koni kartı + canlı-harita imleç takibi (VIT-GRAF ailesi)" )
+  ne: "🍎 Yol Haritası paneli + koni kartı + canlı-harita imleç takibi (VIT-GRAF ailesi) · Bu dosyanın buraya taşınan eski kimlikleri: KOD-PRF-YOLHARITA-TEKAGAC — Yol haritasının görüntüden beslenmesi — kendi taraması, izleyicisi ve açılış tetiği kalkar (PRF-TA-A03 ürünü); KOD-YOLHARITA-GENISLETME — Panel genişletme önbelleği — kenar grupları yenile-başına önbellekli, yavaş genişletme 🐢 satırıyla kanalda (PRF-A05 ürünü); KOD-YOLHARITA-YENILE — Panel tazeleme onarımı — yenile() paylaşımlı AST önbelleğine geçer, tek-uçuş kilidi + gürültü süzgeci panel izleyicisine iner, panel turları mercekte görünür (PRF-A04 ürünü)" )
 
 // ── Sınama nöbetleri (cekirdek/sinama — yetim-meyve kapsamı BKM-SNV2 nöbetleriyle açıldı; tarihsel envanter) ──
 Kod( kod: KOD-SNM-MIMARI-SARMA, dosya: "urun/cekirdek/sinama/mimari-sarma-kanonu.test.ts",
@@ -188,11 +190,11 @@ Kod( kod: KOD-SNM-CIKTI-TAMLIGI, dosya: "urun/cekirdek/sinama/cikti-tamligi.test
 Kod( kod: KOD-SNM-CEVIR, dosya: "urun/cekirdek/sinama/cevir.test.ts",
   ne: "🍎 sınama nöbeti — çeviri katmanı (üç sözlük)" )
 Kod( kod: KOD-SNM-DAG, dosya: "urun/cekirdek/sinama/dag.test.ts",
-  ne: "🍎 sınama nöbeti — DAG motoru (bağımlılık/topo-sıra)" )
+  ne: "🍎 sınama nöbeti — DAG motoru (bağımlılık/topo-sıra) · Bu dosyanın buraya taşınan eski kimlikleri: KOD-PRF-SNM-DAG — Topolojik sıra eşdeğerlik, değişmezlik ve sınır nöbetleri (PRF-KP-B03 ve PRF-KP-B05 ürünü)" )
 Kod( kod: KOD-SNM-DEGERYAZ, dosya: "urun/cekirdek/sinama/deger-yaz.test.ts",
   ne: "🍎 sınama nöbeti — quote-güvenli değer yazıcı" )
 Kod( kod: KOD-SNM-DENETCI, dosya: "urun/cekirdek/sinama/denetci.test.ts",
-  ne: "🍎 sınama nöbeti — denetçi (spec↔disk drift kapıları)" )
+  ne: "🍎 sınama nöbeti — denetçi (spec↔disk drift kapıları) · Bu dosyanın buraya taşınan eski kimlikleri: KOD-SNM-K107 — OGR-5 davranış nöbeti — örnek/ürün ayrımının ve ders sayacının sınamaları (KPN-A05 ürünü); KOD-SNM-YERSIZ-KACIS — Yersiz teknoloji kaçışı sınamaları — teknoloji ilanlı projede uyarı, ilansız projede sessizlik, kardeş projenin ilanı, çağır köprüsü, zemin bağıyla birlikte kaçış, ders dünyası ve iki dilli metin (BKM-OLG-A11)" )
 Kod( kod: KOD-SNM-DENETIM, dosya: "urun/cekirdek/sinama/denetim.test.ts",
   ne: "🍎 sınama nöbeti — saf denetim çekirdeği (konsolsuz koşum · erken yollar · determinizm)" )
 Kod( kod: KOD-SNM-KAPI-KAPSAMI, dosya: "urun/cekirdek/sinama/kapi-kapsami.test.ts",
@@ -352,8 +354,6 @@ Kod( kod: KOD-KARNE, dosya: "urun/cekirdek/src/karne.ts",
   ne: "🍎 Karne raporu saf çekirdeği — onaylı ⭐ skalasını kanondan (kayit.json karneSkalasi) okur, Etmen düğümlerini graftan toplar, boş sicilde dürüst 'henüz sicil yok' basar; CLI ve MCP aynı çekirdeği çağırır (emoji turunun ürünü)" )
 Kod( kod: KOD-ORKESTRA, dosya: "urun/cekirdek/src/orkestra.ts",
   ne: "🍎 Paralel yürütücü — Kahn seviyelerinden paralel-küme + limitli allSettled koşusu; zaman damgalı eşzamanlılık kanıtı (orkestra halkasının ürünü)" )
-Kod( kod: TAN-ACIK-ADIM, dosya: "urun/cekirdek/src/denetci.ts",
-  ne: "🍎 açık-adım tanısı + motor-susmaz kapanış — beklemede/geliştirmede Adım neden'iyle gündemde, iş bitene dek motor susmaz (Founder 2026-07-14)" )
 Kod( kod: KOD-SNM-HARITA-NOBET, dosya: "urun/cekirdek/sinama/baglam-haritasi.test.ts",
   ne: "🍎 Kırık-işaretçi nöbeti — haritadaki her üye yolu kanonda çözülür, tanımsız aile ve zorlayıcı alan testi kırar (kavram-rehberi turunun ürünü)" )
 Kod( kod: KOD-SNM-DILBAGLAMI, dosya: "urun/cekirdek/sinama/dil-baglami.test.ts",
@@ -479,7 +479,7 @@ Veri( kod: VRI-SIMGE-FIKIR, dosya: "urun/eklenti/medya/simgeler/satir-fikir.svg"
 //    karşılığı ayrı bir meyve sayılmaz; sınıflama kaydı zaten kanonun makine
 //    yüzüdür ve kendi mühürüyle nöbet altındadır.
 Kod( kod: KOD-KANON-ORK, dosya: "yasa/kanon/ork.sar",
-  ne: "🍎 Kanonun orkestrasyon bölümü — ORK-3.4 Öncelik Kademeleri maddesinin evi; dört kademenin anlamı ölçülebilir biçimde yazılır, küme bütün tipler için ortaktır ve beyanın yürütme sırasını değiştirmediği açıkça hükme bağlanır (KYN-ONC-A01 meyvesi)" )
+  ne: "🍎 Kanonun orkestrasyon bölümü — ORK-3.4 Öncelik Kademeleri maddesinin evi; dört kademenin anlamı ölçülebilir biçimde yazılır, küme bütün tipler için ortaktır ve beyanın yürütme sırasını değiştirmediği açıkça hükme bağlanır (KYN-ONC-A01 meyvesi) · Bu dosyanın buraya taşınan eski kimlikleri: KOD-RFM-KANON-ORK — Kanonun orkestrasyon bölümü — ORK-3.4 maddesinin iki eksenli önem ve aciliyet modeline revizyonu, ORK-8 mevsim ritüelinin ve ORK-3.5 Blok sırasının aynı modele hizalanması ile ORK-8.2 oturum açılışına giren Blok seçimi basamağı burada yaşar (RFM-KANON-A01 ürünü)" )
 
 // 🍎 KYN-GNC-A01 güncellik hükmünün meyvesi (kaynak disiplini rayı · 2026-08-09)
 Kod( kod: KOD-KANON-YUZ, dosya: "yasa/kanon/yuz.sar",
@@ -500,7 +500,7 @@ Kod( kod: KOD-TUR-KAYDI-0808,
 //    yaşadığı için meyve de kanon dosyasını gösterir; yönerge dosyaları meyve
 //    sayılmaz, çünkü onlar YUZ-1.2 gereği yalnız işaretçidir.
 Kod( kod: KOD-KANON-DIL, dosya: "yasa/kanon/dil.sar",
-  ne: "🍎 Kanonun dil bölümü — DIL-1.5 Anlatım Bütünlüğü maddesinin evi; hüküm beş şartıyla birlikte niyet katmanında yaşar ve yalnız Founder sözünün aktarımını değil bütün .sar yazımını, kanon maddelerini, Adım metin alanlarını, belge bloklarını ve işleme mesajlarının gövdesini bağlar (KYN-USL-A01 meyvesi)" )
+  ne: "🍎 Kanonun dil bölümü — DIL-1.5 Anlatım Bütünlüğü maddesinin evi; hüküm beş şartıyla birlikte niyet katmanında yaşar ve yalnız Founder sözünün aktarımını değil bütün .sar yazımını, kanon maddelerini, Adım metin alanlarını, belge bloklarını ve işleme mesajlarının gövdesini bağlar (KYN-USL-A01 meyvesi) · Bu dosyanın buraya taşınan eski kimlikleri: KOD-RFM-KANON-DIL — Kanonun dil bölümü — DIL-1.8 Düğüm Kodu Standardı maddesinin evi; biçim kuralı, projenin anadizininde yaşayan önek sicili ve ileriye dönüklük sınırı tek maddede hükme bağlanır (RFM-KANON-A02 ürünü)" )
 
 // 🍎 KYN-KYN-A02 şef yol haritası dönüşümünün meyvesi (2026-08-08)
 // KÜRASYON (GOC-A08 · 2026-08-25): bu teslimin dosyası atölye deposunda kalır (plan/sef_yol_haritasi.sar); açık depoda dosya beyanı düşürüldü.

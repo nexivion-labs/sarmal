@@ -1255,7 +1255,7 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
         }
         // MIM-1.7 birleştirmesi (2026-08-28): aşağıdaki Adımlar "komut satırı yüzü" kademesinden taşındı.
         //   Taşınan kademenin beyanı: Soğuk temas sınavının 2026-08-23 tarihinde ölçtüğü komut satırı kusurları — ham yığın izi veren komutlar ve kendini yeterince öğretmeyen bir argüman sırası
-        Adım( kod: BKM-CLI-A01, durum: tamamlandı, öncelik: p0, bağımlı: [], referans: [ OGR-2 ], üretir: [ KOD-CLI-KAPISI, KOD-CLI-KAPISI-NOBET ],
+        Adım( kod: BKM-CLI-A01, durum: tamamlandı, öncelik: p0, bağımlı: [], referans: [ OGR-2 ], üretir: [ KOD-CLI, KOD-CLI-KAPISI-NOBET ],
           koşu:     "2026-09-02 · KAPANIŞ (mevsim temizliği). Adım fiilen tamamlanmış fakat durumu beklemede kalmıştı; Founder Lansman mevsimindeki gürültüyü azaltmak için yapılmış işlerin kapatılmasını istedi. Dört kabul ölçütü canlı ölçüldü: sarmal --help sıfır çıkış koduyla kullanım özetini basmaktadır, bilinmeyen komut yakın komutu önerip yardıma yönlendirmektedir, yalnızca MCP olan komutlar komut satırında yaşamadıklarını ve hangi araçla çağrılacaklarını söylemektedir ve komut kapısı nöbet dosyası bu davranışların tamamını taze alt süreçte ölçmektedir. Kapı: çekirdek süiti bin iki yüz yirmi bir sınamayla yeşil, depo denetimi sıfır hata ve sıfır uyarı.",
           ne: "2026-08-23 tarihinde bir soğuk temas sınavı koşulmuştur. Sarmal'ı hiç bilmeyen bir ajan boş bir klasörde yalnızca aracın kendi yüzeyinden öğrenerek bir plan kurmuş ve yirmi komutta sıfır hataya inmiştir, fakat yol boyunca iki kusur ölçülmüştür. Birinci kusur şudur: beş komut ham Node yığın iziyle çökmektedir ve bunlar sarmal --help, sarmal -h, sarmal help, sarmal siniflama ve sarmal durum-guncelle komutlarıdır; kullanıcıya node:fs:435 satırı ve beş satırlık bir yığın izi basılmaktadır. Kök sebep _Sarmal/cekirdek/src/sarmal.ts dosyasının 777. satırındadır: komut dağıtıcısı tanımadığı her dizeyi dosya adı saymakta ve doğrudan readFileSync çağırmaktadır, bilinmeyen komut dalı ile yardım dalı ise hiç bulunmamaktadır. Aracı kuran herkesin yazacağı ilk komut sarmal --help olduğu için bu kusur yayından önce kapanmalıdır. İkinci kusur şudur: ajan sef komutunun argüman sırasını üç denemede bulamamış ve sonunda aracın kaynak kodunu tarayarak öğrenmiştir; yani araç kendini komut satırında yeterince öğretmemektedir. Doğru davranışın örneği aracın kendi içinde zaten vardır: sarmal sef argümansız çağrıldığında çökmemekte ve ✖ sef için Adım KOD gerekli: sarmal sef <ADIM-KOD> [dizin] demektedir; kilitle alt komutu da aynı deseni taşımaktadır. Ayrıca ölçülmüştür ki CLI otuz yedi alt komut taşımaktadır, buna karşılık siniflama, durum-guncelle, kavram, prizma, bul, bicimle, iskelet ve denetle-proje yalnızca MCP aracıdır ve komut satırı karşılıkları yoktur; kullanıcı bunları yazdığında ne olacağı bu Adımda kararlaştırılmalıdır." ) {
           görev: "Komut dağıtıcısına iki eksik dal eklenir: bir yardım dalı (--help, -h, help dizeleri sarmal.ts:777'deki dosya-okuma denemesinden önce yakalanır ve kullanım özetini basar) ve bir bilinmeyen-komut dalı (tanınmayan alt komut dizeleri dosya adı sayılıp readFileSync'e düşürülmeden önce yakalanır). Her iki dal da sef ve kilitle alt komutlarının zaten taşıdığı deseni izler: kısa, sade Türkçe bir ✖ mesajı ve doğru kullanım örneği; ham yığın izi hiçbir koşulda kullanıcıya basılmaz. Sekiz yalnızca-MCP komutunun (siniflama, durum-guncelle, kavram, prizma, bul, bicimle, iskelet, denetle-proje) CLI'da yazılması durumunda verilecek davranış kararlaştırılır ve uygulanır; seçenekler arasında bu komutların MCP'ye yönlendiren açıklayıcı bir mesajla karşılanması ya da CLI karşılıklarının eklenmesi değerlendirilir, seçilen yol gerekçesiyle koşu notuna yazılır. Son olarak sef'in argüman sırasının komut satırında kendini daha iyi öğretmesi için kullanım mesajı ve --help çıktısı gözden geçirilir."
@@ -1292,7 +1292,7 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
           koşu:  Koşum( kod: KSM-BKM-OLG-A11, tarih: 2026-10-02, mühür: COMPLETED,
             kanıt: "işlemeler bb2ab85, 9bc1c82, 3c95f7d ve bc96836 · çekirdek 1665/1665, eklenti 871/871, tür denetimi temiz · depo denetimi 0 hata, yeni 2 uyarı · yeni nöbet üç mutasyonla kırmızıya düştü · doğuş paketiyle doğan boş proje 0 hata verir ve kaçış uyarısı almaz, ilk Teknoloji ilanıyla uyarı açılır. UYARININ ATEŞLEDİĞİ KATMANLAR: bu depoda 2 (BKM-FND Founder Kalemleri, BKM-KBK Kabuk Olgunluğu); salt okunur ölçümde kardeş projelerde 2 daha (hesap KAT-HESAP-MIMARI, orkestrasyon KAT-ISA-PLATFORM); hiçbiri susturulmadı. MIM-1.4 TASLAĞI (Founder onayına sunulur; kanon metni ve sürümü değişmedi): Hüküm cümlesindeki 'zeminsiz Katman yalnız gerekçeli teknoloji bağımsızlığı beyanıyla kurulur' kısmının yerine şu yazılır: 'zeminsiz Katman yalnız doğuş anında, yani Projenin kapsamında henüz hiçbir Teknoloji ve Takım ilan edilmemişken, geçici ve gerekçeli bir teknoloji bağımsızlığı beyanıyla kurulur; zemin ilan edildiğinde beyan kaldırılır ve Katman önce `takım`, Takım yoksa `kullanır` kenarıyla bağlanır; işin türü Katmanın zemininde değil AltKatmanın departmanında yazılır ve gerçek zemin bağıyla birlikte taşınan beyan yanıltıcı sayılır.' Zorlama satırına şu eklenir: 'yeni tanı önerisi `yersiz-teknoloji-kaçışı` · UYARI · Katman zemin ilanlı bir Projede ya da gerçek zemin bağıyla birlikte teknoloji bağımsızlığı beyanı taşıyor; kaçış yalnız doğuş anında meşrudur · yüzey: Problems ve proje CLI'. Taslak onaylanırsa kimlik sicilde sabit kümeden yeni kümeye taşınır.",
             ne:    "Denetçiye yersiz-teknoloji-kaçışı uyarısı eklendi; zemin ilanlı projede kaçış taşıyan ve zemin bağıyla birlikte kaçış taşıyan Katman uyarılır, kapsam ORK-4 sınırıyla çizilir ve çağır köprüsü meşru kapsam sayılır; doğuş paketi, blok şablonu, teknoloji becerisi, iki README, sınıflama kaydı, dil sözlüğü ve başla rehberi kaçışı doğuş anına bağlar. Depo denetimi hata üretmedi ve iki süit yeşildir; bu depoda uyarı iki Katmanda (BKM-FND, BKM-KBK) ateşler ve MIM-1.4 taslağı kanıt alanında Founder onayını bekler. Bilinen sınır şudur: kanon zorlama satırı değişmediği için tanı yeni kanon kümesine değil sabit kümeye girdi ve işlemeyi kırmızıya düşüren iki eski nöbet (BKM-OLG-A12 kapı alanı ile kardeş proje adıyla çakışan bir yorum sözcüğü) ayrı işlemelerle onarıldı." ),
-          üretir: [ KOD-YERSIZ-KACIS-NOBETI, KOD-SNM-YERSIZ-KACIS, KOD-DOGUS-KURULUS-KACISI ]
+          üretir: [ KOD-DENETCI, KOD-SNM-DENETCI, KOD-DOGUS-KURULUS-KACISI ]
         }
         Adım( kod: BKM-OLG-A12, ad: "Kaçış Uyarısının Hataya Terfisi", durum: beklemede, onay: "onaylandı — 2026-10-10 · ŞERH 2026-10-10 · FOUNDER: Founder, insan ve onay işlerini taşıyan Katmanların yeni bir tür icat edilmeden var olan Takım tipiyle bir insan Takımına bağlanmasına hükmetmiştir; gerekçe, 2 Ekim hükmünün her Katmanı bir Takıma bağlaması ve insanlardan kurulu bir Takımın da Takım olmasıdır. Şema ve kanon değişmez. Takım tipi üyesiz kurulamadığı için insan Takımının tek üyesi kararlarını yazdığı Sarmal dilidir. Uygulama aynı gün Sarmal'da yapılmış ve Founder Kalemleri Katmanı bu Takıma bağlanmıştır; depo denetimi sıfır uyarıya inmiştir. Öteki iki uyarı ölçülmüştür ve ikisi de insan işi değildir: kapalı ürün projesindeki platform bağlantıları Katmanının yığını henüz seçilmemiştir ve Blokun planlama Adımında bağlanacaktır, hesap projesindeki mimari Katmanı ise kuruluş Adımı kapanınca seçilen Takıma bağlanacaktır. Gerçek sahibi belli olmayan bir Katmana Takım uydurulmadığı için bu iki uyarı açık iş olarak kalır ve tanının hataya terfisi onlar sıfırlanınca yapılır.", öncelik: p2, bağımlı: [ BKM-OLG-A11 ], referans: [ MIM-1.4 ],
           ne:    "⛔ Uyarı tek başına borcu görünür kılar ama kapıyı kapatmaz; ajanlar akışı durdurmayan uyarıyı geçebilir. Var olan kaçışlar temizlendikten ve insan işi Katmanların nasıl modelleneceği kararlaştırıldıktan sonra tanı hata düzeyine terfi eder" ) {
@@ -1728,7 +1728,7 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
         }
 
         Adım( kod: BKM-DNT-A05, durum: tamamlandı, öncelik: p2, bağımlı: [], referans: [ MIM-3, YUZ-3.3 ],
-          üretir: [ Kod( kod: KOD-EKL-MANIFEST, dosya: "urun/eklenti/package.json", ne: "🍎 Eklenti manifesti — komutlar, paneller, menüler, temalar ve yerelleştirme anahtarlarının ilanı" ), KOD-YOLHARITA-GENISLETME, KOD-SNM-MANIFEST-MENULERI ],
+          üretir: [ KOD-EKL-MANIFEST, KOD-YOLHARITA, KOD-SNM-MANIFEST-MENULERI ],
           koşu: Koşum( kod: KSM-BKM-DNT-A05, tarih: 2026-09-02, mühür: VERIFIED, karar: kabul,
             kanıt: "urun/eklenti/sinama/manifest-menuleri.test.ts · 3/3 · eski koşul geri konunca 1 kırmızı · eklenti süiti 692/692",
             ne: "İskeleti Kur düğmesinin koşulu *_anadizin.sar desenine çevrildi ve eski ad geçiş yedeği olarak kaldı; Yol Haritası varlıksız alanda katalogdan gelen iki dilli boş durum cümlesini gösteriyor. Yeni manifest nöbeti beş menü grubunu birden kapsıyor, dosya adı koşulu taşıyan her girdiyi kanonik ad, eski ad ve sıradan dosya üstünde ölçüyor ve eski koşul geri konduğunda kırmızıya dönüyor. Canlı pencerede düğmenin görünmesi Founder'ın bakışına bırakılmıştır." ),
@@ -1747,7 +1747,7 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
         }
 
         Adım( kod: BKM-DNT-A06, durum: tamamlandı, öncelik: p2, bağımlı: [], referans: [ MIM-3 ],
-          üretir: [ KOD-KAPI-KAPSAMI, KOD-SNM-KAPI-KAPSAMI, KOD-CLI-KAPISI ],
+          üretir: [ KOD-KAPI-KAPSAMI, KOD-SNM-KAPI-KAPSAMI, KOD-CLI ],
           ne: "📜 Kapı kapsamı ilanının fiilî davranışın ölçümü hâline gelmesi. İlanın başlık yorumu kapsamı 'bugünkü fiilî davranışın ölçümü' diye tanımlar, fakat üç yerde gerçekten ayrışır. Birincisi, `dogusEksikTanilari` üreticisi yalnız MCP yüzeyinde koşar ve ilanda hiç yoktur; kapsam nöbeti bunu göremez, çünkü yalnız denetim hattının kaynağını okur ve MCP çağrı kümesini taramaz. İkincisi, AltKatman tekilliği üreticisi tek-dosya yüzeyini ilan eder, oysa tek-dosya yolu yalnız doğrulayıcıyı çağırır ve bu üreticiye hiç uğramaz; beyan ölçüm değildir. Üçüncüsü, MCP'nin proje denetimi aracı komut satırını alt süreç olarak koşturur, dolayısıyla altmış bir üreticinin tamamı fiilen MCP yüzeyinde çalışır ve çıktısı ajana ulaşır, oysa ilan yalnız doğrulayıcıya MCP yazar. Üçü de nöbetsizdir ve nöbetsiz oldukları için sessizdir." ) {
           görev: [
             "Kapsam nöbetini MCP ve tek-dosya yollarını da tarayacak biçimde genişlet; her yüzey için gerçek çağrı kümesi kaynaktan çıkarılır ve ilanla karşılaştırılır.",
@@ -2006,8 +2006,8 @@ Faz( kod: FAZ-2026-EYLUL, ad: "Lansman Mevsimi", hedefTarih: "2026-11-30",
         Adım( kod: BKM-DNT-A12, ad: "Paketleme Hijyeni", durum: tamamlandı, öncelik: p1, bağımlı: [],
           referans: [ YAS-4.1, HTR-SURUM-DAMGASI-TUZAGI, HTR-PAKETLEME-ATIF-NOBETINI-KIRIYOR ],
           üretir: [
-            Kod( kod: KOD-SURUM-TAZELIGI, dosya: "urun/eklenti/src/surum-tazeligi.ts", ne: "🍎 Kurulu paket ile depo sürümünün karşılaştırılması — saf karar gövdesi; sayısal sürüm sıralaması sözlük tuzağını kapatır, mağaza kurulumunda susar ve yarım ölçümde hüküm vermez" ),
-            Kod( kod: KOD-SNM-SURUM-TAZELIGI, dosya: "urun/eklenti/sinama/surum-tazeligi.test.ts", ne: "🍎 Sürüm damgası nöbeti — bayat kurulu paketin bildirildiği, mağaza kurulumunda susulduğu, depo geride ya da ölçülemez olduğunda hüküm verilmediği ve karşılaştırmanın sayısal olduğu ölçülür" )
+            KOD-SURUM-TAZELIGI,
+            KOD-SNM-SURUM-TAZELIGI
           ],
           // ── 2026-09-10 · ÖLÇÜM (üretici · taze süreç) ──
           //   ATIF NÖBETİ: mekanizma kaynaktan değil CANLI olarak yeniden üretildi.
@@ -4084,7 +4084,7 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
           koşu: Koşum( kod: KSM-KPS-ADA-A01, tarih: 2026-09-19, mühür: COMPLETED, karar: kabul, kanıt: "yedi görev tek tek ölçüldü: ayraç belirteçleyicide (kapalı üründe 47, laboratuvarda 67 ad alanlı atıf sözdizimi hatasız), kardeş kök çözümü çatı ilanından (Kitaplık ve Raf), ad alanlı mevsim gerçek Faz bağı (kapalı üründe fazsız-blok sıfır), eklentinin üç yüzeyi adAlanliTanimlar çekirdeğinden okuyor, iki kapalı depoda çapraz atıflar ad alanlı ve on dosya beyanı Kod düğümü olarak açık depoya bağlı (laboratuvar beş, orkestrasyon beş) · altıncı görev bu turda kapandı: denetim ad alanlı hedefi üç durumlu okur; kasıtlı yanlış iki atıfla kapalı üründe ölçüldü, bilinen ad alanında yok kod hata, bilinmeyen ad alanı uyarı ve muafiyet adıyla bildirildi, dosya bayt bayt geri kondu · yeni nöbet 6/6, üç mutasyon 3/6, 4/6 ve 1/6 kırmızı · çekirdek süiti 1403/1403 (taban 1397), tür denetimi ve eslint temiz · orkestrasyon 2 hata 1 uyarı (ikisi de Founder devriyle o deponun hatırlatıcısında, PRJ-LABORATUVAR arşiv mühürlü atıflar), laboratuvar 9 hata 22 uyarı (Founder şerhi 2026-09-13 ile aynı sayı); bu Adımın getirdiği hata iki depoda da sıfır · açık depo 0 hata, uyarılar Eklenti Blokunun iki bloklu Adımı", ne: "Çapraz proje ad alanı motorda tamamdır ve son açık kalem olan atıf doğrulaması bu turda kapanmıştır: ad alanı çözülebiliyorsa hedef gerçekten doğrulanır, çözülemiyorsa muafiyet uyarı olarak adıyla bildirilir ve denetim ile gezinme yüzü aynı üç cevabı verir. Kapalı ürünün işaretçi dosyasındaki bayat cümle düzeltilmiş ve o depoda işleme yapılmamıştır; Founder'ın canlı göz ve sıfır uyarı şerhleri onay alanında yaşar." )
         }
 
-        Adım( kod: KPS-CEL-A01, ad: "Kanonun Dört Ayrışması", durum: tamamlandı, onay: "onaylandı — 2026-09-10 · ŞERH 2026-09-09 · FOUNDER (birinci ayrışma): çalışma alanı doğrudan Faz içeremez; Faz sarma sözleşmesinin ÇalışmaAlanı izin listesinden düşer, zaman ekseni yalnız Proje içinde yaşar ve anadizin ile planın karışmaması hükmü mim bölümüne madde olarak iner. Gerekçe şudur: şema ile bekçi aynı yerleşim için iki ayrı hüküm veriyor ve bekçinin kanonda hiçbir maddesi bulunmuyordu. · ŞERH 2026-09-09 · FOUNDER (ikinci ayrışma): Kitaplık kademesi zorunludur; doğuş paketi Kitaplık üretir, MIM-3.2 düz yazısı bağlayıcı olur ve Kitaplıksız kök için tanı doğar. Gerekçe şudur: kök, ağaç büyüdükçe okunamaz bir raf listesine döner ve ürünün iki öğretim yüzeyi farklı mimari öğretiyordu. · ŞERH 2026-09-19 · FOUNDER (üçüncü ayrışma): işin yürütüldüğü kanalın, örneğin arama motoru eniyilemesi işlerinde sağlayıcının araçlarının, Teknoloji olarak ilan edilmesi kabul edilmiştir ve TIP-1.8 hükmü korunur. Gerekçe şudur: böyle bir araç pratikte bir teknoloji dilinin yerine geçer ve ayrı bir kanal tipi ikinci bir yazım yolu açardı. · ŞERH 2026-09-19 · FOUNDER (dördüncü ayrışma): Katman bağı iki ayrı kenara bölünür; kullanır yalnız Teknolojiye, yeni takım kenarı Takıma yönelir ve MIM-1.4 ikisini de yazar. Gerekçe şudur: Teknoloji ile Takım ayrı sorulardır, biri işin neyle yapıldığını, öteki kimin yürüttüğünü söyler ve dört yüzey aynı bağ için dört ayrı şey söylüyordu. · ŞERH 2026-09-19 · KONTROLCÜ (dördüncü ayrışmanın hüküm içi ayrıntısı, Founder denetimine açıktır): zeminin zorunluluk düzeyi bugünkü hâliyle korunmuş, yani iki kenardan en az biri yeterli sayılmıştır; takım kenarını tek başına zorunlu kılmak, kullanır ile somut bir Teknolojiye bağlı otuz sekiz Katmanı kırmızıya çevirir ve Founder hükmünün istemediği bir göç yükü doğururdu. Takım kenarı liste kabul eder, çünkü ölçüm günü üç canlı Katman iki Takıma birden bağlıydı. · ŞERH 2026-09-19 · FOUNDER (sarma ailesi): Katman içinde doğrudan Adım yazımı, Bloksuz Katmanın tanısız kalması ve panelin onu sessizce düşürmesi konularını taşıyan üç hatırlatıcının bu Adımın kapsamına alınmasına hükmedilmiştir. Ölçüm bu hükmün yalnız panel yarısının bu turda kapanabildiğini göstermiştir; öteki iki kayıt, esnek rejimin rütbe atlama serbestliği ile ORK-1.1 maddesinin kademe atlama yasağının nasıl bağdaşacağı sorusuna bağlıdır, o soru yeni bir Founder hükmü ister ve iki kayıt ölçüm bulgusuyla tazelenerek açık bırakılmıştır. · ŞERH 2026-09-19 · KONTROLCÜ (sıfır uyarı ölçütü · Founder hükmü değildir, Founder onayını bekler): açık deponun denetimindeki iki uyarı Eklenti Blokunun bloklu mühürlü iki Adımından gelmektedir ve bu Adımın işi değildir; dördüncü kabul ölçütü, bu Adımın getirdiği uyarı yoktur biçiminde okunur.", üretir: [ KOD-DENETCI, KOD-KPS-FAZ-CEVRIMI, KOD-SNM-KITAPLIKSIZ-KOK, KOD-SNM-KANON-SEMA-AYRISMASI, KOD-SNM-EKL-KAPSAYANSIZ-DUGUM ], öncelik: p1, bağımlı: [], referans: [ MIM-1.2, MIM-3.2, MIM-1.4, TIP-1.8, HTR-KANON-SARMA-CELISKISI-VE-DUZEN-BOSLUGU ],
+        Adım( kod: KPS-CEL-A01, ad: "Kanonun Dört Ayrışması", durum: tamamlandı, onay: "onaylandı — 2026-09-10 · ŞERH 2026-09-09 · FOUNDER (birinci ayrışma): çalışma alanı doğrudan Faz içeremez; Faz sarma sözleşmesinin ÇalışmaAlanı izin listesinden düşer, zaman ekseni yalnız Proje içinde yaşar ve anadizin ile planın karışmaması hükmü mim bölümüne madde olarak iner. Gerekçe şudur: şema ile bekçi aynı yerleşim için iki ayrı hüküm veriyor ve bekçinin kanonda hiçbir maddesi bulunmuyordu. · ŞERH 2026-09-09 · FOUNDER (ikinci ayrışma): Kitaplık kademesi zorunludur; doğuş paketi Kitaplık üretir, MIM-3.2 düz yazısı bağlayıcı olur ve Kitaplıksız kök için tanı doğar. Gerekçe şudur: kök, ağaç büyüdükçe okunamaz bir raf listesine döner ve ürünün iki öğretim yüzeyi farklı mimari öğretiyordu. · ŞERH 2026-09-19 · FOUNDER (üçüncü ayrışma): işin yürütüldüğü kanalın, örneğin arama motoru eniyilemesi işlerinde sağlayıcının araçlarının, Teknoloji olarak ilan edilmesi kabul edilmiştir ve TIP-1.8 hükmü korunur. Gerekçe şudur: böyle bir araç pratikte bir teknoloji dilinin yerine geçer ve ayrı bir kanal tipi ikinci bir yazım yolu açardı. · ŞERH 2026-09-19 · FOUNDER (dördüncü ayrışma): Katman bağı iki ayrı kenara bölünür; kullanır yalnız Teknolojiye, yeni takım kenarı Takıma yönelir ve MIM-1.4 ikisini de yazar. Gerekçe şudur: Teknoloji ile Takım ayrı sorulardır, biri işin neyle yapıldığını, öteki kimin yürüttüğünü söyler ve dört yüzey aynı bağ için dört ayrı şey söylüyordu. · ŞERH 2026-09-19 · KONTROLCÜ (dördüncü ayrışmanın hüküm içi ayrıntısı, Founder denetimine açıktır): zeminin zorunluluk düzeyi bugünkü hâliyle korunmuş, yani iki kenardan en az biri yeterli sayılmıştır; takım kenarını tek başına zorunlu kılmak, kullanır ile somut bir Teknolojiye bağlı otuz sekiz Katmanı kırmızıya çevirir ve Founder hükmünün istemediği bir göç yükü doğururdu. Takım kenarı liste kabul eder, çünkü ölçüm günü üç canlı Katman iki Takıma birden bağlıydı. · ŞERH 2026-09-19 · FOUNDER (sarma ailesi): Katman içinde doğrudan Adım yazımı, Bloksuz Katmanın tanısız kalması ve panelin onu sessizce düşürmesi konularını taşıyan üç hatırlatıcının bu Adımın kapsamına alınmasına hükmedilmiştir. Ölçüm bu hükmün yalnız panel yarısının bu turda kapanabildiğini göstermiştir; öteki iki kayıt, esnek rejimin rütbe atlama serbestliği ile ORK-1.1 maddesinin kademe atlama yasağının nasıl bağdaşacağı sorusuna bağlıdır, o soru yeni bir Founder hükmü ister ve iki kayıt ölçüm bulgusuyla tazelenerek açık bırakılmıştır. · ŞERH 2026-09-19 · KONTROLCÜ (sıfır uyarı ölçütü · Founder hükmü değildir, Founder onayını bekler): açık deponun denetimindeki iki uyarı Eklenti Blokunun bloklu mühürlü iki Adımından gelmektedir ve bu Adımın işi değildir; dördüncü kabul ölçütü, bu Adımın getirdiği uyarı yoktur biçiminde okunur.", üretir: [ KOD-DENETCI, KOD-DAG, KOD-SNM-KITAPLIKSIZ-KOK, KOD-SNM-KANON-SEMA-AYRISMASI, KOD-SNM-EKL-KAPSAYANSIZ-DUGUM ], öncelik: p1, bağımlı: [], referans: [ MIM-1.2, MIM-3.2, MIM-1.4, TIP-1.8, HTR-KANON-SARMA-CELISKISI-VE-DUZEN-BOSLUGU ],
 
           // ── FOUNDER HÜKÜMLERİ · dördün dördü bağlandı ve uygulandı (2026-09-19) ──
           //   Hükümlerin bağlayıcı metni bu Adımın onay alanındaki şerhlerde yaşar;
@@ -4119,7 +4119,7 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
         }
 
         Adım( kod: KPS-FAZ-A01, ad: "Fazın Projeye Bağlanması", durum: tamamlandı, öncelik: p1, bağımlı: [], referans: [ MIM-1.2, HTR-FAZ-PROJE-KENARI-GRAFTA-YOK ],
-          üretir: [ KOD-KPS-FAZ-CEVRIMI, KOD-KPS-FAZ-COZUCU, KOD-SNM-FAZ-PROJE ],
+          üretir: [ KOD-DAG, KOD-KIMLIK, KOD-SNM-FAZ-PROJE ],
           ne: "🌀 Fazın hangi Projenin zaman dilimi olduğunun graftan okunabilmesi. MIM-1.2 hükmü Fazın Proje içindeki zaman dilimini kurduğunu hata düzeyinde yazmakta, motor ise bu hükmün yalnız Blok ile Faz arasındaki yarısını zorlamakta, Faz ile Proje arasındaki yarısını hiç kurmamaktadır. Ölçüm kontrolcü tarafından 2026-09-09 tarihinde bağımsız olarak yapılmıştır ve şudur: Sarmal'ın kendi Proje kökü sorulduğunda graf otuz üç düğüm döndürmekte, bu düğümlerin tamamı Kitaplık, Raf, Teknoloji ve Sınıflama olmakta, sıfır Faz, sıfır Blok ve sıfır Adım gelmektedir; üç canlı Fazın kapsayan alanı boştur. Kusurun kökü şudur: kapsayan alanı yalnız iç içe yazımdan türemektedir ve plan dosyaları kendi Proje köklerinin altında yaşadıkları hâlde bu klasör bağı grafa kenar olarak inmemektedir. Klasör bağının motorda bilindiği ayrıca ölçülmüştür, çünkü proje köksüz üretim bekçisi bir üretken düğümün hangi Proje kökünün altında yaşadığını klasörden okumaktadır. Sonucun iki somut bedeli vardır: bir Fazın hangi projeye ait olduğu graftan okunamaz ve iki projeli bir çalışma alanında iki Faz yan yana durduğunda aidiyeti yalnız dosya yolu söyler." ) {
           görev: [
             "Yükleyici, bir plan dosyasının yaşadığı Proje kökünü o dosyadaki üst kademesiz plan düğümlerine kapsayan olarak normalize etsin; çevrim mevsim normalizasyonunun ikizidir ve motorda tek noktada yaşar.",
@@ -4231,7 +4231,7 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
         //   değildir; tek projeli deponun regresyon kalkanı da budur.
         Adım( kod: KPS-CAT-A01, ad: "Çatının Projelerini Evlat Edinmesi", durum: tamamlandı, öncelik: p0,
           bağımlı: [ KPS-FAZ-A01 ], referans: [ MIM-1.1, MIM-1.2, YUZ-3.1 ],
-          üretir: [ KOD-KPS-FAZ-CEVRIMI, KOD-KPS-FAZ-COZUCU, KOD-GRAF-YUZ, KOD-SNM-CATI-PROJE ],
+          üretir: [ KOD-DAG, KOD-KIMLIK, KOD-GRAF-YUZ, KOD-SNM-CATI-PROJE ],
           ne: "🏛️ Bir Projenin hangi çalışma alanının altında yaşadığının grafta görünmesi. Bu kusur 2026-09-10 tarihinde Founder'ın bir graf görselini göstermesi üzerine ölçülmüştür ve bu sabah kapatılan Faz ile Proje arasındaki bağ kusurunun bir kademe YUKARISIDIR. Ölçüm şudur: çatı kökünden çözülen graf dört bin üç yüz doksan düğüm ve on beş kök döndürmekte, fakat çalışma alanı düğümü ile onun altında yaşayan Proje kökleri arasında hiçbir kenar bulunmamaktadır; Nexivion Labs çalışma alanı grafta vardır ve sarmal, laboratuvar ile orkestrasyon Projeleri onun ALTINDA değil YANINDA öksüz durmaktadır. Aynı ölçüm ikinci bir açığı da göstermiştir: dört bin üç yüz doksan düğümün bin altı yüz on üçünün, yani yüzde otuz yedisinin hiç kapsayanı yoktur ve bunlar ağırlıkla Kod, Karar, Çıkarım, Kural ile Etmen türlerindedir; bu türlerin hangisinin kendi projesine bağlanması gerektiği, hangisinin tasarımı gereği köksüz olduğu bugün hiçbir yerde yazılı değildir. Kusurun görünür bedeli şudur: hiçbir yüzey ağaçları yan yana dizemez, çünkü hangi ağacın hangi çatıya ait olduğu graftan okunamaz." ) {
           görev: [
             "Yükleme çevriminde Proje ile ÇalışmaAlanı arasındaki kapsama bağını kur; bağ, Projenin kök dizininin çatının ilan ettiği bir Kitaplık ya da Rafın altında yaşamasından türer ve normalleştirme TEK noktada yapılır, tıpkı mevsim ile Faz çevrimlerinde olduğu gibi.",
@@ -4321,7 +4321,7 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
           koşu:  Koşum( kod: KSM-KPS-SIR-A01, tarih: 2026-09-29, mühür: VERIFIED, karar: kabul,
             kanıt: "işlemeler a4fcafd, 60672f3, 0e4ec9f, 49492e7, 1116953 · KOD-SNM-FAZ-SIRASI · KOD-SNM-EKL-FAZ-SIRASI-PANELI · bağımsız inceleme iki tur (birincisi KALDI, ikincisi GEÇTİ)",
             ne:    "Kardeş Faz grubu Projede kurulmakta ve eşit ya da tarihsiz Fazlar dosya önekinin doğal sayı sırasıyla dizilmektedir; on bir dosyalı sınav çatısında sıra sıfırdan ona doğru çıkmıştır. Planlanmamış kaçışı kapanmış, yedi tanı doğmuş ya da yükselmiştir ve on yedi mutasyonun her biri nöbeti kırmızıya çevirmiştir. İlk bağımsız inceleme, önceki Faz açıkken sonraki Fazda tamamlanmış işin sessizleştiğini yakalamış ve Adım KALDI hükmü almıştır; düzeltme turunda erken Faz işi tanısı tamamlanmış işi de saymaya başlamış ve ikinci inceleme GEÇTİ hükmü vermiştir. Çekirdek süiti 1461 sınamanın tamamını, eklenti süiti 837 sınamadan 831'ini geçmiş, altısı önceden olduğu gibi atlanmıştır; açık deponun denetimi hata vermemektedir. Kardeş projelerde yeni tanılar şu bulguları doğurmuştur: kapalı kardeş projede düzenleme öncesinde on bir hata ve on iki uyarı, düzenleme sonrasında sıfır hata ve üç gerçek uyarı; laboratuvarda üç ters Faz bağımlılığı hatası ve bir yabancı Faz bağı uyarısı; hesapta hiçbir bulgu." )
-          üretir: [ KOD-KPS-FAZ-CEVRIMI, KOD-DENETCI, KOD-YOLHARITA-CEKIRDEK, KOD-SNM-FAZ-SIRASI, KOD-SNM-EKL-FAZ-SIRASI-PANELI ]
+          üretir: [ KOD-DAG, KOD-DENETCI, KOD-YOLHARITA-CEKIRDEK, KOD-SNM-FAZ-SIRASI, KOD-SNM-EKL-FAZ-SIRASI-PANELI ]
         }
 
         Adım( kod: KPS-SIR-A02, ad: "Ad Alanlı Atıfların ve Girintinin Doğru Gösterilmesi", durum: tamamlandı, öncelik: p1,
@@ -4429,7 +4429,7 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
         Adım( kod: KPS-KOD-A01, ad: "Kardeş Projelerde Kod Tekilliği", durum: tamamlandı, öncelik: p0,
           bağımlı: [ KPS-CAT-A01, KPS-ADA-A01 ], referans: [ ORK-4, MIM-1.1 ],
           onay: "onaylandı — 2026-09-10 · ŞERH 2026-09-19 · FOUNDER (şablon kopyası): Birinci kabul ölçütündeki hiçbir kodu değiştirilmeden cümlesi, Proje kodu dışında hiçbir kod değiştirilmeden biçiminde okunur; bayt bayt kopyalanan bir şablonun Proje kodunu da taşıması ve motorun aynı Proje kodunu iki kökte gördüğünde bunu adıyla bildirmesi DOĞRU davranıştır ve şema değişmez. Gerekçe şudur: kopyalamada tek dokunuş Proje kodudur ve bu dokunuş işletim sistemi hedefini bozmaz, çünkü ajanın öğrendiği Kitaplık, Raf ve Adım kodları müşteriden müşteriye aynı kalır; ad alanının kendisi çoğalırsa ayrışma zaten mümkün değildir ve motorun susmak yerine ayrıştıramadığını söylemesi dürüstlüğün gereğidir. · ŞERH 2026-09-19 · KONTROLCÜ (sıfır uyarı ölçütü · Founder hükmü değildir, Founder onayını bekler): açık deponun denetimindeki iki uyarı Eklenti Blokunun bloklu mühürlü iki Adımından gelmektedir ve bu Adımın işi değildir; beşinci kabul ölçütü, bu Adımın getirdiği uyarı yoktur biçiminde okunur.",
-          üretir: [ KOD-KPS-FAZ-CEVRIMI, KOD-GRAF-YUZ, KOD-SNM-KARDES-KOD, KOD-SNM-EKL-ORTAK-KOD ],
+          üretir: [ KOD-DAG, KOD-GRAF-YUZ, KOD-SNM-KARDES-KOD, KOD-SNM-EKL-ORTAK-KOD ],
           // ── FOUNDER HÜKMÜ · 2026-09-10 · TEKDÜZELİK KORUNUR, TEKİLLİK ÇATIDA KURULUR ──
           //   Founder, kod çakışmasının Ajans için düzeltilirken işletim sistemi
           //   hedefini bozmaması gerektiğini bildirmiştir. Hüküm şudur: her projeye
@@ -4505,7 +4505,7 @@ mutabık kalınarak yeni depo yerleşimiyle hizalanır.
         //      doğar ve evsiz dosyayı adıyla söyler. İki hâl de nöbetle sabittir.
         Adım( kod: KPS-AYR-A01, ad: "Her Projenin Ayrı Ölçülmesi", durum: tamamlandı, öncelik: p0,
           bağımlı: [ KPS-CAT-A01 ], referans: [ MIM-1.1, YAS-3.3, YUZ-3.1 ],
-          üretir: [ KOD-DENETIM, KOD-KPS-FAZ-CEVRIMI, KOD-SNM-PROJE-AYRIMI, KOD-SNM-EKL-PROJE-AYRIMI, KOD-SNM-CATI-KOK-DEVRI ],
+          üretir: [ KOD-DENETIM, KOD-DAG, KOD-SNM-PROJE-AYRIMI, KOD-SNM-EKL-PROJE-AYRIMI, KOD-SNM-CATI-KOK-DEVRI ],
           // ── FOUNDER HÜKMÜ · 2026-09-10 · EKLENTİ HER PROJEYİ AYRI ÇALIŞTIRIR ──
           //   Founder amacını üç cümleyle bildirmiştir: ajans kurulacak, mimari
           //   doğru oturacak ve eklenti her projeyi AYRI çalıştıracak. Üçüncüsü bu
@@ -5433,7 +5433,7 @@ sıfır uyarıda kalır.
 
         Adım( kod: RFM-KANON-A01, durum: tamamlandı, onay: "onaylandı — 2026-09-05", öncelik: p1,
           bağımlı: [],
-          üretir: [ KOD-RFM-KANON-ORK ],
+          üretir: [ KOD-KANON-ORK ],
           referans: [ ORK-3.4, ORK-8 ],
           rapor: "SIRALAMA HÜKMÜ — Founder 2026-08-18: Adımın raya alınması tasdik edildi ve koşum sırası vitrin üçlüsü ile site odak oturumunun arkasına konuldu, çünkü v1 kritik yoluna üçüncü bir cephe açmamak seçildi. Onay alanı bilinçli olarak yazılmamıştır, çünkü bu kapının asıl tasdiki yazılacak madde metnine verilecektir ve kapıyı şimdi kapatmak o tasdiki Onaylar panelinden düşürür. Founder ayrıca HTR-TASIYICI-MUTABAKAT-KORLUGU hatırlatıcısının bu Adıma bağlanmasına hükmetti, çünkü o hatırlatıcının tetikleyicisi kanona bir sonraki madde eklenmesini bekler ve bu Adım o maddenin kendisidir; madde yazılırken taşıyıcı alan ile belge metninin eşitliğini ölçen bekçinin yeri sorusu birlikte ele alınır.",
           ne: "⚖️ ORK-3.4 maddesinin iki eksenli öncelik modeline revize edilmesi. Founder 2026-08-10 tarihinde önem ile aciliyetin tek kademeye sıkıştırılmasını kusur ilan etti; yeni hüküm önemi yüksek, normal ve düşük değerleriyle, aciliyeti ise ayrı bir acil bayrağıyla beyan eder ve iki eksen birbirinden bağımsızdır, çünkü düşük önemli fakat acil iş mümkündür." ) {
@@ -5455,7 +5455,7 @@ sıfır uyarıda kalır.
 
         Adım( kod: RFM-KANON-A02, durum: tamamlandı, onay: "onaylandı — 2026-09-05", öncelik: p1,
           bağımlı: [],
-          üretir: [ KOD-RFM-KANON-DIL ],
+          üretir: [ KOD-KANON-DIL ],
           referans: [ DIL-5.1, DIL-5.2 ],
           rapor: "SIRALAMA HÜKMÜ — Founder 2026-08-18: Adımın raya alınması tasdik edildi ve koşum sırası RFM-KANON-A01 ile aynı hükme tabidir, yani vitrin üçlüsü ile site odak oturumunun arkasındadır. Onay alanı bilinçli olarak yazılmamıştır, çünkü bu kapının asıl tasdiki yazılacak madde metnine verilecektir ve kapıyı şimdi kapatmak o tasdiki Onaylar panelinden düşürür.",
           ne: "🏷️ Düğüm kodu standardının kanona inmesi. Founder 2026-08-10 tarihinde elle yazılan kod atamalarının standartsızlığını kusur ilan etti ve standardın üç parçayı birden kapsamasına hükmetti: biçim kuralı, önek sicili ve motor kod önerici. Standart ileriye dönüktür; mevcut kodlar dokunulmaz kalır, çünkü tarih tahrif edilmez ve atıflar kırılmaz." ) {
@@ -5540,7 +5540,7 @@ sıfır uyarıda kalır.
 
         Adım( kod: RFM-BLOK-A01, ad: "Blok Sırasının Zorlanması", durum: beklemede, öncelik: p1,
           bağımlı: [ RFM-KANON-A01, RFM-MOTOR-A01 ],
-          üretir: [ KOD-RFM-KANON-ORK ],
+          üretir: [ KOD-KANON-ORK ],
           referans: [ ORK-3.5, HTR-BLOK-SIRASI-UYUMU ],
           ne: "🪜 ORK-3.5 hükmünün uygulanması: Blok bağımlılığı kenar olarak ilan edilir, öncülü açık bir Blokun Adımının geliştirmeye alınması ile düşük kademeli Blokun yüksek kademelinin önüne geçmesi tanıyla bildirilir ve oturum açılış ritüeline Blok seçimi basamağı girer. Bugün Bloklar arasında hiçbir yürütme kenarı yoktur ve sıra yalnız Adım düzeyinde koşar; üç ayak HTR-BLOK-SIRASI-UYUMU kaydındadır." ) {
           görev: [
@@ -5802,7 +5802,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-PK-A02, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-PK-A01 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, YUZ-3.1, YUZ-3.3 ],
-          üretir:   [ KOD-PRF-DENETIM-PANELKIPI, KOD-PRF-KAPI-KAPSAMI ],
+          üretir:   [ KOD-DENETIM, KOD-KAPI-KAPSAMI ],
           ne:       "🔧 Panel kipi. Panel yüzeyi istendiğinde ilanda yalnız komut satırına ayrılmış üreticiler hiç koşmaz; kimlik indeksinin metin atfı taraması, ham okuma ve gövde içi doğrulama bu kipte atlanır." ) {
           görev:    [
             "`denetimKos` yüzey parametresini alır ve üreticileri ilana göre atlar; atlanan üretici tanı üretmez ve köken haritasına girmez.",
@@ -5817,7 +5817,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-PK-A03, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-PK-A02 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, YUZ-3.1, YUZ-3.3 ],
-          üretir:   [ KOD-PRF-DENETCI-DISK ],
+          üretir:   [ KOD-DENETCI ],
           ne:       "🔧 Program haritası enjeksiyonu. Tur zaten bütün dosyaları ayrıştırdığı için çekirdek aynı dosyaları üçüncü kez yüklemek zorunda değildir." ) {
           görev:    [
             "`denetimKos` isteğe bağlı program haritası alır; verildiğinde `programlariYukle` koşmaz ve mevsim çevrimi idempotent olduğu için ikinci uygulama zararsızdır.",
@@ -5896,7 +5896,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-PK-B01, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-PK-A03 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, YUZ-3.1, YUZ-3.3 ],
-          üretir:   [ KOD-PRF-EKLENTI-TUR ],
+          üretir:   [ KOD-EKL-EKLENTI ],
           ne:       "🔧 Turun panel kipini kullanması. Tur artık çekirdeğe yüzey ve program haritasını verir." ) {
           görev:    [
             "`denetleHepsi` içindeki `denetimKos` çağrısı panel yüzeyini ve turun kendi program haritasını geçirir.",
@@ -5915,7 +5915,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-PK-B02, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-PK-B01 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, YUZ-3.1, YUZ-3.3 ],
-          üretir:   [ KOD-PRF-SNM-PERFORMANS ],
+          üretir:   [ KOD-SNM-PERFORMANS ],
           ne:       "🧪 Panel kipi bağının nöbeti. Turun tam kipe geri düşmesi sessiz bir gerileme olurdu." ) {
           görev:    [
             "Turun `denetimKos` çağrısının yüzey ve program haritası geçirdiği kaynak metni nöbetiyle ölçülür.",
@@ -5982,7 +5982,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-IS-A01, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-PK-A05 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, STR-3.1 ],
-          üretir:   [ KOD-PRF-ESBUILD ],
+          üretir:   [ KOD-EKL-ESBUILD ],
           ne:       "📐 Paketlenmiş işçinin ölçümü ve karar. Mimar deneyde ölçtü: motor bir işçi iş parçacığında koşarken ana iş parçacığının en uzun boşluğu bin dört yüz otuz dokuzdan altı virgül sekiz ile on beş virgül altı milisaniyeye iner. Denetçi paketlenmiş ortam ölçülmeden üretimi reddetti; Founder'ın üçüncü ölçütü ise ana iş parçacığında koşan hiçbir turla tutturulamaz." ) {
           görev:    [
             "Derleme zincirine ikinci giriş eklenir ve paketlenmiş işçi kurulu eklentide yüklenir; yüklenebilirlik ve başlatma bedeli ölçülür.",
@@ -6003,7 +6003,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-IS-A02, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-IS-A01 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, STR-3.1 ],
-          üretir:   [ KOD-PRF-EKLENTI-TUR ],
+          üretir:   [ KOD-EKL-EKLENTI ],
           ne:       "🔧 Motorun işçiye taşınması. `denetimKos` işçide koşar; tek uçuş kilidi işçi meşgulken bekleyen tetiği yine tek telafi turuna indirir ve çöken işçi kanala düşer." ) {
           görev:    [
             "Tur çapraz denetimi işçiye gönderir ve sonucu tel protokolüyle alır; işçi diskten okur ve bu bugünkü davranışın aynısıdır.",
@@ -6019,7 +6019,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-IS-A03, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-IS-A02 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, STR-3.1 ],
-          üretir:   [ KOD-PRF-EKLENTI-TUR ],
+          üretir:   [ KOD-EKL-EKLENTI ],
           ne:       "🔧 Kalan bloğun taşınması. Mimar tahmin etti: ayrıştırma ve tek dosya doğrulaması ana iş parçacığında yaklaşık altı yüz milisaniye bırakır; bu blok ölçülür ve on altı milisaniye eşiğini aşıyorsa işçiye taşınır." ) {
           görev:    [
             "Kalan blok ölçülür; eşiği aşıyorsa açık tamponların metni işçiye gönderilir ve tanılar dosya başına geri gelir, ya da ağaç yapısal klonla taşınır; iki yolun maliyeti ölçülüp ucuz olan seçilir.",
@@ -6037,7 +6037,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-IS-A04, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-IS-A03 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, STR-3.1 ],
-          üretir:   [ KOD-PRF-SNM-PERFORMANS ],
+          üretir:   [ KOD-SNM-PERFORMANS ],
           ne:       "🧪 İşçi nöbetleri. İşçi çöktüğünde kilidin asılı kalması ve sonucun tel üstünde bozulması iki sessiz kusurdur." ) {
           görev:    [
             "Olay döngüsü boşluk merceği nöbete bağlanır; tur sırasında en uzun blok sayı olarak okunur.",
@@ -6076,7 +6076,7 @@ sessizce körleşmez.
 
         Adım( kod: PRF-IS-A06, durum: beklemede, öncelik: p0, onay: "onaylandı — 2026-08-30 · Founder, yetki devriyle hazırlanan karar paketini onayladı (OZK-12)", bağımlı: [ PRF-IS-A02 ],
           referans: [ SRN-IDE-KASMA-SOL-KOSUSU, OZK-12, STR-3.1, STR-3 ],
-          üretir:   [ KOD-PRF-SNM-PERFORMANS ],
+          üretir:   [ KOD-SNM-PERFORMANS ],
           ne:       "🛡️ İşçi sandbox sınırı. Ayrı bir iş parçacığı ayrı bir erişim yüzeyidir; sınırı açıkça çizilmeli ve nöbetle kilitlenmelidir." ) {
           görev:    [
             "İşçinin yalnız çalışma alanı köklerini okuduğu, hiçbir dosyaya yazmadığı ve ağ modülü yüklemediği kaynak metni ve davranış nöbetleriyle ölçülür.",
@@ -6915,7 +6915,7 @@ sessizce körleşmez.
 
         Adım( kod: PNL-A23, ad: "Sekmelerin Sürüklenerek Sıralanması", durum: tamamlandı, öncelik: p1, bağımlı: [ PNL-A09 ],
           referans: [ OZK-13, OZK-14 ],
-          üretir: [ KOD-SNM-VSC-SEKME-SIRASI, KOD-PANEL, KOD-PANEL-BETIK, KOD-PANEL-CEKIRDEK, KD-GOC-YUZEY-METINLER, KOD-EKL-MANIFEST, KOD-EKL-NLS, KOD-SNM-PANEL, KOD-SNM-PANEL-CEKIRDEK, KOD-PRF-KABUK-SURUCU, KOD-PRF-KABUK-KOPRU, KOD-EKL-ESBUILD-SINAMA, KOD-GORSEL-KONTROL, KOD-GORSEL-KONTROL-URET ],
+          üretir: [ KOD-SNM-VSC-SEKME-SIRASI, KOD-PANEL, KOD-PANEL-BETIK, KOD-PANEL-CEKIRDEK, KOD-YUZEY-METINLERI, KOD-EKL-MANIFEST, KOD-EKL-NLS, KOD-SNM-PANEL, KOD-SNM-PANEL-CEKIRDEK, KOD-PRF-KABUK-SURUCU, KOD-PRF-KABUK-KOPRU, KOD-EKL-ESBUILD-SINAMA, KOD-GORSEL-KONTROL, KOD-GORSEL-KONTROL-URET ],
           ne: "↔️ Panel sekmelerinin sürüklenerek yeniden sıralanabilmesi. Founder 2026-10-28 tarihinde beş sekmenin hepsinin sürüklenerek özelleştirilebilmesine hükmetmiş ve kendi kurduğu sıranın eklentinin varsayılan sırası olmasını istemiştir (OZK-14). Sıranın kullanıcı ayarında saklanması, Founder'ın kurduğu sıranın ayar dosyasından okunarak varsayılana taşınmasını mümkün kılar." ) {
           görev: [
             "Sekme şeridindeki beş sekmenin hepsini sürüklenerek yeniden sıralanabilir yap; bırakılan sıra hemen uygulanır.",
@@ -6991,7 +6991,7 @@ sessizce körleşmez.
             "Beklemedeki bir Adımın kapısı onay sayacını ve dış rozeti artırmaz, geliştirmedeki bir Adımın kapısı artırır; bunu bir nöbet ölçer."
           ]
           sınır: "Tanıların ve kayıtların sayım kuralı değişmez; değişen yalnız görünürlük, dış rozetin neyi topladığı ve onay sayacının yalnız kararı bugün verilebilecek kapıları sayması kuralıdır."
-          üretir: [ KOD-KAPSAM-SAYACI, KOD-SNM-KAPSAM-SAYACI, KOD-SNM-VSC-KAPSAM-SAYACI, KOD-ONAY-CEKIRDEK, KOD-POSTA-PANEL, KOD-MAKINIST, KOD-DURUM-CUBUGU, KOD-EKL-EKLENTI, KD-GOC-YUZEY-METINLER, KOD-SNM-KABUK-DAVRANIS, KOD-SNM-POSTA, KOD-SNM-ONAY-YUZEYLERI, KOD-SNM-SORUNLAR-PANELI, KOD-SNM-YUZEYLER, KOD-EKL-ESBUILD-SINAMA, KOD-PRF-KABUK-KOPRU ]
+          üretir: [ KOD-KAPSAM-SAYACI, KOD-SNM-KAPSAM-SAYACI, KOD-SNM-VSC-KAPSAM-SAYACI, KOD-ONAY-CEKIRDEK, KOD-POSTA-PANEL, KOD-MAKINIST, KOD-DURUM-CUBUGU, KOD-EKL-EKLENTI, KOD-YUZEY-METINLERI, KOD-SNM-KABUK-DAVRANIS, KOD-SNM-POSTA, KOD-SNM-ONAY-YUZEYLERI, KOD-SNM-SORUNLAR-PANELI, KOD-SNM-YUZEYLER, KOD-EKL-ESBUILD-SINAMA, KOD-PRF-KABUK-KOPRU ]
           koşu: Koşum( kod: KSM-PNL-A08, tarih: 2026-10-28, mühür: COMPLETED, model: "claude-opus-5-5", kanıt: "kontrolcü sırayla koşturdu: eklenti süiti 1165/1165, tip ve dil temiz · üretici: gerçek VS Code süiti 79/79, çatı görsel kontrolü 805/805 · on bozmanın onu yakalandı", ne: "Onay sayacı yalnız Adımı geliştirmede ya da doğrulanmamış olan kapıları sayar; beklemedeki kapılar Makinist'te ayrı bir İleride onay isteyecek grubunda durur ve hiçbir sayaca girmez. Dış rozet yalnız onay, Dur ve ateşlemiş hatırlatıcı toplamını gösterir, sayıların ipucu kapsamı adıyla yazar ve Sorunlar ayarı kapalıyken durum çubuğuna Dur ve Dikkat girdisi döner. Yol üstünde onay defterinin değişiklik izinin kapı durumunu taşımadığı ve geliştirmeye geçen kapının sayaçlara yansımadığı kusuru giderilmiştir." )
         }
       }
@@ -7005,7 +7005,7 @@ sessizce körleşmez.
 
         Adım( kod: PNL-A09, ad: "Sinyaller Sekmesi", durum: tamamlandı, öncelik: p0, bağımlı: [ PNL-A18 ],
           referans: [ HTR-PANEL-SAPMA-SEKMESI, OZK-13, OZK-14, PNL-A15, YAS-3.1 ],
-          üretir: [ KOD-SINYALLER, KOD-SINYALLER-CEKIRDEK, KOD-SNM-SINYALLER, KOD-SNM-VSC-SINYALLER, KOD-PANEL, KOD-PANEL-BETIK, KOD-PANEL-CEKIRDEK, KOD-EKL-EKLENTI, KOD-MAKINIST, KOD-EKL-BOLUM-CEKIRDEK, KOD-SIMGE-CIZELGE, KD-GOC-YUZEY-CEKIRDEK, KD-GOC-YUZEY-METINLER, KOD-EKL-MANIFEST, KOD-EKL-NLS, KOD-GORSEL-KONTROL, KOD-GORSEL-KONTROL-URET, KOD-EKL-ESBUILD-SINAMA, KOD-PRF-KABUK-KOPRU, KOD-SNM-PANEL, KOD-SNM-PANEL-CEKIRDEK, KOD-SNM-PANEL-SEKME, KOD-SNM-VSC-SEKME-GECISI, KOD-SNM-KABUK-DAVRANIS, KOD-SNM-SIMGE-CIZELGE ],
+          üretir: [ KOD-SINYALLER, KOD-SINYALLER-CEKIRDEK, KOD-SNM-SINYALLER, KOD-SNM-VSC-SINYALLER, KOD-PANEL, KOD-PANEL-BETIK, KOD-PANEL-CEKIRDEK, KOD-EKL-EKLENTI, KOD-MAKINIST, KOD-EKL-BOLUM-CEKIRDEK, KOD-SIMGE-CIZELGE, KD-GOC-YUZEY-CEKIRDEK, KOD-YUZEY-METINLERI, KOD-EKL-MANIFEST, KOD-EKL-NLS, KOD-GORSEL-KONTROL, KOD-GORSEL-KONTROL-URET, KOD-EKL-ESBUILD-SINAMA, KOD-PRF-KABUK-KOPRU, KOD-SNM-PANEL, KOD-SNM-PANEL-CEKIRDEK, KOD-SNM-PANEL-SEKME, KOD-SNM-VSC-SEKME-GECISI, KOD-SNM-KABUK-DAVRANIS, KOD-SNM-SIMGE-CIZELGE ],
           ne: "🚦 Sarmal'ın tanılarının panelin içinde, kanonun üç düzeyini insanın anlayacağı biçimde ayıran bir sekmede gösterilmesi. Founder 2026-10-28 tarihinde dördüncü sekmenin adını Sinyaller yapmış ve tanıların Dur, Dikkat ve Bilgi bantlarında, dayandıkları kanon maddesiyle birlikte gösterilmesine hükmetmiştir (OZK-14); gözlem kayıtları aynı sekmede ayrı bir bölümde durur. Tanılar bugün VS Code'un genel Sorunlar panelinde öteki araçların bulgularına karışmakta ve kullanıcı bir tanının işini durdurup durdurmadığını okuyamamaktadır. Founder aynı gün bu işi öne almıştır; sekme içeriği PNL-A18'den beri eklentiyi beklemediği için iş işçi Blokunu beklemez." ) {
           görev: [
             "Panelin dördüncü sekmesinin görünen adını ve simgesini Gözlemler yerine Sinyaller yap.",
@@ -7058,7 +7058,7 @@ sessizce körleşmez.
             "Hiçbir kayıt kaybolmaz ve açılan tür satırı kayıtların hepsini gösterir; bunu bir nöbet ölçer."
           ]
           sınır: "Tanıların düzeyi, sayısı ve metni değişmez; yalnız sunumları toplanır."
-          üretir: [ KOD-SINYALLER-CEKIRDEK, KOD-SINYALLER, KD-GOC-YUZEY-METINLER, KOD-PANEL, KOD-PANEL-BETIK, KOD-EKL-EKLENTI, KOD-SNM-SINYALLER, KOD-SNM-PANEL, KOD-SNM-VSC-SINYALLER, KOD-GORSEL-KONTROL, KOD-GORSEL-KONTROL-URET ]
+          üretir: [ KOD-SINYALLER-CEKIRDEK, KOD-SINYALLER, KOD-YUZEY-METINLERI, KOD-PANEL, KOD-PANEL-BETIK, KOD-EKL-EKLENTI, KOD-SNM-SINYALLER, KOD-SNM-PANEL, KOD-SNM-VSC-SINYALLER, KOD-GORSEL-KONTROL, KOD-GORSEL-KONTROL-URET ]
           koşu: Koşum( kod: KSM-PNL-A28, tarih: 2026-10-28, mühür: COMPLETED, model: "claude-opus-5-5", kanıt: "üretici: eklenti süiti 1157/1157, gerçek VS Code süiti 78/78, çatı görsel kontrolü 766/766, dokuz bozmanın dokuzu yakalandı · kontrolcü sırayla koşturdu: tip ve dil temiz, eklenti süiti ilk koşuda 1156/1157 ve ikinci koşuda 1157/1157 (ilk koşuda düşen sınamanın adı yakalanmadı; yük altında şaşan zaman sınaması HTR-ZAMAN-SINAMASI-YUK-ALTINDA-SASIYOR ile kayıtlıdır) · katalog mühürleri değişmedi", ne: "Sinyaller sekmesinde her bant ve proje altındaki kayıtlar türe göre toplanır; tür satırı türün adını, sayısını, kanondan okunan tek cümlelik anlamını ve bütün kayıtlarda aynen geçen ortak öneriyi gösterir, tek kayıtlık tür ara satır açmaz ve hiçbir metin uydurulmaz. Orkestrasyon'un Bilgi bandı motorun tam çıktısıyla 1085 alt alta satırdan 21 satıra inmiş ve model 1090 kaydı 17 ms'de toplamıştır. Görsel kontrolün üreticisi yalnız dosya başına doğrulama koştuğu için dosyalar arası türler orada görünmez; onları model, panel ve gerçek VS Code nöbetleri ölçer." )
         }
 
@@ -7145,7 +7145,7 @@ sessizce körleşmez.
             "Kartın ekran görüntüsü üçüncü basamağın tesliminde Founder'a sunulmak üzere kayda alınmıştır."
           ]
           sınır: "Şema değişmez; yalnız var olan alanlar ve alt düğümler gösterilir. Canlı oturum bilgisi bu Adımın işi değildir."
-          üretir: [ KOD-TREN-GORUNUM, KOD-TREN-BETIK, KOD-TREN-CEKIRDEK, KOD-TREN, KOD-PANEL, KOD-PANEL-CEKIRDEK, KOD-PANEL-BETIK, KD-GOC-YUZEY-METINLER, KOD-EKL-MANIFEST, KOD-EKL-NLS, KOD-SNM-TREN-SEMA, KOD-SNM-PANEL, KOD-SNM-PANEL-CEKIRDEK, KOD-GORSEL-KONTROL ]
+          üretir: [ KOD-TREN-GORUNUM, KOD-TREN-BETIK, KOD-TREN-CEKIRDEK, KOD-TREN, KOD-PANEL, KOD-PANEL-CEKIRDEK, KOD-PANEL-BETIK, KOD-YUZEY-METINLERI, KOD-EKL-MANIFEST, KOD-EKL-NLS, KOD-SNM-TREN-SEMA, KOD-SNM-PANEL, KOD-SNM-PANEL-CEKIRDEK, KOD-GORSEL-KONTROL ]
           koşu: Koşum( kod: KSM-PNL-A11, tarih: 2026-10-28, mühür: COMPLETED, model: "claude-opus-5-5", kanıt: "kontrolcü sırayla koşturdu: eklenti süiti 1181/1181, tip ve dil temiz, çatı köküyle görsel kontrol 814/814 (Tren'in dar panel vurgu kontrolü yeni yerleşime göre kaydırarak ölçecek biçimde güncellendi, ölçüt gevşetilmedi) · üretici: ana ağaçta gerçek VS Code süiti 82/82 · on iki bozmanın on biri yakalandı; yakalanmayan, davranışı değiştirmeyen yabancı alan süzgecidir · katalog mühürleri kontrolcü tarafından SHA-256 ile ölçülüp tazelendi", ne: "Tren sekmesi ajanların şirket şemasını şeritler görünümüyle, yalnız planda ilan edilmiş ajan ve yönetir kenarlarından çizer; insan kartı çizilmez, lider ajan ve denetim gözlerinin yanında Makinist'e bağlı işareti durur ve ilan edilmemiş yerde tanımlı değil yazar. Kapalı ürünün gerçek verisinde lider ajan apex koltuğuna oturmuş ve altında 14 yönetici görünmüştür; 139 ajanlık şema yaklaşık 100 ms'de çizilir. Görünüm ayarı sarmal.trenSemaGorunum bugün yalnız şeritler değerini taşır; sütunlar ve kart ızgarası HTR-TREN-IKI-GORUNUM'a bağlıdır." )
         }
 
@@ -7309,7 +7309,7 @@ sessizce körleşmez.
 
         Adım( kod: PNL-A26, ad: "Odak Değişiminin Tam Denetim Turu Başlatmaması", durum: tamamlandı, öncelik: p0, bağımlı: [ PNL-A14 ],
           referans: [ OZK-12, PRF-PK-A01, PRF-IS-A05 ],
-          üretir: [ KOD-SNM-ODAK-TURU, KOD-SNM-VSC-ODAK-TURU, KOD-IZLEYICI-CEKIRDEK, KOD-EKL-EKLENTI, KD-GOC-YUZEY-METINLER, KOD-SNM-ETKINLESME-KABUGU, KOD-PRF-KABUK-KOPRU, KOD-EKL-ESBUILD-SINAMA ],
+          üretir: [ KOD-SNM-ODAK-TURU, KOD-SNM-VSC-ODAK-TURU, KOD-IZLEYICI-CEKIRDEK, KOD-EKL-EKLENTI, KOD-YUZEY-METINLERI, KOD-SNM-ETKINLESME-KABUGU, KOD-PRF-KABUK-KOPRU, KOD-EKL-ESBUILD-SINAMA ],
           ne: "🐢 Founder 2026-10-28 tarihinde panelin çok ağır çalıştığını, yavaş açıldığını ve zaman zaman takıldığını bildirmiştir. Aynı gün performans kanalından okunan ölçüm şunu göstermiştir: çatıda 357 dosyalık denetim turu 7,2 ile 7,8 saniye sürmekte ve bunun 5 ile 6 saniyesi projeler arası denetime gitmektedir; tur eklentinin ana iş parçacığında koştuğu için bu sürede panel, hover ve tamamlama bekler. Founder'ın editörde başka bir projenin dosyasına geçmesi her seferinde bu tam turu yeniden başlatmaktadır (tetik odak); PRF-A06 bunu odak dışındaki projenin bayat kalabileceği gerekçesiyle kurmuştur, fakat odak projesinin kaydı çoğu zaman bayat değildir. Bu Adım, kalıcı çözüm olan panel kipi ve işçi Blokları gelene kadar en sık donma nedenini kaldırır." ) {
           görev: [
             "Odak başka bir projeye geçtiğinde tam tur başlatma; son turun kayıtlarını yeni odağa göre yeniden yayımla.",
@@ -7546,8 +7546,6 @@ Kod( kod: KOD-SNM-BASLIK, dosya: "urun/cekirdek/sinama/baslik.test.ts",
 
 // ── BLK-BAKIM gövdesinin Faz dışı ilanları · eski dosyası is/plan/blok/bakim_olgunluk.sar (KPS-SIR-A04) ──
 // 🍎 Meyve ilanları (dosya-seviye · MIM-2.1 üretim-yeri)
-Kod( kod: KOD-CLI-KAPISI, dosya: "urun/cekirdek/src/sarmal.ts",
-  ne: "🍎 Komut satırı yardım ve bilinmeyen-komut kapısı — --help/-h/help dalları ile tanınmayan alt komutlar, ham Node yığın izi basmadan sef/kilitle deseniyle karşılanır; yalnızca-MCP sekiz komutun CLI davranışı da bu kapıdan karar bulur (BKM-CLI-A01). Aynı dosya ÇIKIŞ KAPISINI da taşır: çıkış akışlarının tanıtıcısı dağıtıcıdan önce bloklamaya alınır, böylece doksan iki süreç sonlandırma çağrısının hiçbiri kuyrukta bekleyen çıktıyı düşüremez (HTR-YANSIT-JSON-BORUDA-KIRPILIYOR)" )
 Kod( kod: KOD-CLI-KAPISI-NOBET, dosya: "urun/cekirdek/sinama/cli-kapisi.test.ts",
   ne: "🍎 komut satırı kapısı test-nöbeti — yardım dalı, bilinmeyen-komut dalı ve dürüst dosya hatası yirmi iki sınamayla regresyona kilitlenir (BKM-CLI-A01)" )
 Kod( kod: KOD-SABLON, dosya: "urun/cekirdek/src/sablon.ts",
@@ -7591,7 +7589,6 @@ Kod( kod: KOD-SNM-MANIFEST-MENULERI, dosya: "urun/eklenti/sinama/manifest-menule
 Kod( kod: KOD-SNM-ONIZLEME-PALET, dosya: "urun/eklenti/sinama/onizleme-palet.test.ts",
   ne: "🍎 Önizleme palet nöbeti — önizleme kaynağının mantık bölgesinde kanondan bağımsız renk kalmadığını, tek yedeğin gömülü kanon olduğunu ve gömülü paletin bütün tipleri boyadığını ölçer; CSS bloğu EKL-F6-A05 kapsamındadır" )
 
-
 // 🍎 BKM-DNT-A02 yönlendirme × ulaşma ölçümü (2026-09-10)
 Kod( kod: KOD-YUZEY-ULASMA, dosya: "urun/cekirdek/src/yuzey-ulasma.ts",
   ne: "🍎 Yönlendirme ile ulaşmayı AYRI ölçen üreteç — kapı kapsamı ilanının her girdisini `beklenenSunumYuzeyi` kararıyla bir sunum yüzeyine yönlendirir, ilanındaki panel yüzeyinden ulaşmasını ayrıca okur ve aradaki farkı sessiz (hata/uyarı basıp ulaşmayan) ile gerekçeli (bilgi kademesinde kalan) olarak ikiye ayırır; ayrıca önceki gövdenin kademe dağılımını motor kaynağındaki eskiTani çağrılarından ölçer ve yönlendirme matrisi kaydının üç sayı kaynağını tek canlı ölçüme karşı tartar" )
@@ -7601,7 +7598,7 @@ Kod( kod: KOD-SNM-YUZEY-ULASMA, dosya: "urun/cekirdek/sinama/yuzey-ulasma.test.t
 // ── BLK-EKLENTI gövdesinin Faz dışı ilanları · eski dosyası is/plan/blok/eklenti_olgunlastirma.sar (KPS-SIR-A04) ──
     // ── Bu plandaki Adımların meyveleri ──────────────────────────────────────────
 Kod( kod: KOD-YOLHARITA-CEKIRDEK, dosya: "urun/eklenti/src/yolharitasi-cekirdek.ts",
-  ne: "🍎 Varlık kümesi çekirdeği — birbirini kapsayan varlık köklerinin üst ve alt ilişkisini kuran ve bir yolun en derin varlığını seçen saf işlevler; panel yalnız buradan okur ve birim nöbeti bu dosyayı sınar" )
+  ne: "🍎 Varlık kümesi çekirdeği — birbirini kapsayan varlık köklerinin üst ve alt ilişkisini kuran ve bir yolun en derin varlığını seçen saf işlevler; panel yalnız buradan okur ve birim nöbeti bu dosyayı sınar · Bu dosyanın buraya taşınan eski kimlikleri: KOD-PRF-YOLHARITA-CEKIRDEK — Öğe toplama ve varlık kurulumunun editör kabuğu olmayan çekirdeği — geçiş eşdeğerliği burada ölçülür (PRF-TA-A03 ürünü)" )
 Kod( kod: KOD-SNM-YOLHARITASI-HIYERARSI, dosya: "urun/eklenti/sinama/yolharitasi-hiyerarsi.test.ts",
   ne: "🍎 Yol haritası varlık hiyerarşisi nöbeti — birbirini kapsayan varlık köklerinin üst ve alt ilişkisine bağlandığını, kök listesinde yalnız üstü olmayanların kaldığını ve aktif varlık çözümünün iç içe köklerde en derin varlığı seçtiğini birim düzeyinde denetler; koruma mutasyonla kanıtlanır" )
 Kod( kod: KOD-SNM-MCP-EK-ACIKLAMA, dosya: "urun/cekirdek/sinama/mcp-ek-aciklama.test.ts",
@@ -7641,11 +7638,6 @@ Kod( kod: KOD-SNM-MEVSIM-MUHUR, dosya: "urun/cekirdek/sinama/mevsim-muhur.test.t
   ne: "🍎 Mühür dürüstlüğü nöbeti — sekiz sınama: mühürlendiğini yazan mevsimin açık işi bildirilir, açık iş kapanınca bildirim susar, iddiasız mevsim vade bekçisine bırakılır, devir iddiası da görülür, bağın üç yazımı da tanınır, mühür tarih istemez, olumsuz ve gelecek zamanlı yazımlar iddia sayılmaz ve ders dünyası muaftır; üç mutasyon kanıtı dosyanın başlığında yazılıdır (KPS-MVS-A01)" )
 
 // 🍎 KPS-FAZ-A01 teslimi (2026-09-10): Fazın Projeye bağlanması — çevrim, çözücü ve nöbet
-Kod( kod: KOD-KPS-FAZ-CEVRIMI, dosya: "urun/cekirdek/src/dag.ts",
-  ne: "🌀 Proje çevrimi — bir plan dosyasının yaşadığı Proje kökünü o dosyanın üst kademesiz plan düğümlerine kapsayan olarak normalize eden gövde; mevsim normalizasyonunun ikizidir, klasörden Projeye çözümü kimlik modülünün tek kaynağından okur ve bağı yalnız plan kademelerine indirir" )
-
-Kod( kod: KOD-KPS-FAZ-COZUCU, dosya: "urun/cekirdek/src/kimlik.ts",
-  ne: "🎯 Kesin Proje kapsamı çözücüsü — bir dosyanın Proje kökünü YALNIZ bağ tekil ve kesinse döndüren gövde; aynı derinlikte iki ayrı Proje kodu bulunursa ve dosya ders dünyasında yaşıyorsa bağ kurulmaz, çünkü grafa içerme kenarı yazmak tahminle yapılamaz" )
 
 // 🍎 KPS-AYR-A01 teslimi (2026-09-10): her Projenin ayrı ölçülmesi — bulgu gruplaması, proje karnesi ve iki nöbeti
 Kod( kod: KOD-SNM-PROJE-AYRIMI, dosya: "urun/cekirdek/sinama/proje-bulgu-ayrimi.test.ts",
@@ -7754,11 +7746,6 @@ Kod( kod: KD-SNM-HATIRLATICI-KAPATMA, dosya: "urun/eklenti/sinama/hatirlatici-ka
 // kanon teslimleri kendi kodlarıyla burada ilan edilir; meyve haritasındaki genel
 // KOD-KANON-ORK ile KOD-KANON-DIL düğümleri kendi doğuran Adımlarının izini taşımayı
 // sürdürür ve bu ilanlar onların yerine geçmez.
-Kod( kod: KOD-RFM-KANON-ORK, dosya: "yasa/kanon/ork.sar",
-  ne: "🍎 Kanonun orkestrasyon bölümü — ORK-3.4 maddesinin iki eksenli önem ve aciliyet modeline revizyonu, ORK-8 mevsim ritüelinin ve ORK-3.5 Blok sırasının aynı modele hizalanması ile ORK-8.2 oturum açılışına giren Blok seçimi basamağı burada yaşar (RFM-KANON-A01 ve RFM-BLOK-A01 ürünü)" )
-
-Kod( kod: KOD-RFM-KANON-DIL, dosya: "yasa/kanon/dil.sar",
-  ne: "🍎 Kanonun dil bölümü — DIL-1.8 Düğüm Kodu Standardı maddesinin evi; biçim kuralı, projenin anadizininde yaşayan önek sicili ve ileriye dönüklük sınırı tek maddede hükme bağlanır (RFM-KANON-A02 ürünü)" )
 
 Kod( kod: KOD-RFM-MOTOR-KODSTANDARDI, dosya: "urun/cekirdek/src/kod-standardi.ts",
   ne: "🍎 Düğüm kodu standardının saf ölçümü — anadizindeki önek sicilini okur, biçim hükmünü ve önek ilanını tek kodda ölçer; ilansız-önek ile kod-biçimi-uyumsuz uyarılarının ve sonraki boş kodu önerecek aracın ortak kaynağıdır (RFM-MOTOR-A02 ürünü)" )
@@ -7766,22 +7753,7 @@ Kod( kod: KOD-RFM-MOTOR-KODSTANDARDI, dosya: "urun/cekirdek/src/kod-standardi.ts
 Kod( kod: KOD-SNM-KOD-STANDARDI, dosya: "urun/cekirdek/sinama/kod-standardi.test.ts",
   ne: "🏷️ Düğüm kodu standardı nöbeti — biçim hükmünün dört kusurunu, sicilin okunuşunu, ilansız önek ile biçim dışı kodun uyarı düzeyinde doğduğunu, sicilsiz projenin hiç tanı üretmediğini, sicilin yalnız kendi varlığını bağladığını ve deponun mevcut kodlarının tanısız kaldığını sınar (RFM-MOTOR-A02 · DIL-1.8); iki yeni tanının yalnız Problems hanesine yönlendiğini ve matrisin onları yalnız orada andığını ölçen bölüşüm sınaması da bu dosyadadır" )
 
-// ── BLK-PRF-PANELKIPI gövdesinin Faz dışı ilanları · eski dosyası is/plan/blok/@SONRA@_prf_panelkipi.sar (KPS-SIR-A04) ──
-Kod( kod: KOD-PRF-DENETIM-PANELKIPI, dosya: "urun/cekirdek/src/denetim.ts",
-  ne: "🍎 Denetim orkestrasyonunun yüzey parametresi ve program enjeksiyonu (PRF-PK-A02 ve PRF-PK-A03 ürünü)" )
-
-Kod( kod: KOD-PRF-KAPI-KAPSAMI, dosya: "urun/cekirdek/src/kapi-kapsami.ts",
-  ne: "🍎 Üreticilerin yüzey ilanı — panel kipinin tek atlama kaynağı (PRF-PK-A02 ürünü)" )
-
-// ── BLK-PRF-ISCI gövdesinin Faz dışı ilanları · eski dosyası is/plan/blok/@SONRA@_prf_isci.sar (KPS-SIR-A04) ──
-Kod( kod: KOD-PRF-ESBUILD, dosya: "urun/eklenti/esbuild.mjs",
-  ne: "🍎 Derleme zincirinin ikinci girişi — paketlenmiş işçi (PRF-IS-A01 ürünü)" )
-
 // 🍎 BKM-OLG-A11 teslimi (2026-10-02): teknoloji kaçışının doğuş anına sınırlanması
-Kod( kod: KOD-YERSIZ-KACIS-NOBETI, dosya: "urun/cekirdek/src/denetci.ts",
-  ne: "🌿 Yersiz teknoloji kaçışı nöbeti — zemin ilanlı Projede ya da zemin bağıyla birlikte teknolojiBağımsız taşıyan Katmanı uyarır; kapsam ORK-4 sınırıyla çizilir, çağır köprüsü meşru kapsamdır ve katmansız-teknoloji nöbetiyle aynı zemin ölçümünü okur (BKM-OLG-A11)" )
-Kod( kod: KOD-SNM-YERSIZ-KACIS, dosya: "urun/cekirdek/sinama/denetci.test.ts",
-  ne: "🌿 Yersiz teknoloji kaçışı sınamaları — teknoloji ilanlı projede uyarı, ilansız projede sessizlik, kardeş projenin ilanı, çağır köprüsü, zemin bağıyla birlikte kaçış, ders dünyası ve iki dilli metin (BKM-OLG-A11)" )
 Kod( kod: KOD-DOGUS-KURULUS-KACISI, dosya: "ogreti/sablon/dogus/1_dogus.sar",
   ne: "🌿 Doğuş Fazı şablonu — Kuruluş Katmanının kaçışını geçici diye yazar ve Kuruluş Adımının kabulüne kaçış temizliği ölçütünü koyar (BKM-OLG-A11)" )
 
@@ -8005,3 +7977,13 @@ Kod( kod: KOD-SNM-DURUMLAR, dosya: "urun/eklenti/sinama/durumlar.test.ts",
 // ── BLK-PNL-YENIDEN-KURULUM meyveleri (PNL-A33) — Adım→ürün izi ──
 Kod( kod: KOD-SNM-SINYAL-OKUNURLUK, dosya: "urun/eklenti/sinama/sinyal-okunurluk.test.ts",
   ne: "🧪 Sinyallerin okunurluğu nöbeti — satır sonu metninin altmış harfte kesildiğini, toplu kopyanın satır kopyalamanın biçimini taşıdığını ve sayaç balonunun ilk on sinyali döktüğünü mutasyonla ölçer (PNL-A33 ürünü)" )
+
+// ── Birden çok Adımın ürettiği dosyaların tek kimlikleri (2026-12-26) ──
+//   Bu kimlikler o güne dek yalnız bir Adımın üretir listesinin içinde yazılıydı ve graf
+//   onları görmüyordu; ilanlar metinleri değişmeden buraya taşındı, Adımlar koda bağlandı.
+Kod( kod: KOD-EKL-MANIFEST, dosya: "urun/eklenti/package.json",
+  ne: "🍎 Eklenti manifesti — komutlar, paneller, menüler, temalar ve yerelleştirme anahtarlarının ilanı" )
+Kod( kod: KOD-SURUM-TAZELIGI, dosya: "urun/eklenti/src/surum-tazeligi.ts",
+  ne: "🍎 Kurulu paket ile depo sürümünün karşılaştırılması — saf karar gövdesi; sayısal sürüm sıralaması sözlük tuzağını kapatır, mağaza kurulumunda susar ve yarım ölçümde hüküm vermez" )
+Kod( kod: KOD-SNM-SURUM-TAZELIGI, dosya: "urun/eklenti/sinama/surum-tazeligi.test.ts",
+  ne: "🍎 Sürüm damgası nöbeti — bayat kurulu paketin bildirildiği, mağaza kurulumunda susulduğu, depo geride ya da ölçülemez olduğunda hüküm verilmediği ve karşılaştırmanın sayısal olduğu ölçülür" )

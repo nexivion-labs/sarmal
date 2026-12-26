@@ -814,8 +814,7 @@ Faz( kod: FAZ-GOC-V1, ad: "V1 Omurga Göçü", hedefTarih: "2026-08-07" ) {
           bağımlı:  [ GOC-MOTOR-A99 ]
           referans: [ YAS-3.1, YAS-3.4, YUZ-3, YUZ-3.1, YUZ-3.3 ]
           üretir:   [
-            Veri( kod: VR-GOC-YUZEY-YONLENDIRME, dosya: "is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar",
-              ne: "Tanı doğalarını üç sunum yüzeyine eksiksiz eşleyen yönlendirme matrisi — hedef: `_Sarmal/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar`." )
+            VR-GOC-YUZEY-YONLENDIRME
           ]
           sınır: "Sunum kolaylığı tanı düzeyini, kimliğini veya motor kapsamını değiştiremez."
           koşu:  "2026-07-27 tarihinde kapandı. Yönlendirme matrisi `nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` kaydında yayımlandı ve kanonik sicilin tamamını kapsıyor. Kapsam ölçüldü: sicilde bugün yüz yetmiş bir kimlik vardır ve bunların yetmişi yeni omurga kanonundan, yüz biri ondan önceki gövdeden gelir; yüz yetmiş birinin yüz yetmiş biri tam olarak bir yüzeye atanmıştır, atanmamış ya da iki yüzeye birden atanmış kimlik yoktur. Bugünkü dağılım seksen bir Problems, dört Hatırlatıcılar ve seksen altı Bildirimler'dir. En önemli tasarım kararı ikinci bir eşleme çizelgesi YAZMAMAK oldu: yönlendirme kararı motorun `cekirdek/src/denetim.ts` içindeki `beklenenSunumYuzeyi` işlevinde tek yerde yaşamaya devam ediyor, eklenti onu çağırıyor ve bu kayıt ondan türetilmiş bir okuma yüzü olarak duruyor. Gerekçe ölçülebilir: iki çizelge olsaydı biri sessizce bayatlar ve tanı yanlış yüzeye düşerdi; kaydın bayatlamadığı ayrıca nöbete alındı. Doğa türetmesinin iki basamaklı olduğu ve sıranın fark yarattığı ölçüldü: ileri-bağlam kimliği düzeyden önce gelir, bu yüzden uyarı düzeyinde üretilen `bloklu-çapa` Problems'a değil Hatırlatıcılar'a gider. Kademe hükmü uygulandı ve doğrulandı: yeni kanonun yetmiş tanısı bugünkü gözlem kademesiyle okunduğunda yetmişi de Bildirimler'e düşer, kanonun hedeflediği düzeyle okunsaydı yetmişi de Problems'a düşecek ve terfi turuna kadar yanlış yüzeyde yaşayacaktı. Ortak veri sözleşmesi `YuzeyKaydi` tipiyle yazıldı ve yüzeye salt okuma yetkisi verdi. Mevcut beş davranış sahipli olarak listelendi; yalnız birinin sahibi bilinçli olarak değişti, aynı-kök özetlemesi Problems yolundan Bildirimler yüzeyine taşındı."
@@ -840,10 +839,8 @@ Faz( kod: FAZ-GOC-V1, ad: "V1 Omurga Göçü", hedefTarih: "2026-08-07" ) {
           bağımlı:  [ GOC-YUZEY-A01 ]
           referans: [ YAS-3.3, YUZ-3, YUZ-3.2, YUZ-3.3 ]
           üretir:   [
-            Kod( kod: KD-GOC-YUZEY-HATIRLATICILAR, dosya: "urun/eklenti/src/hatirlaticilar.ts",
-              ne: "Bilinçli ileri bağlamı gösteren Proje-bazlı Hatırlatıcılar ağaç sağlayıcısı — hedef: `_Sarmal/eklenti/src/hatirlaticilar.ts`." ),
-            Kod( kod: KD-GOC-YUZEY-CEKIRDEK, dosya: "urun/eklenti/src/yuzey-cekirdek.ts",
-              ne: "Üç sunum yüzeyinin saf çekirdeği — dağıtım, Proje gruplaması, aynı-kök özetlemesi ve dağıtım kusuru ölçümü; editör kabuğu istemez, bu yüzden nöbet gerçek yolu koşturabilir." ),
+            KD-GOC-YUZEY-HATIRLATICILAR,
+            KD-GOC-YUZEY-CEKIRDEK,
             Kod( kod: KD-GOC-YUZEY-METINLER, dosya: "urun/eklenti/src/yuzey-metinleri.ts",
               ne: "Yüzey arayüz metinlerinin mesaj anahtarı katalogu — görünüş başlıkları, ağaç etiketleri, boş-durum cümleleri ve ipuçları koda gömülmez, buradan beslenir." )
           ]
@@ -868,8 +865,7 @@ Faz( kod: FAZ-GOC-V1, ad: "V1 Omurga Göçü", hedefTarih: "2026-08-07" ) {
           bağımlı:  [ GOC-YUZEY-A02 ]
           referans: [ YAS-3.1, YAS-3.3, YAS-3.4, YUZ-3.3 ]
           üretir:   [
-            Kod( kod: KD-GOC-YUZEY-BILDIRIMLER, dosya: "urun/eklenti/src/bildirimler.ts",
-              ne: "Bilgi düzeyli işaretleri gösteren Proje-bazlı Bildirimler ağaç sağlayıcısı — hedef: `_Sarmal/eklenti/src/bildirimler.ts`." )
+            KD-GOC-YUZEY-BILDIRIMLER
           ]
           sınır: "Bilgi kaydı sunum sırasında uyarı veya hataya yükseltilmez ve bilinçli Hatırlatıcıyla birleştirilmez."
           koşu:  "2026-07-27 tarihinde kapandı. Bildirimler sağlayıcısı `eklenti/src/bildirimler.ts` dosyasında kuruldu ve yalnız bilgi düzeyli ölçüm, durum ve vade işaretlerini gösteriyor. Üç sözleşme de nöbete alındı. Birincisi, bilgi kaydı sunum sırasında yükseltilmiyor; düzey motorun kararıdır ve panel onu okur, değiştirmez. İkincisi, bilinçli Hatırlatıcı bu panele alınmıyor; dağıtım tek geçişte tek kova seçtiği için bir kaydın iki yüzeye birden düşmesi yapısal olarak imkânsızdır. Üçüncüsü, aynı kökten gelen yığın tek özet altında toplanıyor fakat hiçbir kayıt elenmiyor: özet satırı tanı kimliğini ve kayıt sayısını etikette söylüyor, kayıtların kendisi bir kademe altta tek tek duruyor ve kaynak sırası korunuyor. Tek kayıtlık kimlikler için araya özet satırı konmuyor; bir kaydı özetlemek okumayı kolaylaştırmaz, yalnız fazladan bir tık ekler. Kanonik tanı nesnesinin hiçbir alanı düşmüyor: panel satırının etiketi mesajdan, gri açıklaması dosya adı ile satır numarasından, ipucu ise kimlik, düzey, tam mesaj, kaynak konumu ve düzeltme önerisinin tamamından kuruluyor. Bu kayıpsızlık ayrı bir sınamayla ölçüldü."
@@ -1767,3 +1763,15 @@ Faz( kod: FAZ-GOC-V1, ad: "V1 Omurga Göçü", hedefTarih: "2026-08-07" ) {
     }
   }
 }
+
+// ── Birden çok Adımın ürettiği dosyaların tek kimlikleri (2026-12-26) ──
+//   Bu kimlikler o güne dek yalnız bir Adımın üretir listesinin içinde yazılıydı ve graf
+//   onları görmüyordu; ilanlar metinleri değişmeden buraya taşındı, Adımlar koda bağlandı.
+Veri( kod: VR-GOC-YUZEY-YONLENDIRME, dosya: "is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar",
+  ne: "Tanı doğalarını üç sunum yüzeyine eksiksiz eşleyen yönlendirme matrisi — hedef: `_Sarmal/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar`." )
+Kod( kod: KD-GOC-YUZEY-HATIRLATICILAR, dosya: "urun/eklenti/src/hatirlaticilar.ts",
+  ne: "Bilinçli ileri bağlamı gösteren Proje-bazlı Hatırlatıcılar ağaç sağlayıcısı — hedef: `_Sarmal/eklenti/src/hatirlaticilar.ts`." )
+Kod( kod: KD-GOC-YUZEY-CEKIRDEK, dosya: "urun/eklenti/src/yuzey-cekirdek.ts",
+  ne: "Üç sunum yüzeyinin saf çekirdeği — dağıtım, Proje gruplaması, aynı-kök özetlemesi ve dağıtım kusuru ölçümü; editör kabuğu istemez, bu yüzden nöbet gerçek yolu koşturabilir." )
+Kod( kod: KD-GOC-YUZEY-BILDIRIMLER, dosya: "urun/eklenti/src/bildirimler.ts",
+  ne: "Bilgi düzeyli işaretleri gösteren Proje-bazlı Bildirimler ağaç sağlayıcısı — hedef: `_Sarmal/eklenti/src/bildirimler.ts`." )
