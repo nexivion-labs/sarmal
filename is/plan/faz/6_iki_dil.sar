@@ -392,4 +392,314 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       }
     }
   }
+
+  -->|
+  ## Amaç
+  Kaynak kodun İngilizce konuşan bir geliştirici tarafından okunabilmesidir.
+  Bugün değişken, işlev, dosya ve sınama adları Türkçedir.
+
+  ## Kapsam
+  Kapsar: motorun ve eklentinin kod adları, dosya adları, sınama adları, betikler
+  ve kancalar; yorumların iki dilde yazılması. Kapsamaz: .sar dosyalarındaki
+  cümleler, sarmal komutunun adı, sarmal ile başlayan komut ve ayar kimlikleri,
+  MCP araç adları ve başka programların okuduğu JSON anahtarları. Bunlar değişirse
+  kullanıcıların kurulumları bozulur.
+
+  ## Sonuç
+  Blok kapandığında kod İngilizce adlarla yazılmıştır, yorumlar iki dildedir ve
+  programın davranışı çeviriden önceki davranışla aynıdır.
+  |<--
+  Blok( kod: BLK-IKD-CEVIRI, ad: "Kod Tabanının İngilizceye Çevrilmesi",
+    ne: "🔤 Kod, dosya ve sınama adlarının İngilizceye çevrilmesi, yorumların iki dilli yazılması ve davranışın değişmediğinin ölçülmesi" ) {
+
+    Katman( kod: IKD-CEV-HAR, takım: [ TAKIM-CEKIRDEK, TAKIM-EKLENTI ], ad: "Çeviri Hazırlığı",
+      ne: "Motor ve eklenti için ortak ad haritası ve çeviri aracı" ) {
+
+      AltKatman( kod: ALT-IKD-CEV-PLN, departman: planlama, ad: "Ad Haritası",
+        ne: "☘️ Ad haritası ve çeviri aracı" ) {
+
+        Adım( kod: IKD-CEV-A01, ad: "Ad Haritası ve Çeviri Aracı", durum: beklemede, öncelik: p1,
+          bağımlı: [ IKD-DIL-A01, IKD-DIL-A02, IKD-DIL-A03, IKD-DIL-A04, IKD-DIL-A05, IKD-DIL-A06, IKD-DIL-A07, IKD-DIL-A08,
+                     IKD-EDT-A01, IKD-EDT-A02, IKD-EDT-A03, IKD-EDT-A04, IKD-EDT-A05, IKD-EDT-A06 ],
+          referans: [ OZK-22 ],
+          ne: "🗺️ Her Türkçe kod adının İngilizce karşılığını tek bir listede toplamak ve adları bu listeden değiştiren aracı kurmak. Elle çeviri aynı kavrama farklı dosyalarda farklı ad verir. 2026-12-26 denemesinde 375 dosyada 485 ad ve 393 yorum çevrilmiş, bütün sınamalar yeşil kalmıştır." ) {
+          görev: [
+            "Motorun, eklentinin, sınamaların, betiklerin ve kancaların Türkçe adlarını TypeScript derleyicisiyle çıkar ve her birine İngilizce karşılık yaz. Dilin kendi kavramları sözlükteki karşılığı alır.",
+            "Değişmeyecek adların listesini ayrıca yaz: sarmal komutu, sarmal ile başlayan komut ve ayar kimlikleri, MCP araç adları, dışarıdan okunan JSON anahtarları ve ağacın asıl Türkçe adları.",
+            "Adları metin aramasıyla değil derleyicinin sembol bilgisiyle değiştiren aracı kur; araç metinlerin ve .sar örneklerinin içine dokunmaz.",
+            "Çeviriden önceki davranışın ölçümünü al ve sakla: iki süitin sonucu, denetim ve graf çıktısı, komut satırı ve MCP cevapları. IKD-CEV-A06 bu ölçümle karşılaştırır."
+          ]
+          kabul: [
+            "Haritada her Türkçe adın tek bir İngilizce karşılığı vardır ve aynı kapsamda iki ad aynı karşılığa düşmez.",
+            "Aracın bulduğu ama haritada bulunmayan Türkçe ad sayısı sıfırdır.",
+            "Araç küçük bir klasörde denendiğinde tip denetimi temiz, ilgili sınamalar yeşildir.",
+            "Çeviriden önceki ölçüm, alındığı işlemenin numarasıyla birlikte saklanmıştır."
+          ]
+          sınır: "Bu Adımda ana koda çeviri uygulanmaz."
+        }
+      }
+    }
+
+    Katman( kod: IKD-CEV-CEK, takım: [ TAKIM-CEKIRDEK ], ad: "Çekirdek Çevirisi",
+      ne: "Motor kodunun adlarının İngilizceye çevrilmesi" ) {
+
+      AltKatman( kod: ALT-IKD-CEV-CEK, departman: kodlama, ad: "Motor Kodunun Adları",
+        ne: "☘️ Çekirdek kaynak ve sınama kodunun adları" ) {
+
+        Adım( kod: IKD-CEV-A02, ad: "Çekirdek Kodunun Çevirisi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-CEV-A01 ],
+          referans: [ OZK-22 ],
+          ne: "⚙️ Motorun değişken, işlev, tip ve sınıf adlarını haritaya göre İngilizceye çevirmek. Eklenti motorun kodunu doğrudan kullandığı için dışarı açılan adlar eklentide de aynı işlemede değişir." ) {
+          görev: [
+            "urun/cekirdek altındaki kaynak ve sınama kodunun adlarını çeviri aracıyla, konu konu ve küçük işlemelerle çevir.",
+            "Motorun dışarı açtığı her adın eklentideki kullanımını aynı işlemede güncelle.",
+            "Her işlemeden sonra tip denetimini ve iki süiti koş."
+          ]
+          kabul: [
+            "Çekirdek kaynak ve sınama kodunda Türkçe tanımlayıcı sayısı, değişmeyecek adlar listesi dışında sıfırdır.",
+            "Her işlemede tip denetimi ve biçem denetimi temiz, iki süit yeşildir.",
+            "Ağacın asıl Türkçe adları, JSON anahtarları ve MCP araç adları değişmemiştir; bu, değişmeyecek adlar listesiyle karşılaştırılarak ölçülür."
+          ]
+          sınır: "Dosya adları ve yorumlar bu Adımda değişmez. Davranış değiştiren hiçbir düzenleme yapılmaz."
+        }
+      }
+    }
+
+    Katman( kod: IKD-CEV-EKL, takım: [ TAKIM-EKLENTI ], ad: "Eklenti Çevirisi",
+      ne: "Eklenti kodunun adlarının İngilizceye çevrilmesi" ) {
+
+      AltKatman( kod: ALT-IKD-CEV-EKL, departman: kodlama, ad: "Eklenti Kodunun Adları",
+        ne: "☘️ Eklentinin kaynak, panel betiği ve sınama kodunun adları" ) {
+
+        Adım( kod: IKD-CEV-A03, ad: "Eklenti Kodunun Çevirisi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-CEV-A02 ],
+          referans: [ OZK-22 ],
+          ne: "🧩 VS Code eklentisinin kod adlarını haritaya göre İngilizceye çevirmek. Panel sayfaları ile eklenti birbirine adla ileti gönderir; bu adların iki yanı birlikte değişmezse panel sessizce çalışmaz olur." ) {
+          görev: [
+            "urun/eklenti altındaki kaynak ve sınama kodunun adlarını çeviri aracıyla küçük işlemelerle çevir.",
+            "Panel betiklerinin içindeki adları, biçem sınıflarını ve eklenti ile panel arasındaki ileti adlarını iki yanda birlikte değiştir; derleyici bunları görmediği için her birini ayrıca ara.",
+            "Kullanıcının makinesinde saklanan ayar ve durum anahtarlarını listele; değişen anahtar varsa eski değeri okuyan geçişi yaz."
+          ]
+          kabul: [
+            "Eklenti kaynak ve sınama kodunda Türkçe tanımlayıcı sayısı, değişmeyecek adlar listesi dışında sıfırdır.",
+            "Her işlemede tip denetimi ve biçem denetimi temiz, eklenti süiti yeşildir.",
+            "Görsel denetim iki dilde, üç genişlikte düşen denetim bırakmaz.",
+            "Bir önceki sürümde yapılmış dil, görünüş ve sıra ayarları yeni sürümde aynen durur.",
+            "sarmal ile başlayan bütün komut ve ayar kimlikleri değişmemiştir."
+          ]
+          sınır: "Dosya adları ve yorumlar bu Adımda değişmez. Panelin görünüşüne dokunulmaz."
+        }
+      }
+    }
+
+    Katman( kod: IKD-CEV-ORT, takım: [ TAKIM-CEKIRDEK, TAKIM-EKLENTI ], ad: "Yorumlar, Dosya Adları ve Ölçüm",
+      ne: "İki kod gövdesine birlikte uygulanan işler ve davranış ölçümü" ) {
+
+      AltKatman( kod: ALT-IKD-CEV-KOD, departman: kodlama, ad: "Yorumlar ve Dosya Adları",
+        ne: "☘️ İki dilli yorumlar, dosya adları ve depo araçları" ) {
+
+        Adım( kod: IKD-CEV-A04, ad: "Yorumların İki Dilli Yazılması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-CEV-A03 ],
+          referans: [ OZK-22 ],
+          ne: "💬 Koddaki her yorumun önce Türkçe, hemen altında İngilizce satırla durması; böylece kodu iki dilden okuyan da anlar" ) {
+          görev: [
+            "Motorun, eklentinin, sınamaların, betiklerin ve kancaların yorumlarına İngilizce satır ekle; Türkçe satır önce gelir.",
+            "Çeviri anlamı taşır, sözcük sözcük yapılmaz. Yorumda geçen kod adları yeni İngilizce adlarla yazılır.",
+            "Yalnız tek dilde yazılmış yorumu bulan bir sınama yaz."
+          ]
+          kabul: [
+            "Tek dilde kalmış yorum sayısı sıfırdır; sayım, derleyici yönergeleri ve lisans satırları dışında bütün yorumları kapsar.",
+            "Hiçbir yorum artık var olmayan bir ada başvurmaz.",
+            "Bu Adımın farkında yorumlar dışında değişen kod satırı yoktur; bu, yorumlar çıkarılmış iki hâlin karşılaştırılmasıyla ölçülür."
+          ]
+          sınır: ".sar dosyalarının içindeki yorumlar ve cümleler Türkçe kalır."
+        }
+
+        Adım( kod: IKD-CEV-A05, ad: "Dosya Adları, Sınama Adları ve Depo Araçlarının Çevirisi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-CEV-A04 ],
+          referans: [ OZK-22 ],
+          ne: "📁 Kaynak ve sınama dosyalarının adlarını, sınama başlıklarını, betikleri ve kancaları İngilizceye çevirmek ve bu adlara başvuran her yeri aynı işlemede güncellemek" ) {
+          görev: [
+            "Dosyaları git'in taşımayı tanıyacağı biçimde yeniden adlandır; ad değişimi ile içerik değişimini ayrı işlemelere koy.",
+            "Yeni adları içe aktarmalarda, derleme ve paket ayarlarında, sürekli tümleştirme akışlarında, kancalarda, belgelerde ve planın meyve haritasında güncelle.",
+            "Sınama başlıklarını ve kancaların, betiklerin içindeki adları çevir.",
+            "Teknoloji ilanındaki ve katkı kılavuzundaki kod adlandırma cümlesini yeni kurala göre yaz."
+          ]
+          kabul: [
+            "Kaynak, sınama ve araç klasörlerinde Türkçe adlı dosya kalmamıştır; kalması gereken varsa adıyla ve gerekçesiyle yazılıdır.",
+            "Planın bildirdiği her dosya diskte bulunur ve depo denetimi sıfır hata verir.",
+            "Eski bir dosya adına yapılan hiçbir başvuru kalmamıştır; geçmişi anlatan koşu kayıtları bunun dışındadır.",
+            "İki süit, tip denetimi ve biçem denetimi yeşildir; kancalar gerçek bir işlemede çalışır."
+          ]
+          sınır: "Klasör adları ile dışarıdan çağrılan giriş dosyaları (sarmal.ts ve mcp.ts) yerinde kalır, çünkü kullanıcıların MCP ayarları bu yolları gösterir. Bitmiş Adımların koşu kayıtları değiştirilmez."
+        }
+      }
+
+      AltKatman( kod: ALT-IKD-CEV-SNM, departman: sınama, ad: "Davranış Ölçümü",
+        ne: "☘️ Çeviriden önceki ve sonraki davranışın karşılaştırılması" ) {
+
+        Adım( kod: IKD-CEV-A06, ad: "Davranış Eşitliğinin Ölçülmesi", durum: beklemede, öncelik: p0, bağımlı: [ IKD-CEV-A05 ],
+          referans: [ OZK-22 ],
+          ne: "⚖️ Çevirinin yalnız adları değiştirdiğini, programın yaptığı hiçbir işi değiştirmediğini eski ve yeni kodu aynı girdilerle çalıştırarak göstermek" ) {
+          görev: [
+            "Çeviriden önceki motoru ve bugünkü motoru aynı dosyalarla çalıştır; denetim, graf, komut satırı ve MCP çıktılarını iki dilde karşılaştır.",
+            "Eklentinin iki sürümünü aynı dosyalarla aç; boyamaları, panel içeriğini ve komut kimliklerini karşılaştır.",
+            "Hızı eşli koşularla ölç: iki sürüm sırayla onar kez koşulur ve en iyi değerler karşılaştırılır.",
+            "Bulunan her farkı düzelt ve ölçümü baştan koş."
+          ]
+          kabul: [
+            "Denetim, graf, komut satırı ve MCP çıktıları iki dilde bayt bayt aynıdır; dosya adından doğan farklar adıyla listelenmiştir.",
+            "Boyamalar, panel içeriği, komut ve ayar kimlikleri aynıdır.",
+            "Hiçbir sınama silinmemiş ve atlanmamıştır; iki süitin sınama sayısı çeviriden önceki sayıdan az değildir.",
+            "Denetimin en iyi süresi çeviriden önceki süreden en çok yüzde 5 uzundur."
+          ]
+          sınır: "Bu Adımda yeni özellik yazılmaz ve başka bir kusur onarılmaz; çeviriden önce de var olan kusur ayrı kayda yazılır."
+        }
+      }
+    }
+  }
+
+  -->|
+  ## Amaç
+  Founder bakmadan önce her şeyin iki dilde baştan sona denenmiş ve kusursuz
+  olmasıdır.
+
+  ## Kapsam
+  Kapsar: bütün .sar dosyalarının iki yönlü çevirisi, bütün ekranların iki dilde
+  gezilmesi, iki süit, gerçek VS Code süiti, paket, temiz kurulum ve Founder'ın
+  bakış turu. Kapsamaz: uzak depoya gönderim ve mağaza yüklemesi; ikisi de
+  Founder'ın ayrı sözüyle yapılır.
+
+  ## Sonuç
+  Blok kapandığında Founder İngilizce ve Türkçe yüzü kendi penceresinde görmüş ve
+  kararını yazmıştır. O ana kadar uzak depoya hiçbir şey gitmemiştir.
+  |<--
+  Blok( kod: BLK-IKD-KABUL, ad: "Uçtan Uca Kabul",
+    ne: "✅ İki dilli Sarmal'ın baştan sona denenmesi ve Founder'ın bakışına sunulması" ) {
+
+    Katman( kod: IKD-KBL, takım: [ TAKIM-CEKIRDEK, TAKIM-EKLENTI ], ad: "Uçtan Uca Sınama",
+      ne: "Motorun, eklentinin ve paketin iki dilde birlikte sınanması" ) {
+
+      AltKatman( kod: ALT-IKD-KBL-SNM, departman: sınama, ad: "İki Dilde Tam Sınama",
+        ne: "☘️ Dosya eşitliği, süitler, paket ve temiz kurulum" ) {
+
+        Adım( kod: IKD-KBL-A01, ad: "İkiz Korpus Eşitliği", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A03, IKD-DIL-A04 ],
+          referans: [ OZK-19, OZK-21 ],
+          ne: "👯 Depodaki her .sar dosyasının İngilizceye gidip geri dönmesi ve iki dildeki deponun motor için aynı depo olduğunun gösterilmesi" ) {
+          görev: [
+            "Deponun geçici bir İngilizce kopyasını çıkaran ve iki kopyayı karşılaştıran sınamayı urun/cekirdek/sinama/two-language-repository.test.ts dosyasına yaz.",
+            "İki kopyada denetimi, grafı ve düğüm mühürlerini karşılaştır.",
+            "İngilizce kopyada MCP ile durum değiştir, kopyayı geri çevir ve aynı değişikliğin yapıldığı Türkçe kopyayla karşılaştır.",
+            "Denetimin hızını bu mevsimden önceki motorla eşli koşularla karşılaştır.",
+            "Deponun kendi süitini çalışma ağacı İngilizceyken de koş."
+          ]
+          kabul: [
+            "Düz kipte ayrıştırılabilen her .sar dosyası geri döndüğünde bayt bayt aynıdır; ayrıştırılamayan dosyalar adıyla ve sebebiyle listelenmiştir.",
+            "İki kopyanın ağaçları, düğüm mühürleri ve graf çıktısı aynıdır; denetim bulguları sütun numaraları dışında aynıdır.",
+            "İngilizce kopyada yapılıp geri çevrilen durum değişiklikleri, Türkçe kopyada yapılanlarla bayt bayt aynıdır.",
+            "On eşli koşuda denetimin en iyi süresi, e39462c işlemesindeki motordan en çok yüzde 5 uzundur.",
+            "Deponun kendi süiti çalışma ağacı İngilizceyken de yeşildir."
+          ]
+          sınır: "Deponun gerçek dosyaları çevrilmez; bütün ölçüm geçici kopyada yapılır. Mühürlü arşiv dosyaları çevrilmez, yalnız sayılır."
+        }
+
+        Adım( kod: PNL-A30, ad: "Her Ekranın Kullanıcı Gözüyle İki Dilde Gezilmesi", durum: beklemede, öncelik: p0, bağımlı: [ IKD-EDT-A01, IKD-EDT-A02, IKD-EDT-A03, IKD-EDT-A04, IKD-EDT-A05, IKD-EDT-A06 ],
+          referans: [ OZK-13, HTR-INGILIZCE-YUZ-YARI-CEVRILMIS, HTR-MAKINIST-IPUCU-SATIRI-ORTUYOR ],
+          üretir: [ Meyve( kod: MYV-PNL-A30, tür: dış-çıktı, ne: "🍎 Bütün ekranların iki dildeki görüntüleri ve kusur listesi" ) ],
+          ne: "🧭 Founder 2026-10-29 tarihinde yeni sürümün sorunlarını kendisinin bulup anlatmasının yorucu olduğunu söylemiştir. Sınamalar yeşilken onay sormadan yazan bir düğme ve birbiriyle çelişen rozetler ona kadar ulaşmıştır, çünkü hiç kimse paneli bir kullanıcı gibi gezmemiştir. Bu Adımda her ekran, Founder görmeden önce, Türkçe ve İngilizce olarak baştan sona kullanılır ve görüntüsüyle kayda geçer." ) {
+          görev: [
+            "Gerçek VS Code penceresinde eklentiyi önce Türkçe, sonra İngilizce görüntü diliyle aç ve sıradan bir kullanıcının yolunu izle: yeni proje doğur, dosya aç, düzenle, dili değiştir, panelin beş sekmesini gez, bir hatırlatıcıyı kapatıp geri al.",
+            "Editörü gez: her tip ailesinden en az bir düğüm, ipucu balonu, tamamlama, tanı satırı, F12, bağ çizgisi ve simge iki dilde görülsün ve görüntüsü alınsın.",
+            "Paneldeki her düğme, rozet ve sayaç için ne gösterdiğini, tıklanınca ne yaptığını, dosyaya yazıp yazmadığını, onay isteyip istemediğini ve geri alınıp alınamadığını yaz.",
+            "Panelin otomatik görsel denetimini bugünkü panele uydur; 2026-12-26 koşusunda gerçek çalışma alanında 857 denetimin 12'si düşmüştür ve üçünün sebebi denetimin yeni Ayarlar içeriğini tanımamasıdır.",
+            "Bulunan her kusuru görüntüsü, dili ve kod yeriyle tek bir listede ver ve düzeltilmesi için ilgili Adıma ya da yeni bir Adıma bağla."
+          ]
+          kabul: [
+            "Panelin beş sekmesi ile editörün bütün yüzleri iki dilde gezilmiştir; her biri için iki görüntü kayıttadır ve görüntüye, anlatımı yazan kendisi bakmıştır.",
+            "Dosyaya yazan her öğe için onay ve geri alma durumu ölçülerek yazılmıştır.",
+            "Founder'ın 2026-09-17 tarihinde gördüğü yedi kusurun hiçbiri İngilizce pencerede yoktur: yarısı çevrilmiş satır, imleç gelince değişen sözcük, harfin üstüne binen simge, dosyada bulunmayan adı öğreten balon, Türkçe sözcük taşıyan tanı cümlesi, Türkçe doğan proje ve Türkçe kalan Mini Graf.",
+            "Görsel denetim gerçek çalışma alanında ve bu depoda iki dilde de düşüşsüzdür.",
+            "Kusur listesindeki her kalem kapanmıştır ya da bir Adıma bağlıdır; Founder'ın bakış turuna açık kusur taşınmaz."
+          ]
+          sınır: "Bu Adım ayrı bir kılavuz sayfası üretmez; ilk denemesini Founder 2026-10-29 tarihinde anlaşılmaz bulmuştur. Bu Adımda ürün kodu değiştirilmez; kusurlar kendi Adımlarında düzeltilir. Açık depoya gerçek bir çalışma alanının görüntüsü ya da adı girmez."
+        }
+
+        Adım( kod: IKD-KBL-A02, ad: "Uçtan Uca Sınama ve Paket", durum: beklemede, öncelik: p0, bağımlı: [ IKD-KBL-A01, IKD-CEV-A06, PNL-A30 ],
+          referans: [ OZK-19, OZK-20, OZK-21, OZK-22 ],
+          ne: "📦 Çevrilmiş kodun ve iki dilli editörün, kullanıcının kuracağı paket üzerinden iki dilde baştan sona denenmesi" ) {
+          görev: [
+            "Çekirdek süitini, eklenti süitini ve gerçek VS Code süitini İngilizce ve Türkçe görüntü diliyle koş.",
+            "Paketi üret, içeriğini yasak sözcük taramasından geçir ve daha önce Sarmal kurulmamış temiz bir VS Code profiline kur.",
+            "Temiz profilde bir kullanıcının yolunu iki dilde baştan sona yürü: proje doğur, plan yaz, ipucu ve tamamlamayı kullan, durumu panelden değiştir, dili değiştir, geri al, git farkına bak.",
+            "Aynı yolu bir önceki sürümün üstüne kurarak da yürü.",
+            "PNL-A30 turunda bulunan kusurların kapandığını yeniden denetle ve bulunan yeni kusuru düzeltmeden bu Adımı kapatma."
+          ]
+          kabul: [
+            "Üç süit iki dilde de yeşildir ve düşen sınama sayısı sıfırdır; atlanan her sınama gerekçesiyle yazılıdır.",
+            "Tip denetimi, biçem denetimi ve depo denetimi hatasızdır.",
+            "Temiz kurulumda ve sürüm yükseltmede kullanıcının yolu iki dilde hatasız tamamlanır; her durağın fotoğrafı vardır.",
+            "Yol boyunca VS Code'un günlüğünde Sarmal'dan gelen hata sayısı sıfırdır.",
+            "PNL-A30 listesinde açık kusur kalmamıştır.",
+            "Yerel dal ile uzak depo arasındaki bütün işlemeler listelenmiştir ve bu mevsimde uzak depoya gönderim yapılmamıştır."
+          ]
+          sınır: "Paket mağazaya yüklenmez ve hiçbir işleme uzak depoya gönderilmez."
+        }
+      }
+
+      AltKatman( kod: ALT-IKD-KBL-ICR, departman: içerik, ad: "Görüntüler ve Beniokular",
+        ne: "☘️ Mağaza ve depo sayfalarının iki dilli ürünü anlatması" ) {
+
+        /// Founder'ın bu işin kapsamına verdiği onay (MGZ-A07): 2026-10-10 · ŞERH 2026-10-10 ·
+        /// FOUNDER (karar sayfası): Founder, README ve mağaza ekran görüntülerinin gerçek
+        /// pencereden otomasyonla kontrolcü tarafından alınmasına ve kendisine tek sayfada
+        /// gösterilmesine hükmetmiştir; düzenlenmiş ya da üretilmiş görüntü yasağı aynen
+        /// yürürlüktedir.
+        Adım( kod: MGZ-A07, ad: "README ve Mağaza Görüntüleri", durum: beklemede, öncelik: p2, onayBekler: founder, bağımlı: [ PNL-A30, MGZ-A01, MGZ-A03, MGZ-A06, MGZ-A10 ],
+          referans: [ HTR-README-DENETIM-GORUNTUSU, HTR-README-ORNEK-SATIRI-BAYATLADI ],
+          üretir: [ KOD-EKL-NLS, Meyve( kod: MYV-MGZ-A07, tür: dış-çıktı, ne: "🍎 İki dilde alınmış mağaza görüntüleri ve yenilenmiş beniokular" ) ],
+          ne: "📸 Depodaki ve mağazadaki görüntüler panelin yeniden kurulmasından önce alınmıştır; benioku metinleri de ayrı panelleri ve bugün olmayan Bildirimler yüzünü anlatır. İngilizce benioku dosyanın her dilde Türkçe kaldığını söyler. Görüntüler ve metinler iki dilli ürünü anlatacak biçimde yenilenir." ) {
+          görev: [
+            "Denetim, editör ve panel görüntülerini gerçek pencereden, Türkçe ve İngilizce olarak yeniden al; aynı görüntüdeki bütün parçalar aynı koşudan gelsin.",
+            "Eklentinin iki beniokusunu tek panelin beş sekmesine, Sinyaller'e ve isteğe bağlı Sorunlar paneline göre yeniden yaz.",
+            "Dosyanın her dilde Türkçe göründüğünü söyleyen cümleleri düzelt: urun/eklenti/README.en.md, kökteki README.md ve ayarların açıklaması. Benioku dil seçimini ve iki yazımı örnekle göstersin.",
+            "Mağaza sayfasının adını, kısa açıklamasını ve anahtar sözcüklerini değiştirme; bir değişiklik gerekiyorsa Founder'a sor."
+          ]
+          kabul: [
+            "denetle.png, editor.png ve README denetim görüntüsü aynı gerçek koşudan alınmıştır ve README görüntünün o koşunun tamamı olduğunu yeniden söyleyebilir.",
+            "Türkçe benioku Türkçe, İngilizce benioku İngilizce pencerenin görüntüsünü taşır.",
+            "Beniokularda bugün bulunmayan bir panelin, yüzün ya da davranışın adı geçmez; bu, ad listesiyle taranmıştır.",
+            "Süitler, görsel denetim ve gerçek VS Code süiti yeşildir; depo denetimi sıfır hata verir.",
+            "Founder görüntüleri ve metinleri görmüştür."
+          ]
+          sınır: "Görüntüler düzenlenmiş ya da üretilmiş olamaz; gerçek ekran görüntüsüdür. Bu Adım mağazaya hiçbir şey yüklemez."
+        }
+      }
+    }
+
+    Katman( kod: IKD-BKS, takım: [ TAKIM-FOUNDER ], ad: "Founder Bakışı",
+      ne: "Founder'ın iki dilli Sarmal'ı kendi penceresinde görmesi ve karar vermesi" ) {
+
+      AltKatman( kod: ALT-IKD-BKS, departman: inceleme, ad: "Bakış Turu",
+        ne: "☘️ İngilizce yüzün, sözcüklerin ve yerel işlemelerin görülmesi" ) {
+
+        Adım( kod: IKD-KBL-A03, ad: "Founder'ın Bakış Turu", durum: beklemede, öncelik: p0, onayBekler: founder, bağımlı: [ IKD-KBL-A02 ],
+          referans: [ OZK-19, OZK-20, OZK-21, OZK-22, HTR-INGILIZCE-YUZ-YALNIZ-ETIKET ],
+          ne: "👁️ Founder'ın önce İngilizce yüzü, sonra yerel işlemeleri görmesi ve kararını yazması. Bu Adım kapanmadan uzak depoya hiçbir şey gönderilmez." ) {
+          görev: [
+            "Paketi Founder'ın makinesine kur ve İngilizce ile Türkçe pencereyi aynı planla yan yana aç.",
+            "Founder'a sırayla göster: bir plan dosyası, ipuçları, tamamlama, paneller, Mini Graf, dil sorusu ve dil ayarı.",
+            "Seçilen İngilizce sözcüklerin listesini göster. En çok görünenler şunlardır: kod için id, kabul için acceptance, rejim için mode, ebedi için immutable. Kanonda değişen cümleler de bu listeyle birlikte sunulur.",
+            "OZK-21 kararının (İngilizcenin dosyada gerçek metin olması ve deponun tek dilde kalması) lider ajanın teknik seçimi olduğunu söyle ve Founder'ın hükmünü karar kaydına yaz.",
+            "Yerel işlemelerin listesini ve her birinin ne yaptığını düz bir dille sun."
+          ]
+          kabul: [
+            "Motor İngilizce ve Türkçe yazılmış planı aynı biçimde okur; Founder iki dosyanın aynı bulguları verdiğini görmüştür.",
+            "Dil kendiliğinden VS Code'un görüntü dilini izler ve Founder ayardan İngilizceye ve Türkçeye sabitleyebilmiştir.",
+            "İngilizce seçiliyken Adım, sınır, Katman, Blok ve öteki bütün aileler ve alanlar Türkçe hâlindeki simge, renk ve düzenle görünür; bozuk, kaymış ya da çirkin duran bir yer için Founder'ın notu kalmamıştır.",
+            "Satırların başı bir dilde, gerisi öteki dilde değildir; ipuçları dosyada bulunmayan bir ad öğretmez; Mini Graf ve bütün sekmeler seçilen dildedir.",
+            "Niyet cümleleri iki yüzde de Türkçe durur.",
+            "Founder'ın turda söylediği her kusur düzeltilmiş ve düzeltmesi Founder tarafından görülmüştür.",
+            "Onay metni Founder'ın sözüyle bu Adıma yazılmıştır; uzak depoya gönderim için ayrıca açık bir söz alınmıştır ya da gönderilmeyeceği yazılmıştır."
+          ]
+          sınır: "Onay yalnız Founder'ındır; ajanlar bu Adımı kendi başlarına kapatamaz. Bakış onayı gönderim izni sayılmaz."
+        }
+      }
+    }
+  }
 }
