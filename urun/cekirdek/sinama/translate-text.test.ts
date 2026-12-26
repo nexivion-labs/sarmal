@@ -93,6 +93,31 @@ test("gövde parametrelerin sütununda sürüyorsa sütun bölünmez / a column 
   assert.equal(english('Adım( kod: A,\n  ne:    "b" ) {\n  görev: "c"\n}\n   Adım( kod: B, ne: "x" )\n'), 'Step( id: A,\n  what: "b" ) {\n  task: "c"\n}\n   Step( id: B, what: "x" )\n');
 });
 
+test("serbest alanın yaygın değerleri çevrilir, benzer yazım karışmaz / common values of free fields are translated and look-alikes stay apart", () => {
+  const source = `Beceri( kod: B, yığın: guvenlik )
+Beceri( kod: C, yığın: güvenlik )
+AltKatman( kod: D, departman: güvenlik )
+AltKatman( kod: E, departman: içerik )
+İşAkışı( kod: F, durak: uretim )
+İşAkışı( kod: G, durak: üretim )
+Şablon( kod: H, doldurur: orkestratör, girdiler: [ adım ] )
+Görev( kod: I, sonuç: bekliyor )
+Tip Kutu( içerir: [ Metin, Düğme ] )
+`;
+  const t = translate(source, "en");
+  assert.ok(t.exact);
+  assert.equal(t.text, `Skill( id: B, stack: security )
+Skill( id: C, stack: güvenlik )
+Sublayer( id: D, department: security )
+Sublayer( id: E, department: content )
+Workflow( id: F, stop: production )
+Workflow( id: G, stop: üretim )
+Template( id: H, filledBy: orchestrator, inputs: [ adım ] )
+Task( id: I, result: waiting )
+Type Kutu( contains: [ Text, Button ] )
+`);
+});
+
 test("tek boşlukla yazılmış alanlar hizalanmaz / fields written with one space are left alone", () => {
   const source = `Adım( kod: A,
       ne: "x",
@@ -285,11 +310,6 @@ test("deponun her .sar dosyası İngilizceye çevrilip geri döner / every .sar 
     assert.equal(back.replace(/ +/gu, ""), source.replace(/ +/gu, ""), `${file}: fark yalnız boşluktur / only spaces differ`);
     const a = source.split("\n"), b = back.split("\n");
     assert.deepEqual(t.inexactLines, a.flatMap((line, i) => (line === b[i] ? [] : [i + 1])), file);
-    if (normal(source)) assert.ok(normal(t.text), `${file}: biçimli dosya biçimli kalır / still formatted`);
-  }
-  assert.ok(read > 100, `yalnız ${read} dosya okundu`);
-  assert.ok(inexact.length <= read * 0.05, `boşluğu birebir dönmeyen dosya arttı / more inexact files: ${inexact.join(", ")}`);
-});
     const cells = a.map(cell), next = t.text.split("\n").map(cell);
     for (let i = 1; i < cells.length; i++) {
       const [x, y] = [cells[i - 1], cells[i]];
@@ -297,5 +317,10 @@ test("deponun her .sar dosyası İngilizceye çevrilip geri döner / every .sar 
       columns++;
       if (next[i - 1]?.column !== next[i]?.column) broken.push(`${file}:${i + 1}`);
     }
+    if (normal(source)) assert.ok(normal(t.text), `${file}: biçimli dosya biçimli kalır / still formatted`);
+  }
+  assert.ok(read > 100, `yalnız ${read} dosya okundu`);
   assert.ok(columns > 500, `yalnız ${columns} sütun çifti ölçüldü`);
   assert.deepEqual(broken, [], "değer sütunu bozuldu / a value column broke");
+  assert.ok(inexact.length <= read * 0.05, `boşluğu birebir dönmeyen dosya arttı / more inexact files: ${inexact.join(", ")}`);
+});

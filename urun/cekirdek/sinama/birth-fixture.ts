@@ -29,7 +29,9 @@ export function findings(root: string): string[] {
 
 /** Ağacın biçimi: tipler, alanlar, kapalı değerler ve belgeler; kodlar ile cümleler dışarıda kalır. / Types, fields, closed values and documents, without ids and sentences. */
 function shape(node: Dugum): unknown {
-  const field = (p: Param): unknown => [p.ad, p.deger.tur, valueTable(p.ad, node.ad) ? p.deger.metin : undefined, p.deger.ogeler?.length];
+  // Tırnaklı metin ancak sözlüğün tanıdığı bir değerse biçime girer. / A quoted text belongs to the shape only when the vocabulary knows it as a value.
+  const known = (p: Param): boolean => { const table = valueTable(p.ad, node.ad); return !!table && (p.deger.tur !== "metin" || table.toEn.has(p.deger.metin!)); };
+  const field = (p: Param): unknown => [p.ad, p.deger.tur, known(p) ? p.deger.metin : undefined, p.deger.ogeler?.length];
   return [node.tur, node.tur === "widget" ? node.ad : "", node.parametreler.map(field), node.ozellikler.map(field),
     (node.belge?.match(/^\s*## /gmu) ?? []).length, node.cocuklar.map(shape)];
 }

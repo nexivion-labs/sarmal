@@ -691,6 +691,7 @@ const value2: Table = {
   "güvenlik": "security",
   "hız": "speed",
   "içerik": "content",
+  "doğruluk": "accuracy",
 };
 
 const value3: Table = {
@@ -720,6 +721,23 @@ const value6: Table = {
   "sınama": "testing",
   "inceleme": "review",
   "güvenlik": "security",
+  "içerik": "content",
+  "satış": "sales",
+  "pazarlama": "marketing",
+  "insan": "people",
+  "uyum": "compliance",
+  "tasarım": "design",
+  "müşteri": "customer",
+  "belgeleme": "documentation",
+  "reklam": "advertising",
+  "hukuk": "legal",
+  "operasyon": "operations",
+  "finans": "finance",
+  "destek": "support",
+  "sosyalmedya": "social-media",
+  "ortaklık": "partnerships",
+  "veri": "data",
+  "altyapı": "infrastructure",
 };
 
 const value7: Table = {
@@ -854,6 +872,14 @@ const value22: Table = {
   "Karar": "Decision",
   "Onay": "Approval",
   "dış-çıktı": "external-output",
+  "metin": "text",
+  "yükseltilmiş": "elevated",
+  "eposta": "email",
+  "parola": "password",
+  "jeton": "token",
+  "kayma": "slide",
+  "sarsma": "shake",
+  "solma": "fade",
 };
 
 const value23: Table = {
@@ -879,6 +905,7 @@ const value25: Table = {
   "herkese": "public",
   "girişli": "signed-in",
   "girişsiz": "signed-out",
+  "yenilemeJetonu": "refresh-token",
 };
 
 const value26: Table = {
@@ -886,6 +913,10 @@ const value26: Table = {
   "react": "react",
   "fastapi": "fastapi",
   "evrensel": "universal",
+  "guvenlik": "security",
+  "veritabani": "database",
+  "protokol": "protocol",
+  "izleme": "monitoring",
 };
 
 const value27: Table = {
@@ -934,6 +965,83 @@ const value33: Table = {
 };
 
 const value34: Table = {
+  "uretim": "production",
+  "onay": "approval",
+  "denetim": "audit",
+};
+
+const value35: Table = {
+  "orkestratör": "orchestrator",
+};
+
+const value36: Table = {
+  "bekliyor": "waiting",
+};
+
+const value37: Table = {
+  "arkayüz": "backend",
+  "önyüz": "frontend",
+  "önyüz-form": "frontend-form",
+  "orkestrasyon": "orchestration",
+  "yönetişim": "governance",
+  "temel-mimari": "core-architecture",
+};
+
+const value38: Table = {
+  "geliştirme": "development",
+  "sınama": "testing",
+  "üretim": "production",
+};
+
+const value39: Table = {
+  "esnekBitiş": "elastic-out",
+  "hızlıÇıkışYavaşGiriş": "fast-out-slow-in",
+  "yavaşBaşla": "ease-in",
+};
+
+const value40: Table = {
+  "sağdan": "from-right",
+};
+
+const value41: Table = {
+  "mürekkepDalgası": "ink-ripple",
+};
+
+const value42: Table = {
+  "alt": "bottom",
+};
+
+const value43: Table = {
+  "alanÇıkışında": "blur",
+};
+
+const value44: Table = {
+  "dikey": "vertical",
+};
+
+const value45: Table = {
+  "aralıklı": "spaced",
+  "merkez": "center",
+};
+
+const value46: Table = {
+  "yumuşak": "soft",
+};
+
+const value47: Table = {
+  "ortamDeğişkeni": "environment-variable",
+};
+
+const value48: Table = {
+  "içeride": "internal",
+};
+
+const value49: Table = {
+  "epostaBiçimi": "email-format",
+  "zorunlu": "required",
+};
+
+const value50: Table = {
   "temel": "foundation",
   "plan": "plan",
   "bilgi": "knowledge",
@@ -1018,7 +1126,23 @@ export const VOCABULARY_DATA = {
     "stil": value31,
     "renkler": value32,
     "rol": value33,
-    "aile": value34,
+    "durak": value34,
+    "doldurur": value35,
+    "sonuç": value36,
+    "uzmanlık": value37,
+    "ortamlar": value38,
+    "eğri": value39,
+    "yön": value40,
+    "dokunuş": value41,
+    "konum": value42,
+    "doğrulamaAnı": value43,
+    "kaydırma": value44,
+    "hizala": value45,
+    "gölge": value46,
+    "sağlayıcı": value47,
+    "yayın": value48,
+    "doğrula": value49,
+    "aile": value50,
     "tanı": diagnosticIds,
     "anlatır": diagnosticIds,
     "tipografi": value31,
@@ -1062,6 +1186,22 @@ export const VOCABULARY_DATA = {
     "rol": ["*"],
     "tanı": ["*"],
     "anlatır": ["Beceri"],
+    "durak": ["İşAkışı"],
+    "doldurur": ["Şablon"],
+    "sonuç": ["Görev"],
+    "uzmanlık": ["Etmen"],
+    "ortamlar": ["Ayar"],
+    "eğri": ["Canlandırma"],
+    "yön": ["Canlandırma"],
+    "dokunuş": ["Düğme"],
+    "konum": ["AnlıkBildirim"],
+    "doğrulamaAnı": ["Form"],
+    "kaydırma": ["Gövde"],
+    "hizala": ["Satır","Sütun"],
+    "gölge": ["Tema"],
+    "sağlayıcı": ["Gizli"],
+    "yayın": ["Olay"],
+    "doğrula": ["MetinAlanı"],
   } as Readonly<Record<string, readonly string[]>>,
   /** alan → dilin kendi harita anahtarları / field → map keys that belong to the language */
   mapKeys: {

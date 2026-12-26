@@ -93,8 +93,8 @@ test("the overlay of an English project lives in core/taxonomy/overlay.json, wit
   assert.deepEqual(overlay("core/taxonomy/overlay.json", { semalar: { Beceri: { enum: { yığın: ["payments"] } } } }), { file: "core/taxonomy/overlay.json", values: ["payments"] });
   assert.deepEqual(overlay("core/taxonomy/overlay.json", { schemas: { Skill: { enum: { stack: ["payments"] } } } }), { file: "core/taxonomy/overlay.json", values: ["payments"] });
   // Dilin kendi değeri asıl adıyla eklenir. / A value of the language itself is added by its canonical name.
-  inFolder({ "core/taxonomy/overlay.json": JSON.stringify({ schemas: { Sublayer: { enum: { department: ["security", "legal"] } } } }) }, (folder) =>
-    assert.deepEqual(siniflamaOrtuYukle(folder)?.semalar?.["AltKatman"]?.enum, { departman: ["güvenlik", "legal"] }));
+  inFolder({ "core/taxonomy/overlay.json": JSON.stringify({ schemas: { Sublayer: { enum: { department: ["security", "legal", "payments"] } } } }) }, (folder) =>
+    assert.deepEqual(siniflamaOrtuYukle(folder)?.semalar?.["AltKatman"]?.enum, { departman: ["güvenlik", "hukuk", "payments"] }));
 });
 
 // ── kök dosya, muafiyet, ebedî / root file, exemption, immutable ────────────
@@ -222,6 +222,13 @@ test("no Turkish casing on an English name: item becomes Item, and the nearest t
   assert.match(near('Stpe( id: A, name: "x" )'), /Adım|Step/, "tanı metni bağlanınca Step yazar / the message layer prints Step");
   assert.match(near('Adm( kod: A, ad: "x" )'), /Adım/);
 });
+test("a translated value does not widen the schema", () => {
+  const found = (source: string): string[] => ids(source).filter((id) => id === "geçersiz-enum");
+  for (const word of ["security", "guvenlik"]) assert.equal(found(`Skill( id: B, name: "x", what: "y", stack: ${word} )`).length, 1, word);
+  for (const word of ["content", "içerik"]) assert.equal(found(`Sublayer( id: B, name: "x", what: "y", department: ${word} )`).length, 1, word);
+  assert.equal(found('Sublayer( id: B, name: "x", what: "y", department: security )').length, 0);
+});
+
 
 // ── şekil nöbeti / shape guard ──────────────────────────────────────────────
 

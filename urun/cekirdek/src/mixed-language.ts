@@ -61,7 +61,7 @@ export function foreignWords(text: string, lang: Lang, allowed: Iterable<string>
     prose = prose.replace(new RegExp(`(?<![\\p{L}\\p{N}_])${part.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?![\\p{L}\\p{N}_])`, "gu"), " ");
   }
   prose = prose
-    .replace(/(?:https?|file):\/\/\S+/gu, " ")
+    .replace(/(?:https?|file):\/\/\S+|\bcommand:\S+/gu, " ")            // adres ve komut bağı okunmaz / a link target is not read
     .replace(/(?<![\p{L}\p{N}])[\p{Lu}][\p{Lu}\p{N}_]*(?:-[\p{Lu}\p{N}_…]+)+(?:\.\d+)*/gu, " ");   // KOD-ADI, YAS-4.1
   // Kod aralığı adların yeridir; orada camelCase olmayan ad da kanıttır. / Inside code marks every vocabulary name counts.
   const code = new Set((prose.match(/`[^`]*`/gu) ?? []).flatMap((span) => span.match(/[\p{L}_][\p{L}\p{N}_-]*/gu) ?? []));
