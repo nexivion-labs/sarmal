@@ -1724,6 +1724,7 @@ export function yolHaritasiKaydi(context: vscode.ExtensionContext,
   izKilidi.iste("başlangıç");
 
   context.subscriptions.push(
+    vscode.workspace.onDidChangeWorkspaceFolders(() => izKilidi.iste("klasör")),
     izIzleyici,
     izIzleyici.onDidCreate(izTazele), izIzleyici.onDidChange(izTazele), izIzleyici.onDidDelete(izTazele),
     // IZLE-A04: koşum düğümüne tıkla → tam konuşma webview'i (ham prompt · ham yanıt ·

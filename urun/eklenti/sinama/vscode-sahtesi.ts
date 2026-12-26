@@ -47,6 +47,8 @@ export const kabuk = {
   webviewSaglayicilari: new Map<string, unknown>(),
   /** createWebviewPanel ile açılan kartlar (Onaylar kartı gibi). */
   paneller: [] as SahteWebviewGorunusu[],
+  /** `registerWebviewPanelSerializer` ile kayıtlı geri yükleyiciler. */
+  sekmeGeriYukleyiciler: new Map<string, unknown>(),
   /** Kurulmuş ağaç görünüşleri. */
   agaclar: [] as SahteAgacGorunusu[],
   /** `activeTextEditor` — sınama isterse atar. */
@@ -459,6 +461,7 @@ export const window = {
   createTextEditorDecorationType: () => ({ key: "sahte", dispose() {} }),
   createOutputChannel: kanal,
   createStatusBarItem: () => ({ text: "", tooltip: "", command: undefined, show() {}, hide() {}, dispose() {} }),
+  registerWebviewPanelSerializer: (tur: string, s: unknown) => { kabuk.sekmeGeriYukleyiciler.set(tur, s); return new Disposable(() => { kabuk.sekmeGeriYukleyiciler.delete(tur); }); },
   createWebviewPanel: (_tur: string, baslik: string, acilis?: unknown) => {
     const p = new SahteWebviewGorunusu();
     p.title = baslik;

@@ -2,7 +2,7 @@
   "name": "sarmal",
   "displayName": "%sarmal.displayName%",
   "description": "%sarmal.description%",
-  "version": "0.9.207",
+  "version": "0.9.208",
   "publisher": "nexivion-labs",
   "license": "Apache-2.0",
   "icon": "ikonlar/sarmal-ikon.png",
@@ -54,6 +54,9 @@
     "AI"
   ],
   "main": "./dist/eklenti.js",
+  "activationEvents": [
+    "onWebviewPanel:sarmalPanelSekmesi"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
@@ -516,6 +519,16 @@
         "category": "%sarmal.category%"
       },
       {
+        "command": "sarmal.panelSekmede",
+        "title": "%command.openPanelInTab%",
+        "category": "%sarmal.category%",
+        "icon": {
+          "light": "ikonlar/sarmal.svg",
+          "dark": "ikonlar/sarmal.svg"
+        },
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
         "command": "sarmal.sekmeSirasiniSifirla",
         "title": "%command.resetTabOrder%",
         "category": "%sarmal.category%"
@@ -634,6 +647,11 @@
     ],
     "menus": {
       "editor/title": [
+        {
+          "command": "sarmal.panelSekmede",
+          "when": "isSessionsWindow && isWorkspaceTrusted",
+          "group": "navigation"
+        },
         {
           "command": "sarmal.iskeletKur",
           "when": "editorLangId == sarmal && (resourceFilename =~ /_anadizin\\.sar$/ || resourceFilename == ana.sar)",

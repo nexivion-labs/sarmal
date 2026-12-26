@@ -373,6 +373,18 @@ test("MGZ-A08: karşılama metni iki dildedir, yüzey kataloğundan gelir, kapal
   assert.notEqual(metinler.tr, metinler.en, "İngilizce karşılık Türkçe metnin aynısı — ikinci dil yazılmamış");
 });
 
+test("klasörsüz açılan pencere: klasör sonradan gelince harita kendiliğinden dolar (Aracılar penceresi)", async () => {
+  const a = agacKur();
+  const e = etkinlestir({ klasorler: [] });
+  acik.push(e);
+  await e.turBekle();
+  const turlar = (): string[] => [...e.kayit.kanallar.values()].flat().filter((s) => s.includes("panel turu"));
+  assert.ok(turlar().every((s) => s.includes(" 0 dosya")), "klasör yokken dosya bulundu");
+  e.klasorEkle(a.alan);
+  for (let i = 0; i < 100 && !turlar().some((s) => !s.includes(" 0 dosya")); i++) await bekle(50);
+  assert.ok(turlar().some((s) => !s.includes(" 0 dosya") && s.includes("tetik=klasör")), `klasör gelince harita yeniden kurulmadı: ${turlar().join(" | ")}`);
+});
+
 test("MGZ-A08: kısıtlı modda hiçbir görünüm sağlayıcısı kurulmaz; güven gelince görünen her panel sağlayıcısını yeniden yüklemesiz alır", async () => {
   const karsilama = karsilamaGorunumu().id;
   // Tren ve Makinist görünümlerinin sağlayıcıları ilk açılışta gizli olsalar da kurulur (seçim anında

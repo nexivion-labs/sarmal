@@ -63,6 +63,7 @@
   "command.sectionTrain": "Tren — Ajanlar",
   "command.sectionDriver": "Makinist — Kararını bekleyenler",
   "command.openSignals": "Sinyalleri Aç",
+  "command.openPanelInTab": "Paneli Sekmede Aç",
   "command.resetTabOrder": "Panel Sekme Sırasını Sıfırla",
   "command.sectionOther": "Diğer bölümler",
   "command.writeAppreciation": "💛 Takdir yaz (kadroya kalp notu)",

@@ -538,6 +538,8 @@ export interface EtkinEklenti {
   editorDegistir(yol: string): void;
   /** 🎯 PNL-A26: dosyayı kaydetmeden düzenler (kirli açık belge) ve belge değişimi olayını ateşler. */
   belgeDuzenle(yol: string, metin: string): void;
+  /** Açılıştan sonra çalışma alanına klasör ekler ve değişim olayını ateşler. */
+  klasorEkle(yol: string): void;
   /** Etkinleşmeyi kapatır: abonelikler bırakılır, `deactivate` çağrılır. */
   kapat(): void;
 }
@@ -590,7 +592,7 @@ function ayarVarsayilanlari(): Record<string, unknown> {
 function kabukKur(secenek: EtkinlesmeSecenegi): {
   vscode: object; kayit: KabukKaydi; guven: EventEmitter<void>; durum: { guvenilir: boolean };
   ayarDegistir(anahtar: string, deger: unknown): void; etkinBelge: unknown;
-  editorDegistir(yol: string): void; belgeDuzenle(yol: string, metin: string): void;
+  editorDegistir(yol: string): void; belgeDuzenle(yol: string, metin: string): void; klasorEkle(yol: string): void;
 } {
   const kayit: KabukKaydi = {
     tanilar: new Map(), durumOgeleri: [], bilgiler: [], uyarilar: [], hatalar: [], durumMesajlari: [],
@@ -610,6 +612,7 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     : undefined;
   const editorOlayi = new EventEmitter<unknown>();
   const belgeOlayi = new EventEmitter<unknown>();
+  const klasorOlayi = new EventEmitter<unknown>();
   const acikBelgeler: SahteBelge[] = (secenek.acikBelgeler ?? []).map((b) =>
     new SahteBelge(b.yol, b.metin ?? readFileSync(b.yol, "utf8"), b.metin !== undefined));
   const bosOlay = (): ((d: Dinleyici<unknown>) => { dispose(): void }) => new EventEmitter<unknown>().event;
@@ -742,7 +745,7 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     onDidSaveTextDocument: bosOlay(),
     onDidCloseTextDocument: bosOlay(),
     onDidChangeConfiguration: ayarOlayi.event,
-    onDidChangeWorkspaceFolders: bosOlay(),
+    onDidChangeWorkspaceFolders: klasorOlayi.event,
   });
 
   const languages = adAlani({
@@ -820,7 +823,13 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
     if (deger === undefined) delete ayarlar[tam]; else ayarlar[tam] = deger;
     ayarOlayi.fire({ affectsConfiguration: (b: string) => b === tam || b === "sarmal" || tam.startsWith(`${b}.`) });
   };
-  return { vscode, kayit, guven, durum, ayarDegistir, editorDegistir, belgeDuzenle, etkinBelge: etkinEditor?.document };
+  /** Çalışma alanına klasör ekler ve olayı ateşler (Aracılar penceresi klasörünü açılıştan sonra alır). */
+  const klasorEkle = (yol: string): void => {
+    const k = { uri: Uri.file(yol), name: yol.split(sep).at(-1) ?? yol, index: klasorler.length };
+    klasorler.push(k);
+    klasorOlayi.fire({ added: [k], removed: [] });
+  };
+  return { vscode, kayit, guven, durum, ayarDegistir, editorDegistir, belgeDuzenle, klasorEkle, etkinBelge: etkinEditor?.document };
 }
 
 /** Bellekte tutulan anahtar-değer deposu (Memento). */
@@ -839,7 +848,7 @@ function bellek(): { get<T>(k: string, v?: T): T | undefined; update(k: string, 
  * kaydı, eklentinin dış yüzünü ve kapanış kapısını taşır.
  */
 export function etkinlestir(secenek: EtkinlesmeSecenegi): EtkinEklenti {
-  const { vscode, kayit, guven, durum, ayarDegistir, editorDegistir, belgeDuzenle, etkinBelge } = kabukKur(secenek);
+  const { vscode, kayit, guven, durum, ayarDegistir, editorDegistir, belgeDuzenle, klasorEkle, etkinBelge } = kabukKur(secenek);
   const yol = secenek.paket ?? paketle();
   (globalThis as Record<string, unknown>)[KOPRU_ANAHTARI] = vscode;
   delete gerek.cache[yol];
@@ -869,6 +878,7 @@ export function etkinlestir(secenek: EtkinlesmeSecenegi): EtkinEklenti {
     ayarDegistir,
     editorDegistir,
     belgeDuzenle,
+    klasorEkle,
     etkinBelge,
     async turBekle(zamanAsimiMs = 20_000): Promise<void> {
       const bitis = Date.now() + zamanAsimiMs;

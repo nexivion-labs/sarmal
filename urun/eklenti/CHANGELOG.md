@@ -2,6 +2,10 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur.
 
+## 0.9.208 — 2026-12-26 (Panel editör sekmesinde)
+
+- **Panel editör sekmesinde de açılır.** Komut paletindeki "Paneli Sekmede Aç" komutu Sarmal panelinin tamamını (Ray, Mini Graf, Tren, Makinist, Sinyaller ve Ayarlar) bir editör sekmesinde açar. VS Code'un Aracılar penceresi eklentilerin yan panelini göstermediği için panel orada bu yolla kullanılır; o pencerede sekme şeridinin sağında duran Sarmal simgesi aynı komutu tek tıkla çalıştırır. Sekme açıkken komut yeni sekme açmaz, açık olanı öne getirir; pencere yeniden yüklenince sekme geri gelir. Klasörünü açılıştan sonra alan pencerede harita, klasör gelince kendiliğinden dolar. Sekmede seçilen bölüm soldaki panelin seçimini değiştirmez. Soldaki panel görünmüyorken bölüm ve onay istekleri açık sekmeye gider.
+
 ## 0.9.207 — 2026-12-20 (Sinyallerin okunurluğu)
 
 - **Satır sonundaki uyarı altmış harfte kesilir.** Motorun bir dosyada yakaladığı sorunun iletisi satır sonuna en çok altmış harfle yazılır ve kesildiğini üç nokta imiyle söyler; tamamı satırın üzerine gelince ve Sinyaller'de okunur. Altmış harfe sığan ileti olduğu gibi kalır.

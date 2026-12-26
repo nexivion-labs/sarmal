@@ -28,7 +28,7 @@ const { YolHaritasi } = await import("../src/yolharitasi.ts");
 const { MiniGrafGorunumu } = await import("../src/minigraf.ts");
 const { Tren } = await import("../src/tren.ts");
 const { MakinistAgaci } = await import("../src/makinist.ts");
-const { panelKaydi, odakPaneldeArgumanlar, GORUNUS_PANEL, GORUNUS_SINYAL_ALT, GORUNUS_MAKINIST_ALT, BAGLAM_SEKME, TREN_KARDES_KOMUTU, SEKME_SIRASI_SIFIRLA_KOMUTU } = await import("../src/panel.ts");
+const { panelKaydi, odakPaneldeArgumanlar, GORUNUS_PANEL, GORUNUS_SINYAL_ALT, GORUNUS_MAKINIST_ALT, PANEL_SEKMEDE_KOMUTU, PANEL_SEKMESI_TURU, BAGLAM_SEKME, TREN_KARDES_KOMUTU, SEKME_SIRASI_SIFIRLA_KOMUTU } = await import("../src/panel.ts");
 const { OnayPaneli } = await import("../src/onay-paneli.ts");
 const { onayKuyruguKaydi } = await import("../src/onay-kuyrugu.ts");
 const { makinistKaydi } = await import("../src/makinist.ts");
@@ -344,6 +344,84 @@ test("alt panel: Dur ve Dikkat sayacının komutu soldaki Sinyaller sekmesini se
   altGorunum(GORUNUS_SINYAL_ALT);
   const ikinci = await cagir();
   assert.deepEqual(ikinci.filter((k) => k !== "setContext"), ["workbench.action.closePanel"], "açık görünümde komut alt paneli kapatmalı");
+});
+
+// ── ①c EDİTÖR SEKMESİ: panelin tamamı bir editör sekmesinde de açılır (Aracılar penceresi) ──
+
+async function sekmedeAc(): Promise<InstanceType<typeof SahteWebviewGorunusu>> {
+  await kabuk.komutlar.get(PANEL_SEKMEDE_KOMUTU)!();
+  await otur();
+  return kabuk.paneller.at(-1)!;
+}
+
+test("editör sekmesi: komut panelin beş bölümünü soldaki çizimin aynısıyla açar; ikinci çağrı yeni sekme açmaz, açık olanı öne getirir", async () => {
+  const o = ortamKur();
+  await otur();
+  const p = await sekmedeAc();
+  const h = p.webview.html;
+  assert.ok(!h.includes('<body class="tek">'), "sekme tek bölüm kipine girmiş; şerit gizlenir");
+  for (const s of SEKMELER) assert.equal(panelIcerigi(h, s), panelIcerigi(o.gorunum.webview.html, s), `${s}: sekmedeki çizim soldakinden ayrışmış`);
+  assert.equal(p.badge, undefined, "sekme dış rozeti yazdı");
+  await sekmedeAc();
+  assert.equal(kabuk.paneller.length, 1, "açık sekme varken ikinci sekme açıldı");
+  assert.equal(p.gosterimler, 1, "açık sekme öne getirilmedi");
+});
+
+test("editör sekmesi: sekmedeki bölüm seçimi soldaki panelin seçimini ve bağlamını değiştirmez, alt paneli açmaz", async () => {
+  const o = ortamKur();
+  await otur();
+  const p = await sekmedeAc();
+  const once = kabuk.komutCagrilari.length;
+  p.mesajGonder({ tip: "sekme", ad: "makinist", n: 1 });
+  await otur();
+  assert.equal(o.panel.seciliSekme, "ray");
+  assert.deepEqual(kabuk.komutCagrilari.slice(once).filter((c) => c.komut === "setContext" || c.komut.endsWith(".focus")), []);
+});
+
+test("editör sekmesi: veri değişince güncellenir; kapatılınca yeniden açılabilir", async () => {
+  const o = ortamKur();
+  await otur();
+  const p = await sekmedeAc();
+  p.gonderilen.length = 0;
+  o.sinyaller.yerlestir(SINYAL_KAYITLARI.slice(1), "SARMAL");
+  await bekle(200);
+  const tipler = p.gonderilen as Array<Record<string, unknown>>;
+  assert.ok(tipler.some((m) => m.tip === "bolum" && m.sekme === "sinyaller"), "sekmedeki Sinyaller tazelenmedi");
+  assert.ok(tipler.some((m) => m.tip === "sinyalRozet"), "sekmenin şeridindeki sayılar tazelenmedi");
+  p.dispose();
+  const yeni = await sekmedeAc();
+  assert.notEqual(yeni, p);
+  assert.ok(yeni.webview.html.length > 0);
+});
+
+test("editör sekmesi: sol panel görünmüyorken bölüm isteği sekmeye gider; sol panel görünürken solda kalır", async () => {
+  const o = ortamKur();
+  await otur();
+  const p = await sekmedeAc();
+  const sec = (): unknown[] => (p.gonderilen as Array<Record<string, unknown>>).filter((m) => m.tip === "sekmeSec").map((m) => m.ad);
+  await o.panel.sekmeSecVeOdakla("tren");
+  assert.deepEqual(sec(), []);
+  assert.equal(o.panel.seciliSekme, "tren");
+  o.gorunum.visible = false;
+  await o.panel.sekmeSecVeOdakla("makinist");
+  assert.deepEqual(sec(), ["makinist"]);
+  assert.equal(p.gosterimler, 1, "sekme öne getirilmedi");
+});
+
+test("editör sekmesi: pencere yeniden yüklenince VS Code'un geri verdiği sekmeye çizilir; komut ve etkinleşme olayı pakette ilanlıdır", async () => {
+  const o = ortamKur();
+  await otur();
+  const y = kabuk.sekmeGeriYukleyiciler.get(PANEL_SEKMESI_TURU) as { deserializeWebviewPanel(p: unknown, d: unknown): Promise<void> };
+  assert.ok(y, "geri yükleyici kayıtlı değil");
+  const p = new SahteWebviewGorunusu();
+  await y.deserializeWebviewPanel(p, undefined);
+  assert.equal(panelIcerigi(p.webview.html, "ray"), panelIcerigi(o.gorunum.webview.html, "ray"));
+  const paket = JSON.parse(readFileSync(join(EKLENTI_KOKU, "package.json"), "utf8")) as { activationEvents: string[]; contributes: { commands: Array<{ command: string }>; menus: Record<string, Array<{ command: string; when?: string }>> } };
+  assert.ok(paket.activationEvents.includes(`onWebviewPanel:${PANEL_SEKMESI_TURU}`));
+  assert.ok(paket.contributes.commands.some((k) => k.command === PANEL_SEKMEDE_KOMUTU));
+  // Aracılar penceresinde paneli açan simge sekme şeridinin sağında durur; düzenleyici penceresinde görünmez.
+  const simge = paket.contributes.menus["editor/title"]!.find((k) => k.command === PANEL_SEKMEDE_KOMUTU);
+  assert.equal(simge?.when, "isSessionsWindow && isWorkspaceTrusted");
 });
 
 // ── ② SEKME SEÇİMİNE GÖRE DOĞRU BÖLÜM ÇİZİLİR ───────────────────────────────

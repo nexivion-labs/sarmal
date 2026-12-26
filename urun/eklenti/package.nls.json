@@ -63,6 +63,7 @@
   "command.sectionTrain": "Train — Agents",
   "command.sectionDriver": "Driver — Waiting for you",
   "command.openSignals": "Open Signals",
+  "command.openPanelInTab": "Open Panel in a Tab",
   "command.resetTabOrder": "Reset Panel Tab Order",
   "command.sectionOther": "Other sections",
   "command.writeAppreciation": "💛 Write appreciation (a heart note for the team)",

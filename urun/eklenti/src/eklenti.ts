@@ -1027,6 +1027,10 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
       yuzeyKokleriniTazele();
       hatirlaticilar?.diliTazele();
       bildirimler?.diliTazele();
+      // Klasör eklentiden sonra gelebilir: VS Code'un Aracılar penceresi boş açılır ve klasörünü oturum
+      // seçilince alır. Tur yeniden istenmezse harita ilk boş taramanın sonucunda kalır.
+      denetimKilidi.iste("klasör");
+      void kimlikIndeksiniTara();
     }),
     // Ayar değişince tüm çalışma-alanını yeniden değerlendir.
     vscode.workspace.onDidChangeConfiguration((e) => {
