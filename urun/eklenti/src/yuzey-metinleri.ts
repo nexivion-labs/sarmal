@@ -34,6 +34,12 @@ export function yuzeyDiliniAyarla(dil: CiktiDili): void {
   yuzeyDili = dil;
 }
 
+/** Yüzeyin o anki dili; dil parametresi almayan editör yardımları buradan sorar. / Current language of the surface. */
+export function surfaceLanguage(): CiktiDili {
+  if (!yuzeyDili) throw new Error("Yüzey dili etkin dil kapısından bağlanmadı.");
+  return yuzeyDili;
+}
+
 function yuzeyMetni(tr: string, en: string): string {
   if (!yuzeyDili) throw new Error("Yüzey dili etkin dil kapısından bağlanmadı.");
   return dilHanesi({ tr, en }, yuzeyDili);

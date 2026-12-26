@@ -13,9 +13,14 @@
 import * as vscode from "vscode";
 import { snfBul } from "./ortak.ts";
 import type { Sema } from "../../cekirdek/src/siniflama.ts";
-import { imzaAlanBelgesi, imzaBelgesi, kanonikWidgetAdi, semaAlaniEtiketi } from "./yuzey-metinleri.ts";
+import { canonicalOf, wordFor, type Lang } from "../../cekirdek/src/vocabulary.ts";
+import { schemaFieldLabel } from "./assist-texts.ts";
+import { enclosingType, languageOf } from "./open-document.ts";
+import { imzaAlanBelgesi, imzaBelgesi, surfaceLanguage } from "./yuzey-metinleri.ts";
 
 const AD = "[A-Za-z0-9ÇĞİÖŞÜçğıöşü_]+";
+/** Kanondaki alan dizgesinin adı: "tür (apex|uzman)" → "tür". / Name of a schema entry. */
+const fieldName = (raw: string): string => raw.split(" ")[0].split("(")[0];
 
 /** İmleçten GERİYE parantez dengesiyle açık çağrının tip adını bulur.
  *  String içleri kaba tırnak-eşliğiyle atlanır; bulunamazsa undefined. */
@@ -51,24 +56,34 @@ function aktifAlan(doc: vscode.TextDocument, poz: vscode.Position): string | und
   return es.length ? es[es.length - 1][1] : undefined;
 }
 
-export function imzaSaglayici(): vscode.SignatureHelpProvider {
+/** Alanın veri türü okuyanın dilinde; `kod` türü bir kimliktir. / Data type of a field in the reader's language; `kod` is an id. */
+const kindWord = (type: string, reader: Lang): string =>
+  reader === "en" && type === "kod" ? "id" : wordFor(type, "contract", reader);
+
+export function imzaSaglayici(dil: () => Lang = surfaceLanguage): vscode.SignatureHelpProvider {
   return {
     provideSignatureHelp(doc, poz) {
-      const tip = acikCagriTipi(doc, poz);
-      if (!tip) return undefined;
+      const yazilan = acikCagriTipi(doc, poz);
+      if (!yazilan) return undefined;
+      // Şema asıl adla aranır, imza dosyanın diliyle yazılır. / The schema is found by the canonical name, the signature is written in the file's language.
+      const tip = enclosingType(doc, yazilan, poz.line, poz.character);
+      const okur = dil(), dosya = languageOf(doc, okur);
       const sema: Sema | undefined = snfBul(doc)?.semalar?.[tip];
       if (!sema) return undefined;
 
       const alanlar = [...sema.zorunlu, ...(sema.opsiyonel ?? [])];
       if (!alanlar.length) return undefined;
 
-      // KOD-INGILIZCE-YUZ: alan dizgesinin tarifi etkin dilde gösterilir; ad ve enum değerleri aynen kalır.
-      const etiket = (a: string): string => (sema.zorunlu.includes(a) ? semaAlaniEtiketi(a) : `[${semaAlaniEtiketi(a)}]`);
+      const etiket = (a: string): string => {
+        const metin = schemaFieldLabel(a, fieldName(a), okur, dosya);
+        return sema.zorunlu.includes(a) ? metin : `[${metin}]`;
+      };
       const belge = (a: string): string =>
-        imzaAlanBelgesi(sema.zorunlu.includes(a), sema.tür?.[a], sema.enum?.[a]);
+        imzaAlanBelgesi(sema.zorunlu.includes(a), sema.tür?.[a]?.split("|").map((t) => kindWord(t, okur)).join("|"),
+          sema.enum?.[a]?.map((d) => wordFor(d, "value", dosya, fieldName(a))));
 
       const imza = new vscode.SignatureInformation(
-        `${kanonikWidgetAdi(tip, tip)}( ${alanlar.map(etiket).join(", ")} )`,
+        `${wordFor(tip, "type", dosya)}( ${alanlar.map(etiket).join(", ")} )`,
         new vscode.MarkdownString(imzaBelgesi()));
       imza.parameters = alanlar.map((a) =>
         new vscode.ParameterInformation(etiket(a), belge(a)));
@@ -77,7 +92,8 @@ export function imzaSaglayici(): vscode.SignatureHelpProvider {
       yardim.signatures = [imza];
       yardim.activeSignature = 0;
       const aktif = aktifAlan(doc, poz);
-      yardim.activeParameter = Math.max(0, alanlar.indexOf(aktif ?? sema.zorunlu[0] ?? alanlar[0]));
+      const asil = aktif && (canonicalOf(aktif, "field") ?? aktif);
+      yardim.activeParameter = Math.max(0, alanlar.indexOf(asil ?? sema.zorunlu[0] ?? alanlar[0]));
       return yardim;
     },
   };
