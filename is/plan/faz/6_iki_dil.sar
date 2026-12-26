@@ -422,17 +422,19 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         Adım( kod: IKD-CEV-A01, ad: "Ad Haritası ve Çeviri Aracı", durum: beklemede, öncelik: p1,
           bağımlı: [ IKD-DIL-A01, IKD-DIL-A02, IKD-DIL-A03, IKD-DIL-A04, IKD-DIL-A05, IKD-DIL-A06, IKD-DIL-A07, IKD-DIL-A08,
                      IKD-EDT-A01, IKD-EDT-A02, IKD-EDT-A03, IKD-EDT-A04, IKD-EDT-A05, IKD-EDT-A06 ],
-          referans: [ OZK-22 ],
+          referans: [ OZK-22, HTR-ESKI-YOL-GOC-ESLEMESI ],
           ne: "🗺️ Her Türkçe kod adının İngilizce karşılığını tek bir listede toplamak ve adları bu listeden değiştiren aracı kurmak. Elle çeviri aynı kavrama farklı dosyalarda farklı ad verir. 2026-12-26 denemesinde 375 dosyada 485 ad ve 393 yorum çevrilmiş, bütün sınamalar yeşil kalmıştır." ) {
           görev: [
             "Motorun, eklentinin, sınamaların, betiklerin ve kancaların Türkçe adlarını TypeScript derleyicisiyle çıkar ve her birine İngilizce karşılık yaz. Dilin kendi kavramları sözlükteki karşılığı alır.",
             "Değişmeyecek adların listesini ayrıca yaz: sarmal komutu, sarmal ile başlayan komut ve ayar kimlikleri, MCP araç adları, dışarıdan okunan JSON anahtarları ve ağacın asıl Türkçe adları.",
             "Adları metin aramasıyla değil derleyicinin sembol bilgisiyle değiştiren aracı kur; araç metinlerin ve .sar örneklerinin içine dokunmaz.",
+            "Yeniden adlandırılacak her dosyanın eski ve yeni yolunu aynı haritada ayrı bir tabloya yaz; bitmiş Adımlardaki eski yollar bu tabloyla çözülebilsin.",
             "Çeviriden önceki davranışın ölçümünü al ve sakla: iki süitin sonucu, denetim ve graf çıktısı, komut satırı ve MCP cevapları. IKD-CEV-A06 bu ölçümle karşılaştırır."
           ]
           kabul: [
             "Haritada her Türkçe adın tek bir İngilizce karşılığı vardır ve aynı kapsamda iki ad aynı karşılığa düşmez.",
             "Aracın bulduğu ama haritada bulunmayan Türkçe ad sayısı sıfırdır.",
+            "Yolu değişecek her dosya haritada eski ve yeni yoluyla bir kez geçer; tabloda bulunmayan dosya yeniden adlandırılmaz.",
             "Araç küçük bir klasörde denendiğinde tip denetimi temiz, ilgili sınamalar yeşildir.",
             "Çeviriden önceki ölçüm, alındığı işlemenin numarasıyla birlikte saklanmıştır."
           ]
