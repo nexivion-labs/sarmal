@@ -90,6 +90,7 @@ const ZORUNLU_KALEMLER: { ad: string; yol: string }[] = [
   { ad: "paketin kanon kopyasındaki İngilizce rehber", yol: `${KANON_KOPYASI}/oz/siniflama/guide.en.json` },
   { ad: "tanıtımın İngilizce sayfası", yol: "medya/rehber/01-dil.md" },
   { ad: "tanıtımın Türkçe sayfası", yol: "medya/rehber/01-dil.nls.tr.md" },
+  { ad: "git süzgecinin ayrı paketlenen programı", yol: "dist/git-filter-program.js" },
 ];
 
 for (const kalem of ZORUNLU_KALEMLER) {
