@@ -8,7 +8,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { VOCABULARY_DATA as DATA } from "./vocabulary-data.ts";
-import { canonicalOf, FIELDS, TYPES, wordFor } from "./vocabulary.ts";
+import { enYakin } from "./dogrulayici.ts";
+import { nameAsInFile } from "./message-names.ts";
+import { canonicalOf, FIELDS, TYPES, wordFor, type Lang } from "./vocabulary.ts";
 import type { Voice } from "./voice.ts";
 
 /** Kanonun sözlükte karşılığı bulunmayan açıklamaları. / Canon notes that have no English text in the dictionary. */
@@ -46,9 +48,23 @@ const NAMES: ReadonlyMap<string, string> = ((): ReadonlyMap<string, string> => {
   return new Map([...all].filter(([tr, en]) => en.size === 1 && !ORDINARY.has(tr)).map(([tr, en]) => [tr, [...en][0]!]));
 })();
 
+/** Birden çok büyük harfli bir tip adı düzyazı sözcüğü olamaz. / A type name with several capital letters is never an ordinary word. */
+const COMPOUND = /\p{Lu}\p{Ll}+(?:\p{Lu}\p{Ll}+)+/gu;
+/**
+ * Türkçe bir açıklamanın içindeki adları İngilizce dosyanın yazımına çevirir; tanı iletileriyle aynı kural (message-names.ts).
+ * Names inside a Turkish description, spelled as in an English file; the same rule as for the messages of the check.
+ */
+function englishNames(text: string): string {
+  const lists = text.replace(/\(([\p{L}]+(?: · [\p{L}]+)+)\)/gu, (m, list: string) => {
+    const names = list.split(" · ").map((w) => FIELDS.toEn.get(w));
+    return names.every((w) => w !== undefined) ? `(${names.join(" · ")})` : m;
+  });
+  return nameAsInFile(lists, "tr", "en").replace(COMPOUND, (w) => TYPES.toEn.get(w) ?? w);
+}
+
 /** İngilizce bir açıklamanın içindeki adları projenin diline, tanı kimliklerini okuyanın diline çevirir. / Names inside an English description. */
 export function namesInProse(text: string, v: Voice): string {
-  if (v.lang !== "en") return text;
+  if (v.lang !== "en") return v.names === "en" ? englishNames(text) : text;
   return text.replace(/[\p{L}_][\p{L}\p{N}_]*(?:-[\p{L}\p{N}_]+)*/gu, (word) => {
     const id = v.diagnostic(word);
     return id !== word ? id : v.names === "en" ? NAMES.get(word) ?? word : word;
@@ -73,6 +89,9 @@ function turkishNames(text: string): string {
     .replace(/(?<![`\p{L}])\p{Lu}\p{Ll}[\p{L}]*(?![`\p{L}])/gu, (w) => TYPES.toTr.get(w) ?? (TYPES.toTr.has(w.replace(/s$/u, "")) ? `${TYPES.toTr.get(w.replace(/s$/u, ""))} nodes` : w))
     .replace(/(?<!\p{L})([Aa]) (?=[AEIOUİÖÜ]\p{Ll})/gu, "$1n ");
 }
+
+/** Yazım hatası için en yakın ad; denetimin önerisiyle aynı ölçü. / The nearest name for a misspelling, measured as in the advice of the check. */
+export const nearestName = (word: string, names: string[], lang: Lang): string | undefined => enYakin(word, names, lang);
 
 /** Aile adı: `yuzey` ↔ `surface`. / The name of a type family. */
 export const familyName = (family: string, v: Voice): string => wordFor(family, "value", v.names, "aile");
@@ -104,7 +123,8 @@ function fieldText(text: string, v: Voice): string {
 
 function note(key: string, turkish: Json, v: Voice): Json {
   const english = NOTES[key];
-  if (!english || v.lang === "tr") return turkish;
+  if (v.lang === "tr") return strings(turkish, (x) => namesInProse(x, v));
+  if (!english) return turkish;
   return Array.isArray(turkish) ? turkish.map((tr, i) => v(String(tr), english[i] ?? String(tr))) : v(String(turkish), english[0]!);
 }
 

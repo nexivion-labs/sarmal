@@ -415,27 +415,27 @@
       "alt-menü": {
         "flutter": "SubmenuButton",
         "react": "<DropdownMenuSub>",
-        "swiftui": "Menu (iç içe)"
+        "swiftui": "Menu (nested)"
       },
       "bağlam-menüsü": {
-        "flutter": "showMenu (imleç konumunda)",
+        "flutter": "showMenu (at the pointer)",
         "react": "<ContextMenu>",
         "swiftui": ".contextMenu"
       },
       "mega-menü": {
-        "flutter": "MenuAnchor (geniş özel panel)",
-        "react": "<NavigationMenu> (geniş panel)",
-        "swiftui": "özel popover panel"
+        "flutter": "MenuAnchor (wide custom panel)",
+        "react": "<NavigationMenu> (wide panel)",
+        "swiftui": "custom popover panel"
       },
       "kırıntı-yolu": {
-        "flutter": "özel Row+TextButton (doğrudan widget yok)",
+        "flutter": "custom Row+TextButton (no direct widget)",
         "react": "<Breadcrumb>",
-        "swiftui": "özel HStack"
+        "swiftui": "custom HStack"
       },
       "sayfalama": {
-        "flutter": "PaginatedDataTable (tablo) / özel sayfa düğmeleri",
+        "flutter": "PaginatedDataTable (table) / custom page buttons",
         "react": "<Pagination>",
-        "swiftui": "özel (sayfa düğmeleri)"
+        "swiftui": "custom (page buttons)"
       },
       "dairesel-ilerleme": {
         "flutter": "CircularProgressIndicator",
@@ -473,44 +473,44 @@
         "swiftui": ".searchable"
       },
       "kenar-çubuğu": {
-        "flutter": "NavigationRail / özel yan panel",
+        "flutter": "NavigationRail / custom side panel",
         "react": "<Sidebar>",
-        "swiftui": "NavigationSplitView (yan sütun)"
+        "swiftui": "NavigationSplitView (side column)"
       },
       "araç-çubuğu": {
-        "flutter": "AppBar actions / özel Row",
+        "flutter": "AppBar actions / custom Row",
         "react": "<Toolbar>",
         "swiftui": ".toolbar"
       },
       "durum-çubuğu": {
-        "flutter": "özel alt Row (uygulama içi)",
+        "flutter": "custom bottom Row (inside the app)",
         "react": "<StatusBar>",
-        "swiftui": "özel alt şerit"
+        "swiftui": "custom bottom bar"
       },
       "bölünmüş-görünüm": {
-        "flutter": "özel Row + sürükle-ayraç",
+        "flutter": "custom Row + drag divider",
         "react": "<SplitPane>",
         "swiftui": "HSplitView / NavigationSplitView"
       },
       "açılır-kutu": {
-        "flutter": "showDialog (konumlu) / MenuAnchor",
+        "flutter": "showDialog (positioned) / MenuAnchor",
         "react": "<Popover>",
         "swiftui": ".popover"
       },
       "komut-paleti": {
-        "flutter": "özel (arama diyaloğu + kısayol)",
+        "flutter": "custom (search dialog + shortcut)",
         "react": "<CommandPalette> (cmdk)",
-        "swiftui": "özel (arama sayfası)"
+        "swiftui": "custom (search sheet)"
       },
       "ağaç-görünümü": {
-        "flutter": "özel ExpansionTile ağacı",
+        "flutter": "custom ExpansionTile tree",
         "react": "<TreeView>",
         "swiftui": "OutlineGroup"
       },
       "afiş": {
         "flutter": "MaterialBanner",
         "react": "<Banner> / <Alert>",
-        "swiftui": "özel üst şerit"
+        "swiftui": "custom top bar"
       }
     },
     "kaydirma": {
@@ -687,17 +687,17 @@
       },
       "uzun-basma": {
         "flutter": "GestureDetector onLongPress",
-        "react": "long-press (özel)",
+        "react": "long-press (custom)",
         "swiftui": ".onLongPressGesture"
       },
       "kaydırma-jesti": {
         "flutter": "GestureDetector onHorizontalDragEnd",
-        "react": "swipe (özel/kütüphane)",
+        "react": "swipe (custom/library)",
         "swiftui": "DragGesture"
       },
       "kısayol": {
         "flutter": "Shortcuts + Actions",
-        "react": "hotkey dinleyicisi",
+        "react": "hotkey listener",
         "swiftui": ".keyboardShortcut"
       }
     },
@@ -965,7 +965,7 @@
       "swiftui": ".disabled(true)"
     },
     "katman-sırası": {
-      "flutter": "Stack çocuk sırası",
+      "flutter": "order of the Stack children",
       "react": "z-index",
       "swiftui": ".zIndex"
     },
@@ -1066,12 +1066,12 @@
       "swiftui": ".overlay(stroke)"
     },
     "iç-gölge": {
-      "flutter": "özel (BoxShadow inset desteklemez)",
+      "flutter": "custom (BoxShadow has no inset)",
       "react": "inset box-shadow",
-      "swiftui": "özel (iç gölge katmanı)"
+      "swiftui": "custom (inner shadow layer)"
     },
     "kaplama": {
-      "flutter": "ModalBarrier / Stack üst katman",
+      "flutter": "ModalBarrier / top layer of a Stack",
       "react": "overlay / scrim",
       "swiftui": ".overlay"
     }
@@ -1121,7 +1121,7 @@
       "_kaynak": "mockup: @keyframes pulse/chipPulse"
     },
     "parıltı": {
-      "flutter": "Shimmer (paket)",
+      "flutter": "Shimmer (package)",
       "react": "animate-shimmer",
       "swiftui": ".redacted + shimmer",
       "_kaynak": "mockup: @keyframes shimmer"
@@ -1145,7 +1145,7 @@
       "_kaynak": "mockup: @keyframes blink"
     },
     "yazıyor-göstergesi": {
-      "flutter": "3-nokta zıplama göstergesi",
+      "flutter": "three bouncing dots",
       "react": "typing-dots",
       "swiftui": "typing dots",
       "_kaynak": "mockup: @keyframes typingBounce"
@@ -1162,8 +1162,8 @@
     },
     "dalga": {
       "flutter": "InkRipple / InkWell",
-      "react": "ripple (özel)",
-      "swiftui": "özel (dalga efekti)"
+      "react": "ripple (custom)",
+      "swiftui": "custom (ripple effect)"
     }
   },
   "arkayuz": {
@@ -1336,12 +1336,12 @@
       "dart": "c ? a : b",
       "python": "a if c else b",
       "node": "c ? a : b",
-      "go": "if (yok — if/else)"
+      "go": "if/else (no ternary)"
     },
     "yinele": {
-      "dart": "for (x in liste)",
-      "python": "for x in liste",
-      "node": "for (x of liste)",
+      "dart": "for (x in items)",
+      "python": "for x in items",
+      "node": "for (x of items)",
       "go": "for _, x := range"
     },
     "say-döngüsü": {
@@ -1354,7 +1354,7 @@
       "dart": "while",
       "python": "while",
       "node": "while",
-      "go": "for koşul"
+      "go": "for condition"
     },
     "kır": {
       "dart": "break",
@@ -1375,9 +1375,9 @@
       "go": "return"
     },
     "boş-denetim": {
-      "dart": "x ?? varsayılan",
-      "python": "x or varsayılan",
-      "node": "x ?? varsayılan",
+      "dart": "x ?? fallback",
+      "python": "x or fallback",
+      "node": "x ?? fallback",
       "go": "if x == nil"
     },
     "dene-yakala": {
@@ -1402,7 +1402,7 @@
       "dart": ".fold()",
       "python": "reduce/sum",
       "node": ".reduce()",
-      "go": "for+topla"
+      "go": "for+sum"
     },
     "sırala": {
       "dart": ".sort()",
@@ -1475,21 +1475,21 @@
     },
     "toplam": {
       "dart": ".fold(0, +)",
-      "python": "sum(liste)",
+      "python": "sum(items)",
       "node": ".reduce(+)",
-      "go": "for+topla"
+      "go": "for+sum"
     },
     "ortalama": {
-      "dart": "toplam / uzunluk",
+      "dart": "sum / length",
       "python": "statistics.mean",
-      "node": "toplam / uzunluk",
-      "go": "toplam / uzunluk"
+      "node": "sum / length",
+      "go": "sum / length"
     },
     "yüzde": {
-      "dart": "x * oran / 100",
-      "python": "x * oran / 100",
-      "node": "x * oran / 100",
-      "go": "x * oran / 100"
+      "dart": "x * rate / 100",
+      "python": "x * rate / 100",
+      "node": "x * rate / 100",
+      "go": "x * rate / 100"
     },
     "rastgele": {
       "dart": "Random()",

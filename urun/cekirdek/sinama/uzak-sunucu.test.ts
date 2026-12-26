@@ -224,6 +224,15 @@ test("initialize ve tools/list: yazan ve alt süreç açan araçlar yok, dizin u
   assert.equal(graf.inputSchema.properties.sayfa?.type, "integer", "uzak kipte graf sayfa alanı taşır");
 });
 
+test("tools/list her çağrıda aynıdır; uzak notlar üst üste binmez / the list does not grow from call to call", async () => {
+  for (const lang of ["tr", "en"]) {
+    const list = async (): Promise<unknown> => (await cagir("tools/list", {}, undefined, lang)).govde.result.tools;
+    const first = await list();
+    await list();
+    assert.deepEqual(await list(), first, lang);
+  }
+});
+
 test("tools/list: uzak kipte her araç başlık ve salt okunur ipucu taşır; iskelet yazar ipucu taşımaz", async () => {
   const y = await cagir("tools/list", {});
   for (const a of y.govde.result.tools as Array<{ name: string; title?: string; description?: string; annotations?: Record<string, unknown> }>) {

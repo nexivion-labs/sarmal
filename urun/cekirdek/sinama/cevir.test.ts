@@ -127,3 +127,12 @@ test("reader: the order of the sources, with an environment of our own", () => {
   assert.equal(etkinCiktiDili({ SARMAL_DIL: "tr", VSCODE_NLS_CONFIG: vscode("en") }), "tr");
   for (const SARMAL_DIL of ["auto", "", undefined]) assert.equal(etkinCiktiDili({ SARMAL_DIL, VSCODE_NLS_CONFIG: vscode("en") }), "en", `SARMAL_DIL=${SARMAL_DIL} means continue`);
 });
+
+test("tasarım sözlüğünün kod örnekleri dil taşımaz / the code examples of the concept dictionary have no Turkish word", async () => {
+  const { kavramVerisiYukle } = await import("../src/sef.ts");
+  const { foreignWords } = await import("../src/mixed-language.ts");
+  const words = (o: unknown): string[] => (typeof o === "string" ? [o] : o && typeof o === "object" ? Object.entries(o).flatMap(([k, x]) => (k.startsWith("_") ? [] : words(x))) : []);
+  const examples = words(kavramVerisiYukle()!.kanon);
+  assert.ok(examples.length > 500);
+  assert.deepEqual(examples.filter((e) => foreignWords(e, "en", ["not"]).length > 0 || /\b(?:liste|topla|toplam|oran|uzunluk|konumlu|paket)\b/u.test(e)), []);
+});

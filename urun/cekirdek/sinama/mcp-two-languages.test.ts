@@ -51,6 +51,7 @@ class Server {
   }
   call(name: string, args: Record<string, unknown> = {}): Promise<Answer> { return this.send("tools/call", { name, arguments: args }); }
   async text(name: string, args: Record<string, unknown> = {}): Promise<string> { return ((await this.call(name, args)).content ?? []).map((c) => c.text).join("\n"); }
+  raw(line: string): void { this.child.stdin!.write(line + "\n"); }
   stop(): void { this.child.kill(); }
 }
 
@@ -208,7 +209,7 @@ async function turkishLeft(calls: typeof CALLS): Promise<string[]> {
       const text = await s.text(tool, args);
       assert.doesNotMatch(text, /[⟦⟧]/u, `${label([tool, args])}: çözülmemiş jeton / unsolved token`);
       // Geçici klasörün yolu ile tasarım sözlüğünün kavram yolları (`mantik.koşul`) kimliktir. / Paths and concept ids are identities.
-      const words = foreignWords(text.replaceAll(/\S*sarmal-mcp-two-\S*/gu, " ").replace(/^- \p{L}+\..*$/gmu, " "), "en", ALLOWED);
+      const words = foreignWords(text.replaceAll(/\S*sarmal-mcp-two-\S*/gu, " ").replace(/(?<![\p{L}\d])\p{Ll}+(?:\.[\p{L}-]+)+(?= (?:→|\())/gu, " "), "en", ALLOWED);
       if (words.length) found.push(`${label([tool, args])}: ${[...new Set(words)].join(" ")}`);
     }
     return found;
@@ -234,12 +235,15 @@ test("③ every concept family speaks English", () => {
   }
 });
 
+/** graf ile prizma JSON'u her projede bu Türkçe adları taşır; açıklamaları onları sayabilir. / The JSON of graf and prizma has these Turkish names in every project, and their descriptions may list them. */
+const JSON_NAMES = "düğümler kod tip dosya satır durum kapsayan öncekiler sonrakiler kopuk özet Adım beklemede".split(" ");
+
 test("③ instructions and tool list are English through and through", async () => {
   await withServer("en", { SARMAL_DIL: "en" }, async (s) => {
     assert.deepEqual(foreignWords((await s.send("initialize", {})).instructions!, "en", ALLOWED), []);
     for (const t of (await s.send("tools/list", {})).tools!) {
       const text = [t.title, t.description, ...Object.entries(t.inputSchema.properties).flatMap(([name, p]) => [p.description, ...(name === "kategori" ? [] : p.enum ?? [])])].join("\n");
-      const left = foreignWords(text.replace(/Sections: [^.]*\./u, ""), "en", ALLOWED);
+      const left = foreignWords(text.replace(/Sections: [^.]*\./u, ""), "en", t.name === "graf" || t.name === "prizma" ? [...ALLOWED, ...JSON_NAMES] : ALLOWED);
       assert.deepEqual(left, [], t.name);
       assert.doesNotMatch(text, /[⟦⟧]/u, t.name);
     }
@@ -283,4 +287,86 @@ test("⑤ prizma: labels follow the reader, names follow the file, `written` sta
   assert.match(prizmaMd(`Decision( id: D-1, decision: "accept" )`, "en"), /\| decision \| accept \|/u);
   assert.equal(jsonYüz(en), jsonYüz(tr));
   assert.doesNotMatch(jsonYüz(en), /written/u);
+});
+
+/** Aynı klasörde bir Türkçe ve bir İngilizce proje. / A Turkish and an English project in one folder. */
+function mixedWorkspace(name: string): string {
+  const folder = join(root, name);
+  for (const lang of ["tr", "en"] as const) write(join(folder, lang), lang);
+  return folder;
+}
+
+test("⑥ no call ends the server: a wrong path, a broken overlay and an odd request are answered", async () => {
+  const broken = mixedWorkspace("broken");
+  mkdirSync(join(broken, "en", "core", "taxonomy"), { recursive: true });
+  const file = join(broken, "en", "work/plan/1_first.sar"), overlay = join(broken, "en", "core", "taxonomy", "overlay.json");
+  for (const lang of ["tr", "en"] as const) await withServer(lang, { SARMAL_DIL: lang }, async (s) => {
+    const missing = join(root, "typo");
+    for (const [tool, args] of [["graf", {}], ["bul", { metin: "x" }], ["etki", { kod: "A" }], ["karne", {}], ["gezin", { kod: "A" }], ["sef", { adim: "A" }], ["durum-guncelle", { kod: "A", durum: "done" }],
+      ["iskelet", {}], ["denetle-proje", {}]] as Array<[string, Record<string, unknown>]>) {
+      const answer = await s.call(tool, { ...args, dizin: missing });
+      const text = answer.content!.map((c) => c.text).join("\n");
+      assert.ok(text.includes(missing), `${tool}: ${text}`);
+      if (tool === "denetle-proje") continue;   // denetimin kendi cevabı / the answer of the audit itself
+      assert.equal(answer.isError, true, tool);
+      if (tool !== "iskelet") assert.match(text, lang === "tr" ? /Dizin bulunamadı/u : /Directory not found/u, tool);
+    }
+    assert.match(await s.text("graf", { dizin: file }), lang === "tr" ? /bir dosyadır/u : /is a file, not a directory/u);
+    for (const content of ['{ "semalar": ', "null", '{"schemas":{"Sublayer":{"enum":{"department":"design"}}}}']) {
+      writeFileSync(overlay, content);
+      const text = await s.text("denetle", { yol: file });
+      assert.match(text, lang === "tr" ? /\[örtü-ihlali\]/u : /\[overlay-violation\]/u, content);
+      assert.ok(text.includes("core/taxonomy/overlay.json"), content);
+      for (const tool of ["karne", "iskelet"]) assert.ok((await s.text(tool, { dizin: join(broken, "en") })).length > 0, tool);
+      assert.ok((await s.text("denetle-proje", { dizin: join(broken, "en") })).includes(lang === "tr" ? "örtü-ihlali" : "overlay-violation"), content);
+    }
+    for (const params of [5, null, { name: "bul", arguments: 7 }, { name: "bul", arguments: null }, { name: {} }]) assert.ok(await s.send("tools/call", params), JSON.stringify(params));
+    s.raw("null"); s.raw("[]"); s.raw("7");
+    assert.match(await s.text("siniflama", { tip: "Step" }), /🗂️/u, "sunucu yaşıyor / the server is alive");
+  });
+});
+
+test("⑥ in a folder with both languages each answer uses the words of its file", async () => {
+  const folder = mixedWorkspace("both");
+  for (const lang of ["tr", "en"] as const) await withServer(lang, { SARMAL_DIL: lang }, async (s) => {
+    const hits = (text: string, part: string): string[] => text.split("\n").filter((l) => l.includes(`  ${part}/`));
+    const found = await s.text("bul", { dizin: folder, metin: "ORDER FORM" });
+    assert.ok(hits(found, "tr").length > 0 && hits(found, "en").length === hits(found, "tr").length, found);
+    assert.ok(hits(found, "tr").every((l) => /\[Adım .*\] (?:ad|görev): /u.test(l)), found);
+    assert.ok(hits(found, "en").every((l) => /\[Step .*\] (?:name|task): /u.test(l)), found);
+    for (const query of ["TYPESCRIPT", "typescript"]) assert.equal(hits(await s.text("bul", { dizin: folder, metin: query }), "tr").length, 1, query);
+    assert.match(await s.text("bul", { dizin: join(folder, "en"), metin: "Orders arrive" }), lang === "tr" ? /\] belge: / : /1 node:[\s\S]*\] document: /u);
+    for (const [part, line] of [["tr", "durum: geliştirmede"], ["en", "status: in-progress"]] as const) {
+      const copy = join(root, `both-${lang}-${part}`);
+      cpSync(folder, copy, { recursive: true });
+      rmSync(join(copy, part === "tr" ? "en" : "tr", "work"), { recursive: true });
+      const answer = await s.text("durum-guncelle", { dizin: copy, kod: "ADM-SHOP-A01", durum: "in-progress" });
+      assert.ok(answer.includes(`ADM-SHOP-A01 ${line} `), answer);
+      assert.ok(readFileSync(join(copy, part, "work/plan/1_first.sar"), "utf8").includes(line));
+    }
+  });
+});
+
+test("⑥ iskelet speaks the reader's language about missing structure", async () => {
+  await withServer("en", { SARMAL_DIL: "en" }, async (s) => {
+    const folder = join(root, "bare");
+    mkdirSync(folder);
+    writeFileSync(join(folder, "shop_main.sar"), translateText(FILES["shop_anadizin.sar"]!, "en").text);
+    for (const uret of [false, true]) {
+      const text = await s.text("iskelet", { dizin: folder, uret });
+      assert.match(text, /\+ directory +work/u);
+      assert.deepEqual(foreignWords(text.replaceAll(/\S*sarmal-mcp-two-\S*/gu, " "), "en", ALLOWED), []);
+    }
+  });
+});
+
+test("⑥ a Turkish reader sees the names of an English project in English, also in the description of a type", async () => {
+  await withServer("en", { SARMAL_DIL: "tr" }, async (s) => {
+    const step = await s.text("siniflama", { tip: "Adım" });
+    assert.match(step, /🗂️ Step \(aile: plan\)/u);
+    assert.match(step, /\(task · references · acceptance · protected · dependsOn · boundary\).*dependsOn: \[/u);
+    assert.doesNotMatch(step.replace(/kuralı?|"[^"]*":/gu, ""), /(?<!\p{L})(?:Adım|görev|bağımlı)(?!\p{L})/u);
+    assert.match(await s.text("siniflama", { tip: "Stp" }), /Şunu mu demek istedin: Step\?/u);
+  });
+  await withServer("en", { SARMAL_DIL: "en" }, async (s) => assert.match(await s.text("siniflama", { tip: "Stp" }), /Did you mean: Step\?/u));
 });

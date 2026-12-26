@@ -1192,7 +1192,7 @@ function nearestType(name: string, b: Baglam): string | undefined {
   return near === undefined ? undefined : canonicalOf(near, "type") ?? near;
 }
 
-function enYakin(ad: string, adaylar: string[], lang: Lang): string | undefined {
+export function enYakin(ad: string, adaylar: string[], lang: Lang): string | undefined {
   let en: string | undefined;
   let enUzaklik = Infinity;
   const a = toLower(ad, lang);
