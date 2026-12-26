@@ -702,4 +702,264 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       }
     }
   }
+
+  -->|
+  ## Amaç
+  Kodu yazılmış ve sınanmış işlerin Founder'ın gözüyle görülüp kapanmasıdır. Bu
+  Adımların eksik olan tek kabul kalemi, sonucun gerçek pencerede görülmesidir.
+
+  ## Kapsam
+  Kapsar: editördeki bağlantı, ipucu ve parametre simgeleri, güvenilmeyen
+  klasördeki karşılama görünümü, çalışma alanı katları, Mini Grafın kümeleri,
+  Durumlar yüzeyi, sinyallerin okunurluğu ve uzak MCP sunucusunun Claude'a
+  bağlanması. Kapsamaz: yeni geliştirme. Görülen bir kusur ilgili Adıma yazılır.
+  Bu Blok hiçbir Adımı bekletmez; iki dil ve çeviri işleri onu beklemez.
+
+  ## Sonuç
+  Founder her işi bir kez görmüş ve kabul etmiş ya da neyin eksik olduğunu
+  söylemiştir; kabul edilen Adımlar kapanmıştır.
+  |<--
+  Blok( kod: BLK-IKD-BAKIS, ad: "Founder Bakışını Bekleyen İşler",
+    ne: "👀 Kodu biten ve yalnız Founder'ın gerçek pencerede görmesini bekleyen işler" ) {
+
+    Katman( kod: KAT-IKD-BAKIS-EKL, takım: [ TAKIM-EKLENTI ], ad: "Editörde ve Panelde Görülecekler",
+      ne: "VS Code penceresinde bakılacak sekiz iş" ) {
+
+      AltKatman( kod: ALT-IKD-BAKIS-EKL, departman: inceleme, ad: "Pencere Bakışı",
+        ne: "☘️ Tek oturumda art arda bakılabilecek editör ve panel yüzleri" ) {
+
+        Adım( kod: HST-YUZ-A05, ad: "Eklentide Alt Madde Bağlantısı", durum: geliştirmede, onayBekler: founder, öncelik: p2, üretir: [ KOD-ATIF-CEKIRDEK, KOD-EKL-IPUCU, KOD-IPUCU-CEKIRDEK, KOD-GEZINME, KOD-KIMLIK, KOD-SNM-ALT-MADDE-ATFI ], bağımlı: [ HST-MTR-A06 ],
+          referans: [ HTR-GEZIN-ONEK-ESLESMESI-ATIF-SISIRIYOR ],
+          ne: "🔗 Eklentinin bağlantı dekoru ve ipucu ORK-1.2 yazımını ORK-1 sanmasın" ) {
+          görev: "HST-MTR-A06'nın bağımsız incelemesi (2026-10-10) eklentinin bağlantı dekoru (urun/eklenti/src/atif-cekirdek.ts) ile ipucunun (urun/eklenti/src/ipucu.ts) kod desenlerinin noktalı madde kuyruğunu taşımadığını ölçmüştür: altı çizilen ve ipucunda açılan kart üst maddeye ait olmakta, F12 ise doğru alt maddeye gitmektedir. Altmış dört dosyadaki 2450 noktalı yazımın 2435'inde kullanıcı yanlış kartı görür. Desenler çekirdeğin ve gezinme deseninin kuyruk kuralına hizalanır; önce noktalı bir fikstürle kırmızı sınama yazılır."
+          kabul: [
+            "ORK-1.2 yazımının bağlantısı ve ipucu ORK-1.2 kartını açar (sınama önce kırmızı, sonra yeşil)",
+            "noktasız kodların bağlantı ve ipucu davranışı değişmez",
+            "denetim 0 hata, süitler yeşil"
+          ]
+          sınır: "Eklentide ikinci bir kuyruk kuralı icat edilmez; kural çekirdekteki tanımdan türer"
+          koşu:  Koşum( kod: KSM-HST-YUZ-A05, tarih: 2026-10-10, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "işlemeler 41cd3d0 ve 7f36d7a (üretim c870720, 5b562bd) · çekirdek 1688/1688, eklenti 912/912, birleşik ağaçta çekirdek 1697/1697 ve eklenti 916/916 · depo denetimi 0 hata · bağımsız inceleme: kuyruk kuralı yalnız çekirdekte yaşıyor ve dekor, ipucu, tanım taraması ile F12 onu okuyor; 64 dosyadaki 2638 noktalı yazımın 2454'ü kendi kartına bağlanıyor, 170'i kendi tanım satırı, 14'ünün tanımı yok ve yanlış karta giden yok; ipucu sahte kabukla 2638 konumda koşturuldu ve üst madde kartı hiç açılmadı; noktasız 6091 bağlantı aralığı ve 20032 ipucu konumu önce ve sonra birebir aynı; sekiz mutasyonun sekizi yakalandı; sahte kabuğun sözcük aralığı davranışı VS Code kaynağıyla satır satır karşılaştırıldı",
+            ne:    "Eklentinin bağlantı dekoru, ipucu ve F12'si noktalı madde kodunu çekirdekteki tek kuyruk kuralıyla tanıyor; ORK-1.2 yazımı artık ORK-1.2 kartını açıyor ve noktasız kodların davranışı değişmedi. Önceki inceleme ile bu ölçümdeki sayı farkı yöntem farkıdır ve inceleyici iki sayıyı birbirine bağlamıştır. Adım, Founder gerçek editörde bağlantıyı ve ipucunu görene kadar açık kalır; kart başlığındaki adlı Kural kusuru HST-YUZ-A06'dadır." )
+        }
+
+        /// Founder'ın bu işin kapsamına verdiği onay (HST-YUZ-A06): 2026-10-10 · ŞERH 2026-10-10 ·
+        /// FOUNDER (karar sayfası): Founder, adı olan Kuralın ipucu kartında başlığa gelen Kural
+        /// simgesinin kalmasına hükmetmiştir; gerekçe, öteki bütün tipli kartların simgeyle
+        /// açılması ve Kural kartının ayrı durmasının tutarsız olacağıdır. Kartın gerçek editördeki
+        /// görünümü ayrıca Founder'ın gözünü bekler.
+        Adım( kod: HST-YUZ-A06, ad: "İpucu Kartında Adlı Kuralın Tipi", durum: geliştirmede, onayBekler: founder, öncelik: p2, üretir: [ KOD-IPUCU-CEKIRDEK, KOD-KIMLIK, KOD-SNM-ADLI-KURAL-IPUCU ], bağımlı: [],
+          referans: [ HST-YUZ-A05 ],
+          ne: "🏷️ Adlı bir Kuralın ipucu kartı başlığında Kuralın adını değil tipini göstersin" ) {
+          görev: "HST-YUZ-A05'in bağımsız incelemesi (2026-10-10) ipucu kartının başlığında adlı bir Kural için tip yerine Kuralın adının durduğunu ölçmüştür: satır taraması da sözdizimi ağacı yedeği de `Kural ad( … )` biçiminde adı tip sayar ve kart \"DIL-1.5 — türkçeOrthografi\" biçiminde açılır. Depoda 169 adlı Kural tanımı vardır; 60 noktasız Kuralda kusur önceden de vardı, 109 noktalı Kural A05 ile görünür olmuştur. Başlık tipi doğru gösterecek biçimde onarılır; önce adlı bir Kuralla kırmızı sınama yazılır."
+          kabul: [
+            "adlı bir Kuralın kartı başlıkta Kural tipini gösterir (önce kırmızı, sonra yeşil)",
+            "adsız düğümlerin kart başlıkları değişmez",
+            "denetim 0 hata, süitler yeşil"
+          ]
+          sınır: "Kartın metni ve konumu değişmez; yalnız başlıktaki tip onarılır"
+          koşu:  Koşum( kod: KSM-HST-YUZ-A06, tarih: 2026-10-10, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "işleme c264909 (üretim a0f4ac9) · çekirdek 1701/1701, eklenti 923/923, atlanan 0 · bağımsız inceleme: ayrıştırıcı ağacından sayılan 161 adlı Kuralda başlık tipi önce 0, sonra 161; belge bloğu atfında açılan 126 kartta önce 0, sonra 126; 2126 adsız kart bayt bayt aynı; 2267 gezinme raporunun 2250'si aynı ve farklı 17'si kimlik dosyasının kendi metnindeki kaymadan; yeni sınama dosyası onarımsız tabanda beş kırmızı; beş mutasyonun beşi yakalandı",
+            ne:    "Adı olan bir Kuralın ipucu kartı başlıkta artık adı değil Kural tipini gösteriyor; adsız kartlar ve gezinme çıktısı değişmedi. Tip başlıkta okunduğu için başa öteki tipli kartlardaki gibi Kural simgesi de geliyor; kartın gerçek editördeki görünümü ve simgenin kalıp kalmayacağı Founder'ın karar sayfasında canlı göz kartı olarak bekliyor. Aynı kusurun motorun gezinme yüzündeki eşi HST-MTR-A15'e bağlandı." )
+        }
+
+        /// Founder'ın bu işin kapsamına verdiği onay (VIT-KIMLIK-A08): 2026-09-05
+        Adım( kod: VIT-KIMLIK-A08, ad: "Parametre Simgelerinin Editörde Görünmesi", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ VIT-KIMLIK-A07, PRF-A06 ],
+          referans: [ YUZ-4.2, YUZ-4.1, YUZ-1.2, OZK-12 ],
+          üretir:   [ KOD-SIMGE-CIZELGE, KOD-SNM-PARAMETRE-DEKOR ],
+          ne:       "🎨 SİMGELERİN KAYNAK DOSYADA PARAMETRELERİN YANINDA GÖRÜNMESİ. Founder 2026-08-30 tarihinde kırk simgelik aileyi (tabaka yüzü) gösterdi ve şu isteği verdi: bu simgeler editörde, dosyanın içinde, ilgili oldukları parametrelerin yanında görünsün. Aile zaten parametre adlarıyla çizilmiştir: görev, sınır, referans, kabul, kural, kart, doğrudan, geçişli, zaman, kişi, jeton, giden, gelen, terfi, kilit, planlanmamış, tip, konum, beceri ve kardeşleri. VIT-KIMLIK-A06 tip bildirim satırlarına geometrik simge basmıştır; bu Adım aynı deseni parametre satırlarına uzatır." ) {
+          görev:    [
+            "Parametre adından simgeye eşleme tek kaynak çizelgeden okunur; çizelge dışı ad simge almaz ve eşleme kodda yazılmaz.",
+            "A06'nın dekorasyon katmanı parametre satırlarına uzatılır: bir Adım ya da Kural gövdesindeki `görev`, `sınır`, `referans`, `kabul` ve kardeşlerinin satır başında ilgili simge görünür; tema ile uyumlu varyant basılır ve dil ayarından bağımsız çalışır.",
+            "Dekorasyon yalnız görünür aralık için hesaplanır ve belge değişiminde makul gecikmeyle tazelenir; dekorasyon süresi Sarmal Performans kanalına düşer, çünkü bu iş PRF-A06 kapısının üstüne biner ve kasma ölçütü bu yükle birlikte ölçülmelidir.",
+            "Nöbet kurulur: örnek belgede eşlemedeki her parametre satırı simge alır, dosyanın sha256 özeti dekorasyon öncesi ve sonrası birebirdir, kapsam çizelgeyle eşittir; mutasyonla kanıtlanır."
+          ]
+          kabul:    [
+            "Açık bir kaynak dosyasında eşlemedeki parametre satırları kendi simgesini taşır ve simgeler tek kaynaktan gelir.",
+            "Dosya içeriği tek bayt değişmez ve bu sha256 ile nöbete bağlıdır.",
+            "Dekorasyon süresi kanalda okunur ve PRF-A06'nın kasma ölçütü dekorasyon açıkken de karşılanır.",
+            "Founder canlı pencerede editörü gözle doğrular; hiçbir sınama bu doğrulamanın yerine geçmez."
+          ]
+          koşu:     Koşum( kod: KSM-VIT-KIMLIK-A08, tarih: 2026-12-26, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "işleme 7a13cda (2026-10-10) · parametre-dekor.test.ts 10 sınamanın 10'u yeşil; dosyanın özetinin değişmediği ve süre sınırı aynı dosyada ölçülüyor",
+            ne:    "Editörde görev, sınır, kabul ve öteki parametre satırları kendi simgesini taşıyor ve simgeler tek çizelgeden geliyor. Çizelge bugün yalnız Türkçe alan adlarını tanır; İngilizce adların simgesi IKD-EDT-A01'in işidir. Kalan tek kalem Founder'ın canlı pencerede görmesidir." )
+          sınır:    "PRF-A06 kapanmadan bu Adıma başlanmaz, çünkü satır başına dekorasyon tuş vuruşu yükü ekler ve zemin oturmadan üstüne süs konmaz. Ayrıştırıcı, belirteçleyici ve kimlik değişmez; dosyaya yazılmaz; simge ailesi genişletilmez, yalnız yerleştirilir."
+        }
+
+        Adım( kod: MGZ-A08, ad: "Kısıtlı Modda Karşılama Görünümü", durum: geliştirmede, onayBekler: founder, öncelik: p1, üretir: [ KOD-EKL-EKLENTI, KOD-EKL-MANIFEST, KOD-YUZEY-METINLERI, KOD-EKL-NLS, KOD-SIMGE-CIZELGE, KOD-SNM-KISITLI-MOD, KOD-SNM-ETKINLESME-KABUGU ], bağımlı: [],
+          referans: [ HTR-KISITLI-MODDA-EKLENTI-SESSIZ ],
+          ne: "🛡️ Güvenilmeyen klasörde Sarmal simgesi kaybolmasın; tek bir karşılama görünümü neyin kapalı olduğunu söylesin" ) {
+          görev: "Eklenti güvenilmeyen klasörde artık bütünüyle kapanmaz: dil tanımı ve renklendirme çalışır, güven isteyen yetenekler kapalı kalır (işlemeler 9932c81 ve f3f5663). İlk çözüm kısıtlı modda bütün Sarmal görünümlerini güven koşuluna bağlamıştır, çünkü sağlayıcısı olmayan bir görünüm veri sağlayıcı yok der ya da sonsuza dek yükleniyor görünür; bunun bedeli Sarmal simgesinin sol şeritten kaybolmasıdır. Founder'ın 2026-10-10 hükmüyle kısıtlı modda simge kalır ve açılan tek bir karşılama görünümü neyin kapalı olduğunu söyleyip güven ekranına götüren bir Klasöre Güven bağlantısı verir. VS Code karşılama görünümünü sağlayıcı olmadan da gösterebildiği için görünüm bildirimde ilan edilir; güven geldiğinde karşılama kalkar ve olağan görünümler yeniden yüklemesiz açılır. Önce bildirimin bugünkü güven koşullarını ölçen ve simgenin kısıtlı modda gizlendiğini gösteren kırmızı bir sınama yazılır."
+          kabul: [
+            "kısıtlı modda Sarmal simgesi görünür; açılan karşılama görünümü kapalı olanı söyler ve Klasöre Güven bağlantısı taşır (önce kırmızı, sonra yeşil)",
+            "güvenilir klasördeki görünümler ve davranış değişmez",
+            "karşılama metni iki dildedir ve yüzey metin kataloğundan gelir",
+            "denetim 0 hata, süitler yeşil",
+            "güvenilmeyen klasörde .sar dosyası Sarmal dili olarak tanınır ve renklenir; eklenti kapalı kalan yetenekleri ve klasöre güvenmenin yolunu açıkça söyler",
+            "Founder karşılama görünümünü ve güvenilmeyen klasördeki renklenmeyi gerçek editörde görmüş, güvenilir klasör açılırken karşılamanın bir an görünüp görünmediğine bakmıştır"
+          ]
+          sınır: "Güvenilmeyen modda kod çalıştıran bir yetenek açılmaz. Kısıtlı modda diske ve sürece dokunmama ilkesi korunur; karşılama görünümü veri sağlayıcı istemez"
+          koşu:  Koşum( kod: KSM-MGZ-A08, tarih: 2026-10-11, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "işleme 76f6b8a (bloka hızlı ileri) · çekirdek 1755/1755, eklenti 953/953, atlanan 0, tsc ve eslint temiz, denetim 0 hata 0 uyarı · bağımsız inceleme: teslimin sınaması tabanda 12'de 4 kırmızı, teslimde 12/12; inceleyicinin 12 mutasyonunun 12'si kırmızı; güvenilir klasörde 63 bağlamın 63'ünde görünen görünümler tabanla aynı, kısıtlı modda yalnız karşılama görünümü görünür; paketlenen eklentide kısıtlı yolda çalışan kod bayt bayt aynı · VS Code kaynağında (treeView.ts shouldShowWelcome) karşılamanın veri sağlayıcısı olmadan çizildiği ve Klasöre Güven düğmesinin gerçek workbench.trust.manage komutunu açtığı doğrulandı · açık risk: isWorkspaceTrusted anahtarı eklentiden sonra bağlandığı için güvenilir klasörde açılışın ilk anında karşılama bir an görünebilir; görülürse çare görünüm koşulunu isWorkspaceTrustEnabled && !isWorkspaceTrusted yapmak ve nöbetin anahtar listesini güncellemektir",
+            ne:    "Güvenilmeyen klasörde Sarmal simgesi sol şeritte kalıyor ve açılan tek karşılama görünümü neyin kapalı olduğunu söyleyip Klasöre Güven bağlantısı veriyor; metin iki dilde yüzey kataloğundan geliyor. Güvenilir klasörde ölçülen hiçbir davranış değişmedi. Adım, Founder görünümü gerçek editörde görene ve güvenilir klasörde açılışta karşılamanın bir an görünüp görünmediğine bakana kadar açık kalır." )
+        }
+
+        /// Founder'ın bu işin kapsamına verdiği onay (VIT-GRAF-A21): 2026-09-10
+        Adım( kod: VIT-GRAF-A21, ad: "Çalışma Alanı Kümelerinin Mini Grafa İnmesi", durum: geliştirmede, onayBekler: founder, öncelik: p2, bağımlı: [],
+          referans: [ HTR-CALISMA-ALANI-MINI-GRAF ],
+          ne: "🕸️ Founder'ın 2026-08-25 isteği: çalışma alanı düğümleri Mini Graf yüzeyinde de görünür. Bugün Mini Graf yalnız proje kökünün altını çizer; yol haritası paneli ise aynı hiyerarşiyi 0.9.155 sürümünden beri iç içe kümeler modeliyle basar. İş o kapsama modelinin Mini Grafa taşınmasıdır ve mağaza yüklemesinden sonraki ilk eklenti işi olarak sıraya girer." ) {
+          görev: [
+            "Yol haritasının kapsama modelini tek kaynaktan al ve Mini Graf çiziminde çatı ile kapsanan projeleri iç içe kümeler olarak çiz.",
+            "Betiksiz webview disiplinini koru; betik yokluğu nöbeti yeşil kalır."
+          ]
+          kabul: [
+            "Çatı odağında Mini Graf çatı ile kapsanan projeleri iç içe kümeler olarak çizer; Founder canlı pencerede gözle doğrular.",
+            "Kapsama modeli komşu panelle aynı kaynaktan gelir; ikinci bir yazım yoktur.",
+            "Eklenti süiti yeşildir."
+          ]
+          üretir: [ KOD-MINIGRAF-CEKIRDEK, KOD-SNM-MINIGRAF ]
+          koşu: Koşum( kod: KSM-VIT-GRAF-A21, tarih: 2026-12-26, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "işleme 2b3c044 (2026-12-11), birleştirme d75c93c · minigraf.test.ts 38 sınamanın 38'i yeşil · gerçek çalışma alanının çiziminde çatı, onun içindeki proje ve onun alt projesi iç içe üç küme olarak göründü",
+            ne: "Mini Graf çatı ile kapsanan projeleri iç içe kümeler olarak çiziyor ve kapsama bilgisini yol haritasıyla aynı kaynaktan okuyor. Kod 2026-12-11 tarihinde ana dala girmişti, Adımın durumu geride kalmıştı. Kalan tek kalem Founder'ın canlı pencerede görmesidir." )
+          sınır: "Tuval etkileşimi, yani yakınlaştırma, kaydırma ve sürükleme bu Adımın dışındadır."
+        }
+
+        /// Founder'ın bu işin kapsamına verdiği onay (UYM-DRM-A02): 2026-09-10 · ŞERH 2026-12-19 ·
+        /// FOUNDER HÜKMÜ 2026-12-19: Founder, Durumlar yüzeyinin Blok durum kayıtlarının doğmasını
+        /// beklemeden yalın hâliyle yapılmasına hükmetmiştir: yüzey Makinist ağacının en alttaki
+        /// üst düğümüdür, her projenin durum kaydı bir satırdır, satırlar en yeni kayıttan eskiye
+        /// doğru dizilir ve satıra tıklandığında kayıt kaynağında açılır. Bu hükümle Adımın UYM-
+        /// DRM-A01 Adımına bağımlı kenarı kaldırılmış, görevin ve kabul ölçütünün Blok kayıtlarına
+        /// ilişkin yarısı o kayıtları ve aralarındaki kenarı doğuran UYM-DRM-A01 Adımına
+        /// taşınmıştır. Gerekçe şudur: yüzeyin göstereceği ana kayıtlar bugün her projede vardır ve
+        /// okunmaları için dosya ağacına inmek gerekmektedir; Blok kayıtlarını ana kayda bağlayan
+        /// kenar ise tip şemasında henüz doğmamıştır ve o kenar doğmadan bir gruplama kuralı
+        /// yazılamaz.
+        Adım( kod: UYM-DRM-A02, ad: "Durumlar Yüzeyi", durum: geliştirmede, öncelik: p2, onayBekler: founder,
+          bağımlı: [],
+          üretir: [ KOD-DURUM-CEKIRDEK, KOD-DURUMLAR, KOD-SNM-DURUMLAR ],
+          referans: [ YUZ-3.5, HTR-DURUM-YUZEYI ],
+          ne: "🪟 YUZ-3.5 hükmünün uygulanması: durum kaydı bugüne dek yalnız dosya ağacından elle açılarak okunabiliyordu ve en çok okunan kayıt cinsi olduğu hâlde hiçbir yüzeyi yoktu. Bu Adımla durum kayıtları Hatırlatıcılar ve Fikirler ile aynı kademede, Makinist ağacının bir üst düğümü olarak Durumlar adıyla kendi yüzeyini kazanır; yüzey çalışma alanındaki her projenin durum kaydını en yeni kayıttan eskiye doğru dizer, her satırdan kaynağına gidilir ve yüzey kaydı düzenlemez." ) {
+          görev: [
+            "Makinist ağacına Durumlar üst düğümünü ekle ve düğümü turun yayınından besle; panelin veri yolu sınırını koru.",
+            "Her projenin durum kaydını bir satır olarak kur ve satırları en yeni kayıttan eskiye doğru diz; hiçbir satır kaynaktan bağımsız üretilmez ve tıklama kaynağa gider.",
+            "Kapsam süzgecini komşu panellerle aynı tek kaynaktan al."
+          ]
+          kabul: [
+            "Durumlar düğümü çalışma alanındaki her projenin durum kaydını en yeni kayıttan eskiye doğru gösterir ve satıra tıklamak kaydı kaynağındaki satırda açar; Founder canlı pencerede gözle doğrular.",
+            "Panel kaydı düzenleyemez ve bu bir nöbetle korunur.",
+            "Eklenti süiti yeşildir."
+          ]
+          koşu: Koşum( kod: KSM-UYM-DRM-A02, tarih: 2026-12-26, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "işleme 1068e92 (2026-12-19) · durumlar.test.ts yeşil; yüzeyin kaydı düzenleyemediği bozma sınamasıyla ölçülüyor",
+            ne: "Durumlar, Makinist ağacının en alttaki üst düğümü olarak her projenin durum kaydını en yeniden eskiye gösteriyor ve satıra tıklamak kaydı kaynağında açıyor. Kalan tek kalem Founder'ın canlı pencerede görmesidir." )
+          sınır: "Yüzey yalnız gösterir; kayıt yazımı ve oturum ritüelleri bu Adımın dışındadır. Blok durum kayıtlarının ana kaydın altında gruplanması, o kayıtları doğuran UYM-DRM-A01 Adımının işidir."
+        }
+
+        Adım( kod: PNL-A31, ad: "Çalışma Alanının Katları ve Logosu", durum: geliştirmede, öncelik: p0, bağımlı: [ PNL-A11 ],
+          onayBekler: founder,
+          referans: [ OZK-16, OZK-18 ],
+          üretir: [ KOD-BINA, KOD-BINA-GORUNUM, KOD-YOLHARITA, KOD-YOLHARITA-CEKIRDEK, KOD-PANEL, KOD-PANEL-CEKIRDEK, KOD-TREN-CEKIRDEK, KOD-TREN-GORUNUM, KOD-TREN-BETIK, KOD-YUZEY-METINLERI, KOD-DENETCI, KOD-DENETIM, KOD-TANI-METINLERI, KOD-TANI-SICILI, KOD-SNF-KANON, KOD-SNM-BINA, KOD-SNM-BINA-GORUNUMU, KOD-SNM-YENI-KANON ],
+          ne: "🏢 Founder 2026-11-04 tarihinde çok ofisli bir çalışma alanının panelde bir bina gibi görünmesine hükmetmiştir. Bugün yol haritası çalışma alanının altındaki bütün projeleri alfabetik ve düz bir liste olarak dizmekte, kuralların ve kararların yaşadığı yönetim katını öteki ofislerden ayırmamaktadır; Tren sekmesindeki şirket şeması da aynı ayrımı göstermemektedir. Founder önizlemeden üç seçim yapmıştır: katlar Kitaplık düğümüne eklenen isteğe bağlı bir kat alanıyla ilan edilir ve klasörler yerinden oynamaz; birinci kat yönetim katıdır, ikinci kat çalışan ofislerin katıdır ve kişisel ile arşiv kitaplıkları bina dışında ayrı bir şeritte durur; şirket şemasında kanon (yasa ve kararlar, bir ajan değildir · H9) ile lider ajan birinci katın bandında, ofis ajanları ikinci katın bandında, teknoloji kadrosu bunların altında görünür. Founder ayrıca lider ajanın altında iş akışı ajanlarının yer alacağını ve bunların zamanla ilan edileceğini bildirmiştir; şema bu ajanlar için şimdiden yer ayırmalıdır. Çalışma alanının logosu yol haritasının ve şemanın tepesinde durur." ) {
+          görev: [
+            "Tip kanonuna iki isteğe bağlı alan ekle: Kitaplık için pozitif tam sayı alan kat ve ÇalışmaAlanı için çalışma alanı köküne göreli bir SVG dosya yolu alan logo. Alanlar yalnız ekleme yapar; var olan hiçbir ilan değişmeden geçerli kalır. Kat alanını taşıyan bir Kitaplık başka bir kat Kitaplığının içinde yaşıyorsa ve logo dosyası diskte yoksa motor açık bir tanı verir.",
+            "Yol haritasında kat alanı taşıyan bir çalışma alanının çocuklarını katlara göre grupla: en üstte logo ve çalışma alanının adı, altında artan kat sırasıyla kat bantları, her bantta o katın Kitaplıklarına düşen projeler ilan sırasıyla durur; katsız kitaplıkların projeleri en altta bina dışı şeridinde görünür. Kat alanı hiç kullanılmamışsa bugünkü görünüm aynen korunur.",
+            "Tren sekmesindeki şirket şemasını aynı katlara göre bantla: birinci katın bandında kanon kutusu ile apex koltuğu, onun altında iş akışı ajanları için ayrılmış bir şerit durur. Bu şerit İşAkışı ile ilişkilendirilmiş ve apex tarafından yönetilen ajanları gösterir; böyle bir ajan henüz ilan edilmemişse şerit bugünkü boş lider ajan yuvası gibi tanımlı değil yazan boş yuvalarla çizilir ve hiçbir örnek veri gösterilmez. Ajanlar ilan edildikleri dosyanın kapsandığı Kitaplığın katına düşer; hiçbir kata düşmeyen teknoloji kadrosu bantların altında bugünkü departman sütunlarında kalır.",
+            "Logoyu webview içinde güvenli biçimde göster: dosya çalışma alanı kökünün dışına çıkamaz, yalnız SVG kabul edilir ve içerik betik ile dış kaynak taşımayacak biçimde süzülür.",
+            "Değişikliği görsel kontrol düzeneğinde çok katlı ve logolu bir örnek çalışma alanıyla ekran görüntüsü alarak sına; ekran görüntüsüne yazan ajan kendisi bakar ve Founder'a teslimde gösterilir."
+          ]
+          kabul: [
+            "kat ve logo alanları siniflama aracında görünür; alanı taşımayan ilanlar önceki gibi temiz geçer ve iki yeni tanının her biri bir nöbetle ölçülür.",
+            "Kat alanı taşıyan bir çalışma alanında yol haritası projeleri kat bantlarında, katsızları bina dışı şeridinde gösterir; kat alanı olmayan bir çalışma alanının görünümü değişmemiştir. İkisini de bir nöbet ölçer.",
+            "Şirket şemasında birinci kat bandında kanon kutusu, apex koltuğu ve iş akışı şeridi görünür; iş akışı ajanı ilan edilmemişse şerit boş yuvalarla çizilir ve bir ajan apex tarafından yönetilen İşAkışı ajanı olarak ilan edildiğinde yuvası kendiliğinden dolar. Bunu bir nöbet ölçer.",
+            "Kök dışına çıkan, SVG olmayan ya da betik taşıyan bir logo gösterilmez ve tanı alır; bunu bir nöbet ölçer.",
+            "Çekirdek süiti, eklenti süiti, gerçek VS Code süiti ve görsel kontrol yeşildir; deponun denetimi sıfır hata verir ve ekran görüntüleri Founder'a sunulmuştur."
+          ]
+          sınır: "Klasörler taşınmaz ve hiçbir kullanıcı ilanı bu Adımda yazılmaz; kat ve logo değerlerini çalışma alanının sahibi kendi ilanına yazar. Açık depoya hiçbir şirketin adı, logosu ya da ofis adı girmez; örnekler uydurma ve nötr adlar taşır. Sütunlar ve kart ızgarası görünümleri, ofis gruplamasının Makinist sekmesine taşınması ve iş akışı ajanlarının kendileri bu Adımın işi değildir. Şemaya yalnız iki isteğe bağlı alan eklenir; var olan hiçbir alan ya da tip değişmez (Founder onayı 2026-11-04)."
+          koşu: Koşum( kod: KSM-PNL-A31, tarih: 2026-11-05, mühür: COMPLETED, model: "claude-opus-5-5", kanıt: "bina görünümü nöbeti 15/15 yeşil; yönetim katının düzenlemesi, bina dışı klasör sayımı ve dizin listeleme sınırı geçici olarak bozulduğunda nöbetler sırasıyla üç, bir ve bir sınamada kırmızıya düştü · eklenti süiti 1198/1198, çekirdek süiti 1816/1816, üç tip denetimi ve eslint temiz · gerçek çatı dökümünde yönetim katı 16 kural · 5 yönetmelik · 35 karar başlığıyla, altında Anayasa (16 kural), Yönetmelikler (5), Kararlar (35 · 33 kilitli · 2 bekliyor) ve Arayüz Dili gruplarıyla çıktı, katta proje satırı ve plan satırı kalmadı; bina dışında iki klasörlü ve on iki mühürlü klasörlü satırlar çıktı · görsel kontrol düzeneği gerçek çatıda 851/851 geçti; dar panelde Mini Graf panelin dibinde, katlıyken yalnız başlık satırı · 0.9.205 paketlendi ve kuruldu", ne: "Founder 2026-11-04 gecesi yönetim katının proje çağırmamasına, katın altında yalnız tiplerden türeyen yasa gruplarının durmasına, kat başlığına tıklanınca anayasanın açılmasına ve yönetim projesinin proje sayısına girmemesine hükmetmiştir; gerekçe, yönetim katının yasanın yeri olması ve plan ağacının orada yönetimin ruhuna aykırı bir proje görüntüsü vermesidir. Founder aynı gece bina dışındaki projesiz kitaplıkların klasör sayısıyla görünmesini ve tıklanınca gezginde gösterilmesini onaylamıştır; gerekçe, satırın boş görünüp tıklamaya cevap vermemesi ve mühürlü klasörlerin içine inilmeden yalnız sayılabilmesidir. Founder aynı gece dar panelde Mini Graf başlığının panelin dibine yapışmasını onaylamıştır; gerekçe, ağaç uzayınca Mini Grafın içerikle birlikte ekrandan itilmesi ve başlığa ulaşmak için en alta kaydırmak gerekmesidir." )
+        }
+
+        Adım( kod: PNL-A33, ad: "Sinyallerin Okunurluğu", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ PNL-A09, PNL-A22 ],
+          referans: [ OZK-14, YAS-3.1 ],
+          ne: "🔎 Sinyallerin dar alanda okunur ve tek tıkla taşınır kılınması. Founder 2026-12-18 tarihinde üç eksik bildirmiştir. Motorun bir dosyada yakaladığı sorunun iletisi satır sonuna tam metniyle yazılmakta ve uzun ileti sağa doğru bitmeden uzamaktadır. Sinyallerin tamamı bir ajana tek tıkla taşınamamaktadır. Durum çubuğundaki Dur ve Dikkat sayacı yalnız sayı söylemekte, sinyalin ne olduğunu göstermemektedir." ) {
+          görev: [
+            "Satır sonuna yazılan tanı metnini en çok altmış harfle göster ve kesildiğini üç nokta imiyle belirt; kısaltılan metnin tamamı satırın üzerine gelince okunur.",
+            "Sinyaller görünümünün başlığına bütün sinyalleri panoya yazan bir düğme ekle; düğme yan paneldeki Sinyaller sekmesinde ve alt paneldeki Sinyaller görünümünde durur, metni satır kopyalamanın biçimiyle ve bantların şeritteki sırasıyla yazar.",
+            "Durum çubuğundaki Dur ve Dikkat sayacının balonunda ilk on sinyali tam metniyle dök; dışarıda kalan sinyal varsa sayısını ve tamamının nerede okunacağını son satırda söyle."
+          ]
+          kabul: [
+            "Altmış harfi aşan tanı iletisi satır sonunda tam altmış harfle ve üç nokta imiyle görünür, tamamı ipucunda okunur; altmış harfe sığan iletiye ipucu eklenmez. Bunu bir nöbet gerçek çizim çağrısı üzerinden ölçer.",
+            "Toplu kopyanın metni, üç bandın tek tek kopyalanan metinlerinin şerit sırasıyla birleşimine eşittir ve kayıt sayısı bantların toplamıdır; sinyal yokken panoya hiçbir şey yazılmaz ve bunu söyleyen bir ileti gösterilir.",
+            "Balon on kayda kadar yalnız kayıtları, onu aşan sayıda ise ilk on kaydı ve kalanın sayısını taşır; Bilgi bandının kayıtları balona girmez ve öteki girdilerin balonu değişmez.",
+            "Toplu kopya düğmesi yalnız Sinyaller'in iki görünümünün başlığında görünür; Ray, Tren, Makinist ve Ayarlar sekmelerinde görünmez.",
+            "Founder satır sonu metnini, düğmeyi ve balonu kendi penceresinde görür."
+          ]
+          sınır: "Tanıların düzeyi, sayısı, sırası ve metni değişmez; kısaltma yalnız satır sonundaki gösterimdir. VS Code'un Sorunlar paneline gönderim (PNL-A22) ve satır kopyalama komutu değişmez. Düzenleyicinin başlığına ya da panelin dışına yeni bir düğme şeridi eklenmez."
+          koşu: Koşum( kod: KSM-PNL-A33, tarih: 2026-12-26, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "işleme ade6141 (2026-12-20, 0.9.207) · sinyal-okunurluk.test.ts 14 sınamanın 14'ü yeşil · aynı işlemede gerçek VS Code süiti 84 sınamanın 84'ünde yeşil",
+            ne: "Satır sonundaki ileti altmış harfte kesiliyor, bütün sinyaller tek düğmeyle panoya kopyalanıyor ve durum çubuğundaki sayaç ilk on sinyali tam metniyle gösteriyor. Kalan tek kalem Founder'ın kendi penceresinde görmesidir." )
+          üretir: [ KOD-SNM-SINYAL-OKUNURLUK, KOD-SINYALLER, KOD-SINYALLER-CEKIRDEK, KOD-EKL-EKLENTI, KOD-YUZEY-METINLERI, KOD-EKL-MANIFEST ]
+        }
+      }
+    }
+
+    Katman( kod: KAT-IKD-BAKIS-CEK, takım: [ TAKIM-CEKIRDEK ], ad: "Claude'da Görülecek",
+      ne: "Uzak MCP sunucusunun Founder'ın kendi Claude hesabında çalıştığının görülmesi" ) {
+
+      AltKatman( kod: ALT-IKD-BAKIS-CEK, departman: inceleme, ad: "Bağlayıcı Bakışı",
+        ne: "☘️ Sunucunun Claude'a bağlayıcı olarak eklenmesi ve bir aracın cevap vermesi" ) {
+
+        /// Founder'ın bu işin kapsamına verdiği onay (BKM-MCP-A04): 2026-12-12 · Founder uzak
+        /// bağlayıcıyı istemiş, sunucunun her an hazır ve ücretsiz olmasını şart koşmuş ve
+        /// sınamaların bu Adımla plana bağlanmasını onaylamıştır. Barındırma ve kimlik kararını
+        /// Founder'ın yönlendirmesiyle bilgisayardaki ajan vermiştir: Cloudflare Workers ücretsiz
+        /// planı, GitHub Actions ile parçalı indeks ve 401 dönmeyen kimlik. İlk sürüm anahtarsızdır
+        /// ve IP başına sınırlıdır; anahtar isteğe bağlıdır.
+        Adım( kod: BKM-MCP-A04, ad: "Uzak MCP Sunucusunun Ön-Hesaplı İndeksle Açılması", durum: geliştirmede, öncelik: p1, bağımlı: [ BKM-MCP-A01 ],
+          referans: [ STR-3 ],
+          onayBekler: founder,
+          üretir: [
+            KOD-MCP,
+            Kod( kod: KOD-UZAK-KIP, dosya: "urun/cekirdek/src/uzak/kip.ts", ne: "🍎 Uzak kip bayrağı — MCP sunucusu bu bayrak açıkken stdio döngüsünü kurmaz ve oturum dizini notunu yazmaz" ),
+            Kod( kod: KOD-UZAK-INDEKS, dosya: "urun/cekirdek/src/uzak/indeks.ts", ne: "🍎 Uzak indeks okuyucusu — depoya bağlı araçların ön-hesaplı cevaplarını 64 kovadan okur; graf alt-grafını düğüm tablosu ve bit dizisinden, bul sonucunu tarama tablosundan motorun çıktısıyla bayt bayt aynı kurar" ),
+            Kod( kod: KOD-SNM-UZAK-DIZIN-BELGESI, dosya: "urun/cekirdek/sinama/uzak-dizin-belgesi.test.ts", ne: "🍎 Dizin belgesi tutarlılık nöbeti — DIZIN.md araç tablosunu sunucunun gerçek araç listesiyle, iki belgedeki hız sınırı sayılarını kod ve yapılandırmayla karşılaştırır" ),
+            Kod( kod: KOD-UZAK-INDEKS-URET, dosya: "urun/cekirdek/src/uzak/indeks-uret.ts", ne: "🍎 Uzak indeks üreticisi — motoru depo üzerinde bir kez koşturur, gezin, etki, sef, graf, karne, iskelet, bul ve denetle cevaplarını kovalara yazar ve canlı araçlar için kanonu pakete kopyalar" ),
+            Kod( kod: KOD-UZAK-DOGRULAYICI, dosya: "urun/cekirdek/src/uzak/dogrulayici.ts", ne: "🍎 Uzak kimlik doğrulayıcısı — Bearer belirtecini sabit süreli karşılaştırmayla tek anahtara karşı ya da ayarla verilen https doğrulama ucuna sorar; kişi başı anahtarlar için arayüzdür" ),
+            Kod( kod: KOD-UZAK-ISLEYICI, dosya: "urun/cekirdek/src/uzak/isleyici.ts", ne: "🍎 Uzak MCP işleyicisi — kimliği gövdeden önce denetler; anahtarlı ve açık kipte hiçbir zaman 401 dönmez, oturumlu kipte OAuth kaynak sunucusu olarak 401 ve kaynak bilgisini döner; açık kipte anahtarsız isteği IP başına sınırlar, gövdeyi 256 KB'ta keser, yazan ve alt süreç açan araçları kapatır, depoya bağlı araçları indeksten, ötekileri motordan cevaplar; barındırıcıdan bağımsızdır" ),
+            Kod( kod: KOD-SNM-UZAK-HIZ-SINIRI-INCELEME, dosya: "urun/cekirdek/sinama/uzak-hiz-siniri-inceleme.test.ts", ne: "🍎 Hız sınırı inceleme nöbeti — başlık sahteciliğini, IPv6 /64 kümesini, bağın hata vermesini, sayaç taşmasını ve pencere sınırını ölçer; bugünkü kodda kırmızıya düşen sınamalar todo olarak işaretlidir" ),
+            Kod( kod: KOD-UZAK-SUNUCU, dosya: "urun/cekirdek/src/uzak/sunucu.ts", ne: "🍎 Node HTTP kabuğu — işleyiciyi diskteki indeks paketiyle koşturur; gövdeyi akış olarak geçirir, eşzamanlı istekleri ve süreleri sınırlar, alt süreçleri kapatır ve sırları süreç ortamından siler" ),
+            Kod( kod: KOD-UZAK-WORKER, dosya: "urun/cekirdek/src/uzak/worker.ts", ne: "🍎 Cloudflare Workers kabuğu — indeks paketini worker'ın sanal dosya sisteminden okur iki büyük tabloyu ayrıştırır, motoru yükler ve canlı araçları küçük bir örnekle ısıtır; bu işlerin hepsi yalıtım açılırken bir kez yapılır; dışarıya istek atmaz" ),
+            Kod( kod: KOD-UZAK-KIP-AC, dosya: "urun/cekirdek/src/uzak/kip-ac.ts", ne: "🍎 Uzak kipi modül yüklenirken açan yan etkili modül — worker.ts onu mcp.ts'ten önce içe alır, böylece motor başlangıçta stdio döngüsü kurmadan yüklenir" ),
+            Kod( kod: KOD-UZAK-DUMAN, dosya: "urun/cekirdek/src/uzak/duman.sh", ne: "🍎 Yayın sonrası duman sınaması — yalnız POSIX sh ve curl ile el sıkışmayı, bir araç çağrısını, 401 yokluğunu, OAuth keşif yollarının 404 döndüğünü ve IP sınırının 429 + Retry-After verdiğini denetler; akış onu yayından sonra ve her PR'da Node kabuğuna karşı koşar" ),
+            Kod( kod: KOD-UZAK-YAYIN, dosya: "urun/cekirdek/uzak-yayin/package.json", ne: "🍎 Uzak sunucunun yayın aracı — wrangler sürümü kilit dosyasıyla sabitlenir ve CI'da npm ci ile kurulur; çekirdeğin bağımlılıklarından ayrıdır" ),
+            Kod( kod: KOD-UZAK-AKIS, dosya: ".github/workflows/uzak-mcp.yml", ne: "🍎 Uzak sunucu akışı — her koşuda indeksi üretip worker paketinin derlendiğini doğrular; yayın yalnız korumalı ana daldan, Founder'ın kurduğu ortam sırlarıyla yapılır ve sırlar yoksa atlanır" ),
+            Kod( kod: KOD-SNM-UZAK-SUNUCU, dosya: "urun/cekirdek/sinama/uzak-sunucu.test.ts", ne: "🍎 Uzak sunucu nöbeti — örnek çalışma alanının indeksi üretilir ve her anahtarın cevabı motorun cevabıyla bayt bayt karşılaştırılır; 401 yokluğu, OAuth keşif yollarının 404'ü, açık kipte IP başına sınır, salt okunur araç listesi, dizin kilidi, gövde sınırı, doğrulayıcı ve Node kabuğunun gövdeden önce kimlik denetimi ölçülür" ),
+            Kod( kod: KOD-UZAK-OTURUM, dosya: "urun/cekirdek/src/uzak/oturum.ts", ne: "🍎 Oturumlu kip — sunucuyu OAuth 2.0 kaynak sunucusu olarak çalıştırır: korunan kaynak bilgisini yayımlar, belirteci yayıncının anahtar kümesiyle (JWT) ya da iç gözlem ucuyla doğrular ve kapsamı denetler; ayarlar ortamdan okunur, sır koda yazılmaz, kip ayarlanana kadar kapalıdır" ),
+            Kod( kod: KOD-SNM-UZAK-OTURUM-INCELEME, dosya: "urun/cekirdek/sinama/uzak-oturum-inceleme.test.ts", ne: "🍎 Oturumlu kip inceleme nöbeti — hız sınırıyla sıralamayı, anahtar listesinin yeniden çekilmesini, belirteç türünü ve çoklu kapsamı ölçer; bugünkü kodda kırmızıya düşen sınamalar todo olarak işaretlidir" ),
+            Kod( kod: KOD-SNM-UZAK-OTURUM, dosya: "urun/cekirdek/sinama/uzak-oturum.test.ts", ne: "🍎 Oturumlu kip nöbeti — kaynak bilgisi, 401 ve WWW-Authenticate başlığı, eksik kapsamda 403, imza ve süre denetimi, HS algoritmalarının reddi, iç gözlem ucu ve bozuk ayarda 503 ölçülür" )
+          ],
+          ne: "🌐 Sarmal'ın MCP sunucusu yalnız Founder'ın kendi makinesinde stdio ile koşmaktadır; Claude'un web, mobil ve terminal yüzlerinden ulaşılamaz. Bu Adım aynı araç gövdesini Cloudflare Workers'ın ücretsiz planında uzak bir HTTP sunucusu olarak açar. Ücretsiz planın istek başına 10 ms CPU sınırına sığmak için depoya bağlı araçların cevapları GitHub Actions'ta önceden üretilir ve worker paketine gömülür; sunucu çalışırken GitHub'a gitmez ve GitHub anahtarı taşımaz." ) {
+          görev: [
+            "MCP sunucusunun araç gövdesini dışa aç ve uzak kipte stdio döngüsünü kapat; yerel davranış değişmesin.",
+            "Depoya bağlı araçların cevaplarını motorun kendisiyle önceden üreten ve kovalara bölen bir indeks üreticisi ile bu kovaları okuyan, dış bağımlılık taşımayan bir okuyucu yaz.",
+            "Kimliği bir arayüz olarak yaz: bugün tek bir sabit anahtar, ileride ayarla verilen bir doğrulama ucu. İlk sürüm anahtarsız çalışsın ve IP başına sınırlansın. Hiçbir yanıt 401 dönmesin ve OAuth keşif belgesi yayımlanmasın.",
+            "Barındırıcıdan bağımsız işleyiciyi bir Workers kabuğuyla ve bir Node kabuğuyla sar; kurulum adımlarını Türkçe olarak OKU.md dosyasına yaz.",
+            "İndeksi üreten ve yayını yalnız korumalı ana daldan, Founder'ın kurduğu sırlarla yapan GitHub Actions akışını kur.",
+            "İndeksin motorla bayt bayt aynı olduğunu ve kimlik sınırlarını ölçen nöbeti kur."
+          ]
+          kabul: [
+            "Nöbet on sekiz sınamanın on sekizinde yeşildir ve çekirdek süitinde koşar; örnek çalışma alanında indeksteki her cevap motorun cevabıyla bayt bayt aynıdır.",
+            "Varsayılan kipte hiçbir yanıt 401 değildir ve OAuth keşif yolları 404'tür; ayarla açılan oturumlu kip tasarımı gereği 401 döner ve bu kabulün dışındadır. Açık kipte anahtarsız istek IP başına sınırla geçer ve aşan 429 alır; yanlış anahtar her kipte 403 alır.",
+            "Güvenlik incelemesinin sınırları yeni tasarımda da geçerlidir: kimlik gövdeden önce denetlenir ve gövde, eşzamanlılık ile süre sınırlıdır; yayın yalnız korumalı ana daldan ve Founder'ın kurduğu sırlarla yapılır; uzak kipte alt süreç açılmaz ve sırlar süreç ortamından silinir; dizin deponun köküne kilitlidir; anahtar adreste değil başlıkta taşınır.",
+            "Depo indeksi ücretsiz planın paket sınırına sığar ve worker paketi derlenir; yerel Workers ortamında on beş araç çalışır.",
+            "Yerel stdio sunucusunun davranışı değişmemiştir; var olan MCP sınamaları yeşil kalır ve depo denetimi sıfır hata ile sıfır uyarı verir.",
+            "Founder sunucuyu Cloudflare'e yayımlamış ve Claude'a özel bağlayıcı olarak eklemiştir; en az bir aracın Claude üzerinden plan deposunu okuduğu görülmüştür."
+          ]
+          dokunulmaz: [ "Erişim anahtarı ve Cloudflare anahtarı hiçbir dosyaya yazılmaz; erişim anahtarı yalnız Cloudflare'in sır deposunda, Cloudflare anahtarı yalnız GitHub ortamının sırlarında yaşar.", "Anahtarsız kip yalnız açık depo bilgisi için geçerlidir; özel veri gelmeden önce kip anahtarlıya çevrilir." ]
+          sınır: "Uzak sunucu salt okunurdur ve yalnız açık nexivion-labs/sarmal deposunu sunar: durum-guncelle ve dogus kapalıdır, iskelet dosya üretmez ve alt süreç açılmadığı için denetle-proje de kapalıdır. Özel depolar bu hizmete eklenmez; gerekirse ayrı hizmet ve ayrı anahtarla kurulur. Kişi başı anahtar ve üyelik ayrı bir Adımın işidir; bu Adım yalnız doğrulayıcı arayüzünü kurar. Hesap açma, anahtar üretme ve yayın Founder'ın işidir; bu Adım hiçbir şeyi yayına almaz."
+          koşu: Koşum( kod: KSM-BKM-MCP-A04, tarih: 2026-12-12, kanıt: "uzak sunucu nöbeti 18/18 · tam depo indeksi 459 dosya, 24 MB, 189 sn · wrangler deploy --dry-run derlendi · yerel Workers ortamında anahtarsız 200, yanlış anahtar 403, 404 ve on beş araç doğrulandı; Node kabuğunda sahte IP başlığı sınırı aşamadı · taslak PR #29", ne: "Barındırma kararı Cloudflare Workers ücretsiz planı ve parçalı indeks olarak verildikten sonra sunucu bu tasarıma çevrilmiştir. Ölçümlerde kova araması 0,1 ms, en ağır iki araç ilk istekte 6 ile 20 ms ve sonra 2 ms altındadır. Sunucu 2026-12-20 tarihinde otomatik akışla yayımlanmış ve yayından sonraki duman sınaması canlı adreste geçmiştir (GitHub koşusu 50635509758). Kalan tek kalem Founder'ın sunucuyu Claude'a bağlayıcı olarak eklemesi ve bir aracın cevap verdiğini görmesidir." )
+        }
+      }
+    }
+  }
 }
