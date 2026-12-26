@@ -38,6 +38,7 @@ import type { SekmeKimligi } from "../src/panel-cekirdek.ts";
 import { satirIkonu, GOMULU_SNF } from "../src/ortak.ts";
 import { yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
 import { erisimSiniri } from "../src/tur-belgesi.ts";
+import { taniDilineCevir } from "../../cekirdek/src/tani-metinleri.ts";
 import { dogrula } from "../../cekirdek/src/dogrulayici.ts";
 import { siniflamaYukle } from "../../cekirdek/src/siniflama.ts";
 import { existsSync } from "node:fs";
@@ -132,7 +133,7 @@ const kayitYolu = join(PROJE, "oz", "siniflama", "kayit.json");
 const snf = existsSync(kayitYolu) ? siniflamaYukle(kayitYolu) : GOMULU_SNF;
 const sinyalKayitlari: YuzeyKaydi[] = [];
 for (const [dosya, program] of programlar) {
-  for (const t of dogrula(program as never, snf, dosya, readFileSync(dosya, "utf8"))) sinyalKayitlari.push({ proje: projeKimligi(dosya), dosya, tani: t });
+  for (const t of dogrula(program as never, snf, dosya, readFileSync(dosya, "utf8"))) sinyalKayitlari.push({ proje: projeKimligi(dosya), dosya, tani: taniDilineCevir(t, DIL === "en" ? "en" : "tr") });
 }
 // Durum çubuğundaki Gözlemler sayacının kaynağı (eklenti.ts: `gözlem: () => bildirimler.kayitSayisi`).
 const gozlemler = bildirimlerKaydi({ subscriptions: [], extensionUri: koku, extension: { packageJSON: {} } } as never);
@@ -197,6 +198,19 @@ const isaretSayisi = (u: IsaretliSatir): number => {
   return s.dur + s.dikkat;
 };
 
+/** Plandaki ilk Adımın üzerinde yansız bir bulgu. / A neutral finding on the first Step of the plan. */
+function sampleFinding(): YuzeyKaydi[] {
+  const find = (nodes: readonly { ad: string; satir: number; sutun: number; cocuklar: readonly unknown[] }[]): { satir: number; sutun: number } | undefined => {
+    for (const n of nodes) { const f = n.ad === "Adım" ? n : find(n.cocuklar as never); if (f) return f; }
+    return undefined;
+  };
+  for (const [dosya, program] of programlar) {
+    const step = find(program.bildirimler as never);
+    if (step) return [{ proje: projeKimligi(dosya), dosya, tani: { kod: "örnek", duzey: "uyarı", mesaj: DIL === "en" ? "Sample finding." : "Örnek bulgu.", satir: step.satir, sutun: step.sutun } }];
+  }
+  return [];
+}
+
 async function uret(d: Degiske): Promise<{ html: string; ek?: Record<string, unknown> }> {
   gorunumAyari = d.gorunum ?? "agac";
   siraAyari = d.sira;
@@ -212,6 +226,10 @@ async function uret(d: Degiske): Promise<{ html: string; ek?: Record<string, unk
   };
   const yuz = { saglayici: yol, miniGraf: graf, panelBagla() { /* görünürlük ölçümü yok */ }, diliTazele() { /* yok */ }, kodlar: () => [], gorunurMu: () => true };
   const panel = panelKaydi(ctx as never, { yol: yuz as never, tren, makinist, sinyaller });
+  // Temiz projede işaret taşıyan satır yoktur; ölçüm için ilk Adıma tek bir yansız Dikkat bulgusu konur.
+  // A clean project has no marked row; for this measurement one neutral Caution finding is placed on the first Step.
+  const marked = !d.sinyalGit || sinyaller.sayilar.dur + sinyaller.sayilar.dikkat > 0;
+  if (!marked) sinyaller.yerlestir([...sinyalKayitlari, ...sampleFinding()], odakProje);
   // Panel her açılışta sıranın ilk sekmesiyle başlar (PNL-A03 · PNL-A23); değişkenin sekmesi kullanıcının
   // seçimi gibi verilir. Sıra ayarı taşıyan değişke seçtirilmez: açılış sekmesini panel kendisi bulur.
   // Seçim eşzamanlı yazılır; belge aşağıda görünüm çözülünce bu sekmeyle üretilir.
@@ -242,6 +260,7 @@ async function uret(d: Degiske): Promise<{ html: string; ek?: Record<string, unk
         isaretAcik: aday.satir.durum === "acik", isaretSayisi: isaretSayisi(aday) };
     }
   }
+  if (!marked) sinyaller.yerlestir(sinyalKayitlari, odakProje);
   for (const s of ctx.subscriptions) (s as { dispose?: () => void }).dispose?.();
   return { html, ek };
 }

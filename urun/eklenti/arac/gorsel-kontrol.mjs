@@ -191,7 +191,7 @@ function sekmeDurumu() {
   const gorunen = [...document.querySelectorAll(".sekme-paneli")].filter((p) => !p.hidden && p.getBoundingClientRect().height > 0);
   const sahibi = (p) => p.querySelector("#agac") ? "ray" : p.querySelector("#tren-agac") ? "tren" : p.querySelector("#makinist-agac") ? "makinist"
     : p.querySelector("#sinyaller-agac") ? "sinyaller"
-    : p.querySelector("[data-bos-sekme]")?.getAttribute("data-bos-sekme") ?? "?";
+    : p.querySelector("#ayarlar-gorunum") ? "ayarlar" : p.querySelector("[data-bos-sekme]")?.getAttribute("data-bos-sekme") ?? "?";
   return { secili: secili.join(), gorunen: gorunen.map((p) => p.dataset.sekme), icerik: gorunen.map(sahibi), yukseklik: gorunen.map((p) => Math.round(p.getBoundingClientRect().height)) };
 }
 function kaydir(kip) {
@@ -635,7 +635,7 @@ try {
         });
         const kokler = s.filter((x) => x.d === 0);
         kontrol(`${etiket}: Sinyaller yalnız üç bant (Dur · Dikkat · Bilgi) taşır, ayrı Gözlemler bölümü yoktur; başlık sayıyı ve düzeyin anlamını söyler`,
-          kokler.map((x) => x.et).join() === "Dur,Dikkat,Bilgi" && kokler.every((x) => /^\d+ · .+\.$/.test(x.ac)), JSON.stringify(kokler));
+          kokler.map((x) => x.et).join() === (DIL === "en" ? "Stop,Caution,Info" : "Dur,Dikkat,Bilgi") && kokler.every((x) => /^\d+ · .+\.$/.test(x.ac)), JSON.stringify(kokler));
         // Her tanı panelde bir kez (YUZ-3.3): Sinyaller = denetim sonucu eksi Hatırlatıcılar yüzeyine yönlenenler;
         // Bilgi bandı durum çubuğundaki Gözlemler sayacına eşittir; Hatırlatıcılar yüzeyine yönlenen hiçbir kod çizilmez.
         const sy = uretim.sinyal;
@@ -687,7 +687,8 @@ try {
           if (projeToplami !== sayisi(k)) turHatasi.push({ bant: k.id, bantSayisi: sayisi(k), projeToplami });
         }
         kontrol(`${etiket}: projenin bandında görünen satır sayısı tür sayısıdır; tür satırının sayısı o türün kayıtlarının toplamıdır, türler çoktan aza, tek kayıtlık tür ara satırsız; toplamlar bandın sayısıyla tutar (PNL-A28)`,
-          olculenProjeler.length > 0 && h.some(turMu) && turHatasi.length === 0,
+          // Her bant boşsa ölçülecek satır yoktur. / With every band empty there is no row to measure.
+          (sy.toplam === 0 || (olculenProjeler.length > 0 && (h.some(turMu) || Object.values(sy.turler).every((t) => Object.values(t).every((n) => n === 1))))) && turHatasi.length === 0,
           JSON.stringify({ olculenProje: olculenProjeler.length, turSatiri: h.filter(turMu).length, hata: turHatasi.slice(0, 5) }));
         if (d.ad === "sinyaller-acik") {
           // Açılan tür satırı kayıtlarının hepsini gösterir ve hepsi o türdendir.
@@ -736,7 +737,9 @@ try {
         const yanlisSimge = projeSatirlari.filter((x) => sekil(x.svg) !== sekilDosyasi(x.id.endsWith(`/proje.${sy.catiKodu}`) ? "istasyon" : "sefer"))
           .map((x) => ({ id: x.id, sekil: sekil(x.svg).slice(0, 80) }));
         kontrol(`${etiket}: her Proje satırı Yol Haritasının Proje simgesini taşır; çatı simgesi yalnız çatının kendi satırındadır (PNL-A25)`,
-          projeSatirlari.length > 0 && yanlisSimge.length === 0 && sekilDosyasi("sefer") !== sekilDosyasi("istasyon"),
+          // Dur ve Dikkat boşken kapalı Bilgi bandı hiçbir Proje satırı çizmez; o durumda satırı `sinyaller-acik` değişkesi ölçer.
+          // Without a Stop or Caution finding the closed Info band draws no project row; the `sinyaller-acik` page measures it.
+          (projeSatirlari.length > 0 || (d.ad === "sinyaller" && bantSayisi[0] + bantSayisi[1] === 0)) && yanlisSimge.length === 0 && sekilDosyasi("sefer") !== sekilDosyasi("istasyon"),
           JSON.stringify({ proje: projeSatirlari.length, yanlis: yanlisSimge.slice(0, 3) }));
         // Bant adı dar panelde de kısalmaz; tanı satırında kod, dosya ve satır görünür kalır (uzun ileti kısalır).
         const kesik = await p.evaluate(() => ({
@@ -1257,6 +1260,8 @@ const ESKI_GORUNUM = {
   sarmalBolumYuvasi3: { bilincli: "Founder 2026-10-21: bölüm yuvaları kapandı" },
   sarmalBolumYuvasi4: { bilincli: "Founder 2026-10-21: bölüm yuvaları kapandı" },
   sarmalKisitliKarsilama: { yerinde: true },
+  sarmalSinyalAlt: { yerinde: true },
+  sarmalMakinistAlt: { yerinde: true },
   // 0.9.194 işlendiğinden beri git HEAD'deki paket tek panelin kendisini de taşır.
   sarmalPanel: { yerinde: true },
 };
