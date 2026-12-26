@@ -226,6 +226,7 @@ export const ViewColumn = { Active: -1, Beside: -2, One: 1, Two: 2 } as const;
 export const ExtensionMode = { Production: 1, Development: 2, Test: 3 } as const;
 export const EndOfLine = { LF: 1, CRLF: 2 } as const;
 export const StatusBarAlignment = { Left: 1, Right: 2 } as const;
+export const ProgressLocation = { SourceControl: 1, Window: 10, Notification: 15 } as const;
 /** Süsleme aralığının kenar davranışı (satır içi tanı modülü yüklenirken okur; PNL-A33 nöbeti). */
 export const DecorationRangeBehavior = { OpenOpen: 0, ClosedClosed: 1, OpenClosed: 2, ClosedOpen: 3 } as const;
 export const DiagnosticSeverity = { Error: 0, Warning: 1, Information: 2, Hint: 3 } as const;
@@ -451,6 +452,7 @@ const kanal = () => ({ appendLine() {}, append() {}, show() {}, clear() {}, disp
 export const window = {
   get activeTextEditor(): SahteEditor | undefined { return kabuk.etkinEditor; },
   visibleTextEditors: [] as SahteEditor[],
+  tabGroups: { all: [] as { tabs: { input?: unknown }[] }[] },
   showInformationMessage: async (m: string, ..._: unknown[]) => { kabuk.bilgiler.push(m); return undefined; },
   showWarningMessage: async (m: string, ..._: unknown[]) => { kabuk.uyarilar.push(m); return undefined; },
   showErrorMessage: async (m: string, ..._: unknown[]) => { kabuk.hatalar.push(m); return undefined; },

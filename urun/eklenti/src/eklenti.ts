@@ -101,7 +101,10 @@ import { takdirKaydi } from "./takdir.ts";
 import { giydirKaydi } from "./giydir.ts";               // BKM-SNV2-A03: görünüm paritesi
 import { AsamaKronometresi, PerformansMercegi } from "./performans.ts";     // 🔬 PRF-A01: izleyici olay + denetim süre merceği · ⏱️ PNL-A14: aşama kronometresi
 import { gurultuMu, sarGurultuMu, sarKapsamDisi, muhurluSarMi, muhurluKlasorMu, TARAMA_DISLAMA_GLOB, OlayHatti, TekUcusKilidi, turKapsami, caprazYenidenHesaplanir, CaprazTazelik, odakTuruKarari, ODAK_DAR_TETIGI, type OdakTuruKarari } from "./izleyici-cekirdek.ts";   // 🧯 PRF-A02 (+RED-1): olay hattı + tek-kaynak kapsam + kilit · ⚡ PRF-A06: olay-tetikli turun odak kapsamı · 🩹 BKM-DNT-A18: dar kök olaylardan türer
-import { dilAyariDegistiMi, etkinDil } from "./dil.ts";
+import { dilAyariDegistiMi, etkinDil, storeLanguageForEngine } from "./dil.ts";
+import { LanguageSwitch, REAL_GIT_FILTER, STOP_COMMAND, TRANSLATE_COMMAND } from "./language-switch.ts";   // dosyaların dili / the language of the files
+import { languageOnSave } from "./language-on-save.ts";
+import { translationIsRunning } from "./project-translation.ts";
 import { attachToFile, sozDizimTanisi, taniDilineCevir } from "../../cekirdek/src/tani-metinleri.ts";
 import { fileLanguage, sourceLanguage } from "../../cekirdek/src/file-language.ts";
 import {
@@ -467,6 +470,10 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     }),
   );
 
+  // Arka plandaki dil işi düşerse kanala yazılır. / A failure of the background language work goes to the channel.
+  const inBackground = (work: Promise<unknown>): void => { void work.catch((e: unknown) => { perfKanal.appendLine(String(e)); }); };
+  const languages = new LanguageSwitch({ language: etkinDil, storage: context.globalStorageUri.fsPath, filter: REAL_GIT_FILTER, onFinished: () => denetimKilidi.iste("dil") });
+
   // Kenar çubuğunun yüzeyleri eklenti etkinleşmesinde TAM BİR KEZ kaydedilir;
   // görünümleri context.subscriptions üstünden kapanışta serbest bırakılır.
   // 🧩 VIT-K78-A10: bölüm sırası kabın en üstündedir ve ilk kaydedilen yüzeydir;
@@ -675,6 +682,9 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
   // 🩹 BKM-DNT-A18: `degisenYollar` turu tetikleyen olayların değiştirdiği mutlak
   // yollardır (olay hattı → tek-uçuş kilidi → tur); dar kök bunlardan türer.
   const denetleHepsi = async (tetik = "?", degisenYollar?: readonly string[]): Promise<void> => {
+    // Dosyalar çevrilirken denetim beklemededir; iş bitince tek bir tam tur koşar (onFinished).
+    // The audit waits while files are being translated; one full round runs after the work (onFinished).
+    if (translationIsRunning()) return;
     turSayacı.tur += 1;   // 📏 PRF-TA-A04: turun kendisi sayılır (salt okur ölçüm)
     // Denetim kapalıyken TANI yüzeyleri susar — biri açık kalıp bayat kayıt
     // gösteremez. Fakat tur yine koşar ve GÖRÜNTÜSÜNÜ yayınlar (PRF-TA-A03 ikinci
@@ -1059,6 +1069,8 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
         tren?.diliTazele();
         panel?.diliTazele();
         denetimKilidi.iste("dil");
+        void storeLanguageForEngine(context.globalState);
+        inBackground(languages.languageChanged());
       }
     }),
     // MIM-1.1 ②: aktif editör değişince panel o VARLIĞA odaklanır (Nexivion'dayken Nexivion).
@@ -1161,6 +1173,20 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
   // 🎨 Çalışma Alanını Giydir (BKM-SNV2-A03): dış projede görünüm paritesi —
   // imzasız çalışma alanında bir kez sorar; bizim repo imzalı olduğundan sessiz.
   giydirKaydi(context);
+
+  // 🌐 IKD-EDT-A04: dosyaların dili kullanıcı kabul edince değişir. Kayıt açılışı bekletmez.
+  // The language of the files changes after the user agrees. This does not delay the start.
+  context.subscriptions.push(
+    languages,
+    languageOnSave(languages, context.globalStorageUri.fsPath),
+    vscode.commands.registerCommand(TRANSLATE_COMMAND, () => languages.translateCommand()),
+    vscode.commands.registerCommand(STOP_COMMAND, () => languages.stopCommand()),
+    vscode.window.onDidChangeVisibleTextEditors(() => inBackground(languages.look(false))),
+    vscode.window.onDidChangeActiveTextEditor(() => { languages.showStatus(); }),
+    vscode.workspace.onDidSaveTextDocument(() => inBackground(languages.saved())),
+  );
+  void storeLanguageForEngine(context.globalState);
+  inBackground(languages.start());
 
   console.log(IZ_METINLERI.eklentiEtkin);
 

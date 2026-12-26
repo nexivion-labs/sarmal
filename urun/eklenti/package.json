@@ -612,6 +612,16 @@
         "icon": "$(open-preview)"
       },
       {
+        "command": "sarmal.translateProjectFiles",
+        "title": "%command.translateProjectFiles%",
+        "category": "%sarmal.category%"
+      },
+      {
+        "command": "sarmal.stopTranslatingProject",
+        "title": "%command.stopTranslatingProject%",
+        "category": "%sarmal.category%"
+      },
+      {
         "command": "sarmal.giydir",
         "title": "%command.dressWorkspace%",
         "category": "%sarmal.category%",

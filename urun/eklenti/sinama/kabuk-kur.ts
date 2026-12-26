@@ -46,6 +46,10 @@ registerHooks({
   //   Varsayılan yükleyici söküm kipini biçim tespiti sırasında uyguladığı için
   //   kaynak burada doğrudan diskten okunur ve sonraki halkaya hiç verilmez.
   load(url, baglam, sonraki) {
+    // Paketleyici JSON'u öznitelik istemeden alır; sınama da öyle. / The bundler takes JSON without an import attribute, so the test does too.
+    if (url.endsWith("/oz/ceviri/dil-sozlugu.json")) {
+      return { format: "module", source: `export default ${readFileSync(fileURLToPath(url), "utf8")};`, shortCircuit: true };
+    }
     if (url.startsWith(KAYNAK) && url.endsWith(".ts")) {
       const metin = readFileSync(fileURLToPath(url), "utf8");
       return {
