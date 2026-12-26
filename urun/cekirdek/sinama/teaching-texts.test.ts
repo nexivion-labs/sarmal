@@ -5,9 +5,11 @@
 //   What an agent or a newcomer reads is measured against the engine: every field, command and file works as described.
 // ═══════════════════════════════════════════════════════════════════════════
 import "./turkish-reader.ts";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { belirtecle } from "../src/belirtec.ts";
@@ -16,16 +18,22 @@ import { COMMAND_ALIASES } from "../src/command-texts.ts";
 import { dilBaglami } from "../src/dil-baglami.ts";
 import { karneSatiri } from "../src/karne.ts";
 import { MCP_SUNUCU_TALIMATI, mcpAracSemalari } from "../src/mcp-metinleri.ts";
+import { foreignWords } from "../src/mixed-language.ts";
 import { ogretKarti, overlayExample } from "../src/ogret.ts";
 import { mimariDiyalog, sablonMetni, sablonTurleri } from "../src/sablon.ts";
 import { canonicalOverlay, siniflamaOrtuMerge, siniflamaYukle } from "../src/siniflama.ts";
 import type { Dugum } from "../src/sozdizim.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+const CLI = join(ROOT, "urun/cekirdek/src/sarmal.ts");
 const TAXONOMY = siniflamaYukle(join(ROOT, "oz/siniflama/kayit.json"));
 const CONTEXT = { sablonTurleri: sablonTurleri(), adimDurumlari: ["beklemede"], kuralBolumleri: ["mim"] };
+const README = readFileSync(join(ROOT, "README.md"), "utf8");
 const BIRTH = ["1_foundation.sar", "workspace_main.sar", "main.sar", "handover.sar", "audit_gate.mjs"]
   .map((f): [string, string] => [f, readFileSync(join(ROOT, "ogreti/sablon/dogus/en", f), "utf8")]);
+
+const folder = realpathSync(mkdtempSync(join(tmpdir(), "sarmal-teaching-")));
+after(() => rmSync(folder, { recursive: true, force: true }));
 
 const catalog = (): string => mcpAracSemalari("en", CONTEXT)
   .map((t) => [t.title, t.description, ...Object.values(t.inputSchema.properties).map((p) => p.description)].join("\n")).join("\n");
@@ -34,7 +42,7 @@ const withoutDictionary = (text: string): string => text.split("\n").filter((l) 
 const ENGLISH: ReadonlyArray<readonly [string, string]> = [
   ["welcome card", ogretKarti(TAXONOMY, "en")], ["AGENTS.md", withoutDictionary(dilBaglami("2026-12-26", "en"))],
   ["tools", catalog()], ["server instructions", MCP_SUNUCU_TALIMATI.en], ["architecture dialogue", mimariDiyalog("en")],
-  ["scorecard", karneSatiri(TAXONOMY, "en")!], ...BIRTH,
+  ["scorecard", karneSatiri(TAXONOMY, "en")!], ["README.md", README], ...BIRTH,
   ...sablonTurleri("en").map((k): [string, string] => [`template ${k}`, sablonMetni(k, "en")!.sablon]),
 ];
 
@@ -90,4 +98,23 @@ test("every command in the English texts exists, by its English name", () => {
     for (const [, command] of text.matchAll(/`(?:\$ )?sarmal ([a-z][a-z-]*)|^sarmal ([a-z][a-z-]*)/gmu).map((m) => [m[0], m[1] ?? m[2]!] as const))
       assert.ok(Object.hasOwn(COMMAND_ALIASES, command), `${name}: sarmal ${command}`);
   }
+});
+
+test("the README example is English and gives the findings it shows", () => {
+  const plan = /```sar\n([\s\S]*?)```/u.exec(README)![1]!;
+  assert.equal(ayristir(belirtecle(plan)).language, "en");
+  assert.deepEqual(foreignWords(plan, "en", []), []);
+  const run = (...args: string[]): string => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", env: { ...process.env, SARMAL_DIL: "en" } }).stdout;
+  const project = join(folder, "booking");
+  run("new", project, "--kind", "project", "--lang", "en");
+  const root = join(project, "booking_main.sar");
+  writeFileSync(root, readFileSync(root, "utf8").replace(/\n {2}\/\/ ② /u, `\n  Technology( id: TEC-NODE, what: "backend" )\n  Team( id: TEAM-BACKEND, what: "backend team", dependsOn: [ TEC-NODE ] )\n$&`));
+  writeFileSync(join(project, "work/plan/phase/2_booking.sar"), plan);
+  const shown = [...README.matchAll(/^✖ (\S+(?::\d+:\d+)? \[[a-z-]+\])/gmu)].map((m) => m[1]!);
+  assert.equal(shown.length, 3);
+  const first = run("check", project);
+  for (const line of shown.slice(0, 2)) assert.ok(first.includes(`✖ ${line}`), `${line}\n${first}`);
+  // Dosya yazılınca klasörü ilan edilmemiş bulunur. / Once the file exists, its folder turns out to be undeclared.
+  mkdirSync(join(project, "src")); writeFileSync(join(project, "src/bookings.ts"), "export {};\n");
+  assert.ok(run("check", project).includes(`✖ ${shown[2]!}`), shown[2]);
 });

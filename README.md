@@ -3,159 +3,186 @@
 
 🇬🇧 English · 🇹🇷 [**Türkçe oku**](README.tr.md)
 
-[![kapı](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml/badge.svg)](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml)
+[![checks](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml/badge.svg)](https://github.com/nexivion-labs/sarmal/actions/workflows/kapi.yml)
 
-## THE HUMAN IS THE ENGINEER, AI IS THE HIGH-SPEED TRAIN, SARMAL IS THE RAIL THAT CARRIES IT TO THE TARGET WITHOUT DRIFTING
+## THE HUMAN IS THE ENGINEER, AI IS THE HIGH-SPEED TRAIN, SARMAL IS THE RAIL THAT KEEPS IT ON ITS WAY
 
-Sarmal is an open-source language that keeps a software project's plan, rules and decisions in `.sar` files. Those files are readable by people and checkable by machines: the engine compares the plan with the disk on every save, the VS Code extension shows the result in panels, and the MCP server hands the same information to AI agents. Sarmal does not generate code; it makes the why and the order of the code impossible to lose.
+Sarmal is an open-source language that keeps the plan, the rules and the decisions of a software project in `.sar` files. People can read these files and a machine can check them: the engine compares the plan with the disk, the VS Code extension shows the result while you write, and the MCP server gives the same information to AI agents. Sarmal does not generate code. It makes sure that the why and the order of the code are never lost.
 
-## Why Sarmal
-
-Every programming language is born from a handful of decisions and rules, that is, from a specification. Flutter is the most striking example: Google's engineers had to do the same work for many platforms at once, so they bound the dependencies between platforms to rules, automated those rules, and a specification emerged that writes to many platforms from a single codebase. Sarmal came the same way, but for one person: not for hundreds of engineers in an organization, but so that a single developer can organize their own decisions and rules in their own language.
-
-Every plan of work has a tree. The seed is intent; it takes root, the trunk grows, branches open, leaves appear and the work bears fruit. In Sarmal, Blocks are the trunk, Layers the branches, Sublayers the twigs, Steps the leaves, and Fruits are the products that emerge at the end of the work. Just as Flutter put the interface in order with its widget tree, Sarmal puts the tree of work in order: what Flutter does for the interface, Sarmal does for the project itself.
-
-For a long time we wrote rules in plain Markdown files and saw that AI agents did not follow them, because nobody checked the rules. The machine is the best at that check: it is deterministic, it gives the same answer to the same question every time, and it never tires, forgets or looks away.
-
-The sentence that describes Sarmal best is this: AI is the high-speed train, the human is the engineer, Sarmal is the rail. However fast the train goes, it must not leave the rail; the engineer sets the direction, and the rail keeps the train and the people inside it safe. When the rail meets Git, every decision and every step leaves a trace.
+You can write `.sar` files in English or in Turkish. Both spellings build the same tree, the engine answers in both languages, and this page uses the English one.
 
 ## The problem it solves
 
-In a project driven by AI agents the plan stays in the chat, the decision stays in the previous session's context, the code runs ahead of the plan, and three weeks later nobody can say which task was done for what reason. Every session starts from zero, the human re-explains the context, and the explanation drifts a little each time. The agent's intelligence is not the problem; the problem is that the project's memory lives where no machine can read it.
+When AI agents do most of the work, the plan stays in a chat, a decision stays in the context of yesterday's session, and the code runs ahead of both. Three weeks later nobody can say why something was built. Every session starts from zero, a person explains everything again, and the explanation is a little different each time. The agent is clever enough; what is missing is a memory that a machine can read.
 
-Sarmal pulls that memory into a single source. A plan is written on four axes: time (Faz), work (Blok), technology (Katman) and flow (Adım). Every Adım declares its task, its acceptance criteria, its boundary, the decision it rests on and the file it produces. Decisions are recorded with their rationale, rules live in one canon, and the engine checks all of these declarations against reality: does the declared file exist, does a task marked done carry evidence, is the referenced decision actually defined, is a newly created folder declared.
+Sarmal puts that memory in one place. Every step of work names its task, its acceptance criteria, its limits, the decision it rests on and the file it produces. Then the engine checks these statements against reality. Does the file exist? Does a step that is marked as done have evidence? Is the decision written down anywhere? Did somebody create a folder that nobody declared?
 
-## How it works: a real example
+## Try it
 
-Suppose a small project born from the starter kit has opened its second Faz in a file of its own and written the work's Blok inside that Faz's body (`is/plan/faz/2_randevu.sar`):
+You need Git and Node.js 23.6 or newer. There is nothing else to install.
+
+```sh
+git clone https://github.com/nexivion-labs/sarmal.git
+cd sarmal/urun/cekirdek
+npm link                                      # makes the command `sarmal` available
+export SARMAL_KOK="$(cd ../.. && pwd)"        # tells agents and hooks where Sarmal lives
+
+cd ~
+sarmal new booking --kind project --lang en   # creates a project in the new folder booking
+sarmal check booking                          # compares the plan with the disk: zero errors
+```
+
+Put the `export` line with the full path into your shell profile as well. The new project already contains a root file, a first plan, a page for handing over between sessions, instructions for AI agents and the settings for the MCP server. Every file tells you how to fill it in. Its one open step is a conversation: which technologies, which team, which folders.
+
+`sarmal --help --lang en` lists every command. To read all answers in English, whatever the project, set `export SARMAL_DIL=en`.
+
+## A real example
+
+The project from above has decided on its technology and its team. Now it opens its second phase and writes the first real work into `work/plan/phase/2_booking.sar`:
 
 ```sar
-Faz( kod: FAZ-RANDEVU-UC, ad: "Randevu Ucu Mevsimi" ) {
-  Blok( kod: BLK-RANDEVU-API, ad: "Randevu Ucu",
-    ne: "Randevu oluşturma ucunun yazımı" ) {
-    Katman( kod: KAT-RANDEVU-ARKAYUZ, ad: "Arka Yüz", takım: TAKIM-ARKAYUZ ) {
-      AltKatman( kod: ALT-RANDEVU-UC, ad: "Uç", departman: kodlama ) {
-        Adım( kod: ADM-RANDEVU-01, ad: "Randevu ucu", durum: tamamlandı,
-          görev: "POST /randevu ucunu yaz",
-          kabul: [ "uç 201 döner" ],
-          üretir: [ Meyve( kod: MYV-RANDEVU-UC, tür: Kod, dosya: "src/randevu.ts" ) ] )
-        Adım( kod: ADM-RANDEVU-02, ad: "Randevu sınaması", durum: geliştirmede,
-          bağımlı: [ ADM-RANDEVU-01 ], referans: [ KRR-RANDEVU-03 ],
-          görev: "Ucun sınamasını yaz",
-          kabul: [ "sınama yeşil" ] )
+Phase( id: PHS-BOOKING, name: "Booking" ) {
+  -->|
+    ## Purpose
+    Customers book an appointment without a phone call.
+    ## Scope
+    Covers the endpoint that creates a booking. Does not cover payment.
+    ## Outcome
+    A valid request creates a booking, and a test proves it.
+  |<--
+  Block( id: BLK-BOOKING-API, name: "Booking API", what: "Create a booking" ) {
+    Layer( id: LYR-BOOKING-BACKEND, name: "Backend", team: TEAM-BACKEND ) {
+      Sublayer( id: SUB-BOOKING-API, name: "Endpoint", department: coding ) {
+
+        Step( id: STP-BOOKING-01, what: "The booking endpoint", status: done,
+          task: "Write the endpoint POST /bookings",
+          acceptance: [ "a valid request returns 201" ],
+          produces: [ Fruit( id: FRT-BOOKING-API, kind: Code, file: "src/bookings.ts" ) ] )
+
+        Step( id: STP-BOOKING-02, what: "The test of the endpoint", status: in-progress,
+          dependsOn: [ STP-BOOKING-01 ], references: [ DEC-BOOKING-03 ],
+          task: "Write a test that creates a booking",
+          acceptance: [ "the test passes" ] )
       }
     }
   }
 }
 ```
 
-The first Adım claims to be done, but `src/randevu.ts` does not exist on disk; the second Adım references a decision nobody wrote. `sarmal denetle .` reports it like this (real output, lines wrapped; messages are in Turkish today):
+The first step says that it is done, but there is no file `src/bookings.ts`. The second step refers to a decision that nobody has written. `sarmal check .` finds both (real output, only the two errors, lines wrapped):
 
-```
-✖ is/plan/faz/2_randevu.sar:11:52 [kırık-referans] 'referans: KRR-RANDEVU-03' hedefi çözülmüyor —
-  bu KOD hiçbir .sar'da tanımlı değil.
-✖ is/plan/faz/2_randevu.sar:9:21 [meyve-dosyası-eksik] Meyve "MYV-RANDEVU-UC" (tür: Kod) dosya-zorunlu
-  bir teslim ama beyan edilen yol diskte çözülmüyor ("src/randevu.ts").
-```
-
-The block above shows only the two errors; the full run carries the warning and info lines too.
-
-Once the file is written and the reference fixed, the engine notices something else: the `src/` folder exists on disk but was never declared in the project's entry file.
-
-```
-✖ [beyansız-yapı] 'src/' diskte var ama randevu_anadizin.sar'da ilan edilmemiş — açılan her
-  klasör giriş dosyasında bildirilmelidir; ilansız yapı zamanla plandan kopar.
-   ↳ randevu_anadizin.sar'a ekle: Kitaplık( kod: KTP-…, yol: "src/", ne: "…" ) — ya da klasörü kaldır.
+```text
+✖ work/plan/phase/2_booking.sar:20:56 [broken-reference] Target 'references: DEC-BOOKING-03' does not
+  resolve — this ID is not defined in any .sar file.
+✖ work/plan/phase/2_booking.sar:17:23 [missing-fruit-file] Fruit "FRT-BOOKING-API" (kind: Code) is a
+  delivery that requires a file, but the declared path does not resolve on disk ("src/bookings.ts").
 ```
 
-Declare the folder and the scorecard is clean: twenty-one nodes, three Adım, zero errors. The plan cannot lie and neither can the disk; when they diverge, no human has to notice.
+You write the file and you write down the decision. Now the engine notices something else: the folder `src/` is on the disk, but the root file of the project does not know it.
 
-The same plan also lives in the editor: the Roadmap tree, the Mini Graph and the Problems panel read the same source, and a diagnostic lands the moment the file is saved.
-
-![Sarmal inside Visual Studio Code: the Roadmap and Mini Graph on the left, the highlighted plan file in the middle, the Problems panel at the bottom](urun/eklenti/medya/ekran/editor.png)
-
-## The working tree
-
-Everything in Sarmal is a tree and its root is the project's entry file. A project born from the starter kit looks like this on disk:
-
-```
-randevu/
-├── randevu_anadizin.sar        entry: Proje → Kitaplık → Raf, plus Technology and Team
-├── is/                         the library of work
-│   ├── plan/faz/               every Faz in its own prefix-numbered file: Faz → Blok → Katman → AltKatman → Adım
-│   │   ├── 1_dogus.sar
-│   │   └── 2_randevu.sar
-│   └── durum/durum_devir.sar   where we left off: the end-of-session handover record
-├── ogreti/ogrenme/             lessons and feedback; memory graduates into skills here
-├── oz/siniflama/isaretci.json  type-canon pointer; the extension resolves its canon from this shelf
-├── CLAUDE.md · AGENTS.md       agent instructions (the two are byte-identical twins)
-├── .mcp.json                   registration of the Sarmal MCP server; agents bind to the tools here
-├── .claude/                    settings.json and kanca/: the audit gate and the birth lock
-├── .gitignore                  a "!*.sar" exception; a global ignore cannot swallow the plan's memory
-└── src/                        code; every folder opened on disk must be declared in the entry file
+```text
+✖ src/ [undeclared-structure] 'src/' exists on disk but is not declared in booking_main.sar — …
+   ↳ Add this to booking_main.sar: Library( id: LIB-…, path: "src/", what: "…" ) — or remove the directory.
 ```
 
-In the drawing `2_randevu.sar` and `src/` belong to the work itself; the remaining thirteen files
-are all written by the `dogus` tool and none of them is created by hand. Choose the
-workspace kind and the same kit is born twice: once for the roof, once for the first project under it.
+One line in the root file, and the project has zero errors and zero warnings again. The plan cannot claim what is not there, the disk cannot grow behind the back of the plan, and nobody has to watch for it.
 
-The logic is four sentences. First, structure is declared before it exists: the entry file declares every branching folder as a Kitaplık and every leaf folder inside it as a Raf, and an undeclared folder is drift to the engine. The Kitaplık level cannot be skipped; bare shelves under the root turn the entry file into an unreadable list as the tree grows. Second, the plan descends from time to work, from work to technology, from technology to flow: a Faz is a season, a Blok is a body of work with a single identity wrapped in the body of the Faz it lives in, a Katman binds to a Team or Technology, an AltKatman is a topic inside it, an Adım is the smallest unit of execution and the Meyve it produces resolves to a file on disk. Third, every node has a unique code and nodes connect only through edges: `bağımlı` carries order, `üretir` delivery, `referans` rationale, `uygular` rules; a bond is written in exactly one place. Fourth, a workspace may contain several projects and each derives its identity from its own root; this repository lives exactly that way: the plan under `is/` is Sarmal's own tree.
+The editor shows the same findings while you write. The Roadmap, the Mini Graph and the Signals tab read the same source.
+
+![The plan of the example in Visual Studio Code: icons and lines show the levels, and both errors are marked in their lines](urun/eklenti/medya/ekran/editor-en.png)
+
+## How a plan is built
+
+A plan is a tree. Sarmal uses the picture on purpose: the trunk carries, the branches divide, and the leaves bear fruit.
+
+| Word | What it is |
+|---|---|
+| `Phase` | A period of time. Every phase has its own numbered file, and the phases run one after another. |
+| `Block` | One piece of work from end to end: frontend, backend and security together. It lives in the body of its phase. |
+| `Layer` | One technology in that work. It names its `team`, or a single technology with `uses`. |
+| `Sublayer` | One kind of work in that layer, its `department`: planning, coding, testing, review or security. You can add your own. |
+| `Step` | The smallest piece of work, one session of an agent. |
+| `Fruit` | What a step delivers, usually a file on the disk. |
+| `Decision` · `Rule` | What was decided and why, and what must always hold. |
+| `Library` · `Shelf` | Folders: a library branches, a shelf holds files. |
+
+The fields of a step say what to do (`task`), how to tell that it is finished (`acceptance`), what it must not touch (`boundary`), which steps come first (`dependsOn`), which decisions and contracts it follows (`references`) and what it delivers (`produces`). Its `status` goes from `pending` to `in-progress` to `done`; it can also be `blocked`, or `unverified` when the evidence is missing.
+
+Findings have three levels. An `error` has to be repaired, a `warning` should be, and an `info` only tells you something.
+
+There are three ideas behind this:
+
+1. Structure comes first. Every folder is declared in the root file, and a folder that nobody declared is reported.
+2. Every node has one unique id, and nodes are connected only by their fields. A connection is written in one place, so it can be followed in both directions.
+3. A project owns its plan. Several projects can live in one workspace, and each keeps its own root file and its own repository.
+
+## What a new project looks like
+
+```
+booking/
+├── booking_main.sar                the root file: technologies, teams, libraries and shelves
+├── work/
+│   ├── plan/phase/1_foundation.sar the first phase; every later phase gets its own file here
+│   └── status/handover.sar         where we left off, rewritten at the end of every session
+├── learning/notes/                 lessons and feedback, the memory of the project
+├── core/taxonomy/pointer.json      tells the editor where the types of the language are
+├── AGENTS.md · CLAUDE.md           instructions for AI agents, two identical files
+├── .mcp.json                       connects agents to the Sarmal MCP server
+├── .claude/                        a gate that runs the check after every change to a .sar file
+└── .gitignore                      makes sure that .sar files are never ignored
+```
+
+`sarmal new` writes all of these files. For several apps under one roof use `--kind workspace`: it creates the workspace and the first project inside it.
 
 ## What changes for agents
 
-The MCP server exposes the same files to an agent through eighteen tools. `sef` assembles an Adım's cone, that is its task, acceptance criteria, boundary, rationale and last run summary, into a single prompt; `gezin` returns a code's definition and every reference to it; `etki` tells which Adım are affected when a node is touched; `denetle-proje` returns the verdict for the whole project. The agent queries the graph instead of scanning files, and context survives a new session because it lives in the source, not in the chat. Producer and reviewer are separate roles; closing an Adım requires evidence, and the engine surfaces closings that have none.
+An agent does not have to search your files. The MCP server gives it eighteen tools that read the plan; three of them can also write. The names of the tools are Turkish and stay the same in both languages; titles, descriptions and answers are English.
 
-## IF YOU ARE BUILDING A SMALL PROJECT WITH ONE TECHNOLOGY AND ONE AGENT, SARMAL IS NOT RECOMMENDED FOR YOU
+- `sef` builds the briefing of a step: task, limits, acceptance criteria, team, and the text of every decision it refers to. On the command line this is `sarmal brief STP-BOOKING-02`.
+- `gezin` shows where an id is defined and every place that refers to it (`sarmal find`).
+- `etki` shows what a change would affect (`sarmal impact`).
+- `denetle-proje` checks the whole project (`sarmal check`).
+- `durum-guncelle` writes the status of a step and refuses changes that are not allowed.
 
-Let us be honest: for a single-language, single-technology job of a few weeks, Sarmal is heavy. A canon of one hundred nineteen articles, one hundred seventy-five diagnostics and a six-level plan tree is a ceremony a three-screen app cannot carry; a good README and Git are enough there. Sarmal's value shows in the third week, when you look for the rationale of a decision or when the code drifts from the plan; before that you only pay its price.
+The context lives in the files and not in the chat, so it is still there in the next session.
 
-## IF YOU ARE BRINGING ABOUT TEN TECHNOLOGIES TOGETHER WITH SEVERAL AI AGENTS, OR BUILDING A SECTORAL OR PERSONAL OPERATING SYSTEM, SARMAL WAS MADE FOR THIS
+## Is it for you?
 
-Where several agents work on the same plan, where about ten technologies from backend to mobile, from database to infrastructure meet in one product, where decisions must stay valid for months and agents do most of the work, Sarmal is exactly in place. Agents query the same graph instead of scanning files, each technology binds to its own team in its own Katman, decisions keep their rationale, and when the plan and the disk diverge the engine carries it to a human. For anyone building an operating system that runs a company's or a person's whole work with a staff of agents, Sarmal is that staff's shared language and auditor; this repository itself is the first instance of that arrangement.
+**Probably not, if you build something small.** For a few weeks of work with one technology, Sarmal is heavy: it brings more than a hundred and sixty rules, almost two hundred diagnostics and a plan with six levels. A good README and Git are enough there.
 
-It is still not for a five-hundred-person monorepo; mature tools exist there and Sarmal would become a second source of truth. It does not compete with Git: Git keeps the history of lines, Sarmal keeps the plan-level meaning of the same change. It does not compete with an issue tracker either: it keeps no task list, it measures whether the work matches reality.
+**Yes, if your project lives long and agents do much of the work.** Sarmal pays off when several technologies meet in one product, when decisions must still hold in a year, and when you want to know in week three why something was built. It was made so that one person can keep a large project in order.
 
-## Reading Sarmal's Turkish names
+**Not as a replacement for what you already have.** Git keeps the history of the lines, Sarmal keeps the meaning of the plan. An issue tracker keeps a list of tasks, Sarmal measures whether the work matches the plan. And in a repository with five hundred people, with mature tools of its own, it would only be a second source of truth.
 
-Sarmal is a bilingual language: a `.sar` file can be written in English or in Turkish, both spellings build the same tree, and a file keeps the language it is written in. This repository keeps its own files in Turkish: the plan, the canon, the folder names and most code identifiers. The two tables below are enough to read them and to find your way around; the Turkish introduction carries the same tables.
+## Finding your way in this repository
 
-| Turkish | English | Meaning |
+Sarmal is managed with Sarmal. Its own plan, rules and folder names are Turkish, and they are published as they are. You need none of it to use the language, but this table helps when you look around:
+
+| Folder | In English | What is in it |
 |---|---|---|
-| `Faz` | Phase | Time axis: a growth season; sibling phases run in order |
-| `Blok` | Block | Work axis: one vertical slice of work that keeps its identity across phases |
-| `Katman` | Layer | Technology axis: binds to a team or a technology |
-| `AltKatman` | Sublayer | Department axis: planning, coding, testing, review or security |
-| `Adım` | Step | Flow: the smallest unit of work, one agent session |
-| `Meyve` | Fruit | The deliverable a Step produces, resolved to a file on disk |
-| `Kitaplık` · `Raf` | Library · Shelf | A branching folder and a leaf folder, declared before they exist |
-| `Karar` · `Kural` · `Kapı` | Decision · Rule · Gate | A recorded decision, a rule node and an acceptance gate |
-| `Etmen` · `Beceri` · `Tetikleyici` | Agent · Skill · Trigger | Who works, what it knows and when that knowledge applies |
-| `görev` · `kabul` · `sınır` | task · acceptance · boundary | What to do, how it is checked and what stays out of scope |
-| `bağımlı` · `referans` · `üretir` | dependsOn · references · produces | The edges that carry order, rationale and delivery |
-| `durum` | status | `beklemede` pending → `geliştirmede` in-progress → `tamamlandı` done; also `bloklu` blocked |
-| `hata` · `uyarı` · `bilgi` | error · warning · info | The three levels of a diagnostic |
-
-| Folder | English | What lives there |
-|---|---|---|
-| `yasa/` | law | The canon and the governance rules |
-| `oz/` | core identity | The type system, registers and translations |
-| `ogreti/` | teaching | Templates, examples, skills and philosophy |
-| `is/` | work | Sarmal's own plan, status record and reminders |
-| `urun/cekirdek/` | product / core | The engine, the CLI and the MCP server |
+| `urun/cekirdek/` | product / core | The engine, the command line and the MCP server |
 | `urun/eklenti/` | product / extension | The VS Code extension |
-| `kanca/` | hooks | The local Git hooks that run the same checks as CI |
-| `sinama/` | tests | Test suites inside each package |
+| `yasa/` | law | The canon: the rules of the language |
+| `oz/` | core identity | The types, the registers and the dictionary of both languages |
+| `ogreti/` | teaching | Templates, examples, skills and the ideas behind them |
+| `is/` | work | Sarmal's own plan, status and reminders |
+| `kanca/` | hooks | Git hooks that run the same checks as the build server |
+| `sinama/` | tests | The tests, inside each package |
 
-This repository is managed with Sarmal itself: the plan, status record and reminders under `is/` are the proof that the language runs on its own work, and they are published as they are.
+`Faz` is Phase, `Blok` is Block, `Katman` is Layer, `AltKatman` is Sublayer, `Adım` is Step and `Meyve` is Fruit. `sarmal translate <folder> --lang en` writes the `.sar` files of any project with the English words; the sentences stay as their author wrote them.
 
-The sections below are generated from canonical sources; only this introduction is written by hand.
+The sections below are generated from the source; the text above is written by hand.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
 <!-- SARMAL:URETILEN:KOK-README-EN:BAS -->
 <!-- SARMAL:DIATAXIS README -->
 ## Installation
 
-The core requires Node 23.6 or newer: `cd urun/cekirdek && npm link` binds the `sarmal` command to your shell; the version requirement lives in `urun/cekirdek/package.json`. The extension installs from the marketplace once published; until then it is built inside `urun/eklenti` with `npm install && npm run build` and run with F5 in a development window ([urun/eklenti/README.md](urun/eklenti/README.md)). The MCP server starts over stdio with `node urun/cekirdek/src/mcp.ts`; for Claude Code, `claude mcp add sarmal -- node <repo>/urun/cekirdek/src/mcp.ts` is enough.
+**Command line.** Sarmal runs on Node.js 23.6 or newer. `npm link` in the folder `urun/cekirdek` makes the command `sarmal` available; nothing else is installed.
+
+**VS Code extension.** Until it is published in the marketplace, build it in `urun/eklenti` with `npm install && npm run build` and press F5 to run it in a development window. It follows the language of VS Code. What it shows is described in [its README](urun/eklenti/README.en.md).
+
+**MCP server.** `claude mcp add sarmal -- node <repo>/urun/cekirdek/src/mcp.ts` connects Claude Code; every other client that starts a local server works as well. The next section shows it step by step.
 
 ## MCP server: setup and access
 
@@ -169,7 +196,7 @@ cd sarmal
 node --version
 ```
 
-2. Ask the server for its tools without any client. `SARMAL_DIL=en` switches tool titles and descriptions to English; without it they are Turkish.
+2. Ask the server for its tools without any client. `SARMAL_DIL=en` sets the language to English. Without it the server follows the language you chose in Sarmal or VS Code, then the language of the project, and otherwise speaks Turkish.
 
 ```sh
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
@@ -200,7 +227,7 @@ prizma          read-only  Show the source in another format
 durum-guncelle  writes     Write a step's status
 ```
 
-3. Connect a client. For Claude Code, run the two commands below in the folder you want to work in, with the absolute path of your clone. The server name must come before `-e`, because `-e` takes every word after it as an environment variable. Nothing needs to be added inside the clone itself, because its `.mcp.json` already registers the server with Turkish texts and `claude` asks once for approval on first start.
+3. Connect a client. For Claude Code, run the two commands below in the folder you want to work in, with the absolute path of your clone. The server name must come before `-e`, because `-e` takes every word after it as an environment variable. Nothing needs to be added inside the clone itself, because its `.mcp.json` already registers the server and `claude` asks once for approval on first start.
 
 ```sh
 claude mcp add sarmal -e SARMAL_DIL=en -- node /absolute/path/to/sarmal/urun/cekirdek/src/mcp.ts
@@ -209,38 +236,44 @@ claude mcp list
 
 The expected line is `sarmal: node /absolute/path/to/sarmal/urun/cekirdek/src/mcp.ts - ✔ Connected`.
 
-4. Create a sample project and call a tool on it. MCP Inspector calls any tool from the command line; run the two commands below inside the clone. The first writes a project with the `dogus` tool and lists the files it created; the second checks that project with `denetle-proje`, and its summary line reports zero errors as `0 hata`. The text that the tools return is Turkish.
+4. Create a sample project and call a tool on it. MCP Inspector calls any tool from the command line; run the two commands below inside the clone. The first creates a project with the tool `dogus` and lists its files; the second checks that project with `denetle-proje` and reports no errors. `lang=en` chooses the language of the answer and, for a new project, of its files.
 
 ```sh
-npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name dogus --tool-arg hedef="$HOME/sarmal-demo" --tool-arg ad=Demo --tool-arg tur=proje
-npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name denetle-proje --tool-arg dizin="$HOME/sarmal-demo"
+npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name dogus --tool-arg hedef="$HOME/sarmal-demo" --tool-arg ad=Demo --tool-arg tur=project --tool-arg lang=en
+npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name denetle-proje --tool-arg dizin="$HOME/sarmal-demo" --tool-arg lang=en
 ```
 
 ## Privacy Policy
 
 Sarmal's local parts collect no data: the engine runs on your machine, your plan never leaves it, the extension connects to no server, and the local MCP server collects no personal information, file contents or usage statistics. The internet-facing, read-only remote MCP server runs on Cloudflare Workers; it creates no accounts and requires no sign-in in its open mode. That server uses your IP address (for IPv6, the address's /64 prefix) only as the key of its rate limit; the counter is kept in the server's memory and in Cloudflare's rate-limiting infrastructure, Sarmal's code neither writes the address to its own files nor sends it anywhere else, and in its default configuration the server calls neither GitHub nor any other outside service while running. As the host, Cloudflare carries every request, and because observability is enabled in the server's configuration it keeps request logs and the server's log output on its side; according to Cloudflare's Workers Logs documentation (read 2026-12-12), these logs hold the request URL, method and headers, may retain the client's IP address in headers such as `cf-connecting-ip`, do not hold the request body and are kept for at most 7 days; this was read from the documentation and not measured on the live server. The full policy, how its claims were measured and the contact address are in [PRIVACY.md](https://github.com/nexivion-labs/sarmal/blob/main/PRIVACY.md).
 
-## First five minutes
+## Commands you will use most
 
-1. `sarmal doğuş <folder> --tur proje --ad <Name>` creates the entry file, the first plan, the status record and the agent instructions in an empty folder.
-2. `sarmal denetle <folder>` gives the first verdict; a newborn project starts with zero errors and its only open Adım is the founding dialogue.
-3. The founding Adım writes no code: it declares the technology and the team in the entry file and replaces the starter kit's instruction texts with your own sentences.
-4. `sarmal sef <ADIM-CODE> <folder>` prints an Adım's cone as the prompt to hand to an agent; `sarmal sonraki <folder>` lists the Adım that can run now.
-5. `sarmal ogret` shows the welcome card, `sarmal başla` the template library, and `sarmal gezin <CODE> <folder>` a code's definition with every reference to it.
+| Command | What it does |
+|---|---|
+| `sarmal new <folder> --kind project --lang en` | Creates a project; `--kind workspace` creates a workspace with a first project in it |
+| `sarmal check <folder>` | Checks the whole project and gives advice for every finding |
+| `sarmal next <folder>` | Lists the steps that can be done now |
+| `sarmal brief <STEP-ID> <folder>` | Prints everything an agent needs for one step |
+| `sarmal find <ID> <folder>` | Shows where an id is defined and who refers to it |
+| `sarmal impact <ID> <folder>` | Shows what a change would affect |
+| `sarmal start step` | Prints a template; `sarmal start` lists all of them |
+| `sarmal teach` | Prints the welcome card: the language on one page |
 
-## Shelf map
+`sarmal --help --lang en` lists the rest. The Turkish names of the commands work as well.
 
-[`yasa/kanon/`](yasa/kanon/) is the only address of the canon: eight section files hold 164 unique articles, 38 Decisions and 126 Rules. [`oz/siniflama/`](oz/siniflama/) is the type system; [`ogreti/`](ogreti/) carries templates, examples and teaching surfaces; [`is/`](is/) is Sarmal's own plan, status record and reminders; [`urun/cekirdek/`](urun/cekirdek/) is the engine, CLI and MCP server, [`urun/eklenti/`](urun/eklenti/) the VS Code extension. Documents are derived reading surfaces, not a second canon.
+## Learn more
 
-## Learn
-
-[NEDIR.md](NEDIR.md) is the conceptual explanation (Turkish), [KAVRAMLAR.md](KAVRAMLAR.md) the reference index, [ROL-HARITASI.md](ROL-HARITASI.md) the open/closed role boundary, [urun/eklenti/README.md](urun/eklenti/README.md) the how-to for the extension and [oz/siniflama/kayit.md](oz/siniflama/kayit.md) the full type and field reference. Writing your own agent is part of the open capability: **Etmen · Beceri · Tetikleyici + sef**. `Etmen` declares identity and authority, `Beceri` holds applicable knowledge, `Tetikleyici` states when it applies, and `sef` assembles that context around an Adım.
+- `sarmal teach` is the shortest way into the language, and every example on it can be run.
+- [oz/siniflama/kayit.md](oz/siniflama/kayit.md) is the reference of all types and fields. [yasa/kanon/](yasa/kanon/) holds the canon: 164 articles, 38 decisions and 126 rules. Both are written in Turkish; the MCP tool `siniflama` explains every type in English.
+- [NEDIR.md](NEDIR.md) explains the idea, [KAVRAMLAR.md](KAVRAMLAR.md) is the index of the terms and [ROL-HARITASI.md](ROL-HARITASI.md) says what is open and what is not (all three in Turkish).
+- You can write agents of your own. `Agent` says who works and with which access, `Skill` holds what it knows, `Trigger` says when that knowledge applies, and the tool `sef` brings them together for a step.
 
 ## Contributing and license
 
-Contribution flow is in [CONTRIBUTING.md](CONTRIBUTING.md), conduct in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), security reporting in [SECURITY.md](SECURITY.md). Sarmal is open under [Apache-2.0](LICENSE.md); third-party attributions live in [NOTICE.md](NOTICE.md). A separate closed product is managed with Sarmal; this document does not describe its contents.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to contribute, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) how we treat each other, and [SECURITY.md](SECURITY.md) how to report a security problem. Sarmal is open source under [Apache-2.0](LICENSE.md); the notices for third parties are in [NOTICE.md](NOTICE.md).
 
-## Measured surfaces
+## Two languages, measured
 
-The new diagnostic set contains 50 errors, 27 warnings, and 21 informational diagnostics. The fixed registry routing matrix sends 158 items to Problems, 3 to Reminders, and 38 to Notifications (Observations). 198 diagnostic messages, the descriptions of 18 MCP tools, the manifest, the welcome card and these document surfaces are bilingual; the numbers are measured from source, never typed by hand.
+Sarmal has 198 diagnostics and 18 MCP tools, and every one of them speaks English and Turkish. The numbers in the generated sections are counted in the source, not typed by hand.
 <!-- SARMAL:URETILEN:KOK-README-EN:SON -->

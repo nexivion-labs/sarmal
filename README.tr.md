@@ -70,7 +70,7 @@ Dosya yazılıp atıf düzeltildiğinde motor bu kez başka bir şeyi fark eder:
 
 Klasör ilan edilince karne temizdir: yirmi bir düğüm, üç Adım, sıfır hata. Plan yalan söyleyemez, disk de; ikisi ayrıştığında bunu bir insanın fark etmesi gerekmez.
 
-Aynı plan editörde de yaşar: Yol Haritası ağacı, Mini Graf ve Sorunlar paneli aynı kaynağı okur, dosya kaydedildiği anda tanı düşer.
+Aynı plan editörde de yaşar: Yol Haritası ağacı, Mini Graf ve Sinyaller sekmesi aynı kaynağı okur, dosya kaydedildiği anda tanı düşer.
 
 ![Visual Studio Code içinde Sarmal: solda Yol Haritası ve Mini Graf, ortada renklendirilmiş plan dosyası, altta Sorunlar paneli](urun/eklenti/medya/ekran/editor.png)
 
@@ -107,7 +107,7 @@ Aynı dosyaları MCP sunucusu ajana on sekiz araçla açar. `sef` bir Adımın k
 
 ## TEK TEKNOLOJİYLE, TEK AJANLA KÜÇÜK BİR PROJE YAPACAKSANIZ SARMAL SİZE TAVSİYE EDİLMEZ
 
-Dürüst olalım: tek dilli, tek teknolojili, birkaç haftalık bir iş için Sarmal ağırdır. Yüz on dokuz maddelik bir kanon, yüz yetmiş beş tanı ve altı kademeli bir plan ağacı, üç ekranlık bir uygulamanın taşıyamayacağı bir törendir; o işte iyi bir README ve Git yeter. Sarmal'ın değeri üçüncü haftada, bir kararın gerekçesini ararken ya da kod plandan koptuğunda hissedilir; ondan önce yalnız bedelini ödersiniz.
+Dürüst olalım: tek dilli, tek teknolojili, birkaç haftalık bir iş için Sarmal ağırdır. Yüz altmıştan çok maddelik bir kanon, iki yüze yakın tanı ve altı kademeli bir plan ağacı, üç ekranlık bir uygulamanın taşıyamayacağı bir törendir; o işte iyi bir README ve Git yeter. Sarmal'ın değeri üçüncü haftada, bir kararın gerekçesini ararken ya da kod plandan koptuğunda hissedilir; ondan önce yalnız bedelini ödersiniz.
 
 ## BİRDEN ÇOK YAPAY ZEKÂ AJANIYLA ON CİVARI TEKNOLOJİYİ BİR ARAYA GETİRİYORSANIZ YA DA SEKTÖREL VEYA KİŞİSEL BİR İŞLETİM SİSTEMİ KURUYORSANIZ SARMAL BUNUN İÇİN YAPILDI
 
@@ -122,7 +122,7 @@ Sarmal iki dilli bir dildir: bir `.sar` dosyası Türkçe ya da İngilizce yazı
 | Türkçe | İngilizce | Anlamı |
 |---|---|---|
 | `Faz` | Phase | Zaman ekseni: büyüme dönemi; kardeş fazlar sırayla koşar |
-| `Blok` | Block | İş ekseni: fazlar boyunca kimliğini koruyan dikey iş dilimi |
+| `Blok` | Block | İş ekseni: uçtan uca tek iş dilimi; bir Fazın gövdesinde yaşar |
 | `Katman` | Layer | Teknoloji ekseni: bir Takıma ya da Teknolojiye bağlanır |
 | `AltKatman` | Sublayer | Departman ekseni: planlama, kodlama, sınama, inceleme ya da güvenlik |
 | `Adım` | Step | Akış: en küçük iş birimi, bir ajan oturumu |
@@ -169,7 +169,7 @@ cd sarmal
 node --version
 ```
 
-2. Sunucudan araç listesini hiçbir istemci olmadan isteyin. Araç başlıkları ve açıklamaları varsayılan olarak Türkçedir; komutun önüne `SARMAL_DIL=en` yazılırsa İngilizce döner.
+2. Sunucudan araç listesini hiçbir istemci olmadan isteyin. Sunucu Sarmal'da ya da VS Code'da seçtiğiniz dili, yoksa projenin dilini izler, hiçbiri yoksa Türkçe konuşur; komutun önüne `SARMAL_DIL=en` yazılırsa İngilizce döner.
 
 ```sh
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
@@ -209,7 +209,7 @@ claude mcp list
 
 Beklenen satır `sarmal: node /mutlak/yol/sarmal/urun/cekirdek/src/mcp.ts - ✔ Connected` biçimindedir.
 
-4. Örnek bir proje doğurun ve üzerinde bir araç çağırın. MCP Inspector her aracı komut satırından çağırır; iki komutu klonun içinde koşturun. İlki `dogus` aracıyla bir proje yazar ve doğan dosyaları listeler; ikincisi o projeyi `denetle-proje` aracıyla denetler ve özet satırı sıfır hatayı `0 hata` olarak bildirir.
+4. Örnek bir proje doğurun ve üzerinde bir araç çağırın. MCP Inspector her aracı komut satırından çağırır; iki komutu klonun içinde koşturun. İlki `dogus` aracıyla bir proje yazar ve doğan dosyaları listeler; ikincisi o projeyi `denetle-proje` aracıyla denetler ve hata olmadığını bildirir.
 
 ```sh
 npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name dogus --tool-arg hedef="$HOME/sarmal-demo" --tool-arg ad=Demo --tool-arg tur=proje

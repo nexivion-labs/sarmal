@@ -298,6 +298,11 @@ function mcpListeKomutu(y: McpYonergeDili): string {
   | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const t of JSON.parse(s).result.tools)console.log(t.name.padEnd(15),(t.annotations.readOnlyHint?"${y.okur}":"${y.yazar}").padEnd(10),t.title)})'`;
 }
 
+const MCP_INSPECTOR_COMMANDS_EN = [
+  `npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name dogus --tool-arg hedef="$HOME/sarmal-demo" --tool-arg ad=Demo --tool-arg tur=project --tool-arg lang=en`,
+  `npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name denetle-proje --tool-arg dizin="$HOME/sarmal-demo" --tool-arg lang=en`,
+].join("\n");
+
 const MCP_INSPECTOR_KOMUTLARI = [
   `npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name dogus --tool-arg hedef="$HOME/sarmal-demo" --tool-arg ad=Demo --tool-arg tur=proje`,
   `npx -y @modelcontextprotocol/inspector --cli node urun/cekirdek/src/mcp.ts --method tools/call --tool-name denetle-proje --tool-arg dizin="$HOME/sarmal-demo"`,
@@ -319,7 +324,7 @@ function mcpYonergesi(o: BelgeOlgulari): string {
     "node --version",
     "```",
     "",
-    "2. Sunucudan araç listesini hiçbir istemci olmadan isteyin. Araç başlıkları ve açıklamaları varsayılan olarak Türkçedir; komutun önüne `SARMAL_DIL=en` yazılırsa İngilizce döner.",
+    "2. Sunucudan araç listesini hiçbir istemci olmadan isteyin. Sunucu Sarmal'da ya da VS Code'da seçtiğiniz dili, yoksa projenin dilini izler, hiçbiri yoksa Türkçe konuşur; komutun önüne `SARMAL_DIL=en` yazılırsa İngilizce döner.",
     "",
     "```sh",
     mcpListeKomutu(y),
@@ -340,7 +345,7 @@ function mcpYonergesi(o: BelgeOlgulari): string {
     "",
     "Beklenen satır `sarmal: node /mutlak/yol/sarmal/urun/cekirdek/src/mcp.ts - ✔ Connected` biçimindedir.",
     "",
-    "4. Örnek bir proje doğurun ve üzerinde bir araç çağırın. MCP Inspector her aracı komut satırından çağırır; iki komutu klonun içinde koşturun. İlki `dogus` aracıyla bir proje yazar ve doğan dosyaları listeler; ikincisi o projeyi `denetle-proje` aracıyla denetler ve özet satırı sıfır hatayı `0 hata` olarak bildirir.",
+    "4. Örnek bir proje doğurun ve üzerinde bir araç çağırın. MCP Inspector her aracı komut satırından çağırır; iki komutu klonun içinde koşturun. İlki `dogus` aracıyla bir proje yazar ve doğan dosyaları listeler; ikincisi o projeyi `denetle-proje` aracıyla denetler ve hata olmadığını bildirir.",
     "",
     "```sh",
     MCP_INSPECTOR_KOMUTLARI,
@@ -364,7 +369,7 @@ function mcpYonergesiEn(o: BelgeOlgulari): string {
     "node --version",
     "```",
     "",
-    "2. Ask the server for its tools without any client. `SARMAL_DIL=en` switches tool titles and descriptions to English; without it they are Turkish.",
+    "2. Ask the server for its tools without any client. `SARMAL_DIL=en` sets the language to English. Without it the server follows the language you chose in Sarmal or VS Code, then the language of the project, and otherwise speaks Turkish.",
     "",
     "```sh",
     mcpListeKomutu(y),
@@ -376,7 +381,7 @@ function mcpYonergesiEn(o: BelgeOlgulari): string {
     d.satirlar,
     "```",
     "",
-    "3. Connect a client. For Claude Code, run the two commands below in the folder you want to work in, with the absolute path of your clone. The server name must come before `-e`, because `-e` takes every word after it as an environment variable. Nothing needs to be added inside the clone itself, because its `.mcp.json` already registers the server with Turkish texts and `claude` asks once for approval on first start.",
+    "3. Connect a client. For Claude Code, run the two commands below in the folder you want to work in, with the absolute path of your clone. The server name must come before `-e`, because `-e` takes every word after it as an environment variable. Nothing needs to be added inside the clone itself, because its `.mcp.json` already registers the server and `claude` asks once for approval on first start.",
     "",
     "```sh",
     "claude mcp add sarmal -e SARMAL_DIL=en -- node /absolute/path/to/sarmal/urun/cekirdek/src/mcp.ts",
@@ -385,10 +390,10 @@ function mcpYonergesiEn(o: BelgeOlgulari): string {
     "",
     "The expected line is `sarmal: node /absolute/path/to/sarmal/urun/cekirdek/src/mcp.ts - ✔ Connected`.",
     "",
-    "4. Create a sample project and call a tool on it. MCP Inspector calls any tool from the command line; run the two commands below inside the clone. The first writes a project with the `dogus` tool and lists the files it created; the second checks that project with `denetle-proje`, and its summary line reports zero errors as `0 hata`. The text that the tools return is Turkish.",
+    "4. Create a sample project and call a tool on it. MCP Inspector calls any tool from the command line; run the two commands below inside the clone. The first creates a project with the tool `dogus` and lists its files; the second checks that project with `denetle-proje` and reports no errors. `lang=en` chooses the language of the answer and, for a new project, of its files.",
     "",
     "```sh",
-    MCP_INSPECTOR_KOMUTLARI,
+    MCP_INSPECTOR_COMMANDS_EN,
     "```",
   ].join("\n");
 }
@@ -459,35 +464,45 @@ Yeni tanı kümesi ${o.hata} hata, ${o.uyari} uyarı ve ${o.bilgi} bilgi düzeyi
 function kokReadmeEn(o: BelgeOlgulari): string {
   return `## Installation
 
-The core requires Node 23.6 or newer: \`cd urun/cekirdek && npm link\` binds the \`sarmal\` command to your shell; the version requirement lives in \`urun/cekirdek/package.json\`. The extension installs from the marketplace once published; until then it is built inside \`urun/eklenti\` with \`npm install && npm run build\` and run with F5 in a development window ([urun/eklenti/README.md](urun/eklenti/README.md)). The MCP server starts over stdio with \`node urun/cekirdek/src/mcp.ts\`; for Claude Code, \`claude mcp add sarmal -- node <repo>/urun/cekirdek/src/mcp.ts\` is enough.
+**Command line.** Sarmal runs on Node.js 23.6 or newer. \`npm link\` in the folder \`urun/cekirdek\` makes the command \`sarmal\` available; nothing else is installed.
+
+**VS Code extension.** Until it is published in the marketplace, build it in \`urun/eklenti\` with \`npm install && npm run build\` and press F5 to run it in a development window. It follows the language of VS Code. What it shows is described in [its README](urun/eklenti/README.en.md).
+
+**MCP server.** \`claude mcp add sarmal -- node <repo>/urun/cekirdek/src/mcp.ts\` connects Claude Code; every other client that starts a local server works as well. The next section shows it step by step.
 
 ${mcpYonergesiEn(o)}
 
 ${gizlilikBolumuEn()}
 
-## First five minutes
+## Commands you will use most
 
-1. \`sarmal doğuş <folder> --tur proje --ad <Name>\` creates the entry file, the first plan, the status record and the agent instructions in an empty folder.
-2. \`sarmal denetle <folder>\` gives the first verdict; a newborn project starts with zero errors and its only open Adım is the founding dialogue.
-3. The founding Adım writes no code: it declares the technology and the team in the entry file and replaces the starter kit's instruction texts with your own sentences.
-4. \`sarmal sef <ADIM-CODE> <folder>\` prints an Adım's cone as the prompt to hand to an agent; \`sarmal sonraki <folder>\` lists the Adım that can run now.
-5. \`sarmal ogret\` shows the welcome card, \`sarmal başla\` the template library, and \`sarmal gezin <CODE> <folder>\` a code's definition with every reference to it.
+| Command | What it does |
+|---|---|
+| \`sarmal new <folder> --kind project --lang en\` | Creates a project; \`--kind workspace\` creates a workspace with a first project in it |
+| \`sarmal check <folder>\` | Checks the whole project and gives advice for every finding |
+| \`sarmal next <folder>\` | Lists the steps that can be done now |
+| \`sarmal brief <STEP-ID> <folder>\` | Prints everything an agent needs for one step |
+| \`sarmal find <ID> <folder>\` | Shows where an id is defined and who refers to it |
+| \`sarmal impact <ID> <folder>\` | Shows what a change would affect |
+| \`sarmal start step\` | Prints a template; \`sarmal start\` lists all of them |
+| \`sarmal teach\` | Prints the welcome card: the language on one page |
 
-## Shelf map
+\`sarmal --help --lang en\` lists the rest. The Turkish names of the commands work as well.
 
-[\`yasa/kanon/\`](yasa/kanon/) is the only address of the canon: eight section files hold ${o.kanon.madde} unique articles, ${o.kanon.karar} Decisions and ${o.kanon.kural} Rules. [\`oz/siniflama/\`](oz/siniflama/) is the type system; [\`ogreti/\`](ogreti/) carries templates, examples and teaching surfaces; [\`is/\`](is/) is Sarmal's own plan, status record and reminders; [\`urun/cekirdek/\`](urun/cekirdek/) is the engine, CLI and MCP server, [\`urun/eklenti/\`](urun/eklenti/) the VS Code extension. Documents are derived reading surfaces, not a second canon.
+## Learn more
 
-## Learn
-
-[NEDIR.md](NEDIR.md) is the conceptual explanation (Turkish), [KAVRAMLAR.md](KAVRAMLAR.md) the reference index, [ROL-HARITASI.md](ROL-HARITASI.md) the open/closed role boundary, [urun/eklenti/README.md](urun/eklenti/README.md) the how-to for the extension and [oz/siniflama/kayit.md](oz/siniflama/kayit.md) the full type and field reference. Writing your own agent is part of the open capability: **Etmen · Beceri · Tetikleyici + sef**. \`Etmen\` declares identity and authority, \`Beceri\` holds applicable knowledge, \`Tetikleyici\` states when it applies, and \`sef\` assembles that context around an Adım.
+- \`sarmal teach\` is the shortest way into the language, and every example on it can be run.
+- [oz/siniflama/kayit.md](oz/siniflama/kayit.md) is the reference of all types and fields. [yasa/kanon/](yasa/kanon/) holds the canon: ${o.kanon.madde} articles, ${o.kanon.karar} decisions and ${o.kanon.kural} rules. Both are written in Turkish; the MCP tool \`siniflama\` explains every type in English.
+- [NEDIR.md](NEDIR.md) explains the idea, [KAVRAMLAR.md](KAVRAMLAR.md) is the index of the terms and [ROL-HARITASI.md](ROL-HARITASI.md) says what is open and what is not (all three in Turkish).
+- You can write agents of your own. \`Agent\` says who works and with which access, \`Skill\` holds what it knows, \`Trigger\` says when that knowledge applies, and the tool \`sef\` brings them together for a step.
 
 ## Contributing and license
 
-Contribution flow is in [CONTRIBUTING.md](CONTRIBUTING.md), conduct in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), security reporting in [SECURITY.md](SECURITY.md). Sarmal is open under [Apache-2.0](LICENSE.md); third-party attributions live in [NOTICE.md](NOTICE.md). A separate closed product is managed with Sarmal; this document does not describe its contents.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to contribute, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) how we treat each other, and [SECURITY.md](SECURITY.md) how to report a security problem. Sarmal is open source under [Apache-2.0](LICENSE.md); the notices for third parties are in [NOTICE.md](NOTICE.md).
 
-## Measured surfaces
+## Two languages, measured
 
-The new diagnostic set contains ${o.hata} errors, ${o.uyari} warnings, and ${o.bilgi} informational diagnostics. The fixed registry routing matrix sends ${o.problems} items to Problems, ${o.hatirlaticilar} to Reminders, and ${o.bildirimler} to Notifications (Observations). ${o.ikiDilliTani} diagnostic messages, the descriptions of ${o.arac} MCP tools, the manifest, the welcome card and these document surfaces are bilingual; the numbers are measured from source, never typed by hand.`;
+Sarmal has ${o.ikiDilliTani} diagnostics and ${o.arac} MCP tools, and every one of them speaks English and Turkish. The numbers in the generated sections are counted in the source, not typed by hand.`;
 }
 
 function nedir(o: BelgeOlgulari): string {
