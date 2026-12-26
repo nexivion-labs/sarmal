@@ -36,6 +36,24 @@ import {
 } from "./oturum.ts";
 import type { AracSonucu, IndeksOkuyucu } from "./indeks.ts";
 import { uzakKokleriniAyarla } from "./kip.ts";
+import { readerLanguage } from "../reader-language.ts";
+import type { Lang } from "../vocabulary.ts";
+
+// ── CEVABIN DİLİ / THE LANGUAGE OF AN ANSWER ─────────────────────────────────
+//   Sıra: çağrının `lang` girdisi, isteğin Accept-Language başlığı, sunucunun SARMAL_DIL ayarı, Türkçe. Sunucunun kendi
+//   makinesindeki ev klasörü ve VS Code ayarı okuyana ait olmadığı için okunmaz.
+//   Order: the `lang` input of the call, the Accept-Language header, SARMAL_DIL of the server, Turkish. The home folder and
+//   the VS Code setting of the server machine are not the reader's and are not read.
+interface Text { readonly tr: string; readonly en: string }
+
+/** Accept-Language içindeki ilk Türkçe ya da İngilizce tercih. / The first Turkish or English preference in the header. */
+export function headerLanguage(header: string | null): Lang | undefined {
+  return /(?:^|,)\s*(tr|en)(?=[-;,\s]|$)/iu.exec(header ?? "")?.[1]?.toLowerCase() as Lang | undefined;
+}
+const readerOf = (requested: unknown, header: Lang | undefined): Lang => readerLanguage({
+  argument: requested === "tr" || requested === "en" ? requested : header,
+  environment: { SARMAL_DIL: process.env["SARMAL_DIL"] },
+});
 
 /** İstek gövdesinin üst sınırı. */
 export const EN_BUYUK_GOVDE = 256 * 1024;
@@ -228,21 +246,49 @@ export function sinirAnahtari(ham: string | null): string {
 }
 
 /** Uzak kipte iskelet aracının açıklamasının başına eklenen not. */
+const ISKELET_NOTE_EN = "The remote mode is read-only: even with `uret: true` no file is written, only a preview is returned. ";
 export const UZAK_ISKELET_NOTU = "Uzak kip salt okunurdur: `uret: true` verilse de dosya yazılmaz, yalnız önizleme döner. ";
 
 /** Uzak kipte hiç sunulmayan araçlar ve nedenleri. */
-const KAPALI_ARACLAR: Readonly<Record<string, string>> = {
-  "durum-guncelle": "durum-guncelle uzak kipte kapalıdır, çünkü uzak sunucu depoya salt okunur erişir. Adım durumunu yerel Sarmal sunucusuyla ya da VS Code eklentisiyle güncelle.",
-  "dogus": "dogus uzak kipte kapalıdır, çünkü uzak sunucu depoya dosya yazmaz. Doğuş paketini yerel Sarmal sunucusuyla üret.",
-  "denetle-proje": "denetle-proje uzak kipte kapalıdır, çünkü tam denetim motorun komut satırını alt süreç olarak çalıştırır. Tek dosya için denetle aracını kullan; tam denetim için yerel sunucuyu ya da `node src/sarmal.ts denetle` komutunu kullan.",
+const KAPALI_ARACLAR: Readonly<Record<string, Text>> = {
+  "durum-guncelle": {
+    tr: "durum-guncelle uzak kipte kapalıdır, çünkü uzak sunucu depoya salt okunur erişir. Adım durumunu yerel Sarmal sunucusuyla ya da VS Code eklentisiyle güncelle.",
+    en: "durum-guncelle is closed in the remote mode, because the remote server reads the repository only. Change the status with a local Sarmal server or with the VS Code extension.",
+  },
+  "dogus": {
+    tr: "dogus uzak kipte kapalıdır, çünkü uzak sunucu depoya dosya yazmaz. Doğuş paketini yerel Sarmal sunucusuyla üret.",
+    en: "dogus is closed in the remote mode, because the remote server writes no files. Create the birth package with a local Sarmal server.",
+  },
+  "denetle-proje": {
+    tr: "denetle-proje uzak kipte kapalıdır, çünkü tam denetim motorun komut satırını alt süreç olarak çalıştırır. Tek dosya için denetle aracını kullan; tam denetim için yerel sunucuyu ya da `node src/sarmal.ts denetle` komutunu kullan.",
+    en: "denetle-proje is closed in the remote mode, because the full check runs the command line of the engine as a child process. Use denetle for one file; for the full check use a local server or the command `node src/sarmal.ts denetle`.",
+  },
 };
 
-const OTURUM_HATASI = "Bu sunucu oturum açılmasını istiyor. Bağlayıcıyı yeniden bağla ve hesabınla giriş yap.";
-const KAPSAM_HATASI = "Belirteç bu sunucuyu okuma iznini taşımıyor. Bağlayıcıyı yeniden bağla ve okuma iznini ver.";
-const ERISIM_HATASI = "Erişim anahtarı eksik ya da yanlış. İstek `Authorization: Bearer <anahtar>` başlığını taşımalı.";
-const SINIR_HATASI = "Bu adresten çok sık istek geldi; bir dakika sonra yeniden dene. Daha yüksek sınır için erişim anahtarıyla bağlan.";
-const KURESEL_HATASI = "Sunucu şu anda çok yoğun; bir dakika sonra yeniden dene.";
-const IC_HATA = "Sunucuda beklenmeyen bir hata oldu; isteği yeniden dene.";
+const OTURUM_HATASI: Text = {
+  tr: "Bu sunucu oturum açılmasını istiyor. Bağlayıcıyı yeniden bağla ve hesabınla giriş yap.",
+  en: "This server requires you to sign in. Reconnect the connector and sign in with your account.",
+};
+const KAPSAM_HATASI: Text = {
+  tr: "Belirteç bu sunucuyu okuma iznini taşımıyor. Bağlayıcıyı yeniden bağla ve okuma iznini ver.",
+  en: "The token does not carry permission to read this server. Reconnect the connector and grant read access.",
+};
+const ERISIM_HATASI: Text = {
+  tr: "Erişim anahtarı eksik ya da yanlış. İstek `Authorization: Bearer <anahtar>` başlığını taşımalı.",
+  en: "The access key is missing or wrong. The request must carry the header `Authorization: Bearer <key>`.",
+};
+const SINIR_HATASI: Text = {
+  tr: "Bu adresten çok sık istek geldi; bir dakika sonra yeniden dene. Daha yüksek sınır için erişim anahtarıyla bağlan.",
+  en: "Too many requests came from this address; try again in a minute. Connect with an access key for a higher limit.",
+};
+const KURESEL_HATASI: Text = {
+  tr: "Sunucu şu anda çok yoğun; bir dakika sonra yeniden dene.",
+  en: "The server is very busy right now; try again in a minute.",
+};
+const IC_HATA: Text = {
+  tr: "Sunucuda beklenmeyen bir hata oldu; isteği yeniden dene.",
+  en: "An unexpected error happened on the server; try the request again.",
+};
 /** Her yanıtta: tarayıcı içerik türünü tahmin etmesin. */
 const ORTAK_BASLIK = { "X-Content-Type-Options": "nosniff" } as const;
 
@@ -252,13 +298,16 @@ const jsonYaniti = (govde: unknown, durum = 200, ek: Record<string, string> = {}
   new Response(JSON.stringify(govde), { status: durum, headers: { "Content-Type": "application/json", ...ORTAK_BASLIK, ...ek } });
 
 /** 403: JSON-RPC hata gövdesiyle; `WWW-Authenticate` başlığı taşımaz. */
-export const erisimYok = (): Response =>
-  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: ERISIM_HATASI } }, 403, { Connection: "close" });
+export const erisimYok = (lang: Lang = "tr"): Response =>
+  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: ERISIM_HATASI[lang] } }, 403, { Connection: "close" });
 /** 429: IP başına ya da ortak sınır aşıldı; gövde okunmadan döner. */
-const sinirAsildi = (ileti = SINIR_HATASI): Response =>
-  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: ileti } }, 429, { "Retry-After": "60" });
+const sinirAsildi = (lang: Lang, ileti = SINIR_HATASI): Response =>
+  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32029, message: ileti[lang] } }, 429, { "Retry-After": "60" });
 
-const KULLANICI_HATASI = "Bu hesap için dakikalık istek sınırı aşıldı; bir dakika sonra yeniden dene.";
+const KULLANICI_HATASI: Text = {
+  tr: "Bu hesap için dakikalık istek sınırı aşıldı; bir dakika sonra yeniden dene.",
+  en: "The request limit per minute for this account is reached; try again in a minute.",
+};
 
 /**
  * Kullanıcı sınırının anahtarı: yayıncı ve sub. sub taşımayan belirteçte
@@ -276,11 +325,11 @@ export async function sahipAnahtari(ayar: Pick<OturumAyari, "yayinci">, ozne: st
 }
 
 /** 401 (oturumlu kip): korunan kaynak bilgisinin adresini `WWW-Authenticate` başlığında taşır. */
-const oturumGerekli = (ayar: OturumAyari, hata?: "invalid_token"): Response =>
-  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: OTURUM_HATASI } }, 401, { "WWW-Authenticate": yetkiBasligi(ayar, hata) });
+const oturumGerekli = (ayar: OturumAyari, lang: Lang, hata?: "invalid_token"): Response =>
+  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: OTURUM_HATASI[lang] } }, 401, { "WWW-Authenticate": yetkiBasligi(ayar, hata) });
 /** 403 (oturumlu kip): belirteç geçerli fakat kapsamı yetmiyor. */
-const kapsamYetmez = (ayar: OturumAyari): Response =>
-  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: KAPSAM_HATASI } }, 403, { "WWW-Authenticate": yetkiBasligi(ayar, "insufficient_scope") });
+const kapsamYetmez = (ayar: OturumAyari, lang: Lang): Response =>
+  jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32001, message: KAPSAM_HATASI[lang] } }, 403, { "WWW-Authenticate": yetkiBasligi(ayar, "insufficient_scope") });
 
 /**
  * Uzak kipin `initialize` talimatı: yalnız betimler, yönlendirmez. Kapalı araçlar
@@ -297,7 +346,7 @@ export function uzakTalimati(depo: string, islem: string, zaman: string): string
     + `re-renders .sar text that the user provides. It writes no files. Omit the \`dizin\` field or pass "${depo}".`;
 }
 
-export type Motor = (i: Istek) => Cevap | null;
+export type Motor = (i: Istek, requested?: string) => Cevap | null;
 let motorSozu: Promise<Motor> | undefined;
 /** Motor ilk istekte içe alınır: kabuk uzak kipi açtıktan SONRA (stdio döngüsü kurulmaz). */
 const motor = (): Promise<Motor> => (motorSozu ??= import("../mcp.ts").then((m) => m.isle));
@@ -305,25 +354,28 @@ const motor = (): Promise<Motor> => (motorSozu ??= import("../mcp.ts").then((m) 
 const aracCevabi = (id: Istek["id"], sonuc: AracSonucu): Cevap => ({ jsonrpc: "2.0", id: id ?? null, result: sonuc });
 
 /** Tek JSON-RPC mesajını uzak kip kurallarıyla işler. */
-function mesajIsle(m: Istek, isle: Motor, okuyucu: IndeksOkuyucu): Cevap | null {
+function mesajIsle(m: Istek, isle: Motor, okuyucu: IndeksOkuyucu, header: Lang | undefined): Cevap | null {
   if (m.method === "tools/call") {
     const p = (m.params ?? {}) as { name?: string; arguments?: Record<string, unknown> };
     const ad = p.name ?? "";
     const arg = p.arguments ?? {};
+    const lang = readerOf(arg.lang, header);
     const neden = KAPALI_ARACLAR[ad];
-    if (neden) return aracCevabi(m.id, { content: [{ type: "text", text: `✖ ${neden}` }], isError: true });
-    const indeksten = okuyucu.cagir(ad, arg);
+    if (neden) return aracCevabi(m.id, { content: [{ type: "text", text: `✖ ${neden[lang]}` }], isError: true });
+    const indeksten = okuyucu.cagir(ad, arg, lang);
     if (indeksten) {
-      return aracCevabi(m.id, { ...indeksten, content: [...indeksten.content, { type: "text", text: okuyucu.notu() }] });
+      return aracCevabi(m.id, { ...indeksten, content: [...indeksten.content, { type: "text", text: okuyucu.notu(lang) }] });
     }
     // Canlı araçlar depoya bakmaz; denetle { kaynak } taban kanonla denetlenir (dizin örtüsü uzakta yoktur).
     const canli: Record<string, unknown> = { ...arg };
     delete canli.dizin;
     delete canli.yol;
-    return isle({ ...m, params: { ...p, arguments: canli } });
+    return isle({ ...m, params: { ...p, arguments: canli } }, lang);
   }
 
-  const cevap = isle(m);
+  const lang = readerOf(undefined, header);
+  const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
+  const cevap = isle(m, lang);
   if (!cevap || !("result" in cevap)) return cevap;
   const depo = okuyucu.meta.depo;
   if (m.method === "tools/list") {
@@ -335,17 +387,19 @@ function mesajIsle(m: Istek, isle: Motor, okuyucu: IndeksOkuyucu): Cevap | null 
       a.annotations = { ...kalan, readOnlyHint: true };
       // Uzak kipte iskelet `uret: true` ile bile diske yazmaz (indeks.ts yalnız önizleme döndürür);
       // açıklama da bu davranışı beyan eder.
-      if (a.name === "iskelet") a.description = UZAK_ISKELET_NOTU + (a.description ?? "");
+      if (a.name === "iskelet") a.description = y(UZAK_ISKELET_NOTU, ISKELET_NOTE_EN) + (a.description ?? "");
       const ozellik = a.inputSchema?.properties;
-      if (ozellik?.dizin) ozellik.dizin.description = `Uzak kip: verilmez ya da "${depo}". ` + (ozellik.dizin.description ?? "");
+      if (ozellik?.dizin) ozellik.dizin.description = y(`Uzak kip: verilmez ya da "${depo}". `, `Remote mode: leave it out or pass "${depo}". `) + (ozellik.dizin.description ?? "");
       // Büyük kökler sayfalanır (indeks.ts GRAF_SAYFA_BAYTI); sayfa alanı yalnız uzak kipte vardır.
       if (a.name === "graf" && ozellik) {
         (ozellik as Record<string, unknown>).sayfa = {
           type: "integer", minimum: 1,
-          description: "Uzak kip: büyük bir kökün cevabı sayfalanır; 1'den başlar, verilmezse 1. Cevabın son satırı toplam sayfayı ve sonraki çağrıyı söyler.",
+          description: y("Uzak kip: büyük bir kökün cevabı sayfalanır; 1'den başlar, verilmezse 1. Cevabın son satırı toplam sayfayı ve sonraki çağrıyı söyler.",
+            "Remote mode: the answer for a large root comes in pages; it starts at 1, and 1 is the default. The last line of the answer tells the number of pages and the next call."),
         };
       }
-      if (a.name === "denetle" && ozellik?.yol) ozellik.yol.description = `Uzak kip: ${depo} deposunda köke göre .sar yolu (ör. is/plan/faz/x.sar). ` + (ozellik.yol.description ?? "");
+      if (a.name === "denetle" && ozellik?.yol) ozellik.yol.description = y(`Uzak kip: ${depo} deposunda köke göre .sar yolu (ör. is/plan/faz/x.sar). `,
+        `Remote mode: .sar path relative to the root of ${depo} (for example, is/plan/faz/x.sar). `) + (ozellik.yol.description ?? "");
     }
   }
   if (m.method === "initialize") {
@@ -381,6 +435,7 @@ async function govdeOku(istek: Request): Promise<string | undefined> {
 
 const okuyucuNotu = (duzen: UzakDuzen): string => `${duzen.okuyucu.meta.depo} @ ${duzen.okuyucu.meta.islem.slice(0, 7)}`;
 
+const NOT_CONFIGURED_EN = "The server is not configured yet. The details are in the server log.\n";
 /** Ayarı eksik sunucunun istemciye verdiği tek ileti; ayar adı taşımaz. */
 export const AYAR_EKSIK_ILETISI = "Sunucu henüz ayarlanmadı. Ayrıntı sunucu günlüğündedir.\n";
 
@@ -417,12 +472,12 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
   // olduğu saldırgana sunucunun nasıl kurulduğunu anlatır. Ayrıntı yalnız
   // günlüğe, her ileti yalıtım başına bir kez yazılır.
   const yazilanAyarHatalari = new Set<string>();
-  const ayarEksik = (ayrinti: string): Response => {
+  const ayarEksik = (ayrinti: string, lang: Lang): Response => {
     if (!yazilanAyarHatalari.has(ayrinti) && yazilanAyarHatalari.size < 100) {
       yazilanAyarHatalari.add(ayrinti);
       console.error(`sarmal uzak: sunucu ayarlanmadı: ${ayrinti}`);
     }
-    return metinYaniti(503, AYAR_EKSIK_ILETISI);
+    return metinYaniti(503, lang === "en" ? NOT_CONFIGURED_EN : AYAR_EKSIK_ILETISI);
   };
   type Oturum = { ayar: OturumAyari; dogrulayici: OturumDogrulayici; kullaniciSayaci?: HizSiniri };
   const oturumAl = ortamOnbellegi((ortam: Ortam): Oturum | { hata: string } => {
@@ -468,10 +523,10 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     engelliler.delete(anahtar);
     return false;
   };
-  const engelle = (anahtar: string): Response => {
+  const engelle = (anahtar: string, lang: Lang): Response => {
     if (engelliler.size >= 10_000) engelliler.clear();
     engelliler.set(anahtar, Date.now() + ENGEL_SURESI);
-    return sinirAsildi();
+    return sinirAsildi(lang);
   };
   // Ortak kovaların (genel, claude.ai) bağ tarafında dolduğu an da süre boyunca
   // anımsanır. IP engellerinden ayrı tutulur: başlıktan gelen adres metni
@@ -480,15 +535,16 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
   const ANTHROPIC_KOVASI = "anthropic";
   const kovaEngelleri = new Map<string, number>();
   const kovaEngelliMi = (kova: string): boolean => (kovaEngelleri.get(kova) ?? 0) > Date.now();
-  const kovaDoldu = (kova: string): Response => {
+  const kovaDoldu = (kova: string, lang: Lang): Response => {
     kovaEngelleri.set(kova, Date.now() + ENGEL_SURESI);
-    return sinirAsildi(KURESEL_HATASI);
+    return sinirAsildi(lang, KURESEL_HATASI);
   };
   /**
    * Geçerli kimlik taşımayan isteği IP ve ortak sınıra sayar; aşılan sınırda 429
    * döner. Anahtarlı, açık ve oturumlu kip aynı iki katmanlı sınırı kullanır.
    */
   const sinirla = async (istek: Request, ortam: Ortam): Promise<Response | undefined> => {
+    const lang = readerOf(undefined, headerLanguage(istek.headers.get("Accept-Language")));
     if (duzen.bagBeklenir && ortam.ERISIM_KIPI !== "anahtarli" && !bagUyarisiYazildi && (!ortam.HIZ_SINIRI || !ortam.KURESEL_SINIR)) {
       bagUyarisiYazildi = true;
       console.warn("sarmal uzak: hız sınırı bağı yok (HIZ_SINIRI / KURESEL_SINIR); yalnız yalıtım içi sayaç çalışıyor.");
@@ -496,16 +552,16 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     const hamIp = istek.headers.get("CF-Connecting-IP");
     if (anthropicCikisiMi(hamIp)) {
       // claude.ai kovası: IP ve genel ortak kova yerine yalnız bu kova sayar.
-      if (!(await yalitimAnthropic.limit({ key: "anthropic" })).success) return sinirAsildi(KURESEL_HATASI);
+      if (!(await yalitimAnthropic.limit({ key: "anthropic" })).success) return sinirAsildi(lang, KURESEL_HATASI);
       const bag = ortam.ANTHROPIC_SINIRI ?? ortam.KURESEL_SINIR;
-      if (bag && !(await bagaSor(bag, "anthropic"))) return kovaDoldu(ANTHROPIC_KOVASI);
+      if (bag && !(await bagaSor(bag, "anthropic"))) return kovaDoldu(ANTHROPIC_KOVASI, lang);
       return undefined;
     }
     const ipAnahtari = sinirAnahtari(hamIp);
-    if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari);
-    if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari);
-    if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(KURESEL_HATASI);
-    if (ortam.KURESEL_SINIR && !(await bagaSor(ortam.KURESEL_SINIR, "kuresel"))) return kovaDoldu(KURESEL_KOVA);
+    if (!(await yalitimSiniri.limit({ key: ipAnahtari })).success) return engelle(ipAnahtari, lang);
+    if (ortam.HIZ_SINIRI && !(await bagaSor(ortam.HIZ_SINIRI, ipAnahtari))) return engelle(ipAnahtari, lang);
+    if (!(await yalitimKuresel.limit({ key: "kuresel" })).success) return sinirAsildi(lang, KURESEL_HATASI);
+    if (ortam.KURESEL_SINIR && !(await bagaSor(ortam.KURESEL_SINIR, "kuresel"))) return kovaDoldu(KURESEL_KOVA, lang);
     return undefined;
   };
   /**
@@ -524,13 +580,15 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
   };
   return async (istek, ortam) => {
     const url = new URL(istek.url);
+    const lang = readerOf(undefined, headerLanguage(istek.headers.get("Accept-Language")));
+    const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
     const acik = ortam.ERISIM_KIPI === "acik";
     if (ortam.ERISIM_KIPI === "oturumlu") return oturumluIsle(istek, ortam, url);
     if (url.pathname === "/") {
-      return metinYaniti(200, `Sarmal uzak MCP sunucusu (${okuyucuNotu(duzen)}). Uç nokta: POST /mcp`
-        + (acik ? " (anahtarsız; IP başına sınırlı)\n" : " (Authorization: Bearer <anahtar>)\n"));
+      return metinYaniti(200, y("Sarmal uzak MCP sunucusu", "Sarmal remote MCP server") + ` (${okuyucuNotu(duzen)}). ` + y("Uç nokta", "Endpoint") + ": POST /mcp"
+        + (acik ? y(" (anahtarsız; IP başına sınırlı)\n", " (without a key; limited per IP address)\n") : y(" (Authorization: Bearer <anahtar>)\n", " (Authorization: Bearer <key>)\n")));
     }
-    if (url.pathname !== "/mcp" && url.pathname !== "/mcp/") return metinYaniti(404, "Bulunamadı\n");
+    if (url.pathname !== "/mcp" && url.pathname !== "/mcp/") return metinYaniti(404, y("Bulunamadı\n", "Not found\n"));
 
     // Kimlik gövdeye dokunmadan karara bağlanır.
     const dogrulayici = dogrulayicilar(ortam);
@@ -541,25 +599,27 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
       if (!dogrulayici) {
         const asim = await sinirla(istek, ortam);
         if (asim) return asim;
-        if (acik) return erisimYok();   // açık kipte anahtar beklenmiyor: gönderilen her anahtar yanlıştır
-        return ayarEksik("ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.");
+        if (acik) return erisimYok(lang);   // açık kipte anahtar beklenmiyor: gönderilen her anahtar yanlıştır
+        return ayarEksik("ERISIM_ANAHTARI sırrı ya da DOGRULAMA_ADRESI ayarı gerekli.", lang);
       }
-      if (dogrulayici.disariGider && disariKapali(istek)) return sinirAsildi();
-      if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return (await sinirla(istek, ortam)) ?? erisimYok();
+      if (dogrulayici.disariGider && disariKapali(istek)) return sinirAsildi(lang);
+      if (!(await dogrulayici.dogrula(belirtecAl(yetki)))) return (await sinirla(istek, ortam)) ?? erisimYok(lang);
     } else {
       const asim = await sinirla(istek, ortam);
       if (asim) return asim;
     }
-    return govdeIsle(istek);
+    return govdeIsle(istek, lang);
   };
 
   /** Geçerli anahtarlı ya da belirteçli isteğin gövdesini işler (üç kipte ortak). */
-  async function govdeIsle(istek: Request): Promise<Response> {
-    if (istek.method !== "POST") return metinYaniti(405, "Yalnız POST desteklenir\n", { Allow: "POST" });
-    if (Number(istek.headers.get("Content-Length") ?? "0") > EN_BUYUK_GOVDE) return metinYaniti(413, "İstek gövdesi 256 KB sınırını aşıyor\n", { Connection: "close" });
+  async function govdeIsle(istek: Request, lang: Lang): Promise<Response> {
+    const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
+    const header = headerLanguage(istek.headers.get("Accept-Language"));
+    if (istek.method !== "POST") return metinYaniti(405, y("Yalnız POST desteklenir\n", "Only POST is supported\n"), { Allow: "POST" });
+    if (Number(istek.headers.get("Content-Length") ?? "0") > EN_BUYUK_GOVDE) return metinYaniti(413, y("İstek gövdesi 256 KB sınırını aşıyor\n", "The request body is over the limit of 256 KB\n"), { Connection: "close" });
 
     const ham = await govdeOku(istek);
-    if (ham === undefined) return metinYaniti(413, "İstek gövdesi 256 KB sınırını aşıyor\n", { Connection: "close" });
+    if (ham === undefined) return metinYaniti(413, y("İstek gövdesi 256 KB sınırını aşıyor\n", "The request body is over the limit of 256 KB\n"), { Connection: "close" });
     let govde: unknown;
     try {
       govde = JSON.parse(ham);
@@ -569,17 +629,17 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
     const toplu = Array.isArray(govde);
     const mesajlar = (toplu ? govde : [govde]) as Istek[];
     if (toplu && mesajlar.length > EN_COK_TOPLU) {
-      return jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32600, message: `Toplu istek en çok ${EN_COK_TOPLU} mesaj taşıyabilir.` } }, 400);
+      return jsonYaniti({ jsonrpc: "2.0", id: null, error: { code: -32600, message: y(`Toplu istek en çok ${EN_COK_TOPLU} mesaj taşıyabilir.`, `A batch can carry at most ${EN_COK_TOPLU} messages.`) } }, 400);
     }
     const isle = duzen.motor ?? await motor();
     const cevaplar: Cevap[] = [];
     for (const m of mesajlar) {
       let c: Cevap | null;
-      try { c = mesajIsle(m, isle, duzen.okuyucu); }
+      try { c = mesajIsle(m, isle, duzen.okuyucu, header); }
       catch (e) {
         // Ayrıntı yalnız günlüğe yazılır; istemci genel bir ileti alır.
         console.error("sarmal uzak: araç hatası", e);
-        c = m?.id === undefined || m.id === null ? null : { jsonrpc: "2.0", id: m.id, error: { code: -32603, message: IC_HATA } };
+        c = m?.id === undefined || m.id === null ? null : { jsonrpc: "2.0", id: m.id, error: { code: -32603, message: IC_HATA[lang] } };
       }
       if (c) cevaplar.push(c);
     }
@@ -595,28 +655,31 @@ export function uzakIsleyici(duzen: UzakDuzen): (istek: Request, ortam: Ortam) =
    * yalnız sunucu günlüğüne yazılır.
    */
   async function oturumluIsle(istek: Request, ortam: Ortam, url: URL): Promise<Response> {
+    const lang = readerOf(undefined, headerLanguage(istek.headers.get("Accept-Language")));
+    const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
     const o = oturumAl(ortam);
     if (url.pathname === "/") {
-      return metinYaniti(200, `Sarmal uzak MCP sunucusu (${okuyucuNotu(duzen)}). Uç nokta: POST /mcp (OAuth 2.0 erişim belirteci)\n`);
+      return metinYaniti(200, y(`Sarmal uzak MCP sunucusu (${okuyucuNotu(duzen)}). Uç nokta: POST /mcp (OAuth 2.0 erişim belirteci)\n`,
+        `Sarmal remote MCP server (${okuyucuNotu(duzen)}). Endpoint: POST /mcp (OAuth 2.0 access token)\n`));
     }
     const bilgiYolu = url.pathname.startsWith("/.well-known/oauth-protected-resource");
-    if (!bilgiYolu && url.pathname !== "/mcp" && url.pathname !== "/mcp/") return metinYaniti(404, "Bulunamadı\n");
-    if ("hata" in o) return ayarEksik(o.hata);
+    if (!bilgiYolu && url.pathname !== "/mcp" && url.pathname !== "/mcp/") return metinYaniti(404, y("Bulunamadı\n", "Not found\n"));
+    if ("hata" in o) return ayarEksik(o.hata, lang);
     if (bilgiYolu) {
-      if (!kaynakBilgisiYollari(o.ayar).has(url.pathname)) return metinYaniti(404, "Bulunamadı\n");
-      if (istek.method !== "GET" && istek.method !== "HEAD") return metinYaniti(405, "Yalnız GET desteklenir\n", { Allow: "GET, HEAD" });
+      if (!kaynakBilgisiYollari(o.ayar).has(url.pathname)) return metinYaniti(404, y("Bulunamadı\n", "Not found\n"));
+      if (istek.method !== "GET" && istek.method !== "HEAD") return metinYaniti(405, y("Yalnız GET desteklenir\n", "Only GET is supported\n"), { Allow: "GET, HEAD" });
       return jsonYaniti(kaynakBilgisi(o.ayar), 200, { "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
     }
     const sinir = (): Promise<Response | undefined> => sinirla(istek, ortam);
     const belirtec = belirtecAl(istek.headers.get("Authorization"));
-    if (!belirtec) return (await sinir()) ?? oturumGerekli(o.ayar);
-    if (o.dogrulayici.disariGider && disariKapali(istek)) return sinirAsildi();
+    if (!belirtec) return (await sinir()) ?? oturumGerekli(o.ayar, lang);
+    if (o.dogrulayici.disariGider && disariKapali(istek)) return sinirAsildi(lang);
     const sonuc = await o.dogrulayici.dogrula(belirtec);
-    if (sonuc.durum === "gecersiz") return (await sinir()) ?? oturumGerekli(o.ayar, "invalid_token");
-    if (sonuc.durum === "yetersiz-kapsam") return (await sinir()) ?? kapsamYetmez(o.ayar);
+    if (sonuc.durum === "gecersiz") return (await sinir()) ?? oturumGerekli(o.ayar, lang, "invalid_token");
+    if (sonuc.durum === "yetersiz-kapsam") return (await sinir()) ?? kapsamYetmez(o.ayar, lang);
     if (o.kullaniciSayaci && !(await o.kullaniciSayaci.limit({ key: await sahipAnahtari(o.ayar, sonuc.ozne, belirtec, sonuc.istemci) })).success) {
-      return sinirAsildi(KULLANICI_HATASI);
+      return sinirAsildi(lang, KULLANICI_HATASI);
     }
-    return govdeIsle(istek);
+    return govdeIsle(istek, lang);
   }
 }

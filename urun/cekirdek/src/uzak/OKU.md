@@ -18,6 +18,11 @@ deposunu salt okunur sunar.
 - **Canlı araçlar:** depoya bakmayan araçlar (`kurallar` · `siniflama` · `ogret`
   · `kavram` · `basla` · `bicimle` · `prizma` · `denetle { kaynak }`) motorla
   canlı koşar ve paketteki kanon kopyasını okur.
+- **Dil:** cevabın dili sırayla çağrının `lang` girdisinden (`tr` ya da `en`),
+  isteğin `Accept-Language` başlığından ve sunucunun `SARMAL_DIL` ayarından
+  okunur; hiçbiri yoksa Türkçedir. İndeks her cevabı iki dilde taşır: Türkçesi
+  eski yerinde, İngilizcesi `en/` altındadır. `graf { kok }` ile arama tablosu
+  cümle taşımadığı için bir kez yazılır. Dosyadaki adlar ve cümleler çevrilmez.
 - **Kabuklar:** `isleyici.ts` platformdan bağımsız çekirdektir. `worker.ts`
   onu Workers'ta, `sunucu.ts` aynı paketle Node'da çalıştırır (yerel deneme ve
   sınama için).
@@ -45,7 +50,7 @@ deposunu salt okunur sunar.
 | CPU | istek başına 10 ms | çoğu sorgu 2 ms altı; aşanlar aşağıdaki CPU ölçümünde |
 | Başlangıç | 1 sn | ~40 ms (`wrangler check startup`) |
 | Günlük istek | 100.000 | — |
-| Paket boyutu | 64 MiB | ~24 MB, 459 dosya |
+| Paket boyutu | 64 MiB | ~39 MB, 716 dosya |
 | İstek gövdesi | — | 256 KB; aşan 413 alır |
 | Anahtarsız istek | — | IP (IPv6'da /64) başına dakikada 10, konum başına toplam 50; aşan 429 alır |
 | Toplu istek | — | en çok 10 mesaj; fazlası 400 alır |
@@ -286,6 +291,10 @@ The address is a placeholder until the domain is settled:
 `https://sarmal-mcp.<account-subdomain>.workers.dev/mcp`. The server needs no
 authentication. If the optional key is set (setup step 7), every client sends
 it as an `Authorization: Bearer <key>` header, never in the address.
+
+Answers come in Turkish or English. The server takes the `lang` input of a call
+(`tr` or `en`) first, then the `Accept-Language` header; without either it answers
+in Turkish.
 
 ### claude.ai (web, desktop, mobile)
 

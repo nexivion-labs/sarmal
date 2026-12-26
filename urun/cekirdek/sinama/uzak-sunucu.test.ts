@@ -24,6 +24,10 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { uzakKipiAc } from "../src/uzak/kip.ts";
 
+// Dil makineye bağlı kalmasın: sunucu dili her çağrıda okur (reader-language.ts).
+// The answer must not depend on the machine: the server reads the language on every call.
+process.env["SARMAL_DIL"] = "tr";
+
 uzakKipiAc();
 
 const { disGirisler, indeksUret } = await import("../src/uzak/indeks-uret.ts");
@@ -159,10 +163,10 @@ const ORTAM = { ERISIM_ANAHTARI: ANAHTAR };
 let kimlik = 0;
 // Yanıt gövdesi JSON-RPC'nin serbest biçimli sonucudur; sınama alanları tek tek okur.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function cagir(method: string, params: unknown, yetki: string | null = `Bearer ${ANAHTAR}`): Promise<{ status: number; basliklar: Headers; govde: any }> {
+async function cagir(method: string, params: unknown, yetki: string | null = `Bearer ${ANAHTAR}`, language?: string): Promise<{ status: number; basliklar: Headers; govde: any }> {
   const yanit = await isle(new Request("http://yerel/mcp", {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(yetki ? { Authorization: yetki } : {}) },
+    headers: { "Content-Type": "application/json", ...(yetki ? { Authorization: yetki } : {}), ...(language ? { "Accept-Language": language } : {}) },
     body: JSON.stringify({ jsonrpc: "2.0", id: ++kimlik, method, params }),
   }), ORTAM);
   const metin = await yanit.text();
@@ -281,6 +285,27 @@ test("tools/call: indeksli cevap işleme notunu taşır, canlı araç kanondan k
   const yaz = await cagir("tools/call", { name: "durum-guncelle", arguments: { kod: "X", durum: "tamamlandı" } });
   assert.equal(yaz.govde.result.isError, true);
   assert.match(aracMetni(yaz.govde), /salt okunur/);
+});
+
+test("IKD-DIL-A05 · İngilizce cevap: indeks motorla aynı, dil çağrıdan ya da Accept-Language başlığından gelir / English answers", async () => {
+  const lang = "en";
+  for (const kod of anahtarlar("gezin").filter((k) => !k.endsWith(".json")).slice(0, 12)) {
+    assert.deepEqual(okuyucu.cagir("gezin", { kod }, lang), motorCevabi("gezin", { dizin: ORNEK, kod, lang }), `gezin ${kod}`);
+    assert.deepEqual(okuyucu.cagir("etki", { kod }, lang), motorCevabi("etki", { dizin: ORNEK, kod, lang }), `etki ${kod}`);
+  }
+  for (const adim of anahtarlar("sef")) assert.deepEqual(okuyucu.cagir("sef", { adim }, lang), motorCevabi("sef", { dizin: ORNEK, adim, lang }), `sef ${adim}`);
+  for (const [arac, arg] of [["karne", {}], ["iskelet", {}], ["graf", {}], ["bul", { metin: "a" }], ["bul", { metin: "qqqq" }], ["gezin", {}], ["bul", {}]] as const) {
+    assert.deepEqual(okuyucu.cagir(arac, arg, lang), motorCevabi(arac, { dizin: ORNEK, lang, ...arg }), arac);
+  }
+  const closed = { name: "durum-guncelle", arguments: { kod: "X", durum: "done" } };
+  assert.match(aracMetni((await cagir("tools/call", closed, undefined, "en-US,en;q=0.9")).govde), /closed in the remote mode/);
+  assert.match(aracMetni((await cagir("tools/call", closed, undefined, "de-DE,tr;q=0.8,en;q=0.5")).govde), /uzak kipte kapalıdır/);
+  assert.match(aracMetni((await cagir("tools/call", { name: "karne", arguments: { lang: "en" } }, undefined, "tr")).govde), /SCORECARD/, "çağrının dili önce gelir");
+  const list = (await cagir("tools/list", {}, undefined, "en")).govde.result.tools as Array<{ name: string; description: string; inputSchema: { properties: Record<string, { description: string }> } }>;
+  assert.match(list.find((t) => t.name === "iskelet")!.description, /^The remote mode is read-only/);
+  assert.match(list.find((t) => t.name === "gezin")!.inputSchema.properties["dizin"]!.description, /^Remote mode: leave it out/);
+  assert.match((await cagir("tools/list", {}, null, "en")).govde.error.message, /access key is missing/);
+  assert.match((await cagir("tools/list", {}, null)).govde.error.message, /Erişim anahtarı eksik/);
 });
 
 test("gövde 256 KB ile sınırlı (beyanlı ve beyansız), bozuk JSON 400, GET 405, toplu istek desteklenir", async () => {

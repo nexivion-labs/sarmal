@@ -28,7 +28,7 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { uzakKipiAc } from "./kip.ts";
 import { IndeksOkuyucu } from "./indeks.ts";
-import { uzakIsleyici, type Ortam } from "./isleyici.ts";
+import { headerLanguage, uzakIsleyici, type Ortam } from "./isleyici.ts";
 
 // mcp.ts içe alınmadan ÖNCE açılır: stdio döngüsü kurulmaz.
 uzakKipiAc();
@@ -101,9 +101,12 @@ function bitir(giden: ServerResponse, durum: number, metin: string, ek: Record<s
   giden.end(metin);
 }
 
+/** İşleyiciye varmayan isteğin iletisi, Accept-Language başlığının dilinde. / A message for a request that never reaches the handler. */
+const say = (gelen: IncomingMessage, tr: string, en: string): string => (headerLanguage(gelen.headers["accept-language"] ?? null) === "en" ? en : tr);
+
 async function istegiIsle(gelen: IncomingMessage, giden: ServerResponse): Promise<void> {
   const host = (gelen.headers.host ?? "").toLowerCase();
-  if (!IZINLI_HOSTLAR.has(host)) { bitir(giden, 421, "Bu sunucu bu adı sunmuyor\n"); if (!gelen.complete) gelen.destroy(); return; }
+  if (!IZINLI_HOSTLAR.has(host)) { bitir(giden, 421, say(gelen, "Bu sunucu bu adı sunmuyor\n", "This server does not serve that name\n")); if (!gelen.complete) gelen.destroy(); return; }
   const yontem = gelen.method ?? "GET";
   const basliklar = new Headers();
   for (const [ad, deger] of Object.entries(gelen.headers)) {
@@ -122,7 +125,7 @@ async function istegiIsle(gelen: IncomingMessage, giden: ServerResponse): Promis
   let zamanlayici: ReturnType<typeof setTimeout> | undefined;
   const sure = new Promise<"süre">((coz) => { zamanlayici = setTimeout(() => coz("süre"), ISLEME_SURESI); });
   const yanit = await Promise.race([isle(istek, ortam), sure]).finally(() => clearTimeout(zamanlayici));
-  if (yanit === "süre") { bitir(giden, 504, "İstek süre sınırını aştı\n"); return; }
+  if (yanit === "süre") { bitir(giden, 504, say(gelen, "İstek süre sınırını aştı\n", "The request took too long\n")); return; }
   giden.writeHead(yanit.status, Object.fromEntries(yanit.headers));
   giden.end(Buffer.from(await yanit.arrayBuffer()));
   // Okunmadan bırakılan gövde (ör. 403 ya da 413) bağlantıyı açık tutmasın.
@@ -130,13 +133,13 @@ async function istegiIsle(gelen: IncomingMessage, giden: ServerResponse): Promis
 }
 
 const sunucu = createServer(async (gelen, giden) => {
-  if (etkin >= EN_COK_ES_ZAMANLI) { bitir(giden, 503, "Sunucu meşgul, birazdan yeniden dene\n", { "Retry-After": "2" }); return; }
+  if (etkin >= EN_COK_ES_ZAMANLI) { bitir(giden, 503, say(gelen, "Sunucu meşgul, birazdan yeniden dene\n", "The server is busy, try again soon\n"), { "Retry-After": "2" }); return; }
   etkin++;
   try {
     await istegiIsle(gelen, giden);
   } catch (e) {
     process.stderr.write(`sarmal uzak sunucu: ${(e as Error).stack ?? e}\n`);
-    bitir(giden, 500, "Sunucu hatası\n");
+    bitir(giden, 500, say(gelen, "Sunucu hatası\n", "Server error\n"));
   } finally {
     etkin--;
   }

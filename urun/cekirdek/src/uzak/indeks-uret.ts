@@ -17,7 +17,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { uzakKipiAc, uzakKokleriniAyarla } from "./kip.ts";
 import type { Dugum } from "../sozdizim.ts";
-import { DUGUM_ISARETI, INDEKS_SURUMU, KOVA_SAYISI, kovaAdi, kucuk, type AracSonucu, type IndeksMeta } from "./indeks.ts";
+import { DUGUM_ISARETI, INDEKS_SURUMU, KOVA_SAYISI, kovaAdi, kucuk, languageFolder, type AracSonucu, type IndeksMeta } from "./indeks.ts";
 // Giriş adı ölçütü (MIM-3) tek çözücüden okunur. Durağan ithalat uzak kip
 // açılmadan önce değerlendirilir; kimlik.ts ve ithal ettikleri (belirteçleyici,
 // ayrıştırıcı) kip bayrağını okumadığı için bu sıra motorun davranışını değiştirmez.
@@ -54,20 +54,24 @@ const MOTOR_DEPOSU = resolve(dirname(fileURLToPath(import.meta.url)), "../../../
 export async function indeksUret(ayar: UretimAyari): Promise<UretimOzeti> {
   const kok = resolve(ayar.kok);
   uzakKokleriniAyarla([kok]);
-  const { isle } = await import("../mcp.ts");
+  const { isle, prepareTree } = await import("../mcp.ts");
   const { programHaritasi } = await import("../sef.ts");
   const { dagKur } = await import("../dag.ts");
   const { adAlaniKapisi } = await import("../denetci.ts");
   const { grafCikar } = await import("../graf.ts");
   const { etkiMetni } = await import("../etki.ts");
   const { dizindenIndeks, gezinRaporu, dosyaOkuGuvenli, GERIBILDIRIM_KANALLARI, projeKapsamlari, sahipProjeKapsami } = await import("../kimlik.ts");
+  const { CIKTI_DILLERI } = await import("../cevir.ts");
+  const { belirtecMemosuyla } = await import("../belirtec.ts");
+  const { findProjectLanguage } = await import("../project-language.ts");
+  const { programsLanguage, voice } = await import("../voice.ts");
 
   // Yerel kök yolu → "sahip/depo". Motorun çıktısındaki her mutlak yol bu kökten başlar.
   const sade = (t: string): string => t.split(`${kok}/`).join(`${ayar.depo}/`).split(kok).join(ayar.depo);
   const sadeSonuc = (s: AracSonucu): AracSonucu => JSON.parse(sade(JSON.stringify(s))) as AracSonucu;
   let no = 0;
-  const cagir = (name: string, args: Record<string, unknown>): AracSonucu => {
-    const c = isle({ jsonrpc: "2.0", id: ++no, method: "tools/call", params: { name, arguments: args } }) as { result?: AracSonucu; error?: { message: string } } | null;
+  const cagirDilde = (lang: string) => (name: string, args: Record<string, unknown>): AracSonucu => {
+    const c = isle({ jsonrpc: "2.0", id: ++no, method: "tools/call", params: { name, arguments: { ...args, lang } } }) as { result?: AracSonucu; error?: { message: string } } | null;
     if (!c?.result) throw new Error(`✖ ${name} cevap vermedi: ${c?.error?.message ?? "boş"}`);
     return sadeSonuc(c.result);
   };
@@ -105,6 +109,7 @@ export async function indeksUret(ayar: UretimAyari): Promise<UretimOzeti> {
 
   const programlar = programHaritasi(kok);
   if (!programlar.size) throw new Error(`✖ '${kok}' altında .sar dosyası yok.`);
+  prepareTree(kok, programlar);
   const kapi = adAlaniKapisi(programlar, kok);
   const dagGraf = dagKur(programlar, { adAlaniCozulur: (h: string, d: string) => kapi.cozulur(h, d) });   // grafAraci ile aynı
   const dag = dagKur(programlar);                                                                          // etkiAraci ile aynı
@@ -115,19 +120,46 @@ export async function indeksUret(ayar: UretimAyari): Promise<UretimOzeti> {
   for (const t of kimlik.tumTanimlar()) kodlar.add(t.kod);
   for (const a of kimlik.tumAdaylar()) kodlar.add(a.kod);
   const sirali = [...kodlar].sort();
-  kovala("gezin", sirali.map((k) => {
-    const r = gezinRaporu(kimlik, k, dosyaOkuGuvenli, undefined, undefined, "tr");
-    return [k, metin(r, r.startsWith("✖"))];
-  }));
-  const ETKI_EKI = "\n🧭 Listedeki bir KOD'un tanımına/atıflarına gitmek için: gezin { kod, dizin } (F12'nin ajan hâli).";
-  kovala("etki", sirali.map((k) => {
-    const m = etkiMetni(dag, k, "tr");
-    return [k, metin(m + ETKI_EKI, m.startsWith("✖"))];
-  }));
-
-  // ── sef: Adım anahtarlı (bağlam montajı referans dosyalarını diskte doğrular; isle ile üretilir)
   const adimlar = [...dag.dugumler.values()].filter((d: { tip?: string }) => d.tip === "Adım").map((d: { kod: string }) => d.kod).sort();
-  kovala("sef", adimlar.map((k) => [k, cagir("sef", { dizin: kok, adim: k })]));
+  const sarlar = [...programlar.keys()].map((e) => relative(kok, resolve(kok, e))).sort();
+  const names = findProjectLanguage(kok) ?? programsLanguage(programlar.values());
+  // Cümle taşıyan cevaplar iki dilde üretilir; graf ile arama tablosu cümle taşımaz ve bir kez yazılır.
+  // Answers with sentences are made in both languages; the graph and the search table hold none and are written once.
+  // Aynı dosya binlerce anahtar için yeniden okunur; belirteçleri bu bölüm boyunca saklanır. / The same file is read for thousands of
+  // keys, so its tokens are kept during this part.
+  belirtecMemosuyla(() => { for (const lang of CIKTI_DILLERI) {
+    const cagir = cagirDilde(lang), y = voice(lang, names), klasor = languageFolder(lang);
+    kovala(`${klasor}gezin`, sirali.map((k) => {
+      const r = gezinRaporu(kimlik, k, dosyaOkuGuvenli, undefined, undefined, lang);
+      return [k, metin(r, r.startsWith("✖"))];
+    }));
+    const ETKI_EKI = y("\n🧭 Listedeki bir KOD'un tanımına/atıflarına gitmek için: gezin { kod, dizin } (F12'nin ajan hâli).",
+      "\n🧭 To open the definition and references of a node in the list: gezin { kod, dizin } (the agent counterpart of F12).");
+    kovala(`${klasor}etki`, sirali.map((k) => {
+      const m = etkiMetni(dag, k, lang, names);
+      return [k, metin(m + ETKI_EKI, m.startsWith("✖"))];
+    }));
+
+    // ── sef: Adım anahtarlı (bağlam montajı referans dosyalarını diskte doğrular; isle ile üretilir)
+    kovala(`${klasor}sef`, adimlar.map((k) => [k, cagir("sef", { dizin: kok, adim: k })]));
+
+    // ── denetle { yol }: deponun her .sar dosyası, ağaçlı ve ağaçsız
+    kovala(`${klasor}denetle`, sarlar.flatMap((f) => [
+      [f, cagir("denetle", { yol: join(kok, f) })] as [string, unknown],
+      [`${f}#agac`, cagir("denetle", { yol: join(kok, f), agac: true })] as [string, unknown],
+    ]));
+
+    // ── tek cevaplı araçlar ve boş argüman cevapları
+    yaz(`${klasor}tek.json`, JSON.stringify({
+      graf: cagir("graf", { dizin: kok }),
+      karne: cagir("karne", { dizin: kok }),
+      iskelet: cagir("iskelet", { dizin: kok }),
+      "bos/gezin": cagir("gezin", { dizin: kok, kod: "" }),
+      "bos/etki": cagir("etki", { dizin: kok, kod: "" }),
+      "bos/sef": cagir("sef", { dizin: kok, adim: "" }),
+      "bos/bul": cagir("bul", { dizin: kok, metin: "" }),
+    }));
+  } });
 
   // ── graf: düğüm tablosu bir kez, kök başına yalnız bit dizisi ve iskelet
   const tam = grafCikar(dagGraf)!;
@@ -146,13 +178,14 @@ export async function indeksUret(ayar: UretimAyari): Promise<UretimOzeti> {
   const kapsamlar = projeKapsamlari(programlar);
   const cokProjeli = new Set(kapsamlar.map((k: { kod: string }) => k.kod)).size > 1;
   const satirlar: string[][] = [];
+  const bulY = voice("tr", names);   // dosyadaki adlar / names as in the files
   for (const [etiket, program] of programlar) {
     const projeEtiketi = cokProjeli ? (() => { const p = sahipProjeKapsami(etiket, kapsamlar)?.kod; return p ? `[${p}] ` : "[çatı] "; })() : "";
     const gez = (d: Dugum): void => {
       const p = (ad: string): string | undefined => d.parametreler.find((x) => x.ad === ad)?.deger.metin;
       const kod = p("kod");
-      const r = [sade(`${projeEtiketi}${etiket}:${d.satir}:${d.sutun}  [${d.ad}${kod ? ` ${kod}` : ""}] `)];
-      const ekle = (alan: string, v: string | undefined): void => { if (v) r.push(alan, v, kucuk(v)); };
+      const r = [sade(`${projeEtiketi}${etiket}:${d.satir}:${d.sutun}  [${bulY.type(d.ad)}${kod ? ` ${kod}` : ""}] `)];
+      const ekle = (alan: string, v: string | undefined): void => { if (v) r.push(bulY.field(alan), v, kucuk(v, names)); };
       ekle("kod", kod);
       ekle("ad", p("ne") ?? p("ad"));
       ekle("görev", d.ozellikler.find((x) => x.ad === "görev")?.deger.metin);
@@ -165,24 +198,6 @@ export async function indeksUret(ayar: UretimAyari): Promise<UretimOzeti> {
   }
   yaz("sicak/bul.json", JSON.stringify({ n: programlar.size, s: satirlar }));
   anahtar.bul = satirlar.length;
-
-  // ── denetle { yol }: deponun her .sar dosyası, ağaçlı ve ağaçsız
-  const sarlar = [...programlar.keys()].map((e) => relative(kok, resolve(kok, e))).sort();
-  kovala("denetle", sarlar.flatMap((y) => [
-    [y, cagir("denetle", { yol: join(kok, y) })] as [string, unknown],
-    [`${y}#agac`, cagir("denetle", { yol: join(kok, y), agac: true })] as [string, unknown],
-  ]));
-
-  // ── tek cevaplı araçlar ve boş argüman cevapları
-  yaz("tek.json", JSON.stringify({
-    graf: cagir("graf", { dizin: kok }),
-    karne: cagir("karne", { dizin: kok }),
-    iskelet: cagir("iskelet", { dizin: kok }),
-    "bos/gezin": cagir("gezin", { dizin: kok, kod: "" }),
-    "bos/etki": cagir("etki", { dizin: kok, kod: "" }),
-    "bos/sef": cagir("sef", { dizin: kok, adim: "" }),
-    "bos/bul": cagir("bul", { dizin: kok, metin: "" }),
-  }));
 
   // ── kanon kopyası: canlı araçlar (ogret · kavram · kurallar · siniflama · basla · bicimle · prizma · denetle { kaynak })
   const kanonKoku = resolve(ayar.kanonKoku ?? MOTOR_DEPOSU);
@@ -202,7 +217,7 @@ export async function indeksUret(ayar: UretimAyari): Promise<UretimOzeti> {
   };
   for (const k of KANON_KLASORLERI) kopyala(join(kanonKoku, k));
 
-  const meta: IndeksMeta = { surum: INDEKS_SURUMU, depo: ayar.depo, islem: ayar.islem, zaman: ayar.zaman, kova: KOVA_SAYISI };
+  const meta: IndeksMeta = { surum: INDEKS_SURUMU, depo: ayar.depo, islem: ayar.islem, zaman: ayar.zaman, kova: KOVA_SAYISI, ...(names === "en" ? { names } : {}) };
   yaz("meta.json", JSON.stringify(meta, null, 2) + "\n");
   return { anahtar, dosya, bayt };
 }
