@@ -162,7 +162,7 @@ export function blokAraliklari(satirlar: readonly string[]): BlokAraligi[] {
     while (i < m.length) {
       const k = m[i];
       if (uclu) { if (m.startsWith('"""', i)) { uclu = false; i += 3; continue; } i++; continue; }
-      if (dz) { if (k === '"') dz = false; i++; continue; }
+      if (dz) { if (k === '"') dz = false; i += k === "\\" ? 2 : 1; continue; }
       if (m.startsWith('"""', i)) { uclu = true; i += 3; continue; }
       if (k === '"') { dz = true; i++; continue; }
       if (k === "/" && m[i + 1] === "/") break;
@@ -191,6 +191,88 @@ export function blokAraliklari(satirlar: readonly string[]): BlokAraligi[] {
     if (ab >= 0) ad = m.slice(ab);
   }
   return sonuc;
+}
+
+// ── Düzenlemeden sonra yer / where a mark stands after an edit ──────────────
+
+export interface Place { readonly line: number; readonly character: number }
+export interface TextChange { readonly range: { readonly start: Place; readonly end: Place }; readonly text: string }
+
+/** Satır sonundaki bir imin düzenlemeden sonraki satırı; yeri silindiyse tanımsız. Değişiklikler VS Code'un verdiği gibi
+ *  eski metnin konumlarını taşır ve sondan başa sıralıdır.
+ *  The row of a mark at the end of a line after an edit; undefined when its place was deleted. As VS Code gives them,
+ *  the changes carry positions of the old text and come from last to first. */
+export function rowAfterEdit(mark: Place, changes: readonly TextChange[]): number | undefined {
+  let row = mark.line;
+  for (const { range: { start, end }, text } of changes) {
+    if (mark.line < start.line || (mark.line === start.line && mark.character <= start.character)) continue;
+    if (mark.line < end.line || (mark.line === end.line && mark.character < end.character)) return undefined;
+    row += text.split("\n").length - 1 - (end.line - start.line);
+  }
+  return row;
+}
+
+/** Bir sözcüğe bağlı imlerin düzenlemeden sonraki yerleri; sözcüğü artık orada olmayan im düşer.
+ *  The places of marks bound to a word after an edit; a mark whose word is gone is dropped. */
+export function wordsAfterEdit<T extends { satir: number; baslangic: number; bitis: number }>(
+  marks: readonly (T & { word: string })[], changes: readonly TextChange[], lineAt: (row: number) => string,
+): (T & { word: string })[] {
+  return marks.flatMap((mark) => {
+    const satir = rowAfterEdit({ line: mark.satir, character: mark.bitis }, changes);
+    if (satir === undefined) return [];
+    const text = lineAt(satir), first = text.length - text.trimStart().length;
+    const baslangic = [mark.baslangic, first].find((column) => text.startsWith(mark.word, column));
+    return baslangic === undefined ? [] : [{ ...mark, satir, baslangic, bitis: baslangic + mark.word.length }];
+  });
+}
+
+/** Dosya ayrıştırılamazken eldeki ızgara yazıyla kayar ve araya giren satırlarda dikey çizgi sürer. `lineAt` yeni metindir.
+ *  While the file does not parse, the last grid moves with the text, and the vertical lines go on through inserted rows.
+ *  `lineAt` reads the new text. */
+export function gridAfterEdit(grid: Izgara, changes: readonly TextChange[], lineAt: (row: number) => string): Izgara {
+  let now = grid;
+  for (const { range: { start, end }, text } of changes) {
+    const added = text.split("\n").length - 1, removed = end.line - start.line;
+    if (!added && !removed) continue;
+    // Yazının önüne giren satır, yazıyı kendisiyle birlikte aşağı iter. / A row inserted before the text pushes the text down.
+    const pushed = added > 0 && !lineAt(start.line).slice(0, start.character).trim() && lineAt(start.line + added).trim() !== "";
+    const from = pushed ? start.line - 1 : start.line, next: Izgara = new Map();
+    for (const [row, cells] of now) {
+      if (row <= from) next.set(row, cells);
+      else if (row > end.line || (pushed && row === end.line)) next.set(row + added - removed, cells);
+    }
+    const above = new Map([...(now.get(from) ?? [])].filter(([, glyph]) => glyph !== "└").map(([column]) => [column, "│"] as const));
+    if (above.size) for (let row = from + 1; row <= from + added; row++) next.set(row, above);
+    now = next;
+  }
+  return now;
+}
+
+// ── Dizgi dışında kalan yazı / the text outside quotes ──────────────────────
+
+/** Her satırın dizgi, yorum ve belge metinleri boşlukla örtülmüş kopyası; harflerin sütunu değişmez.
+ *  A copy of every line with quoted text, comments and document blocks blanked out; the columns stay the same. */
+export function outsideTexts(lines: readonly string[]): string[] {
+  let open: '"""' | "|<--" | undefined;
+  return lines.map((line) => {
+    if (!open && !line.includes('"') && !line.includes("//") && !line.includes("-->|")) return line;
+    let out = "", i = 0;
+    const blank = (to: number): void => { out += " ".repeat(to - i); i = to; };
+    const until = (end: '"""' | "|<--", from: number): void => {
+      const at = line.indexOf(end, from);
+      open = at < 0 ? end : undefined;
+      blank(at < 0 ? line.length : at + end.length);
+    };
+    if (open) until(open, 0);
+    while (i < line.length) {
+      if (line.startsWith("//", i)) blank(line.length);
+      else if (line.startsWith("-->|", i)) until("|<--", i + 4);
+      else if (line.startsWith('"""', i)) until('"""', i + 3);
+      else if (line[i] === '"') blank(i + /^"(?:\\.|[^"\\])*"?/u.exec(line.slice(i))![0].length);
+      else out += line[i++];
+    }
+    return out;
+  });
 }
 
 /** Aktif blok adayları: plan hiyerarşisinin beş düğüm türü. */

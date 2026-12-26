@@ -221,7 +221,7 @@ function kabukKur(metinOku: () => string, gorunur: { bas: number; son: number })
     setDecorations: (_tur: unknown, dekor: SahteDekor[]): void => { boyamalar.push(dekor); },
   };
   const abonelik = { dispose(): void { /* sınama kabuğu */ } };
-  let belgeDinleyici: ((olay: { document: typeof belge }) => void) | undefined;
+  let belgeDinleyici: ((olay: { document: typeof belge; contentChanges: unknown[] }) => void) | undefined;
   let kaydirmaDinleyici: ((olay: { textEditor: typeof editor }) => void) | undefined;
   const kabuk = {
     DecorationRangeBehavior: { ClosedClosed: 0 },
@@ -242,7 +242,7 @@ function kabukKur(metinOku: () => string, gorunur: { bas: number; son: number })
       },
     },
     workspace: {
-      onDidChangeTextDocument: (f: (olay: { document: typeof belge }) => void) => {
+      onDidChangeTextDocument: (f: (olay: { document: typeof belge; contentChanges: unknown[] }) => void) => {
         belgeDinleyici = f;
         return abonelik;
       },
@@ -252,7 +252,7 @@ function kabukKur(metinOku: () => string, gorunur: { bas: number; son: number })
     kabuk,
     context: { subscriptions: [], extensionUri: new SahteUri(KOK) },
     boyamalar,
-    belgeDegisti: () => belgeDinleyici?.({ document: belge }),
+    belgeDegisti: () => belgeDinleyici?.({ document: belge, contentChanges: [] }),
     kaydir: () => kaydirmaDinleyici?.({ textEditor: editor }),
   };
 }

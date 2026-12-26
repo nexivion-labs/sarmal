@@ -35,7 +35,7 @@ import { programAl } from "./onbellek.ts";   // EKL-F9-A06: paylaşımlı AST ö
 import type { Program } from "../../cekirdek/src/sozdizim.ts";
 import { isIn, onSarmalEditors, type Rows } from "./first-paint.ts";
 import { sarmalEditors } from "./visible-editors.ts";
-import { dalIzgarasi, satirDizesi, blokAraliklari, continuationColumns } from "./dallar-cekirdek.ts";   // KPS-SIR-A02: sütun yapı derinliğinden
+import { dalIzgarasi, satirDizesi, blokAraliklari, continuationColumns, rowAfterEdit, gridAfterEdit, type Izgara, type TextChange } from "./dallar-cekirdek.ts";   // KPS-SIR-A02: sütun yapı derinliğinden
 
 // Tek taban tür — glif/renk/konum her aralıkta ayrıca (renderOptions) verilir.
 const glifTuru = vscode.window.createTextEditorDecorationType({});
@@ -145,27 +145,18 @@ function wrapLinesFit(doc: vscode.TextDocument): boolean {
   return editor.get<string>("wrappingIndent") !== "none" && !editor.get<number>("letterSpacing");
 }
 
-/** Belgeyi çözümle → satır-içi kılavuz dizeleri (Flutter tekniği) + etiketler.
- *  Söz dizimi kırıksa tanımsız döner: önceki çizim kalır. / Undefined when the file does not parse: the last drawing stays. */
-export function dallariHesapla(doc: vscode.TextDocument, only?: Rows): {
-  glifler: vscode.DecorationOptions[];
-  etiketler: vscode.DecorationOptions[];
-  wrapped: Map<number, vscode.Range[]>;
-} | undefined {
-  const program: Program | undefined = programAl(doc);   // EKL-F9-A06: tek parse
-  if (!program) return undefined;
-
-  const g = dalIzgarasi(program);
-
+/** Izgarayı satır-içi kılavuz dizelerine çevirir (Flutter tekniği). / Turns the grid into the strings drawn on each row. */
+function drawGrid(doc: vscode.TextDocument, g: Izgara, only?: Rows): { glifler: vscode.DecorationOptions[]; wrapped: Map<number, vscode.Range[]> } {
   const glifler: vscode.DecorationOptions[] = [];
   const rows = new Map<number, number[]>();
   const fits = wrapLinesFit(doc);
   for (const [satır, sr] of g) {
-    if (!isIn(satır, only)) continue;
+    if (satır >= doc.lineCount || !isIn(satır, only)) continue;
     // KPS-SIR-A02: dize saf çekirdekte kurulur; az girintili düğümün dalı metnin
     // önündeki son sütuna sıkıştırılır (sınırı dallar-cekirdek.ts belgesindedir).
     const info = doc.lineAt(satır);
-    if (fits) for (const column of continuationColumns(sr, info.firstNonWhitespaceCharacterIndex)) {
+    // Boş satırda çizgiyi kesecek yazı yoktur. / An empty line has no text that could cut the line.
+    if (fits) for (const column of continuationColumns(sr, info.isEmptyOrWhitespace ? Infinity : info.firstNonWhitespaceCharacterIndex)) {
       const list = rows.get(column);
       if (list) list.push(satır); else rows.set(column, [satır]);
     }
@@ -188,7 +179,7 @@ export function dallariHesapla(doc: vscode.TextDocument, only?: Rows): {
     });
   }
   const wrapped = new Map([...rows].map(([column, list]) => [column, lineSpans(list)] as const));
-  return { glifler, etiketler: etiketleriTara(doc), wrapped };
+  return { glifler, wrapped };
 }
 
 // Her etiket artık kendi kodunu taşır ve VS Code her ayrı metin için bir stil kuralı kurar. Büyük planda yüzlerce kural
@@ -196,31 +187,59 @@ export function dallariHesapla(doc: vscode.TextDocument, only?: Rows): {
 // Every label now carries its own id, and VS Code makes one style rule per distinct text. Hundreds of rules would delay
 // the first paint of a big plan, so only the labels near the visible rows are drawn.
 const labels = new WeakMap<vscode.TextEditor, vscode.DecorationOptions[]>();
+/** Görünen satırlarla iki ekran çevresindeki imler. / The marks on the visible rows and two screens around them. */
+export function nearScreen(editor: vscode.TextEditor, marks: vscode.DecorationOptions[]): vscode.DecorationOptions[] {
+  const near = editor.visibleRanges?.map((r) => ({ from: r.start.line - 2 * (r.end.line - r.start.line + 1), to: r.end.line + 2 * (r.end.line - r.start.line + 1) }));
+  return near?.length ? marks.filter((m) => near.some((n) => m.range.start.line >= n.from && m.range.start.line <= n.to)) : marks;
+}
 function paintLabels(editor: vscode.TextEditor, all = labels.get(editor) ?? []): void {
   labels.set(editor, all);
-  const near = editor.visibleRanges?.map((r) => ({ from: r.start.line - 2 * (r.end.line - r.start.line + 1), to: r.end.line + 2 * (r.end.line - r.start.line + 1) }));
-  editor.setDecorations(etiketTuru, near?.length ? all.filter((l) => near.some((n) => l.range.start.line >= n.from && l.range.start.line <= n.to)) : all);
+  editor.setDecorations(etiketTuru, nearScreen(editor, all));
 }
 
-/** Etkin editöre dalları çizer. */
-export function dallariCiz(editor: vscode.TextEditor | undefined, rows?: Rows): void {
-  if (!editor || editor.document.languageId !== "sarmal") return;
-  const açık = vscode.workspace.getConfiguration("sarmal").get<boolean>("agacCizgileri") !== false;
-  if (!açık) {
-    editor.setDecorations(glifTuru, []);
-    paintLabels(editor, []);
-    for (const type of wrapLines.values()) editor.setDecorations(type, []);
-    return;
-  }
-  const drawing = dallariHesapla(editor.document, rows);
-  if (!drawing) return;
-  const { glifler, etiketler, wrapped } = drawing;
+const grids = new WeakMap<vscode.TextEditor, Izgara>();
+function paintGrid(editor: vscode.TextEditor, grid: Izgara, rows?: Rows): void {
+  grids.set(editor, grid);
+  const { glifler, wrapped } = drawGrid(editor.document, grid, rows);
   // Ağaç çizgileri (├─ ╰ │) her stilde çizilir (Founder 2026-10-21: "çizgiler yine
   // kaybolmuş"); tül derinlik stilinde girinti.ts yalnız zemini boyar, çizgiyi bu dosya verir.
   editor.setDecorations(glifTuru, glifler);
-  paintLabels(editor, etiketler);
   for (const column of wrapped.keys()) wrapLineType(column);
   for (const [column, type] of wrapLines) editor.setDecorations(type, wrapped.get(column) ?? []);
+}
+
+/** Dosya ayrıştırılamazken eldeki çizgiler ve etiketler yazıyla birlikte kayar; kapanışı silinen ya da başka bir yazıya dönüşen etiket
+ *  düşer. Eskiden kaydırma etiketleri eski satır numaralarına geri basıyor, hızlı yazarken geç varan bir çizim de çizgileri
+ *  yanlış satırda bırakıyordu.
+ *  While the file does not parse, the lines and labels move with the text; a label whose brace is gone is dropped. Before,
+ *  scrolling put the labels back on their old row numbers, and a drawing that arrived late left the lines on wrong rows. */
+function moveDrawing(editor: vscode.TextEditor, changes: readonly TextChange[]): void {
+  const doc = editor.document;
+  const grid = grids.get(editor);
+  if (grid) paintGrid(editor, gridAfterEdit(grid, changes, (row) => (row < doc.lineCount ? doc.lineAt(row).text : "")));
+  paintLabels(editor, (labels.get(editor) ?? []).flatMap((label) => {
+    const row = rowAfterEdit(label.range.start, changes);
+    const text = row === undefined || row >= doc.lineCount ? "" : doc.lineAt(row).text;
+    return /\}[\s,)]*$/u.test(text) ? [{ ...label, range: new vscode.Range(row!, text.length, row!, text.length) }] : [];
+  }));
+}
+
+/** Etkin editöre dalları çizer; dosya ayrıştırılamadıysa false döner. / Draws the lines; false when the file does not parse. */
+export function dallariCiz(editor: vscode.TextEditor | undefined, rows?: Rows): boolean {
+  if (!editor || editor.document.languageId !== "sarmal") return true;
+  const açık = vscode.workspace.getConfiguration("sarmal").get<boolean>("agacCizgileri") !== false;
+  if (!açık) {
+    editor.setDecorations(glifTuru, []);
+    grids.delete(editor);
+    paintLabels(editor, []);
+    for (const type of wrapLines.values()) editor.setDecorations(type, []);
+    return true;
+  }
+  const program: Program | undefined = programAl(editor.document);   // EKL-F9-A06: tek parse
+  if (!program) return false;
+  paintGrid(editor, dalIzgarasi(program), rows);
+  paintLabels(editor, etiketleriTara(editor.document));
+  return true;
 }
 
 /** Etkinleştirme: editör/belge/ayar değişimlerine bağlanır. Çizim dilden
@@ -235,7 +254,9 @@ export function dallarKaydi(context: vscode.ExtensionContext): void {
       clearTimeout(scrolling.get(e.textEditor));
       scrolling.set(e.textEditor, setTimeout(() => paintLabels(e.textEditor), 60));
     }),
-    vscode.workspace.onDidChangeTextDocument((e) => sarmalEditors(e.document).forEach((editor) => dallariCiz(editor))),
+    vscode.workspace.onDidChangeTextDocument((e) => sarmalEditors(e.document).forEach((editor) => {
+      if (!dallariCiz(editor)) moveDrawing(editor, e.contentChanges);
+    })),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("sarmal.agacCizgileri") || e.affectsConfiguration("sarmal.girintiRenkleri")
         || e.affectsConfiguration("editor.wrappingIndent") || e.affectsConfiguration("editor.letterSpacing")) paintAll();

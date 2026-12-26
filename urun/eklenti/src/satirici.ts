@@ -16,6 +16,7 @@ import { nabizAbone } from "./nabiz.ts";   // VIT-K78-A01: hata lensi TEK kalpte
 import { sorunTanilari, sorunTanilariDegisince } from "./sorun-tanilari.ts";
 // PNL-A33: satır sonu metni en çok altmış harf gösterir; sınırı ve kısaltmayı saf çekirdek taşır.
 import { kisalt } from "./sinyaller-cekirdek.ts";
+import { rowAfterEdit, type TextChange } from "./dallar-cekirdek.ts";
 
 // Kanon rozet renkleri (settings.json workbench.colorCustomizations ile aynı).
 //
@@ -83,32 +84,39 @@ function tekSatır(mesaj: string): string {
   return mesaj.replace(/\s*\n\s*/g, "  ").replace(/\s+/g, " ").trim();
 }
 
+/** Satır sonunda iletisi yazılan satırlar: her satırın en ağır Sarmal tanısı; ayar kapalıysa boştur.
+ *  The rows that show a message at their end, each with its most severe Sarmal diagnostic; empty when switched off. */
+export function inlineMessages(uri: vscode.Uri): Map<number, vscode.Diagnostic> {
+  const worst = new Map<number, vscode.Diagnostic>();
+  if (vscode.workspace.getConfiguration("sarmal").get<boolean>("satirIciTani") === false) return worst;
+  for (const t of sorunTanilari(uri)) {
+    if (!sarmalKaynakli(t.source)) continue;
+    const s = t.range.start.line;
+    const v = worst.get(s);
+    if (!v || t.severity < v.severity) worst.set(s, t);   // Error(0) < Warning(1) < Info(2)
+  }
+  return worst;
+}
+
+/** Yeni denetim gelene kadar satır sonu imleri düzenlenen yazıyla kayar; yoksa sonraki nabız onları eski satırlarına basardı.
+ *  Until the next audit the marks at line ends move with the edited text; otherwise the next pulse would put them back. */
+export function moveMarks(marks: readonly vscode.DecorationOptions[], doc: vscode.TextDocument, changes: readonly TextChange[]): vscode.DecorationOptions[] {
+  return marks.flatMap((mark) => {
+    const row = rowAfterEdit(mark.range.end, changes);
+    if (row === undefined || row >= doc.lineCount) return [];
+    const { end } = doc.lineAt(row).range;
+    return [{ ...mark, range: new vscode.Range(end, end) }];
+  });
+}
+
 /** Etkin editöre satır-içi tanıları çizer (source: "Sarmal" olanlar). */
 export function satiriciCiz(editor: vscode.TextEditor | undefined): void {
   if (!editor || editor.document.languageId !== "sarmal") return;
-  const açık = vscode.workspace.getConfiguration("sarmal").get<boolean>("satirIciTani") !== false;
-  if (!açık) {
-    editor.setDecorations(tur, []);
-    editor.setDecorations(turHataParlak, []);
-    editor.setDecorations(turHataSonuk, []);
-    hataParlakDekor = []; hataSonukDekor = [];
-    return;
-  }
-
-  const tanılar = sorunTanilari(editor.document.uri)
-    .filter((t) => sarmalKaynakli(t.source));
-
-  // Satır başına EN AĞIR tanıyı göster (errorlens deseni — satır sonu tek mesaj).
-  const enAgir = new Map<number, vscode.Diagnostic>();
-  for (const t of tanılar) {
-    const s = t.range.start.line;
-    const v = enAgir.get(s);
-    if (!v || t.severity < v.severity) enAgir.set(s, t);   // Error(0) < Warning(1) < Info(2)
-  }
-
+  // Satır başına EN AĞIR tanı gösterilir (errorlens deseni — satır sonu tek mesaj).
   const dekor: vscode.DecorationOptions[] = [];
   hataParlakDekor = []; hataSonukDekor = [];
-  for (const [satır, t] of enAgir) {
+  for (const [satır, t] of inlineMessages(editor.document.uri)) {
+    if (satır >= editor.document.lineCount) continue;   // dosya kısaldı, tanı henüz eski / the file became shorter meanwhile
     const d = düzey(t.severity);
     const satırUzunluk = editor.document.lineAt(satır).text.length;
     const tam = tekSatır(t.message);
@@ -150,6 +158,11 @@ export function satiriciKaydi(context: vscode.ExtensionContext): void {
     // Tanılar değişince (motor yeniden denetleyince) satır-içini tazele.
     sorunTanilariDegisince(() => satiriciCiz(vscode.window.activeTextEditor)),
     vscode.window.onDidChangeActiveTextEditor(satiriciCiz),
+    vscode.workspace.onDidChangeTextDocument((e) => {
+      if (e.document !== vscode.window.activeTextEditor?.document) return;
+      hataParlakDekor = moveMarks(hataParlakDekor, e.document, e.contentChanges);
+      hataSonukDekor = moveMarks(hataSonukDekor, e.document, e.contentChanges);
+    }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("sarmal.satirIciTani")) satiriciCiz(vscode.window.activeTextEditor);
     }),

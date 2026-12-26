@@ -22,6 +22,7 @@ import { GOMULU_KAYIT } from "./gomulu-kanon.ts";
 import { wordFor } from "../../cekirdek/src/vocabulary.ts";
 import { isIn, onSarmalEditors, type Rows } from "./first-paint.ts";
 import { sarmalEditors } from "./visible-editors.ts";
+import { outsideTexts } from "./dallar-cekirdek.ts";
 
 const PALET = (GOMULU_KAYIT as {
   renkPaleti?: {
@@ -61,7 +62,7 @@ const meyveCam = vscode.window.createTextEditorDecorationType({
 /** Tip açılışı: BüyükHarfle başlayan sözce + '(' — Adım( · Katman( · Karar( … */
 const TIP_DESENI = /(?<![\p{L}\p{N}_])([\p{Lu}][\p{L}\p{N}]*)\s*\(/gu;
 /** Anahtar kelime: satır başında ya da '('/','' sonrasında küçük-harfli ad + ':'
- *  (dizgi içleri elenir — anahtarlar yalnız bu üç konumda meşrudur). */
+ *  (dizgi içleri örtülüdür — anahtarlar yalnız bu üç konumda meşrudur). */
 const ANAHTAR_DESENI = /(^\s*|\(\s*|,\s*)([\p{Ll}][\p{L}\p{N}_]*)(?=\s*:)/gu;
 const FILE_WORDS = (["tr", "en"] as const).map((lang) => wordFor("dosya", "field", lang)).join("|");
 /** Meyve yolu: `dosya:` ya da `file:` parametresinin dizgi değeri (ürün 🍎 — Kod widget'ının
@@ -77,13 +78,13 @@ export function camBoya(editor: vscode.TextEditor | undefined, rows?: Rows): voi
 
   if (acik) {
     const doc = editor.document;
-    let belgeIcinde = false;   // -->| |<-- blokları belge metnidir — cam kapsül kod yüzeyine aittir
-    for (let s = 0; s < doc.lineCount; s++) {
-      const metin = doc.lineAt(s).text;
-      if (belgeIcinde) { if (metin.includes("|<--")) belgeIcinde = false; continue; }
-      if (metin.includes("-->|") && !metin.includes("|<--")) { belgeIcinde = true; }
+    // Kapsül kod yüzeyine aittir: cümle, yorum ve belge metni içindeki sözcük tip ya da alan değildir.
+    // Capsules belong to code: a word inside a sentence, a comment or a document block is no type and no field.
+    const lines = Array.from({ length: doc.lineCount }, (_, s) => doc.lineAt(s).text);
+    const code = outsideTexts(lines);
+    for (let s = 0; s < lines.length; s++) {
       if (!isIn(s, rows)) continue;
-      if (/^\s*\/\//.test(metin)) continue;   // yorum satırı cam almaz
+      const metin = code[s]!;
       for (const es of metin.matchAll(TIP_DESENI)) {
         tipler.push(new vscode.Range(s, es.index + es[0].indexOf(es[1]), s, es.index + es[0].indexOf(es[1]) + es[1].length));
       }
@@ -91,7 +92,8 @@ export function camBoya(editor: vscode.TextEditor | undefined, rows?: Rows): voi
         const bas = es.index + es[1].length;
         anahtarlar.push(new vscode.Range(s, bas, s, bas + es[2].length));
       }
-      for (const es of metin.matchAll(MEYVE_DESENI)) {
+      for (const es of lines[s]!.matchAll(MEYVE_DESENI)) {
+        if (metin[es.index] === " ") continue;
         const bas = es.index + es[0].indexOf(es[1]);
         meyveler.push(new vscode.Range(s, bas, s, bas + es[1].length));
       }

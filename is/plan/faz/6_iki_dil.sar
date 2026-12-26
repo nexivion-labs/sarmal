@@ -309,6 +309,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             Kod( kod: KOD-SNM-TEXTMATE-MINI, dosya: "urun/eklenti/sinama/textmate-mini.ts", ne: "🍎 Dilbilgisi sınamasının küçük okuyucusu" ),
             Kod( kod: KOD-SNM-IKI-DIL-ESITLIGI, dosya: "urun/eklenti/sinama/two-language-surfaces.test.ts", ne: "🍎 Aynı dosyanın iki dilde aynı göründüğünü tek tek karşılaştıran sınama" ),
             Kod( kod: KOD-SNM-HAM-SOZCUK, dosya: "urun/eklenti/sinama/raw-word.test.ts", ne: "🍎 Dosyanın diline kör kodu yakalayan sınama" ),
+            Kod( kod: KOD-SNM-EDITOR-CIZGILERI, dosya: "urun/eklenti/sinama/editor-lines.test.ts", ne: "🍎 Çizgi, etiket, kapsül ve satır sonu imlerinin yerinde kaldığını ölçen sınama" ),
             Kod( kod: KOD-SNM-ILK-BOYA, dosya: "urun/eklenti/sinama/first-paint.test.ts", ne: "🍎 Renklerin denetim turundan önce geldiğini ölçen sınama" )
           ],
           ne: "🎨 Adım, sınır, Katman, Blok ve öteki bütün ailelerin İngilizce yazımında Türkçedeki simgeyi, rengi ve yeri taşıması. Bugün aynı plan Türkçe açıldığında 74 simge, İngilizce açıldığında sıfır simge çizilir ve 36 sözcük rengini yitirir." ) {

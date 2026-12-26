@@ -17,6 +17,8 @@ import { nabizAbone, geciktir } from "./nabiz.ts";   // EKL-F9-A07/A08: tek kalp
 import { YILDIZ_METINLERI } from "./yuzey-metinleri.ts";
 // PNL-A22: tanılar editörün tanı kaynağından okunur; Sorunlar paneli kapalıyken de yıldız ve rozet çıkar.
 import { sorunTanilari, sorunTanilariDegisince } from "./sorun-tanilari.ts";
+import { inlineMessages, moveMarks } from "./satirici.ts";
+import { nearScreen } from "./dallar.ts";
 import { satirSonuSecenekleri, type SatirSonuNotu, type NabizEvresi } from "./simge-cizelgesi.ts";   // VIT-KIMLIK-A07: satır sonu notunun aile simgesi
 
 function susYap(baglam: vscode.ExtensionContext, dosya: string): vscode.TextEditorDecorationType {
@@ -26,14 +28,13 @@ function susYap(baglam: vscode.ExtensionContext, dosya: string): vscode.TextEdit
   });
 }
 
-/** Eylem-uygulanabilir satırları bulur (katlama · tablo · tanı-düzeltmeleri).
+/** Eylem-uygulanabilir satırları bulur; `textStars` yazıdan (katlama · tablo), `diagnosticStars` tanı düzeltmelerinden.
  *  Founder 2026-07-18 ("içerik zenginliği yok"): yıldız artık NEDENİNİ anlatır —
  *  üzerine gelen, önerinin ne olduğunu ve nasıl uygulanacağını okur. */
-function yildizSatirlari(doc: vscode.TextDocument): vscode.DecorationOptions[] {
-  const nedenler = new Map<number, string>();
-  const ekle = (satir: number, neden: string): void => {
-    if (!nedenler.has(satir)) nedenler.set(satir, neden);
-  };
+type Reasons = Map<number, string>;
+function textStars(doc: vscode.TextDocument): Reasons {
+  const nedenler: Reasons = new Map();
+  const ekle = (satir: number, neden: string): void => { nedenler.set(satir, neden); };
 
   for (let i = 0; i < doc.lineCount; i++) {
     const metin = doc.lineAt(i).text;
@@ -51,17 +52,15 @@ function yildizSatirlari(doc: vscode.TextDocument): vscode.DecorationOptions[] {
       }
     }
   }
-  for (const tani of sorunTanilari(doc.uri)) {
-    if (tani.code === "beceri-terfisi")
-      ekle(tani.range.start.line, YILDIZ_METINLERI.terfi);
-    else if (tani.code === "bilinmeyen-tip")
-      ekle(tani.range.start.line, YILDIZ_METINLERI.bilinmeyenTip);
+  return nedenler;
+}
+function diagnosticStars(doc: vscode.TextDocument): Reasons {
+  const reasons: Reasons = new Map();
+  for (const { code, range: { start: { line } } } of sorunTanilari(doc.uri)) {
+    const reason = code === "beceri-terfisi" ? YILDIZ_METINLERI.terfi : code === "bilinmeyen-tip" ? YILDIZ_METINLERI.bilinmeyenTip : undefined;
+    if (reason && !reasons.has(line)) reasons.set(line, reason);
   }
-  return [...nedenler.entries()].sort((a, b) => a[0] - b[0])
-    .map(([s, neden]) => ({
-      range: new vscode.Range(s, 0, s, 0),
-      hoverMessage: new vscode.MarkdownString(YILDIZ_METINLERI.ipucu(neden)),
-    }));
+  return reasons;
 }
 
 export function kuzeyYildiziKaydi(baglam: vscode.ExtensionContext): void {
@@ -90,48 +89,80 @@ export function kuzeyYildiziKaydi(baglam: vscode.ExtensionContext): void {
   const terfiSonuk  = rozet("terfiBekliyor", "sonuk");
   const uyariParlak = rozet("uyari", "parlak", { metin: YILDIZ_METINLERI.uyari, renk: R.uyari });
   const uyariSonuk  = rozet("uyari", "sonuk");
+  // Satırın sonunda iletinin kendisi yazıyorsa kelime çizilmez; iki dekor aynı yerde sırasız dizilir ve "uyarı" cümlenin
+  // sonuna yapışırdı. Simge iletinin önünde kalır.
+  // No word where the message itself stands at the end of the line: two decorations at one place have no fixed order, and
+  // "warning" stuck to the end of the sentence. The icon stays in front of the message.
+  const promotionBright = rozet("terfiBekliyor", "parlak"), warningBright = rozet("uyari", "parlak");
   const rozetIpucu  = vscode.window.createTextEditorDecorationType({});
 
-  // Yıldız satırları yalnız aralık değil, aralığa bağlı bir açıklama da taşır
-  // (yildizSatirlari her satıra "bu satırda şu öneri var" cümlesini iliştirir).
-  // Alanın türü bu yüzden DecorationOptions'tır; Range[] yazımı tür denetimini
-  // kırıyordu ve paket esbuild ile üretildiği için hata derlemede görünmüyordu.
-  let araliklar: vscode.DecorationOptions[] = [];
-  let terfiler: vscode.DecorationOptions[] = [];
-  let uyarilar: vscode.DecorationOptions[] = [];
-  let rozetIpuclari: vscode.DecorationOptions[] = [];
+  // Açıklamalar nabız atmayan ayrı dekorlarda durur; her atışta yalnız ekrandaki satırların yeri gönderilir.
+  // The explanations live in decorations that do not pulse; a beat sends only the places on screen.
+  const starHints = vscode.window.createTextEditorDecorationType({});
+  type Marks = vscode.DecorationOptions[];
+  const none = (): { stars: Marks; promotions: Marks; quietPromotions: Marks; warnings: Marks; quietWarnings: Marks } =>
+    ({ stars: [], promotions: [], quietPromotions: [], warnings: [], quietWarnings: [] });
+  let araliklar: Marks = [];   // yazıdan gelen yıldızlar / the stars that come from the text
+  let marks = none();          // tanılardan gelen imler / the marks that come from diagnostics
+  let audited = true;          // tanılar son hesaptan sonra değişti mi / new diagnostics since the last round here
   let faz = 0;         // nefes çevrimi imleci (NEFES dizisinde döner)
   let atis = true;      // rozetlerin iki-faz ritmi (metin süsleri — eski davranış)
+
+  /** Satır başına tek yıldız; yazıdan gelen neden öne geçer. / One star per row; the reason from the text comes first. */
+  const allStars = (): Marks => {
+    const rows = new Set(araliklar.map((s) => s.range.end.line));
+    return [...araliklar, ...marks.stars.filter((s) => !rows.has(s.range.end.line))].sort((a, b) => a.range.end.line - b.range.end.line);
+  };
+  let scrolling: ReturnType<typeof setTimeout> | undefined;
 
   const boya = (): void => {
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document.languageId !== "sarmal") return;
+    const draw = (on: vscode.TextEditorDecorationType, off: readonly vscode.TextEditorDecorationType[], list: Marks): void => {
+      for (const type of off) editor.setDecorations(type, []);
+      editor.setDecorations(on, nearScreen(editor, list));
+    };
     // yıldız: aktif nefes fazı çizilir, kalan fazlar temizlenir (tek yıldız, yumuşak geçiş)
-    for (const sus of [parlak, orta, sonuk]) editor.setDecorations(sus, []);
-    editor.setDecorations(NEFES[faz], araliklar);
-    editor.setDecorations(atis ? terfiParlak : terfiSonuk, terfiler);
-    editor.setDecorations(atis ? terfiSonuk : terfiParlak, []);
-    editor.setDecorations(atis ? uyariParlak : uyariSonuk, uyarilar);
-    editor.setDecorations(atis ? uyariSonuk : uyariParlak, []);
+    const phase = NEFES[faz]!;
+    draw(phase, [parlak, orta, sonuk].filter((type) => type !== phase), allStars().map(({ range }) => ({ range })));
+    const pulse = (bright: vscode.TextEditorDecorationType, quiet: vscode.TextEditorDecorationType, dim: vscode.TextEditorDecorationType, list: Marks, quietList: Marks): void => {
+      draw(bright, [], atis ? list : []);
+      draw(quiet, [], atis ? quietList : []);
+      draw(dim, [], atis ? [] : [...list, ...quietList]);
+    };
+    pulse(terfiParlak, promotionBright, terfiSonuk, marks.promotions, marks.quietPromotions);
+    pulse(uyariParlak, warningBright, uyariSonuk, marks.warnings, marks.quietWarnings);
   };
 
   const hesapla = (): void => {
     const editor = vscode.window.activeTextEditor;
-    if (!editor || editor.document.languageId !== "sarmal") { araliklar = []; terfiler = []; uyarilar = []; rozetIpuclari = []; return; }
-    araliklar = yildizSatirlari(editor.document);
-    terfiler = []; uyarilar = []; rozetIpuclari = [];
-    const gorulen = new Set<number>();
-    for (const tani of sorunTanilari(editor.document.uri)) {
-      const satir = tani.range.start.line;
-      if (gorulen.has(satir)) continue;
-      const satirAraligi = editor.document.lineAt(satir).range;
-      // Rozet satır sonundaki boş aralığa oturur; ipucu bütün satırda kalır.
-      const rozetYeri: vscode.DecorationOptions = { range: new vscode.Range(satirAraligi.end, satirAraligi.end) };
-      const ipucu: vscode.DecorationOptions = { range: satirAraligi, hoverMessage: new vscode.MarkdownString(tani.message) };
-      if (tani.code === "beceri-terfisi") { terfiler.push(rozetYeri); rozetIpuclari.push(ipucu); gorulen.add(satir); }
-      else if (tani.severity === vscode.DiagnosticSeverity.Warning) { uyarilar.push(rozetYeri); rozetIpuclari.push(ipucu); gorulen.add(satir); }
+    if (!editor || editor.document.languageId !== "sarmal") { araliklar = []; marks = none(); return; }
+    const doc = editor.document;
+    const at = (row: number): vscode.DecorationOptions => { const { end } = doc.lineAt(row).range; return { range: new vscode.Range(end, end) }; };
+    const star = ([row, reason]: [number, string]): vscode.DecorationOptions => ({ ...at(row), hoverMessage: new vscode.MarkdownString(YILDIZ_METINLERI.ipucu(reason)) });
+    araliklar = [...textStars(doc)].map(star);
+    if (audited) {
+      audited = false;
+      marks = none();
+      const inline = inlineMessages(doc.uri);
+      const hints: Marks = [];
+      const gorulen = new Set<number>();
+      marks.stars = [...diagnosticStars(doc)].filter(([row]) => row < doc.lineCount).map(star);
+      for (const tani of sorunTanilari(doc.uri)) {
+        const satir = tani.range.start.line;
+        const promotion = tani.code === "beceri-terfisi";
+        if (satir >= doc.lineCount || gorulen.has(satir) || !(promotion || tani.severity === vscode.DiagnosticSeverity.Warning)) continue;
+        gorulen.add(satir);
+        // Rozet satır sonundaki boş aralığa oturur; ipucu bütün satırda kalır.
+        hints.push({ range: doc.lineAt(satir).range, hoverMessage: new vscode.MarkdownString(tani.message) });
+        const message = inline.get(satir);
+        if (message?.severity === vscode.DiagnosticSeverity.Error) continue;   // hata iletisinin önünde uyarı imi durmaz / no warning mark before an error
+        if (promotion) (message ? marks.quietPromotions : marks.promotions).push(at(satir));
+        else (message ? marks.quietWarnings : marks.warnings).push(at(satir));
+      }
+      editor.setDecorations(rozetIpucu, hints);
     }
-    editor.setDecorations(rozetIpucu, rozetIpuclari);
+    editor.setDecorations(starHints, allStars().map(({ range: { end }, hoverMessage }) => ({ range: new vscode.Range(end.line, 0, end.line, 0), hoverMessage })));
     boya();
   };
 
@@ -145,12 +176,26 @@ export function kuzeyYildiziKaydi(baglam: vscode.ExtensionContext): void {
     kalp, bekletici,
     // Çizgi ve kapsüllerden sonra; bkz. first-paint.ts. Eski dosyanın satırları yeni dosyada nabız atmasın.
     // After the lines and capsules; the rows of the old file must not pulse in the new one meanwhile.
-    vscode.window.onDidChangeActiveTextEditor(() => { araliklar = []; terfiler = []; uyarilar = []; setTimeout(hesapla, 100); }),
+    vscode.window.onDidChangeActiveTextEditor(() => { araliklar = []; marks = none(); audited = true; setTimeout(hesapla, 100); }),
     vscode.workspace.onDidChangeTextDocument((e) => {
-      if (e.document === vscode.window.activeTextEditor?.document) bekletici.cagir();
+      if (e.document !== vscode.window.activeTextEditor?.document) return;
+      // Tanılar yeni denetime kadar eski satırları söyler; imler o zamana kadar yazıyla kayar.
+      // Until the next audit the diagnostics name old rows; the marks move with the text meanwhile.
+      const moved = (list: Marks): Marks => moveMarks(list, e.document, e.contentChanges);
+      araliklar = moved(araliklar);
+      marks = { stars: moved(marks.stars), promotions: moved(marks.promotions), quietPromotions: moved(marks.quietPromotions), warnings: moved(marks.warnings), quietWarnings: moved(marks.quietWarnings) };
+      bekletici.cagir();
     }),
-    sorunTanilariDegisince(() => bekletici.cagir()),
+    vscode.window.onDidChangeTextEditorVisibleRanges((e) => {
+      if (e.textEditor !== vscode.window.activeTextEditor) return;
+      clearTimeout(scrolling);
+      scrolling = setTimeout(boya, 60);
+    }),
+    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration("sarmal.satirIciTani")) { audited = true; hesapla(); } }),
+    sorunTanilariDegisince(() => { audited = true; bekletici.cagir(); }),
+    { dispose: () => clearTimeout(scrolling) },
     parlak, orta, sonuk, terfiParlak, terfiSonuk, uyariParlak, uyariSonuk, rozetIpucu,
+    promotionBright, warningBright, starHints,
   );
   hesapla();
 }

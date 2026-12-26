@@ -32,6 +32,7 @@
 
 import type * as vscode from "vscode";
 import { GOMULU_KAYIT } from "./gomulu-kanon.ts";
+import { wordsAfterEdit } from "./dallar-cekirdek.ts";
 import type { Program, Dugum } from "../../cekirdek/src/sozdizim.ts";
 import {
   adimDurumu, durumTuret, adimDurumlariTopla, kapsayiciEvre,
@@ -490,6 +491,27 @@ export function eksenDekorKararlari(
   return kararlar;
 }
 
+/** Editörde duran simgeler: ağaç yokken yazıyla kayarlar, yoksa geç varan bir çizim onları yanlış satırda bırakırdı.
+ *  The icons of each editor: without a tree they move with the text; a drawing that arrived late left them on wrong rows. */
+function heldIcons<T extends { satir: number; baslangic: number; bitis: number }>() {
+  const icons = new WeakMap<vscode.TextEditor, (T & { word: string })[]>();
+  const reader = (doc: vscode.TextDocument) => (row: number): string => (row < doc.lineCount ? doc.lineAt(row).text : "");
+  return {
+    of(editor: vscode.TextEditor, fresh: readonly T[] | undefined): readonly T[] | undefined {
+      if (!fresh) return icons.get(editor);
+      const text = reader(editor.document);
+      icons.set(editor, fresh.map((k) => ({ ...k, word: text(k.satir).slice(k.baslangic, k.bitis) })));
+      return fresh;
+    },
+    move(editors: readonly vscode.TextEditor[], { document, contentChanges }: vscode.TextDocumentChangeEvent): void {
+      for (const editor of editors) {
+        const marks = icons.get(editor);
+        if (marks && editor.document === document) icons.set(editor, wordsAfterEdit<T>(marks, contentChanges, reader(document)));
+      }
+    },
+  };
+}
+
 /**
  * Eksen simge dekorasyonunun yaşam döngüsü. Tek dekorasyon türü açılışta
  * kurulur; simge farkı satır-başına renderOptions ile verilir (satirici
@@ -528,15 +550,15 @@ export function eksenDekorKaydi(
     width: "1em", height: "1em", margin: "0 0.4em 0 0",
   });
 
+  const held = heldIcons<EksenDekorKarari>();
   const boya = (editor: vscode.TextEditor): void => {
     if (editor.document.languageId !== "sarmal") return;
-    // Yarım kalmış bir satır simgeleri silmesin: ağaç yoksa eldeki çizim kalır.
-    // A half-typed line must not wipe the icons: without a tree the last drawing stays.
+    // Yarım kalmış bir satır simgeleri silmesin: ağaç yoksa eldeki simgeler yazıyla kaymış yerlerine çizilir.
+    // A half-typed line must not wipe the icons: without a tree the last ones are drawn where the text took them.
     const program = programAl(editor.document);
-    if (!program) return;
-    const dekor: vscode.DecorationOptions[] = eksenDekorKararlari(
-      editor.document.getText(), program,
-    ).map((k) => {
+    const marks = held.of(editor, program && eksenDekorKararlari(editor.document.getText(), program));
+    if (!marks) return;
+    const dekor: vscode.DecorationOptions[] = marks.map((k) => {
       const cift = simgeUri(k.tip, k.evre);
       return {
         range: new kabuk.Range(k.satir, k.baslangic, k.satir, k.bitis),
@@ -555,6 +577,7 @@ export function eksenDekorKaydi(
     kabuk.window.onDidChangeVisibleTextEditors(gorunenleriBoya),
     kabuk.workspace.onDidChangeTextDocument((olay) => {
       if (olay.document.languageId !== "sarmal") return;
+      held.move(kabuk.window.visibleTextEditors, olay);
       if (zamanlayici !== undefined) clearTimeout(zamanlayici);
       zamanlayici = setTimeout(() => { zamanlayici = undefined; gorunenleriBoya(); }, gecikmeMs);
     }),
@@ -611,6 +634,12 @@ export const PARAMETRE_ANLAMI: AnlamRengi = "duz";
 export function parametreSvgVaryanti(simge: SatirSimgesi, tema: SimgeTemasi): string {
   return satirSvgVaryanti(simge, PARAMETRE_ANLAMI, tema);
 }
+
+/** Simge girintinin son iki harfine çizilir ve yer kaplamaz: eksi pay genişliğini geri alır, hizalı değer sütunu düz kalır.
+ *  Ölçü, soldaki bağlantı çizgisine değmeyecek kadardır.
+ *  The icon is drawn into the last two letters of the indentation and takes no room: the negative margin gives its width
+ *  back, so an aligned value column stays straight. It is just small enough not to touch the connection line beside it. */
+export const FIELD_ICON_BOX = { width: "0.85em", height: "0.85em", margin: "0 0.14em 0 -0.99em" } as const;
 
 /** Satır aralığı — 0 tabanlı, iki uç dahil. */
 export interface SatirAraligi {
@@ -717,7 +746,7 @@ export function parametreDekorKaydi(
     if (!s) {
       const ek = (tema: SimgeTemasi): vscode.ThemableDecorationAttachmentRenderOptions => ({
         contentIconPath: kabuk.Uri.joinPath(context.extensionUri, parametreSvgVaryanti(simge, tema)),
-        width: "1em", height: "1em", margin: "0 0.4em 0 0",
+        ...FIELD_ICON_BOX,
       });
       s = { light: { before: ek("acik") }, dark: { before: ek("koyu") } };
       secenekBellek.set(simge, s);
@@ -725,6 +754,7 @@ export function parametreDekorKaydi(
     return s;
   };
 
+  const held = heldIcons<ParametreDekorKarari>();
   const boya = (editor: vscode.TextEditor, tetik: DekorOlcumu["tetik"]): void => {
     const belge = editor.document;
     if (belge.languageId !== "sarmal") return;
@@ -734,12 +764,12 @@ export function parametreDekorKaydi(
       belge.lineCount,
     );
     const program = programAl(belge);
-    if (!program) return;   // eldeki çizim kalır / the last drawing stays
-    const kararlar = parametreDekorKararlari(
+    const kararlar = held.of(editor, program && parametreDekorKararlari(
       program,
       (n) => (n >= 0 && n < belge.lineCount ? belge.lineAt(n).text : undefined),
       araliklar,
-    );
+    ));
+    if (!kararlar) return;
     editor.setDecorations(tur, kararlar.map((k) => ({
       range: new kabuk.Range(k.satir, k.baslangic, k.satir, k.bitis),
       renderOptions: secenek(k.simge),
@@ -771,6 +801,7 @@ export function parametreDekorKaydi(
     }),
     kabuk.workspace.onDidChangeTextDocument((olay) => {
       if (olay.document.languageId !== "sarmal") return;
+      held.move(kabuk.window.visibleTextEditors, olay);
       if (belgeZamanlayici !== undefined) clearTimeout(belgeZamanlayici);
       belgeZamanlayici = setTimeout(() => { belgeZamanlayici = undefined; gorunenleriBoya("belge"); }, gecikmeMs);
     }),
