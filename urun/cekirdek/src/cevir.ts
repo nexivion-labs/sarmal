@@ -56,6 +56,8 @@ export interface DilSozlugu {
    * taşır. Tamamlama ve imza yardımı İngilizce dilde bu haneyi gösterir.
    */
   semaAlani?: Record<string, Record<string, string>>;
+  /** `parametre` ve `deger` içinde kanon şemasında yaşamayan sözcükler ve kökenleri. / Words no canon schema lists, with their origin. */
+  beyondCanon?: { parametre: Record<string, "engine" | "observed">; deger: Record<string, Record<string, "engine" | "observed">> };
 }
 let _dil: DilSozlugu | undefined;
 function dilSozlugu(): DilSozlugu {

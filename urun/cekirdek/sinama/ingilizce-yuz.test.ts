@@ -85,7 +85,7 @@ test("ad jetonu: kaynak kipi dosyadaki adı, çeviri kipi sözlüğün karşıl�
   assert.equal(adJetonlariniCoz(metin, "en", "kaynak"),
     "An Adım wraps Katman nodes through `bağımlı:`; an AltKatman has revize and a Blok.");
   assert.equal(adJetonlariniCoz(metin, "en", "ceviri"),
-    "A Step wraps Layers through `dependsOn:`; a Sublayer has revised and a Block.");
+    "A Step wraps Layers through `dependsOn:`; a Sublayer has superseded and a Block.");
   assert.equal(adJetonlariniCoz("jetonsuz metin", "en", "kaynak"), "jetonsuz metin");
 });
 

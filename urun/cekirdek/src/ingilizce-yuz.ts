@@ -78,7 +78,9 @@ const SIRADAN_INGILIZCE = new Set(["Run", "Runs", "Text", "Texts", "Row", "Rows"
   "Insight", "Experiment", "Orchestration", "Loop", "Workflow", "Mechanism", "Screen", "Screens", "Component",
   "Components", "Infrastructure", "Migration", "Eval", "Taxonomy", "AppBar", "TextField",
   "Checkbox", "Dropdown", "Toast", "Animation", "Scheduler", "Constitution", "Technology", "Technologies", "Data",
-  "Trigger", "Triggers", "Hook", "Hooks", "Theme", "Themes"]);
+  "Trigger", "Triggers", "Hook", "Hooks", "Theme", "Themes",
+  // "Google Business Profile" bir ürün adıdır. / A product name.
+  "Profile", "Profiles"]);
 
 /** Dosyada yazılan bir adın Türkçe çoğul ve hâl ekli biçimi ("Katmanlar", "Blokları"). */
 const COGUL_EKI = /^(?:lar|ler)(?:ı|i|ın|in|a|e|da|de|dan|den|la|le)?$/u;
@@ -97,7 +99,14 @@ let _evren: AdEvreni | undefined;
 /** Dosyada yazılabilen Türkçe adlar ve onların İngilizce karşılıkları — sözlükten. */
 function adEvreni(): AdEvreni {
   if (_evren) return _evren;
-  const s = dilSozluguAl();
+  const whole = dilSozluguAl();
+  // Bu eski ölçer yalnız kanonun adlarını bilir; yeni sözcükler iki yüz ölçerinindir (mixed-language.ts).
+  // This old meter knows only the names of the canon; the newer words belong to mixed-language.ts.
+  const beyond = whole.beyondCanon;
+  const without = <T>(table: Record<string, T>, names: Record<string, unknown> | undefined): Record<string, T> =>
+    Object.fromEntries(Object.entries(table).filter(([name]) => !names || !(name in names)));
+  const s = { ...whole, parametre: without(whole.parametre, beyond?.parametre),
+    deger: Object.fromEntries(Object.entries(whole.deger).map(([field, table]) => [field, without(table, beyond?.deger[field])])) };
   const turkce = new Set<string>([
     ...Object.keys(s.widget), ...Object.keys(s.kenar), ...Object.keys(s.parametre), ...Object.keys(s.aileAdi ?? {}),
     ...Object.values(s.deger).flatMap((m) => Object.keys(m).map((k) => k.replace(/^\*/u, ""))),
