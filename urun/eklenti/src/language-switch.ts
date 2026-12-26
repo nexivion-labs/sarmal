@@ -415,7 +415,7 @@ export class LanguageSwitch implements vscode.Disposable {
   }
 
   private keepTime(): void {
-    if (this.waiting.size === 0 && this.unmeasured.size === 0) { clearInterval(this.timer); this.timer = undefined; return; }
+    if (this.closed || (this.waiting.size === 0 && this.unmeasured.size === 0)) { clearInterval(this.timer); this.timer = undefined; return; }
     this.timer ??= setInterval(() => { if (!this.visit) void this.revisit(); }, 1_000);
   }
 
@@ -589,7 +589,10 @@ export class LanguageSwitch implements vscode.Disposable {
 
   private async showFiles(files: readonly { path: string; note: string }[]): Promise<void> {
     const picked = await vscode.window.showQuickPick(
-      files.map((f) => ({ label: basename(f.path), description: vscode.workspace.asRelativePath(f.path), detail: f.note || undefined, path: f.path })),
+      files.map((f) => {
+        const label = basename(f.path), where = vscode.workspace.asRelativePath(f.path);
+        return { label, description: where === label ? undefined : where, detail: f.note || undefined, path: f.path };   // kökteki dosyanın adı bir kez yazılır / the name of a file at the root is written once
+      }),
       { title: this.texts.filesTitle, matchOnDescription: true });
     if (picked) await vscode.window.showTextDocument(vscode.Uri.file(picked.path), { preview: true });
   }

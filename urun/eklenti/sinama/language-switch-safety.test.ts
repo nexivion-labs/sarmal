@@ -644,6 +644,62 @@ test("the result names the real reason for a file that was left", { skip: proces
   assert.doesNotMatch(EN.leftOut(2, "tr", ["no-space"]) + TR.leftOut(2, "en", ["no-space"]), /without loss|kayıpsız/u);
 });
 
+test("a template with places to fill in is no broken file: it stays as it is, nobody is asked to correct it, and git takes it without a word", async () => {
+  const template = `Karar( kod: {{KOD}}-1, ad: "{{AD}}", durum: kilitli ) {\n    gerekçe: "bir"\n}\n`, files = { ...FILES, "sablon/karar.sar": template };
+  const repo = Repo.create(files), s = await agree(repo.root);
+  assert.match(texts()[0]!, /\n3 \.sar files are written in Turkish\./u);
+  assert.deepEqual(texts().slice(1), ["3 files are now in English."]);
+  assert.equal(shown[1]!.kind, "info");
+  assert.deepEqual([repo.read("sablon/karar.sar"), repo.dirty()], [template, ""]);
+  await s.translateCommand();
+  assert.equal(texts().at(-1), EN.already("a"));
+
+  const commit = (from: string, to: string): string => { repo.edit("sablon/karar.sar", from, to); return repo.try(["commit", "-qam", "template"]).err; };
+  assert.equal(commit(`"bir"`, `"iki"`), "");
+  // İngilizce yazılan sözcük ya da gerçek bir hata yine bildirilir. / A word typed in English, or a real error, is still reported.
+  assert.match(commit("durum: kilitli", "status: kilitli"), /syntax error/u);
+  assert.equal(commit("status: kilitli", "durum: kilitli"), "");
+  assert.match(commit(`"iki"`, `"iki`), /syntax error/u);
+  assert.equal(commit(`"iki`, `"iki"`), "");
+  await switchTo(s, "tr");
+  assert.equal(texts().at(-1), "3 dosya artık Türkçe.");
+  assertAtHome(repo, { ...files, "sablon/karar.sar": template.replace("bir", "iki") });
+
+  // Yerleri doldurulsa da okunamayan dosya kırıktır. / A file that cannot be read even with its places filled is broken.
+  freshEditor();
+  const broken = Repo.create({ ...FILES, "sablon/karar.sar": template.replace(`"bir"`, `"bir`) });
+  await agree(broken.root, PLAN, EN.showFiles);
+  assert.match(texts()[1]!, /1 file was left in Turkish because it has a syntax error\./u);
+  // Listede kökteki dosyanın adı iki kez yazılmaz. / In the list the name of a file at the root is not written twice.
+  assert.deepEqual(editor.picked.map((p) => p.description), ["sablon/karar.sar", undefined, "is/crooked.sar", PLAN]);
+});
+
+test("a window that waits for an unsaved file stops its clock when it closes, also while git measures", async (t) => {
+  const start = globalThis.setInterval, stop = globalThis.clearInterval, clocks = new Set<NodeJS.Timeout>();
+  t.after(() => { globalThis.setInterval = start; globalThis.clearInterval = stop; });
+  globalThis.setInterval = ((run: () => void, ms: number) => { const clock = start(run, ms); if (ms === 1_000) clocks.add(clock); return clock; }) as typeof setInterval;
+  globalThis.clearInterval = ((clock: NodeJS.Timeout) => { clocks.delete(clock); stop(clock); }) as typeof clearInterval;
+
+  const repo = Repo.create(FILES), s = openWindow([repo.root]);
+  show(repo.root, PLAN, { text: plan("P1").replace("İş 1", "yeni"), dirty: true });
+  answers.push(EN.translate);
+  await s.look(true);
+  await settle(20);
+  assert.equal(clocks.size, 1);
+  s.dispose();
+  assert.equal(clocks.size, 0);
+
+  // Pencere, git'in kilidi beklenirken kapanır. / The window closes while git's lock is waited for.
+  let fail = (): void => {}, measuring = false;
+  const next = openWindow([repo.root], { ...gitFilterWith(OPTIONS), refresh: () => new Promise((_, reject) => { measuring = true; fail = () => { reject(new Error("could not lock config file")); }; }) });
+  const measured = next.measureAgain(join(repo.root, PLAN));
+  assert.ok(measuring);
+  next.dispose();
+  fail();
+  await measured;
+  assert.equal(clocks.size, 0);
+});
+
 test("a new version of the program is put in place without a word; a lost one comes back; the sentence about commits is true", async () => {
   const repo = Repo.create(FILES), next = join(LAB, "next-program.js");
   (await agree(repo.root)).dispose();

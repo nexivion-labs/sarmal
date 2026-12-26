@@ -164,6 +164,15 @@ function translate(text: string, lang: Lang): string | undefined {
   return undefined;
 }
 
+/**
+ * Doldurulacak yerleri {{ }} olan şablonun, o yerler doldurulmuş gibi okunan hâli; şablon değilse tanımsız. Şablonda düzeltilecek bir hata yoktur.
+ * A template with places to fill in, {{ }}, read as if they were filled; undefined for any other file. There is no error to correct in a template.
+ */
+export function filledTemplate(text: string): string | undefined {
+  const filled = text.replace(/\{\{[^{}\n]*\}\}/gu, (place) => "X".repeat(place.length));
+  return filled !== text && translateText(text, "tr").error && !translateText(filled, "tr").error ? filled : undefined;
+}
+
 const CLOSERS: Partial<Record<BelirtecTuru, BelirtecTuru>> = { "parenAç": "parenKapa", "süsAç": "süsKapa", "köşeAç": "köşeKapa" };
 
 /** Kırık dosyada hatadan önce kesin okunan sözcükler ve hatanın satırı. / The words read for certain before the error of a broken file, and the line of the error. */

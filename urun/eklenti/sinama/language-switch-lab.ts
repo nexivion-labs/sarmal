@@ -2,7 +2,7 @@
 //   Gerçek git, gerçek süzgeç ve gerekirse ikinci bir süreç; yalnız editör sahtedir. / Real git, the real filter and, where needed, a second process; only the editor is a fake.
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Uri } from "./kabuk-kur.ts";
 import { closeEditors, openDocument, type LiveDocument } from "./editor-simulation.ts";
@@ -26,7 +26,7 @@ export interface Shown { kind: "info" | "warning" | "error"; text: string; butto
 export const shown: Shown[] = [];
 /** Sıradaki cevaplar: düğme metni ya da o an koşup düğmeyi söyleyen işlev. / The next answers: a button text, or a function that runs then and tells the button. */
 export const answers: (string | undefined | (() => string | undefined))[] = [];
-export const editor = { language: "en" as Lang, storage: "", bar: "", picked: [] as { description: string; detail?: string }[], onProgress: undefined as ((text: string) => void) | undefined };
+export const editor = { language: "en" as Lang, storage: "", bar: "", picked: [] as { description?: string; detail?: string }[], onProgress: undefined as ((text: string) => void) | undefined };
 
 /** Düğmesini adıyla anan her cümlede o düğme bulunmalıdır; bulunmayanlar burada toplanır. / A sentence that names a button must have it; those that do not are collected here. */
 export const missingButtons: string[] = [];
@@ -48,6 +48,7 @@ w["withProgress"] = async (_: unknown, work: (r: unknown) => Promise<unknown>) =
 w["createStatusBarItem"] = () => { let text = ""; return { set text(t: string) { text = t; }, show() { editor.bar = text; }, hide() { editor.bar = ""; }, dispose() { editor.bar = ""; } }; };
 w["showQuickPick"] = async (items: typeof editor.picked) => { editor.picked = items; return undefined; };
 const ws = workspace as unknown as Record<string, unknown>;
+ws["asRelativePath"] = (path: string) => relative((workspace.workspaceFolders as { uri: Uri }[])[0]!.uri.fsPath, path);
 ws["findFiles"] = async () => (workspace.workspaceFolders as { uri: Uri }[]).flatMap((f) =>
   (readdirSync(f.uri.fsPath, { recursive: true }) as string[]).filter((n) => /_(?:anadizin|main)\.sar$/u.test(n) && !/(^|\/)\./u.test(n)).map((n) => Uri.file(join(f.uri.fsPath, n))));
 

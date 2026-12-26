@@ -19,7 +19,8 @@ import { dirname, join, resolve } from "node:path";
 import type { Readable } from "node:stream";
 import { belirtecMemosuyla } from "../../cekirdek/src/belirtec.ts";
 import { findSourceLanguage } from "../../cekirdek/src/file-language.ts";
-import { hasConflictMarkers, otherLanguage, parses, projectOf, sameExceptSpaces, toRepository, toWorking, withLineEndsOf, withoutCarriageReturns } from "./git-filter-core.ts";
+import { translateText } from "../../cekirdek/src/translate-text.ts";
+import { filledTemplate, hasConflictMarkers, otherLanguage, parses, projectOf, sameExceptSpaces, toRepository, toWorking, withLineEndsOf, withoutCarriageReturns } from "./git-filter-core.ts";
 import type { Base, FilterProject } from "./git-filter-core.ts";
 import { needsFilter, settingsOf } from "./working-tree-record.ts";
 
@@ -374,7 +375,9 @@ async function serve(folder: string, tree: string): Promise<void> {
     }
     const usable = process.env["SARMAL_RESTORE_LANGUAGE"] === "1" ? bases.filter((b) => (findSourceLanguage(b) ?? project.repository) === project.repository) : bases;
     const result = cleanText(text, project, usable, known);
-    if (result.left.length > 0 && project.view !== project.repository) {
+    // Deponun dilindeki şablonda çevrilecek söz yoktur. / In a template in the language of the repository there is nothing to translate.
+    const template = result.left.length > 0 ? filledTemplate(result.text) : undefined;
+    if (result.left.length > 0 && project.view !== project.repository && !(template !== undefined && translateText(template, project.repository).edits.length === 0)) {
       const lines = result.left.slice(0, 5).join(", ") + (result.left.length > 5 ? " …" : "");
       process.stderr.write(project.view === "en"
         ? `sarmal: ${path}: syntax error, these lines could not be translated and are stored as typed: ${lines}\n`

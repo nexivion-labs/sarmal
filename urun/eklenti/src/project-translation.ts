@@ -33,7 +33,7 @@ import { findSourceLanguage } from "../../cekirdek/src/file-language.ts";
 import { translateText, type TextEdit } from "../../cekirdek/src/translate-text.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
 import { spellings } from "./file-words.ts";
-import { sameExceptSpaces, withLineEndsOf, withoutCarriageReturns, type Untouched } from "./git-filter-core.ts";
+import { filledTemplate, sameExceptSpaces, withLineEndsOf, withoutCarriageReturns, type Untouched } from "./git-filter-core.ts";
 import { Knowledge, storedForm } from "./git-filter-program.ts";
 import { languageVotes, repositoryLanguage } from "./git-filter.ts";
 import {
@@ -242,10 +242,10 @@ export async function surveyProject(project: LanguageProject, language: Lang, st
     for (const path of await sarFiles(project, except)) {
       await breathe();
       try {
-        const bytes = readFileSync(path), own = findSourceLanguage(decode(bytes)?.text ?? "");
+        const bytes = readFileSync(path), text = decode(bytes)?.text ?? "", own = findSourceLanguage(text);
         if (own === language) result.already++;
         else if (own !== undefined && language === home && (homes.of(path) === own || homes.leaves(path, bytes, own))) result.others++;
-        else if (own !== undefined) result.files++;
+        else if (own !== undefined && filledTemplate(text) === undefined) result.files++;
       } catch { /* okunamayan dosya / an unreadable file */ }
     }
     return result;
@@ -433,7 +433,12 @@ async function carryOut(request: TranslationRequest): Promise<TranslationResult>
       if (unsaved && disk && plan(path, disk.text, mark).kind !== "same") waiting.add(path);
       if (next.kind === "same") { if (resumed && !homes.leaves(path, bytes) && findSourceLanguage(text) === language) earlier.push(path); return; }
       const reason = next.kind === "leave" ? next.reason : blockedBy(path);
-      if (reason) { left.set(path, reason); if (!homeward && LASTING.has(reason)) note(path, bytes, findSourceLanguage(text)); return; }
+      if (reason) {
+        if (!homeward && LASTING.has(reason)) note(path, bytes, findSourceLanguage(text));
+        // Şablon olduğu gibi kalır ve anılmaz: kullanıcının düzelteceği bir şey yoktur. / A template stays as it is and is not mentioned: there is nothing for the user to correct.
+        if (homeward || reason !== "syntax" || filledTemplate(text) === undefined) left.set(path, reason);
+        return;
+      }
       const file = { path, before: text, after: (next as { text: string }).text, mark, unsaved }, edits = (next as { edits: TextEdit[] }).edits;
       if (next.keep || !switched) copies.keep(path, Buffer.from(mark + text), Buffer.from(mark + file.after));
       const outcome = await put(host, project, file, bytes, edits);
