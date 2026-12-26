@@ -33,7 +33,7 @@ function sunucuAraclari(dil: "tr" | "en") {
   return (JSON.parse(ham.trim()) as { result: { tools: ReturnType<typeof mcpAracSemalari> } }).result.tools;
 }
 
-test("CDL-A05 nöbeti: 18 araç/34 parametre eksiksiz çevrilir; kimlik ve şema sabit kalır; mutasyon yakalanır", () => {
+test("CDL-A05 nöbeti: 18 araç/35 parametre eksiksiz çevrilir; kimlik ve şema sabit kalır; mutasyon yakalanır", () => {
   // Tek dil kaynağı: yalnız SARMAL_DIL etkilidir; LANG ikinci kapı değildir.
   assert.equal(etkinCiktiDili({}), "tr");
   assert.equal(etkinCiktiDili({ LANG: "en_US.UTF-8" }), "tr");
@@ -48,7 +48,7 @@ test("CDL-A05 nöbeti: 18 araç/34 parametre eksiksiz çevrilir; kimlik ve şema
       (toplam, arac) => toplam + Object.keys(arac.inputSchema.properties).length,
       0,
     ),
-    34,   // GOC-A10: dogus aracına tur ve proje parametreleri eklendi (32 → 34)
+    35,   // GOC-A10: dogus aracına tur ve proje parametreleri eklendi (32 → 34) · IKD-DIL-A06: dogus aracına lang (34 → 35)
   );
 
   const tr = mcpAracSemalari("tr", BAGLAM);
@@ -64,7 +64,7 @@ test("CDL-A05 nöbeti: 18 araç/34 parametre eksiksiz çevrilir; kimlik ve şema
     kavram: ["kelime", "baglam"],
     karne: ["dizin"],
     basla: ["tur"],
-    dogus: ["hedef", "tur", "ad", "proje"],   // GOC-A10: tür sorusu ve ilk proje adı
+    dogus: ["hedef", "tur", "ad", "proje", "lang"],   // GOC-A10: tür sorusu ve ilk proje adı
     graf: ["dizin", "kok"],
     gezin: ["kod", "dizin"],
     denetle: ["kaynak", "yol", "dizin", "agac"],
@@ -112,15 +112,17 @@ test("CDL-A05 nöbeti: 18 araç/34 parametre eksiksiz çevrilir; kimlik ve şema
     assert.ok(en[i].description.trim(), `${en[i].name} İngilizce açıklaması boş`);
     assert.doesNotMatch(tr[i].description, yonlendirmeKalibi, `${tr[i].name} Türkçe açıklaması davranış buyruğu taşıyor`);
     assert.doesNotMatch(en[i].description, yonlendirmeKalibi, `${en[i].name} İngilizce açıklaması davranış buyruğu taşıyor`);
-    assert.deepEqual(Object.keys(tr[i].inputSchema.properties), beklenenParametreler[tr[i].name]);
-    assert.deepEqual(Object.keys(en[i].inputSchema.properties), beklenenParametreler[en[i].name]);
+    // IKD-DIL-A05: her araç isteğe bağlı `lang` girdisi taşır; öteki girdi adları değişmez. / Every tool also takes `lang`.
+    assert.deepEqual(Object.keys(tr[i].inputSchema.properties), [...new Set([...beklenenParametreler[tr[i].name]!, "lang"])]);
+    assert.deepEqual(Object.keys(en[i].inputSchema.properties), [...new Set([...beklenenParametreler[en[i].name]!, "lang"])]);
     assert.deepEqual(tr[i].inputSchema.required, beklenenZorunlu[tr[i].name]);
     assert.deepEqual(en[i].inputSchema.required, beklenenZorunlu[en[i].name]);
     for (const parametreAdi of Object.keys(tr[i].inputSchema.properties)) {
       const trParametre = tr[i].inputSchema.properties[parametreAdi];
       const enParametre = en[i].inputSchema.properties[parametreAdi];
       assert.equal(enParametre.type, trParametre.type);
-      assert.deepEqual(enParametre.enum, trParametre.enum);
+      // IKD-DIL-A05: kapalı değerler okuyanın dilinde listelenir, sayıları ve sıraları aynıdır. / Closed values are listed for the reader.
+      assert.equal(enParametre.enum?.length, trParametre.enum?.length);
       assert.ok(enParametre.description.trim(), `${en[i].name}.${parametreAdi} İngilizce tarifi boş`);
     }
   }
@@ -130,7 +132,9 @@ test("CDL-A05 nöbeti: 18 araç/34 parametre eksiksiz çevrilir; kimlik ve şema
   const sunucuEn = sunucuAraclari("en");
   assert.deepEqual(sunucuEn.map((a) => a.name), sunucuTr.map((a) => a.name));
   assert.match(sunucuTr.find((a) => a.name === MCP_ARAC_ADI.sef)!.description, /Bir Adım KOD'u/u);
-  assert.match(sunucuEn.find((a) => a.name === MCP_ARAC_ADI.sef)!.description, /Builds ŞEF's/u);
+  assert.match(sunucuEn.find((a) => a.name === MCP_ARAC_ADI.sef)!.description, /Builds the orchestrator's/u);
+  assert.deepEqual(sunucuTr.find((a) => a.name === "durum-guncelle")!.inputSchema.properties["durum"]!.enum, ["beklemede", "geliştirmede", "tamamlandı", "doğrulanmamış", "bloklu"]);
+  assert.deepEqual(sunucuEn.find((a) => a.name === "durum-guncelle")!.inputSchema.properties["durum"]!.enum, ["pending", "in-progress", "done", "unverified", "blocked"]);
 
   // Mutasyon kanıtı ①: araç açıklamasının en hanesi düşerse nöbet yolu gösterir.
   const sef = MCP_ARAC_METINLERI[MCP_ARAC_ADI.sef];
@@ -218,7 +222,7 @@ test("HST-MTR-A17 · araç metinleri ve hata cümleleri örnek olarak somut bir 
   assert.deepEqual(ornekKodlari("✖ kod gerekli (ör. ABC-XYZ-A01)."), ["ABC-XYZ-A01"]);
 });
 
-test("HST-MTR-A17 · kalıp iki dilde aynıdır ve yalnız ASCII harf taşır", () => {
+test("HST-MTR-A17 · kalıp iki dilde aynı biçimdedir ve yalnız ASCII harf taşır", () => {
   const tr = new Map(mcpAracSemalari("tr", BAGLAM).map((s) => [s.name, s]));
   const en = new Map(mcpAracSemalari("en", BAGLAM).map((s) => [s.name, s]));
   // Kod kalıbı yer tutucu taşıyan ve tireyle bölünen sözcedir (`<ONEK>-<KONU>`);
@@ -230,7 +234,9 @@ test("HST-MTR-A17 · kalıp iki dilde aynıdır ve yalnız ASCII harf taşır", 
     const yuzler: [string, string][] = [[s.description, en.get(ad)!.description]];
     for (const [p, v] of Object.entries(s.inputSchema.properties)) yuzler.push([v.description, en.get(ad)!.inputSchema.properties[p]!.description]);
     for (const [t, e] of yuzler) {
-      assert.deepEqual(kaliplar(t), kaliplar(e), `${ad}: Türkçe ve İngilizce kalıplar ayrışıyor`);
+      // IKD-DIL-A05: yer tutucunun sözcüğü okuyanın dilindedir, biçimi aynıdır. / The placeholder words follow the reader, the form is the same.
+      const inEnglish = (k: string): string => k.replaceAll("<ONEK>", "<PREFIX>").replaceAll("<KONU>", "<TOPIC>");
+      assert.deepEqual(kaliplar(t).map(inEnglish), kaliplar(e), `${ad}: Türkçe ve İngilizce kalıplar ayrışıyor`);
       for (const k of kaliplar(t)) {
         sayi++;
         assert.match(k, /^[\x21-\x7e]+$/u, `${ad}: kalıp ASCII dışı harf taşıyor: ${k}`);

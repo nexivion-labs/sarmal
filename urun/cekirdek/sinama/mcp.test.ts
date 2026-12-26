@@ -12,6 +12,10 @@ import { hostname, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Dil makineye bağlı kalmasın: sunucu dili her çağrıda okur (reader-language.ts).
+// The answer must not depend on the machine: the server reads the language on every call.
+process.env["SARMAL_DIL"] = "tr";
+
 const MCP = fileURLToPath(new URL("../src/mcp.ts", import.meta.url));
 const KAYIT = fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url));
 

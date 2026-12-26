@@ -32,7 +32,7 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `oz/siniflama/kayit.json` | `ca343d8457c895a47d5bd95357245afe1215444787fb3affed66ba5c66885eda` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
-| `urun/cekirdek/src/mcp-metinleri.ts` | `cc57bb2fa7b8c303466bb03a93c0a21baab54fdebaa60bb1e20157ac5783b557` |
+| `urun/cekirdek/src/mcp-metinleri.ts` | `c415cd474b7830870eb6265174123e1564b3d724afef0053626927a4b278d648` |
 | `urun/cekirdek/src/dil-baglami.ts` | `37212e330b73a9cf577f69ecab5134bab257b1c6403f03e169e2df5467980f69` |
 | `urun/eklenti/package.nls.tr.json` | `710c3906fd42650e902ef1ae1e86ce7d8c6b92e1a2224857a7f89eda4f2b522e` |
 | `urun/eklenti/package.nls.json` | `81ff58445c4c5e08328449c702c1157c209f8a597589b6c5cff18611bb7eaeb5` |

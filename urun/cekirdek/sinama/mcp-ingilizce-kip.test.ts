@@ -108,7 +108,11 @@ test("MGZ-A11 nöbeti ①: İngilizce kipte öğretim yüzleri dosyada bulunmaya
       kusurlar.push(...adKusurlari(`${a.name}.title`, a.title), ...adKusurlari(`${a.name}.description`, a.description));
       for (const [p, s] of Object.entries(a.inputSchema.properties)) kusurlar.push(...adKusurlari(`${a.name}.${p}`, s.description));
     }
-    cagrilar.forEach(([ad, args], i) => kusurlar.push(...adKusurlari(`${ad}${JSON.stringify(args)}`, en.cevaplar[i]!)));
+    // IKD-DIL-A06 · yeni kural: doğuş rehberi, şablonlar ve doğuş aracı İngilizce okuyana İngilizce dosyanın adlarını
+    // öğretir, çünkü doğan dosya artık İngilizcedir. Bu yüzleri birth-english.test.ts yeni kuralla ölçer.
+    // The new rule: the birth guide, the templates and the birth tool teach the names of the English file, because the
+    // new file is English now. birth-english.test.ts measures these surfaces with the new rule.
+    cagrilar.forEach(([ad, args], i) => ad === "basla" || ad === "dogus" || kusurlar.push(...adKusurlari(`${ad}${JSON.stringify(args)}`, en.cevaplar[i]!)));
     // İngilizce kipteki doğuş aracının yazdığı ajan dil bağlamı (AGENTS.md) da bir öğretim yüzüdür.
     const baglam = readFileSync(join(kok, "yeni", "AGENTS.md"), "utf8");
     assert.match(baglam, /^# Sarmal Language Context/u, "İngilizce kipteki doğuş İngilizce dil bağlamı yazmadı");

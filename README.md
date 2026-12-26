@@ -180,10 +180,10 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
 The expected output has 18 lines, one per tool: 15 tools only read and 3 tools write to disk.
 
 ```text
-sef             read-only  Build Adım briefing
+sef             read-only  Build a step briefing
 ogret           read-only  Teach Sarmal
 kavram          read-only  Look up a concept
-karne           read-only  Read the Etmen report card
+karne           read-only  Read the agent report card
 basla           read-only  Request the birth guide and a template
 dogus           writes     Write the birth package to disk
 graf            read-only  Read the project graph
@@ -197,7 +197,7 @@ etki            read-only  Read the impact analysis
 bul             read-only  Search node text
 bicimle         read-only  Format the source
 prizma          read-only  Project the source to another surface
-durum-guncelle  writes     Write an Adım's status
+durum-guncelle  writes     Write a step's status
 ```
 
 3. Connect a client. For Claude Code, run the two commands below in the folder you want to work in, with the absolute path of your clone. The server name must come before `-e`, because `-e` takes every word after it as an environment variable. Nothing needs to be added inside the clone itself, because its `.mcp.json` already registers the server with Turkish texts and `claude` asks once for approval on first start.

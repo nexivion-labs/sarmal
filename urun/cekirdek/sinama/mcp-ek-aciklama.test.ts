@@ -34,6 +34,10 @@ import {
   type McpMetinKatalogu,
 } from "../src/mcp-metinleri.ts";
 
+// Dil makineye bağlı kalmasın: sunucu dili her çağrıda okur (reader-language.ts).
+// The answer must not depend on the machine: the server reads the language on every call.
+process.env["SARMAL_DIL"] = "tr";
+
 const MCP = fileURLToPath(new URL("../src/mcp.ts", import.meta.url));
 const BAGLAM: McpMetinBaglami = {
   kuralBolumleri: ["dil", "mimari"],
@@ -189,7 +193,7 @@ test("EKL-F6-A03 nöbeti ②: ek açıklama tools/list telinde iki yerde de yay�
   const en = mcpAracSemalari("en", BAGLAM);
   assert.deepEqual(tr.map((a) => a.name), en.map((a) => a.name));
   assert.equal(tr.find((a) => a.name === MCP_ARAC_ADI.durumGuncelle)!.title, "Adım durumunu yaz");
-  assert.equal(en.find((a) => a.name === MCP_ARAC_ADI.durumGuncelle)!.title, "Write an Adım's status");
+  assert.equal(en.find((a) => a.name === MCP_ARAC_ADI.durumGuncelle)!.title, "Write a step's status");
   for (let i = 0; i < tr.length; i++) {
     assert.deepEqual(tr[i].annotations.readOnlyHint, en[i].annotations.readOnlyHint);
     assert.deepEqual(tr[i].annotations.destructiveHint, en[i].annotations.destructiveHint);

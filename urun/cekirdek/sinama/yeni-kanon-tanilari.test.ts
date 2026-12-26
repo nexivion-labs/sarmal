@@ -39,6 +39,10 @@ import type { Program } from "../src/sozdizim.ts";
 import type { Siniflama } from "../src/siniflama.ts";
 import type { Tani } from "../src/tani.ts";
 
+// Dil makineye bağlı kalmasın: sunucu dili her çağrıda okur (reader-language.ts).
+// The answer must not depend on the machine: the server reads the language on every call.
+process.env["SARMAL_DIL"] = "tr";
+
 const SNF_YOL = fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url));
 const SNF: Siniflama = JSON.parse(readFileSync(SNF_YOL, "utf8"));
 

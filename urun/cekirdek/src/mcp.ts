@@ -51,10 +51,10 @@ import { dogusEksikTanilari, anadizinBul, adAlaniKapisi, yolTuru } from "./denet
 import { siniflamaYukle, siniflamaOrtuMerge, siniflamaOrtuYukle, type Siniflama } from "./siniflama.ts";
 import { ogretKarti, dogusAnlatisi } from "./ogret.ts";   // davranış-katmanı turu: öğretim kapısı — CLI ile aynı kaynak (YUZ-1.2)
 import { beceriKartiBul } from "./beceri-karti.ts";   // BKM-DNT-A16: konu kartı araması tek gövdeden okunur
-import { programHaritasi, baglamMontajla, promptUret, tokenSay, kavramVerisiYukle, referansDosyalariniDogrula } from "./sef.ts";
+import { programHaritasi, baglamAdi, baglamMontajla, conceptFamily, promptUret, tokenSay, kavramVerisiYukle, referansDosyalariniDogrula } from "./sef.ts";
 import { karneRaporu } from "./karne.ts";   // EMJ-A05: karne raporu yüzü
-import { cevir, dilHanesi, etkinCiktiDili, sozlukDuzYazisi } from "./cevir.ts";
-import { MCP_ARAC_ADI, MCP_KOK_DISI_NOTU, MCP_SUNUCU_TALIMATI, mcpAracSemalari } from "./mcp-metinleri.ts";
+import { cevir } from "./cevir.ts";
+import { canonicalTemplateKind, MCP_ARAC_ADI, MCP_KOK_DISI_NOTU, MCP_SUNUCU_TALIMATI, mcpAracSemalari, templateKind, type McpAracSemasi } from "./mcp-metinleri.ts";
 import { tazeKaynak } from "./taze-kaynak.ts";   // BKM-MCP-A02: çağrı anında mühür karşılaştırması
 import { agacYüz } from "./agac.ts";   // ağaç-yüzü turu: MCP yüzü aynı ağaç üreticisini çağırır (YUZ-1.1)
 import { dagKur, dugumYokMetni } from "./dag.ts";
@@ -76,6 +76,13 @@ import {
 import { uzakKipMi, uzakKokleri } from "./uzak/kip.ts";   // uzak kip: Workers yüzünde stdio döngüsü kurulmaz
 import type { Dugum } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
+import { sourceLanguage } from "./file-language.ts";
+import { findProjectLanguage } from "./project-language.ts";
+import { readerLanguage, type Environment } from "./reader-language.ts";
+import { familyName, namesInProse, schemaText, schemaView } from "./schema-view.ts";
+import { translateText } from "./translate-text.ts";
+import { canonicalOf, toLower, wordFor } from "./vocabulary.ts";
+import { voice, type Voice } from "./voice.ts";
 
 // ── sabitler ─────────────────────────────────────────────────────────────────
 const SUNUCU = { name: "sarmal", version: "0.16.0" };  // 0.16.0: EKL-F6-A07 dizin oturumdan türer (dizin isteyen araçlarda alan zorunlu değil; verilmezse oturumun çalışma dizini kullanılır, kök dışı dizin cevabın ilk cümlesinde bildirilir). 0.15.0: initialize yanıtı sunucu talimatı taşıyor (instructions — ajan araçları ÖNCE kullansın, Founder 2026-09-02). 0.14.0: GOC-A10 dogus aracı tür sorusu (tur · proje alanları, tur yoksa yazmadan sorar). 0.13.0: MIM-1.2 nazik rejim (tarih güçlü tavsiye — doğuş rehberi ④ + ogret kartı; sahte-faz kalktı). 0.12.0: zaman-ekseni turu zaman bağı öğretimi (mevsim:/planlanmamış: — ogret kartı + doğuş rehberi ④ tam-zincir düzeltmesi: bayat 'rütbe-atlama serbest' kalktı). 0.11.0: davranış-katmanı turu ogret beceri-dağıtımı + 17 araca NE ZAMAN cümlesi (18 araç). 0.10.0: EMJ-A05 karne aracı (17 araç) — onaylı ⭐ skalası + kadro dökümü. 0.9.0: KVR-A09 kavram (16). 0.8.0: DPK-A02 dogus (15). 0.7.0: GBR-A04/#7 iskelet (14). 0.6.0: BKM-MCP-A01 (6)
@@ -123,18 +130,37 @@ for (const dosya of readdirSync(YASA_KOK)) {
   }
 }
 
-// tools/list okuma yüzü tek katalogdan ve tek dil kapısından kurulur.
-// Şema tipleri/enumlar/required alanları kanonik kaynaklarından aynı biçimde akar.
-const MCP_DILI = etkinCiktiDili();
+// ── CEVABIN DİLİ / THE LANGUAGE OF AN ANSWER ─────────────────────────────────
+//   Dil sunucu açılırken değil, HER ÇAĞRIDA okunur; ayar değişince yeniden başlatmak gerekmez. Cümle okuyanın
+//   (reader-language.ts), adlar sözü edilen projenin dilindedir. `isle` baştan sona eşzamanlıdır, bu yüzden o anki
+//   çağrının sesi modülde durabilir; iki çağrı birbirine karışmaz.
+//   The language is read for EVERY CALL, not when the server starts, so a change needs no restart. The sentence is in the
+//   reader's language and the names are in the project's. `isle` is synchronous from start to end, so the voice of the
+//   current call can live in the module; two calls never mix.
+let current: Voice = voice("tr");
+const y = (tr: string, en: string): string => current(tr, en);
+
+/** Uzak sunucuda kendi makinesinin ev klasörü ve VS Code ayarı okuyana ait değildir. / On a remote server the machine's own settings are not the reader's. */
+const readerEnvironment = (): Environment => (uzakKipMi() ? { SARMAL_DIL: process.env["SARMAL_DIL"] } : process.env);
+
 /**
- * MGZ-A11 · İngilizce yüzün tek ilkesi (Founder hükmü 2026-10-10 · 2026-10-16):
- * araç çıktısının düzyazısı seçilen dilde konuşur ve dosyadaki gerçek Türkçe
- * adları (tip, kenar, alan, enum değeri, araç adı) aynen anar. Türkçe hane
- * kanonik yüzdür ve bu yardımcıdan geçtiği için baytı değişmez.
+ * Çağrının sesi: `folder` sözü edilen klasör, `requested` çağrının `lang` girdisidir. Doğuran araçlarda (`teaches`) dosya
+ * henüz yoktur; okuyan hangi dildeyse adlar da o dildedir.
+ * The voice of a call. For the tools that teach or write new files (`teaches`) no file exists yet, so the names are in the reader's language too.
  */
-const y = (tr: string, en: string): string => dilHanesi({ tr, en }, MCP_DILI);
+function voiceFor(folder: string | undefined, requested: unknown, teaches = false): Voice {
+  const project = folder === undefined ? undefined : findProjectLanguage(folder);
+  const lang = readerLanguage({ argument: typeof requested === "string" ? requested : undefined, environment: readerEnvironment(), project });
+  return voice(lang, teaches ? lang : project ?? lang);
+}
+const TEACHING_TOOLS: ReadonlySet<unknown> = new Set([MCP_ARAC_ADI.basla, MCP_ARAC_ADI.dogus, MCP_ARAC_ADI.ogret]);
+/** Yalnız adların dili değişir: tek bir kaynağa bakan araçlarda ad o kaynağın dilindedir. / Names follow the given source. */
+function speakAbout(source: string): void {
+  current = voice(current.lang, sourceLanguage(source, current.names));
+}
+
 /** Tanının okuma yüzü — Türkçe kipte tanıya dokunulmaz, İngilizce kipte çekirdeğin İngilizce hanesi seçilir. */
-const taniYuzu = (t: Tani): Tani => (MCP_DILI === "tr" ? t : taniDilineCevir(t, MCP_DILI));
+const taniYuzu = (t: Tani): Tani => (current.lang === "tr" ? t : taniDilineCevir(t, current.lang));
 /** Altında .sar bulunmayan dizinin iletisi — beş araç aynı cümleyi kurar. */
 const bosDizinMetni = (dizin: string): string => y(`✖ '${dizin}' altında .sar bulunamadı — dizin bir çalışma-alanı kökü olmalı.`,
   `✖ No .sar file was found under '${dizin}' — dizin must be a workspace root.`);
@@ -159,13 +185,16 @@ function yurutucuTemasi(dizin: string, adim: string, arac: "sef" | "durum-guncel
   });
 }
 
-const MCP_ARAC_SEMALARI = mcpAracSemalari(MCP_DILI, {
-  kuralBolumleri: Object.keys(KURAL_DOSYALARI),
-  sablonTurleri: sablonTurleri(),
-  adimDurumlari: guncelSnf().semalar?.["Adım"]?.enum?.durum ?? [],
-}).map((a) => YURUTUCU_IZI && a.name === MCP_ARAC_ADI.sef
-  ? { ...a, annotations: { ...a.annotations, readOnlyHint: false, destructiveHint: false } }
-  : a);
+/** tools/list yüzü: okuyanın diliyle ve güncel kanonla her istekte kurulur. / Built for every request, for the reader. */
+function toolSchemas(): readonly McpAracSemasi[] {
+  return mcpAracSemalari(current.lang, {
+    kuralBolumleri: Object.keys(KURAL_DOSYALARI),
+    sablonTurleri: sablonTurleri(),
+    adimDurumlari: guncelSnf().semalar?.["Adım"]?.enum?.durum ?? [],
+  }, current.names).map((a) => YURUTUCU_IZI && a.name === MCP_ARAC_ADI.sef
+    ? { ...a, annotations: { ...a.annotations, readOnlyHint: false, destructiveHint: false } }
+    : a);
+}
 // ── JSON-RPC tipleri (yalın) ────────────────────────────────────────────────
 export interface Istek {
   jsonrpc?: string;
@@ -193,14 +222,14 @@ export function denetleAraci(kaynak: string, etkinSnf: Siniflama = guncelSnf(), 
     // Geçilmezse bu iki hüküm YALNIZ bu yüzeyde susar ve yüzler arasında tanı
     // farkı doğar — bu hâl `tanı-yüzü-uyumsuz` hükmünün yasakladığı durumdur.
     // MGZ-A11: İngilizce kipte çekirdeğin İngilizce tanı metinleri kullanılır (eklentiyle aynı hane).
-    tanilar = dogrula(program, etkinSnf, undefined, kaynak, MCP_DILI === "tr" ? undefined : { dil: MCP_DILI });
+    tanilar = dogrula(program, etkinSnf, undefined, kaynak, current.lang === "tr" ? undefined : { dil: current.lang });
     // doğuş-rehberi turu: proje bağlamı YOKSA (anadizinsiz kaynak/dizin) doğuş-eksik
     // bekçisi de koşar — plan boş tarlaya yazılıyorsa tek-dosya yüzü artık susmaz.
     if (dogusBaglami === "yok") tanilar.push(...dogusEksikTanilari(program).map(taniYuzu));
   } catch (e) {
     if (e instanceof SozDizimHatasi) {
       // Söz dizim hatası da bir tanıdır — ajan aynı kanaldan görsün.
-      tanilar = [taniDilineCevir(sozDizimTanisi(e), MCP_DILI)];
+      tanilar = [taniDilineCevir(sozDizimTanisi(e), current.lang)];
     } else throw e;
   }
   const hata = tanilar.filter((t) => t.duzey === "hata").length;
@@ -226,12 +255,12 @@ function anadizinVarMi(kok?: string): boolean {
  *  2026-07-14: ajan tek-dosya `denetle` "temiz"ini PROJE-yeşili sandı → ana-yok +
  *  17 kayıp-yapı kaçtı, "bitti" dedi). Kaynak bir projenin parçasıysa (anadizin
  *  up-tree bulundu) sonuç MUTLAKA proje denetimine yükseltmeyi dayatır. */
-const PROJE_UYARISI = y(
+const projectWarning = (): string => y(
   "⚠️ TEK-DOSYA sınırı (A7): bu sonuç PROJE-yeşili DEĞİL — ana-yok · kayıp-yapı · " +
   "kırık-referans · DAG/döngü · disk-mutabakat BURADA KOŞMAZ. 'Bitti/temiz' demeden " +
   "ÖNCE MUTLAKA `denetle-proje { dizin }` koş; TAM hüküm yalnız oradan alınır.",
-  "⚠️ SINGLE-FILE boundary (A7): this result is NOT a project-wide green — `ana-yok` · `kayıp-yapı` · " +
-  "`kırık-referans` · DAG/cycle · disk agreement DO NOT RUN HERE. Before you say done or clean, " +
+  "⚠️ SINGLE-FILE boundary (A7): this result is NOT a project-wide green — missing root file · `missing-structure` · " +
+  "`broken-reference` · DAG/cycle · disk agreement DO NOT RUN HERE. Before you say done or clean, " +
   "ALWAYS run `denetle-proje { dizin }`; the FULL verdict comes only from there.");
 
 /** Tanıları ajanın okuyabileceği Türkçe metne çevirir (CLI raporla ile aynı ruh).
@@ -240,24 +269,24 @@ const PROJE_UYARISI = y(
 export function taniMetni(s: DenetimSonucu, projedeMi = false): string {
   if (s.tanilar.length === 0) {
     return projedeMi
-      ? y(`✅ Tek-dosya temiz — .sar Sınıflama'ya (SNF-0) uygun.\n${PROJE_UYARISI}`,
-        `✅ Single file clean — the .sar source conforms to the SNF-0 type canon.\n${PROJE_UYARISI}`)
+      ? y(`✅ Tek-dosya temiz — .sar Sınıflama'ya (SNF-0) uygun.\n${projectWarning()}`,
+        `✅ Single file clean — the .sar source conforms to the SNF-0 type canon.\n${projectWarning()}`)
       : y("✅ Drift yok — .sar Sınıflama'ya (SNF-0) uygun.", "✅ No drift — the .sar source conforms to the SNF-0 type canon.");
   }
   const im = (d: string): string => (d === "hata" ? "✖" : d === "uyarı" ? "⚠" : "ℹ");
   const satirlar = s.tanilar.map((t) => {
     const konum = t.satir > 0 ? ` ${t.satir}:${t.sutun}` : "";
     const oneri = t.oneri ? `\n   ↳ ${t.oneri}` : "";
-    return `${im(t.duzey)}${konum} [${t.kod}] ${t.mesaj}${oneri}`;
+    return `${im(t.duzey)}${konum} [${current.diagnostic(t.kod)}] ${t.mesaj}${oneri}`;
   });
   // YUZ-3.2 çapraz-yönlendirme: ajanın ⌘+tık'ı, az önce okuduğu çıktının içindeki
   // davettir — tanıda geçen bir KOD'a bakmanın kısa yolu burada söylenir.
   const govde = y(`── DENETİM (${s.ozet.hata} hata · ${s.ozet.uyari} uyarı) ──`,
     `── CHECK (${s.ozet.hata} errors · ${s.ozet.uyari} warnings) ──`) + `\n${satirlar.join("\n")}` +
     y(`\n🧭 Tanıda geçen bir KOD'un tanımına/atıflarına gitmek için: gezin { kod, dizin } (F12'nin ajan hâli).`,
-      `\n🧭 To open the definition and references of a \`kod\` named in a diagnostic: gezin { kod, dizin } (the agent counterpart of F12).`);
+      `\n🧭 To open the definition and references of a node named in a diagnostic: gezin { kod, dizin } (the agent counterpart of F12).`);
   // Projede kısmi (tek-dosya) tanı listesi de tam-hüküm SANILMASIN.
-  return projedeMi ? `${govde}\n${PROJE_UYARISI}` : govde;
+  return projedeMi ? `${govde}\n${projectWarning()}` : govde;
 }
 
 // ── araç: kurallar (yasa/kanon külliyatı) ───────────────────────────────────
@@ -279,7 +308,10 @@ function kurallarAraci(kategori?: string): { metin: string; isError: boolean } {
     };
   }
   try {
-    const govde = dosya ? readFileSync(YASA_KOK + dosya, "utf8") : "";
+    // Kanon Türkçe yaşar; İngilizce projede dilin sözcükleri çevrilir, hüküm cümleleri yazıldığı gibi kalır.
+    // The canon lives in Turkish; for an English project the words of the language are converted, its sentences are not.
+    const ham = dosya ? readFileSync(YASA_KOK + dosya, "utf8") : "";
+    const govde = dosya?.endsWith(".sar") && current.names === "en" ? translateText(ham, "en").text : ham;
     const baslik = dosya
       ? `── 📜 yasa/kanon/${dosya} ──\n\n`
       : y(`── 📜 yasa/kanon — kanon bölümleri (bölüm adına "kategori" ver) ──\n`,
@@ -306,7 +338,7 @@ function kurallarAraci(kategori?: string): { metin: string; isError: boolean } {
               if (tani) {
                 const kodlar = (tani.tur === "liste" ? (tani.ogeler ?? []) : [tani])
                   .map((x) => x.metin).filter(Boolean);
-                if (kodlar.length) baglar.push(`  ${kod} → ${kodlar.join(" · ")}`);
+                if (kodlar.length) baglar.push(`  ${kod} → ${kodlar.map((k) => current.diagnostic(k!)).join(" · ")}`);
               }
             }
             for (const c of n.cocuklar) gez(c);
@@ -317,7 +349,7 @@ function kurallarAraci(kategori?: string): { metin: string; isError: boolean } {
       ek += y(`\n\n── 🔗 KURAL↔KAPI HARİTASI (motordan türetildi) ──\n` +
         `Bağlı: ${baglar.length}/${toplam} kural (tanı: kenarı — iddialar sicilde doğrulanır; bağsız kural kâğıtta kalmış niyettir)\n`,
       `\n\n── 🔗 RULE↔GATE MAP (derived from the engine) ──\n` +
-        `Bound: ${baglar.length}/${toplam} Kural nodes (the \`tanı:\` edge — claims are verified in the registry; an unbound rule is an intention left on paper)\n`) +
+        `Bound: ${baglar.length}/${toplam} ⟦Kural|s⟧ (the \`⟦tanı⟧:\` edge — claims are verified in the registry; an unbound rule is an intention left on paper)\n`) +
         baglar.join("\n");
     }
     return { metin: baslik + govde + ek, isError: false };
@@ -327,66 +359,77 @@ function kurallarAraci(kategori?: string): { metin: string; isError: boolean } {
 }
 
 // ── araç: siniflama (SNF-0 kanonu) ──────────────────────────────────────────
-function siniflamaAraci(tip?: string): { metin: string; yapisal: unknown; isError: boolean } {
+function siniflamaAraci(tipHam?: string): { metin: string; yapisal: unknown; isError: boolean } {
   // BKM-MCP-A02: ham kayıt çağrı başında BİR kez tazelenir ve o anlık görüntü
   // gövde boyunca paylaşılır; tek cevabın içinde iki farklı şema sürümü olamaz.
   const snfHam = guncelSnfHam();
+  const v = current;
+  const names = (list: readonly string[]): string => list.map(v.type).join(" · ");
+  const tip = tipHam === undefined ? undefined : canonicalOf(tipHam, "type") ?? tipHam;
   const tipler: Array<{ ad: string; aile: string; ne: string; caprazRoller?: string[] }> = snfHam.widgetTipleri ?? [];
   if (tip) {
     const t = tipler.find((x) => x.ad === tip);
     if (!t) {
       // en yakın adı öner (basit içerme — ajan yazım hatasını hızlı düzeltsin)
-      const yakin = tipler.filter((x) => x.ad.toLocaleLowerCase("tr").includes(tip.toLocaleLowerCase("tr"))).map((x) => x.ad);
+      const yakin = tipler.map((x) => v.type(x.ad)).filter((ad) => toLower(ad, v.names).includes(toLower(tip, v.names)));
       return {
-        metin: y(`✖ Bilinmeyen tip: "${tip}".${yakin.length ? ` Şunu mu demek istedin: ${yakin.join(" · ")}?` : ""}`,
-          `✖ Unknown tip: "${tip}".${yakin.length ? ` Did you mean: ${yakin.join(" · ")}?` : ""}`),
+        metin: y(`✖ Bilinmeyen tip: "${tipHam}".${yakin.length ? ` Şunu mu demek istedin: ${yakin.join(" · ")}?` : ""}`,
+          `✖ Unknown tip: "${tipHam}".${yakin.length ? ` Did you mean: ${yakin.join(" · ")}?` : ""}`),
         yapisal: null,
         isError: true,
       };
     }
     // doğuş-rehberi turu: şema NORMALİZE kanondan gider — enum'da `*` görünmez (ajan `durum: *beklemede`
     // kopyalamasın), varsayılan ayrı `varsayilan` alanı olarak zaten şemada görünür.
-    const sema = guncelSnf().semalar?.[t.ad] ?? snfHam.semalar?.[t.ad] ?? null;
-    const icerebilir = snfHam.izinliSarma?.[t.ad] ?? null;
+    const sema = schemaView(t.ad, guncelSnf().semalar?.[t.ad] ?? snfHam.semalar?.[t.ad] ?? null, v);
+    const icerebilir = (snfHam.izinliSarma?.[t.ad] as string[] | undefined) ?? null;
     const konabilir = Object.entries(snfHam.izinliSarma ?? {})
       .filter(([, cocuklar]) => (cocuklar as string[]).includes(t.ad))
       .map(([e]) => e);
     const yuzey = (snfHam.yuzeyKurali?.duzen ?? []).includes(t.ad)
-      ? y("düzen (yüzey ağacında çocuk sarar)", "`düzen` (wraps children in the surface tree)")
+      ? y("düzen (yüzey ağacında çocuk sarar)", "a layout (it wraps children in the surface tree)")
       : (snfHam.yuzeyKurali?.yaprak ?? []).includes(t.ad)
-        ? y("yaprak (çocuk sarmaz)", "`yaprak` (wraps no children)")
+        ? y("yaprak (çocuk sarmaz)", "a leaf (it wraps no children)")
         : null;
     // TIP-1.16 çapraz rol indeksi: tip ana ailesini korur, çapraz rol sorgusunda da
     // bulunur (örn. Sözleşme → yuzey+arkayuz). Kaynak: kayit.json widgetTipleri[].caprazRoller.
-    const detay = { tip: t.ad, aile: t.aile, caprazRoller: t.caprazRoller ?? null, ne: t.ne, sema, icerebilir, konabilir, yuzeyKurali: yuzey, ortakEnum: snfHam.ortakEnum ?? null };
+    const family = familyName(t.aile, v);
+    const ne = namesInProse(v.prose("widgetNe", t.ad, t.ne), v);
+    const detay = {
+      tip: v.type(t.ad), aile: family, caprazRoller: t.caprazRoller?.map((r) => familyName(r, v)) ?? null, ne, sema,
+      icerebilir: icerebilir?.map(v.type) ?? null, konabilir: konabilir.map(v.type), yuzeyKurali: yuzey,
+      ortakEnum: snfHam.ortakEnum ? (schemaView(t.ad, { enum: snfHam.ortakEnum }, v) as { enum: unknown }).enum : null,
+    };
     const satirlar = [
-      y(`── 🗂️ ${t.ad} (aile: ${t.aile}) ──`, `── 🗂️ ${t.ad} (family: ${t.aile}) ──`),
+      y(`── 🗂️ ${t.ad} (aile: ${t.aile}) ──`, `── 🗂️ ${v.type(t.ad)} (family: ${family}) ──`),
       // Tipin `ne` metni kanondadır; İngilizce kipte sözlüğün düzyazı hanesi okunur ve ad jetonları dosyadaki adla çözülür.
-      `ne: ${sozlukDuzYazisi("widgetNe", t.ad, t.ne, MCP_DILI, "kaynak")}`,
+      `${v.field("ne")}: ${ne}`,
       t.caprazRoller?.length ? y(`çapraz roller (TIP-1.16): ${t.caprazRoller.join(" · ")} — tip ana ailesinde kalır, bu rol sorgularında da bulunur`,
-        `cross roles (TIP-1.16): ${t.caprazRoller.join(" · ")} — the type stays in its main family and is also found by these role queries`) : "",
-      sema ? y(`şema: ${JSON.stringify(sema, null, 2)}`, `schema: ${JSON.stringify(sema, null, 2)}`) : y("şema: (yok — serbest alanlar)", "schema: (none — free fields)"),
-      icerebilir ? y(`içerebilir: ${(icerebilir as string[]).join(" · ")}`, `can contain: ${(icerebilir as string[]).join(" · ")}`)
-        : y("içerebilir: (izinliSarma'da konteyner değil)", "can contain: (not a container in izinliSarma)"),
+        `cross roles (TIP-1.16): ${detay.caprazRoller!.join(" · ")} — the type stays in its main family and is also found by these role queries`) : "",
+      sema ? y(`şema: ${JSON.stringify(sema, null, 2)}`, `schema: ${schemaText(sema, v)}`) : y("şema: (yok — serbest alanlar)", "schema: (none — free fields)"),
+      icerebilir ? y(`içerebilir: ${names(icerebilir)}`, `can contain: ${names(icerebilir)}`)
+        : y("içerebilir: (izinliSarma'da konteyner değil)", "can contain: (it is not a container)"),
       // hatırlatıcı-rayı turu (DOC-3): konabilir boşken aile-farkında dürüst mesaj — 'hiçbir yere
       // konamaz' yanılgısını bitir. oz-ailesi (DurumKaydı/Hatırlatıcı) DOSYA-KÖKÜ serbest
       // yerleşir (üst-seviye widget); temel-aile (Proje/Uygulama/ÇalışmaAlanı) proje köküdür.
-      konabilir.length ? y(`şuraya konabilir: ${konabilir.join(" · ")}`, `can be placed in: ${konabilir.join(" · ")}`)
+      konabilir.length ? y(`şuraya konabilir: ${names(konabilir)}`, `can be placed in: ${names(konabilir)}`)
         : t.aile === "oz" ? y("şuraya konabilir: 🗂️ dosya kökünde SERBEST yerleşir (oz ailesi üst-seviye widget — DurumKaydı/Hatırlatıcı gibi; ebeveyn gerekmez)",
-          "can be placed in: 🗂️ sits FREELY at the file root (a top-level widget of the oz family — like DurumKaydı/Hatırlatıcı; no parent needed)")
+          "can be placed in: 🗂️ sits FREELY at the file root (a top-level widget of the ⟦oz~meta⟧ family — like ⟦DurumKaydı⟧/⟦Hatırlatıcı⟧; no parent needed)")
         : t.aile === "temel" ? y("şuraya konabilir: 🌱 proje/dosya KÖKÜ (kendisi kök widget — Proje/Uygulama/ÇalışmaAlanı)",
-          "can be placed in: 🌱 the project or file ROOT (it is itself a root widget — Proje/Uygulama/ÇalışmaAlanı)")
+          "can be placed in: 🌱 the project or file ROOT (it is itself a root widget — ⟦Proje⟧/⟦Uygulama⟧/⟦ÇalışmaAlanı⟧)")
         : y("şuraya konabilir: (izinliSarma değeri değil — üst-seviye/yüzey kuralına bakın)",
-          "can be placed in: (no izinliSarma value — see the top-level and surface rules)"),
+          "can be placed in: (in no container — see the top-level and surface rules)"),
       yuzey ? y(`yüzey kuralı: ${yuzey}`, `surface rule: ${yuzey}`) : "",
     ].filter(Boolean);
     return { metin: satirlar.join("\n"), yapisal: detay, isError: false };
   }
   // genel bakış
   const aileGrup: Record<string, string[]> = {};
-  for (const t of tipler) (aileGrup[t.aile] ??= []).push(t.ad);
-  const kenarlar = (snfHam.kenarTipleri ?? []).map((e: { ad: string; ne?: string }) =>
-    `${e.ad}: ${sozlukDuzYazisi("kenarNe", e.ad, e.ne ?? "", MCP_DILI, "kaynak")}`);
+  for (const t of tipler) (aileGrup[familyName(t.aile, v)] ??= []).push(v.type(t.ad));
+  const kenarTipleri = (snfHam.kenarTipleri ?? []).map((e: { ad: string; ne?: string }) =>
+    ({ ...e, ad: v.field(e.ad), ...(e.ne === undefined ? {} : { ne: namesInProse(v.prose("kenarNe", e.ad, e.ne), v) }) }));
+  const kenarlar = kenarTipleri.map((e: { ad: string; ne?: string }) => `${e.ad}: ${e.ne ?? ""}`);
+  const surface = (key: "duzen" | "yaprak"): string => ((snfHam.yuzeyKurali?.[key] ?? []) as string[]).map(v.type).join(",");
   const satirlar = [
     y(`── 🗂️ SNF-0 kanonu — ${tipler.length} tip · ${(snfHam.kenarTipleri ?? []).length} kenar ──`,
       `── 🗂️ SNF-0 canon — ${tipler.length} types · ${(snfHam.kenarTipleri ?? []).length} edges ──`),
@@ -397,13 +440,17 @@ function siniflamaAraci(tip?: string): { metin: string; yapisal: unknown; isErro
     y("KENARLAR (tipli ilişkiler):", "EDGES (typed relations):"),
     ...kenarlar.map((k: string) => `  • ${k}`),
     "",
-    y(`YÜZEY KURALI: düzen=${(snfHam.yuzeyKurali?.duzen ?? []).join(",")} · yaprak=${(snfHam.yuzeyKurali?.yaprak ?? []).join(",")}`,
-      `SURFACE RULE: \`düzen\`=${(snfHam.yuzeyKurali?.duzen ?? []).join(",")} · \`yaprak\`=${(snfHam.yuzeyKurali?.yaprak ?? []).join(",")}`),
+    y(`YÜZEY KURALI: düzen=${surface("duzen")} · yaprak=${surface("yaprak")}`, `SURFACE RULE: layout=${surface("duzen")} · leaf=${surface("yaprak")}`),
     "",
-    y(`Detay için: siniflama { tip: "Adım" } — şema/sarma ilişkileri döner.`,
-      `For detail: siniflama { tip: "Adım" } returns the schema and containment relations.`),
+    y(`Detay için: siniflama { tip: "⟦Adım⟧" } — şema/sarma ilişkileri döner.`,
+      `For detail: siniflama { tip: "⟦Adım⟧" } returns the schema and containment relations.`),
   ];
-  const yapisal = { aileler: aileGrup, kenarTipleri: snfHam.kenarTipleri, yuzeyKurali: snfHam.yuzeyKurali, izinliSarma: snfHam.izinliSarma };
+  const yapisal = {
+    aileler: aileGrup, kenarTipleri,
+    yuzeyKurali: { ...snfHam.yuzeyKurali, duzen: snfHam.yuzeyKurali?.duzen?.map(v.type), yaprak: snfHam.yuzeyKurali?.yaprak?.map(v.type),
+      kural: y(snfHam.yuzeyKurali?.kural ?? "", "a layout widget wraps every surface widget; a leaf wraps none") },
+    izinliSarma: Object.fromEntries(Object.entries(snfHam.izinliSarma ?? {}).map(([e, c]) => [v.type(e), (c as string[]).map(v.type)])),
+  };
   return { metin: satirlar.join("\n"), yapisal, isError: false };
 }
 
@@ -423,18 +470,26 @@ const DOGUS_OMURGASI_TR = [
 // MGZ-A11: omurganın İngilizce hanesi aynı yedi halkayı aynı sırayla taşır ve
 // dosyadaki adları (tip, alan, tanı kimliği) aynen anar.
 const DOGUS_OMURGASI_EN = [
-  "🌱 ① <varlık>_anadizin.sar (the ROOT; formerly ana.sar) — the Proje or ÇalışmaAlanı, the Teknoloji in use and the Takım are declared THERE; a surface whose technology is undeclared is NOT BORN",
-  "⚖️ ② Yasa/Anayasa — the upper ruling layer that bounds the plan; the plan is written beneath it",
-  "🔩 ③ Mekanizma — cross-cutting infrastructure (oversight · RBAC · telemetry · audit trail) is declared ONCE; plan Adım nodes REFERENCE it and never copy it inside. It is the younger sibling of Yasa and the elder sibling of the plan — SCATTERING IT IS FORBIDDEN. Order between modules is the bağımlı DAG; activation is by Faz label",
-  "📋 ④ Plan — Faz(TIME 🌀) → Blok(WORK 🪵) → Katman(TECHNOLOGY 🌿, bound to a Takım) → Adım(FLOW 🍃) (four axes · the FULL CHAIN is mandatory: every Blok binds to a time ring and every Adım to a Katman; reverse wrapping is forbidden). A Katman binds its ground first with `takım:` to the Takım that runs it, or, when there is no Takım, with `kullanır:` to a single Teknoloji; the kind of work (decision, process, review) is written not in the ground but in the AltKatman's `departman:` field. The `teknolojiBağımsız` escape is legitimate only at the moment of birth, in the founding Katman while the project has no Teknoloji and no Takım yet, and it is temporary: once the ground is declared it is deleted before the founding Adım closes, otherwise the `yersiz-teknoloji-kaçışı` warning appears. The time binding is in gentle mode: a date is STRONGLY RECOMMENDED — if you give `hedefTarih` (\"YYYY-AA-GG\" or, at month precision, \"YYYY-AA\") the deadline guard tracks delay; if you do not, the Faz still opens and the engine only reminds you (the flow is not cut; deferral is legitimate). Faz file layout (MIM-1.2): every Faz lives in its own prefix-numbered file under is/plan/faz/ (1_dogus.sar, 2_surum.sar, …), the Faz declaration stands at the top of the file and a Blok binds to a Faz ONLY by being wrapped in the Faz body; the `mevsim:` field and the Faz `çağır` list are retired as Blok bindings; there is no escape for a Blok without a Faz, and work awaiting prioritisation is bound to a Faz as well; the Faz nodes of one Proje form a single chain in the natural number order of their dates and file prefixes, and no work starts in a later Faz before the earlier one closes. The `kod` of a Blok is UNIQUE and the Blok lives in the body of its Faz; an Adım gives `bağımlı:` to mechanisms. DECLARE needs as Gereksinim nodes and bind the Adım nodes to them, so that which Adım satisfies which need stays TRACEABLE",
-  "🎯 ⑤ Every Adım carries a CONE — görev·kabul·üretir·bağımlı·referans·sınır (guard: konisiz-adım)",
-  "🌉 ⑥ MEETING POINT · CONTRACT FIRST — Adım nodes bound to different Takım nodes meet through a SHARED Sözleşme bridge and cannot run in parallel without one (guard: kavuşumsuz-paralellik — F2); an Adım `üretir` an Ekran · an Ekran `çağırır` an Uç · an Uç `bağlanır` a Sözleşme (guards: öksüz-düğme · kavuşumsuz-ekran)",
-  "🍎 ⑦ PRODUCTION PLACE — a producible artefact (Ekran·Uç·Tablo·Servis·Kimlik) declares with `dosya:` where its CODE will land; otherwise the place is derived from the tree — the producer does not invent folders",
+  "🌱 ① ⟦<varlık>_anadizin.sar~<name>_main.sar⟧ (the ROOT) — the ⟦Proje⟧ or ⟦ÇalışmaAlanı⟧, the ⟦Teknoloji⟧ in use and the ⟦Takım⟧ are declared THERE; a surface whose technology is undeclared is NOT BORN",
+  "⚖️ ② ⟦Yasa⟧/⟦Anayasa⟧ — the upper ruling layer that bounds the plan; the plan is written beneath it",
+  "🔩 ③ ⟦Mekanizma⟧ — cross-cutting infrastructure (oversight · RBAC · telemetry · audit trail) is declared ONCE; plan ⟦Adım|s⟧ REFERENCE it and never copy it inside. It is the younger sibling of ⟦Yasa⟧ and the elder sibling of the plan — SCATTERING IT IS FORBIDDEN. Order between modules is the ⟦bağımlı⟧ DAG; activation is by ⟦Faz⟧ label",
+  "📋 ④ Plan — ⟦Faz⟧(TIME 🌀) → ⟦Blok⟧(WORK 🪵) → ⟦Katman⟧(TECHNOLOGY 🌿, bound to ⟦a:Takım⟧) → ⟦Adım⟧(FLOW 🍃) (four axes · the FULL CHAIN is mandatory: every ⟦Blok⟧ binds to a time ring and every ⟦Adım⟧ to ⟦a:Katman⟧; reverse wrapping is forbidden). ⟦A:Katman⟧ binds its ground first with `⟦takım⟧:` to the ⟦Takım⟧ that runs it, or, when there is no ⟦Takım⟧, with `⟦kullanır⟧:` to a single ⟦Teknoloji⟧; the kind of work (decision, process, review) is written not in the ground but in the ⟦AltKatman⟧'s `⟦departman⟧:` field. The `⟦teknolojiBağımsız⟧` escape is legitimate only at the moment of birth, in the founding ⟦Katman⟧ while the project has no ⟦Teknoloji⟧ and no ⟦Takım⟧ yet, and it is temporary: once the ground is declared it is deleted before the founding ⟦Adım⟧ closes, otherwise the `misplaced-technology-escape` warning appears. The time binding is in gentle mode: a date is STRONGLY RECOMMENDED — if you give `⟦hedefTarih⟧` (\"YYYY-MM-DD\" or, at month precision, \"YYYY-MM\") the deadline guard tracks delay; if you do not, the ⟦Faz⟧ still opens and the engine only reminds you (the flow is not cut; deferral is legitimate). ⟦Faz⟧ file layout (MIM-1.2): every ⟦Faz⟧ lives in its own prefix-numbered file under ⟦is/plan/faz/~work/plan/phase/⟧ (⟦1_dogus.sar~1_foundation.sar⟧, ⟦2_surum.sar~2_release.sar⟧, …), the ⟦Faz⟧ declaration stands at the top of the file and ⟦a:Blok⟧ binds to ⟦a:Faz⟧ ONLY by being wrapped in the ⟦Faz⟧ body; the `⟦mevsim⟧:` field and the ⟦Faz⟧ `⟦çağır~call⟧` list are retired as ⟦Blok⟧ bindings; there is no escape for ⟦a:Blok⟧ without ⟦a:Faz⟧, and work awaiting prioritisation is bound to ⟦a:Faz⟧ as well; the ⟦Faz|s⟧ of one ⟦Proje⟧ form a single chain in the natural number order of their dates and file prefixes, and no work starts in a later ⟦Faz⟧ before the earlier one closes. The `⟦kod⟧` of ⟦a:Blok⟧ is UNIQUE and the ⟦Blok⟧ lives in the body of its ⟦Faz⟧; ⟦a:Adım⟧ gives `⟦bağımlı⟧:` to mechanisms. DECLARE needs as ⟦Gereksinim|s⟧ and bind the ⟦Adım|s⟧ to them, so that which ⟦Adım⟧ satisfies which need stays TRACEABLE",
+  "🎯 ⑤ Every ⟦Adım⟧ carries a CONE — ⟦görev⟧·⟦kabul⟧·⟦üretir⟧·⟦bağımlı⟧·⟦referans⟧·⟦sınır⟧ (guard: step-without-cone)",
+  "🌉 ⑥ MEETING POINT · CONTRACT FIRST — ⟦Adım|s⟧ bound to different ⟦Takım|s⟧ meet through a SHARED ⟦Sözleşme⟧ bridge and cannot run in parallel without one (guard: parallel-without-meeting-point — F2); ⟦a:Adım⟧ `⟦üretir⟧` ⟦a:Ekran⟧ · ⟦a:Ekran⟧ `⟦çağırır⟧` ⟦a:Uç⟧ · ⟦a:Uç⟧ binds to ⟦a:Sözleşme⟧ (guards: orphan-button · screen-without-meeting-point)",
+  "🍎 ⑦ PRODUCTION PLACE — a producible artefact (⟦Ekran⟧·⟦Uç⟧·⟦Tablo⟧·⟦Servis⟧·identity) declares with `⟦dosya⟧:` where its CODE will land; otherwise the place is derived from the tree — the producer does not invent folders",
 ];
-const DOGUS_OMURGASI = MCP_DILI === "tr" ? DOGUS_OMURGASI_TR : DOGUS_OMURGASI_EN;
 
 // Şablonlar artık sablon/*.sar dosyalarında yaşar (tek kaynak) → sablon.ts okur.
 // başla üreteci hem bu MCP aracından hem CLI'dan aynı kütüphaneyi çağırır (YUZ-1.2).
+
+/**
+ * Uzak indeks üreticisi aynı değişmeyen ağaç için binlerce soru sorar; ağacı bir kez okuyup burada verir. Yaşayan sunucu bunu
+ * kullanmaz ve ağacı her çağrıda okur.
+ * The generator of the remote index asks thousands of questions about one tree that does not change; it reads the tree once and
+ * hands it over here. A live server never does this and reads the tree on every call.
+ */
+let prepared: { readonly folder: string; readonly programs: ReturnType<typeof programHaritasi> } | undefined;
+export function prepareTree(folder: string, programs: ReturnType<typeof programHaritasi>): void { prepared = { folder, programs }; }
 
 /** sef aracı: bir Adım'ın koni+beceri-dolu ŞEF prompt'unu üretir (dizin = .sar ağacı kökü). */
 function sefAraci(dizin: string, adimKod: string): { metin: string; isError: boolean } {
@@ -442,17 +497,23 @@ function sefAraci(dizin: string, adimKod: string): { metin: string; isError: boo
   // aracın doğru kullanımı hata iletisinin kendisinden öğrenilir.
   if (!adimKod.trim()) {
     return { metin: y("✖ sef bir Adım kodu ister — kullanım: sef(dizin: \"<kök>\", adim: \"ADM-X\"). Açık Adımları görmek için denetle-proje (motor-susmaz listesi) ya da gezin(<ADIM-KOD>) kullan.",
-      "✖ sef needs an Adım KOD — usage: sef(dizin: \"<root>\", adim: \"ADM-X\"). To see open Adım nodes use denetle-proje (the engine-does-not-fall-silent list) or gezin(<ADIM-KOD>)."), isError: true };
+      "✖ sef needs ⟦a:Adım⟧ ⟦KOD~ID⟧ — usage: sef(dizin: \"<root>\", adim: \"⟦ADM-X~STP-X⟧\"). To see open ⟦Adım|s⟧ use denetle-proje or gezin(<ID>)."), isError: true };
   }
-  const programlar = programHaritasi(dizin);
+  const programlar = prepared?.folder === dizin ? prepared.programs : programHaritasi(dizin);
   const paket = baglamMontajla(programlar, adimKod, undefined, undefined, kavramVerisiYukle());
   if (!paket) {
     return { metin: y(`✖ '${adimKod}' kodlu Adım bulunamadı (${programlar.size} .sar tarandı — dizin: ${dizin}). Kodu doğrula: gezin(${adimKod}) düğümü iki yönde gösterir; yanlış dizin verdiysen kökü düzelt.`,
-      `✖ No Adım with KOD '${adimKod}' was found (${programlar.size} .sar files scanned — dizin: ${dizin}). Check the KOD: gezin(${adimKod}) shows the node in both directions; if you passed the wrong dizin, correct the root.`), isError: true };
+      `✖ No ⟦Adım⟧ with ⟦KOD~ID⟧ '${adimKod}' was found (${programlar.size} .sar files scanned — dizin: ${dizin}). Check the ⟦KOD~ID⟧: gezin(${adimKod}) shows the node in both directions; if you passed the wrong dizin, correct the root.`), isError: true };
   }
   // OSS-A12: referans dosyalarının mutlak yolu ve disk durumu CLI ile aynı çözümden gelir.
-  const prompt = promptUret(referansDosyalariniDogrula(paket, dizin), MCP_DILI);
+  const prompt = promptUret(referansDosyalariniDogrula(paket, dizin), current.lang);
   return { metin: `${prompt}\n\n📊 ~${tokenSay(prompt)} ${y("token (yaklaşık)", "tokens (approximate)")}`, isError: false };
+}
+
+/** `Step.task` ve `Adım.görev` aynı anahtardır. / Both spellings are the same key of the map. */
+function canonicalContext(key: string): string {
+  const [type, ...fields] = key.split(".");
+  return [canonicalOf(type!, "type") ?? type, ...fields.map((f) => canonicalOf(f, "field") ?? f)].join(".");
 }
 
 /** kavram aracı (KVR-A09): kelime → çeviri katmanının birleşik sonucu; bağlam → harita aileleri.
@@ -461,7 +522,7 @@ function sefAraci(dizin: string, adimKod: string): { metin: string; isError: boo
 function kavramAraci(kelime?: string, baglam?: string): { metin: string; isError: boolean } {
   if (!kelime && !baglam) {
     return { metin: y("✖ kavram için `kelime` ya da `baglam` gerekli — kelime: serbest terim (ör. 'kapsayıcı', 'hover'); baglam: harita anahtarı (ör. 'Ekran', 'Adım.görev').",
-      "✖ kavram needs `kelime` or `baglam` — kelime: a free term (for example, 'kapsayıcı' or 'hover'); baglam: a map key (for example, 'Ekran' or 'Adım.görev')."), isError: true };
+      "✖ kavram needs `kelime` or `baglam` — kelime: a free term (for example, 'container' or 'hover'); baglam: a map key (for example, '⟦Ekran⟧' or '⟦Adım⟧.⟦görev⟧')."), isError: true };
   }
   const s: string[] = [];
   if (kelime) {
@@ -488,16 +549,18 @@ function kavramAraci(kelime?: string, baglam?: string): { metin: string; isError
     const veri = kavramVerisiYukle();
     if (!veri) return { metin: y("✖ kavram verisi yüklenemedi — ogreti/bilgi/tasarim_sozlugu altındaki harita ya da kanon okunamadı.",
       "✖ The kavram data could not be loaded — the map or canon under ogreti/bilgi/tasarim_sozlugu could not be read."), isError: true };
-    const bağlamKaydı = veri.harita.bağlamlar?.[baglam];
+    const shown = baglamAdi(canonicalContext(baglam), current);
+    const bağlamKaydı = veri.harita.bağlamlar?.[canonicalContext(baglam)];
     if (!bağlamKaydı) {
       s.push(y(`'${baglam}' haritada tanımlı bir bağlam değil. Tanımlı anahtarlar: `, `'${baglam}' is not a context defined in the map. Defined keys: `) +
-        Object.keys(veri.harita.bağlamlar ?? {}).join(" · "));
+        Object.keys(veri.harita.bağlamlar ?? {}).map((k) => baglamAdi(k, current)).join(" · "));
     } else {
-      s.push(y(`🗺️ '${baglam}' bağlamının aday aileleri (öneri — dayatma değil):`, `🗺️ Candidate families for the '${baglam}' context (suggestions, not mandates):`));
+      s.push(y(`🗺️ '${shown}' bağlamının aday aileleri (öneri — dayatma değil):`, `🗺️ Candidate families for the '${shown}' context (suggestions, not mandates):`));
       for (const aileAd of bağlamKaydı.öner ?? []) {
         const aile = veri.harita.aileler?.[aileAd];
         if (!aile) continue;
-        s.push(`### ${aileAd}${aile.soru ? ` — ${aile.soru}` : ""}`);
+        const { ad, soru } = conceptFamily(aileAd, aile, current);
+        s.push(`### ${ad}${soru ? ` — ${soru}` : ""}`);
         for (const yol of aile.üyeler ?? []) {
           const dugum = yol.split(".").reduce<unknown>(
             (o, p) => (o && typeof o === "object" ? (o as Record<string, unknown>)[p] : undefined), veri.kanon);
@@ -520,16 +583,16 @@ function kavramAraci(kelime?: string, baglam?: string): { metin: string; isError
  *  AYNI üretici — YUZ-1.2 çift-kaynak yasak); konulu: ogreti/ogrenme/ rafındaki eşleşen
  *  Beceri kartının TAM metni (tek kaynak: kartın kendisi — özet türetilmez). */
 function ogretAraci(konu?: string): { metin: string; isError: boolean } {
-  if (!konu?.trim()) return { metin: ogretKarti(guncelSnf()) + tazelemeNotu(), isError: false };
+  if (!konu?.trim()) return { metin: ogretKarti(guncelSnf(), current.lang) + tazelemeNotu(), isError: false };
   // BKM-DNT-A16: arama gövdesi beceri-karti.ts'e taşındı — CLI ikizi de oradan okur
   // (YUZ-1.2). Raf adresi kurulumun kendi konumundan çözülür, çağıranın çalışma
   // dizininden DEĞİL; bu yüzden konu kartı boş bir dizinde de yanıt verir.
-  return beceriKartiBul(konu);
+  return beceriKartiBul(konu, undefined, current.lang);
 }
 
 function karneAraci(dizin: string): { metin: string; isError: boolean } {
   const etkinSnf = siniflamaOrtuMerge(guncelSnf(), siniflamaOrtuYukle(dizin));
-  const rapor = karneRaporu(etkinSnf, programHaritasi(dizin), MCP_DILI);
+  const rapor = karneRaporu(etkinSnf, programHaritasi(dizin), current.lang);
   return { metin: rapor, isError: rapor.startsWith("✖") };
 }
 
@@ -539,7 +602,7 @@ function gezinAraci(dizin: string, kod: string): { metin: string; isError: boole
   if (!indeks.dosyaSayisi()) {
     return { metin: bosDizinMetni(dizin), isError: true };
   }
-  const rapor = gezinRaporu(indeks, kod, dosyaOkuGuvenli, undefined, undefined, MCP_DILI);   // NTK-A06: bağlam kartı MCP yüzünde de
+  const rapor = gezinRaporu(indeks, kod, dosyaOkuGuvenli, undefined, undefined, current.lang);   // NTK-A06: bağlam kartı MCP yüzünde de
   return { metin: rapor, isError: rapor.startsWith("✖") };
 }
 
@@ -560,18 +623,22 @@ function grafAraci(dizin: string, kok?: string): { metin: string; isError: boole
   if (g === undefined) {
     // KPS-KOD-A01: kardeş projelerde ortak kod "yok" değildir — seçenekler projesiyle sorulur.
     return { metin: dugumYokMetni(dag, kok!, y(`✖ '${kok}' kodlu düğüm grafikte yok — önce ilan et (kod: ${kok}).`,
-      `✖ No node with KOD '${kok}' is in the graph — declare it first (kod: ${kok}).`), MCP_DILI), isError: true };
+      `✖ No node with ⟦KOD~ID⟧ '${kok}' is in the graph — declare it first (⟦kod⟧: ${kok}).`), current.lang, current.names), isError: true };
   }
   if (kok === undefined) {
-    return { metin: grafOzetYuzu(g, `${MCP_ARAC_ADI.graf} { dizin, kok: "<KOD>" }`, MCP_DILI), isError: false };
+    return { metin: grafOzetYuzu(g, `${MCP_ARAC_ADI.graf} { dizin, kok: "${y("<KOD>", "<⟦KOD~ID⟧>")}" }`, current.lang, current.names), isError: false };
   }
   return { metin: JSON.stringify(g, null, 2) + "\n", isError: false };
 }
 
-function baslaAraci(tur?: string): { metin: string; isError: boolean } {
+/** Şablon türleri okuyanın dilinde. / The template kinds for the reader. */
+const templateKinds = (): string[] => sablonTurleri().map((t) => templateKind(t, current.lang));
+
+function baslaAraci(turHam?: string): { metin: string; isError: boolean } {
+  const tur = turHam === undefined ? undefined : canonicalTemplateKind(turHam);
   const omurga = y("🌳 DOĞUŞ OMURGASI (üstteki abi alttakini DOĞURUR, alttaki ona bağımlıdır):\n",
     "🌳 BIRTH BACKBONE (each elder GIVES BIRTH to the one below it, and the one below depends on it):\n") +
-    DOGUS_OMURGASI.map((s) => "  " + s).join("\n");
+    DOGUS_OMURGASI_TR.map((tr, i) => "  " + y(tr, DOGUS_OMURGASI_EN[i]!)).join("\n");
   if (!tur) {
     return {
       metin: [
@@ -581,31 +648,31 @@ function baslaAraci(tur?: string): { metin: string; isError: boolean } {
         // BKM-DNT-A16: rehber ile karşılama kartı AYNI anlatıyı taşır (tek üretici,
         // YUZ-1.2). Bu araç boş bir dizinde de koştuğu için doğuş anının öğretisi
         // ajana buradan da ulaşır; kart okunmamış olsa bile kanal kapanmaz.
-        dogusAnlatisi(MCP_DILI),
+        dogusAnlatisi(current.lang),
         "",
-        mimariDiyalog(MCP_DILI),
+        mimariDiyalog(current.lang),
         "",
         omurga,
         "",
         y(`📐 Koni-dolu şablon iste: başla { tür: ${sablonTurleri().map((t) => `"${t}"`).join(" | ")} }`,
-          `📐 Ask for a cone-filled template: ${MCP_ARAC_ADI.basla} { tur: ${sablonTurleri().map((t) => `"${t}"`).join(" | ")} }`),
+          `📐 Ask for a cone-filled template: ${MCP_ARAC_ADI.basla} { tur: ${templateKinds().map((t) => `"${t}"`).join(" | ")} }`),
         "",
         y("🖼️ DOLU vitrin örnekleri (kopyala ve uyarla; düğüm baştan dolu doğsun): ornek/vitrinler/dogus_proje.sar · dogus_ekran.sar · dogus_etmen.sar.",
-          "🖼️ FILLED showcase examples (copy and adapt them so that the node is born full): ornek/vitrinler/dogus_proje.sar · dogus_ekran.sar · dogus_etmen.sar."),
+          "🖼️ FILLED showcase examples (copy and adapt them so that the node is born full): ornek/vitrinler/dogus_proje.sar · dogus_ekran.sar · dogus_etmen.sar (Turkish spelling)."),
         y("⚠️ Motor seni yönlendirir — yazınca denetle ile gör: anadizin-plan-karışması · ana-yok · konisiz-adım · öksüz-düğme · kavuşumsuz-ekran · sözleşmesiz-uç.",
-          "⚠️ The engine guides you — after writing, see it with denetle: anadizin-plan-karışması · ana-yok · konisiz-adım · öksüz-düğme · kavuşumsuz-ekran · sözleşmesiz-uç."),
+          "⚠️ The engine guides you — after writing, see it with denetle: plan-in-root-file · step-without-cone · orphan-button · screen-without-meeting-point."),
         y("📜 Kural: kurallar · 🗂️ Tip: siniflama · ✅ Doğrulama: denetle · 🧭 Gezinme: gezin { kod } (⌘+tık/F12'nin ajan hâli — KOD gördüğünde dosya tarama, gezin'e sor).",
-          "📜 Canon rules: kurallar · 🗂️ Types: siniflama · ✅ Checking: denetle · 🧭 Navigation: gezin { kod } (the agent counterpart of ⌘+click/F12 — when you see a `kod`, do not scan files, ask gezin)."),
+          "📜 Canon rules: kurallar · 🗂️ Types: siniflama · ✅ Checking: denetle · 🧭 Navigation: gezin { kod } (the agent counterpart of ⌘+click/F12 — when you see ⟦a `kod`~an `id`⟧, do not scan files, ask gezin)."),
         y("GÖREV: bu araç REHBER ve şablon verir; dosyayı SEN yazarsın — burası yönetişim katmanıdır, derleyici değil.",
           "TASK: this tool gives a GUIDE and a template; YOU write the file — this is an oversight layer, not a compiler."),
       ].join("\n"),
       isError: false,
     };
   }
-  const s = sablonMetni(tur, MCP_DILI);
+  const s = sablonMetni(tur, current.lang);
   if (!s) {
     return {
-      metin: y(`✖ Bilinmeyen tür: "${tur}". Geçerli: `, `✖ Unknown tur: "${tur}". Valid: `) + sablonTurleri().join(" · "),
+      metin: y(`✖ Bilinmeyen tür: "${turHam}". Geçerli: `, `✖ Unknown tur: "${turHam}". Valid: `) + templateKinds().join(" · "),
       isError: true,
     };
   }
@@ -615,11 +682,11 @@ function baslaAraci(tur?: string): { metin: string; isError: boolean } {
       "",
       // Kök türlerinde (yeni ağaç doğuyor) doğuş anlatısı da basılır: kademeli onay
       // ile diyalog disiplini tam da bu iki türde atlanmaktadır (BKM-DNT-A16).
-      ...(["proje", "çalışmaalanı"].includes(tur.toLocaleLowerCase("tr")) ? [dogusAnlatisi(MCP_DILI), "", mimariDiyalog(MCP_DILI), ""] : []),
+      ...(["proje", "çalışmaalanı"].includes(tur.toLocaleLowerCase("tr")) ? [dogusAnlatisi(current.lang), "", mimariDiyalog(current.lang), ""] : []),
       omurga,
       "",
       y("📋 ŞABLON (kopyala, doldur — <...> yer-tutucuları gerçek değerle değiştir):",
-        "📋 TEMPLATE (copy and fill it in — replace the <...> placeholders with real values; the file text stays Turkish):"),
+        "📋 TEMPLATE (copy and fill it in — replace the <...> placeholders with real values):"),
       "```sar",
       s.sablon,
       "```",
@@ -643,7 +710,7 @@ const SARMAL_CLI = fileURLToPath(new URL("./sarmal.ts", import.meta.url));
 function denetleProjeAraci(dizin: string): { metin: string; isError: boolean } {
   try {
     const cikti = execFileSync(process.execPath, [SARMAL_CLI, "denetle", dizin],
-      { encoding: "utf8", timeout: 120_000, maxBuffer: 32 * 1024 * 1024 });
+      { encoding: "utf8", timeout: 120_000, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, SARMAL_DIL: current.lang } });
     return { metin: cikti.trimEnd(), isError: false };
   } catch (e) {
     const h = e as { stdout?: string; stderr?: string; status?: number | null; message?: string };
@@ -669,7 +736,7 @@ function iskeletAraci(dizin: string, uret: boolean): { metin: string; isError: b
   if (tur === "yok") {
     return {
       metin: y(`✖ '${dizin}' yolu diskte bulunamadı; iskelet, var olmayan bir yolun içinde giriş dosyası arayamadığı için durdu. Yolu düzelt ya da o kökü önce doğur: dogus { hedef: "${dizin}", tur: "proje" }.`,
-        `✖ The path '${dizin}' was not found on disk; iskelet stopped because it cannot look for an entry file inside a path that does not exist. Correct the path or give birth to that root first: dogus { hedef: "${dizin}", tur: "proje" }.`),
+        `✖ The path '${dizin}' was not found on disk; iskelet stopped because it cannot look for an entry file inside a path that does not exist. Correct the path or give birth to that root first: dogus { hedef: "${dizin}", tur: "project" }.`),
       isError: true,
     };
   }
@@ -683,7 +750,7 @@ function iskeletAraci(dizin: string, uret: boolean): { metin: string; isError: b
   const anaAdi = anadizinBul(dizin);
   if (!anaAdi || !existsSync(anaAdi)) {
     return { metin: y(`✖ '${dizin}' dizininde giriş dosyası yok (ana-yok) — önce giriş ilanını yaz (başla { tür }), sonra iskelet.`,
-      `✖ The directory '${dizin}' has no entry file (ana-yok) — write the entry declaration first (basla { tur }), then iskelet.`), isError: true };
+      `✖ The directory '${dizin}' has no entry file — write the entry declaration first (basla { tur }), then iskelet.`), isError: true };
   }
   let program;
   try {
@@ -729,7 +796,7 @@ function iskeletAraci(dizin: string, uret: boolean): { metin: string; isError: b
       `🧭 Sıradaki: denetle-proje { dizin: "${dizin}" } — kayıp-yapı temizlendi mi doğrula.`,
     `✅ SKELETON GENERATED → ${dizin} (entry: ${giris})\n${liste}\n\n` +
       `📊 ${dz} directories · ${ds} files created${atlanan ? ` · ${atlanan} skipped (already present, NOT OVERWRITTEN)` : ""}.\n` +
-      `🧭 Next: denetle-proje { dizin: "${dizin}" } — verify that kayıp-yapı is cleared.`),
+      `🧭 Next: denetle-proje { dizin: "${dizin}" } — verify that missing-structure is cleared.`),
     isError: false,
   };
 }
@@ -741,10 +808,10 @@ function etkiAraci(dizin: string, kod: string): { metin: string; isError: boolea
   if (!programlar.size) {
     return { metin: bosDizinMetni(dizin), isError: true };
   }
-  const metin = etkiMetni(dagKur(programlar), kod, MCP_DILI);
+  const metin = etkiMetni(dagKur(programlar), kod, current.lang, current.names);
   return {
     metin: metin + y("\n🧭 Listedeki bir KOD'un tanımına/atıflarına gitmek için: gezin { kod, dizin } (F12'nin ajan hâli).",
-      "\n🧭 To open the definition and references of a `kod` in the list: gezin { kod, dizin } (the agent counterpart of F12)."),
+      "\n🧭 To open the definition and references of a node in the list: gezin { kod, dizin } (the agent counterpart of F12)."),
     isError: metin.startsWith("✖"),
   };
 }
@@ -757,7 +824,7 @@ function bulAraci(dizin: string, metin: string): { metin: string; isError: boole
     return { metin: bosDizinMetni(dizin), isError: true };
   }
   const SONUC_SINIRI = 50;
-  const norm = (s: string): string => s.toLocaleLowerCase("tr");
+  const norm = (s: string): string => toLower(s, current.names);
   const aranan = norm(metin);
   const sonuclar: string[] = [];
   let toplam = 0;
@@ -792,7 +859,7 @@ function bulAraci(dizin: string, metin: string): { metin: string; isError: boole
         toplam++;
         if (sonuclar.length < SONUC_SINIRI) {
           const kisa = alan[1].length > 100 ? alan[1].slice(0, 97) + "…" : alan[1];
-          sonuclar.push(`  ${projeEtiketi(etiket)}${etiket}:${d.satir}:${d.sutun}  [${d.ad}${kod ? ` ${kod}` : ""}] ${alan[0]}: ${kisa.replace(/\n/g, " · ")}`);
+          sonuclar.push(`  ${projeEtiketi(etiket)}${etiket}:${d.satir}:${d.sutun}  [${current.type(d.ad)}${kod ? ` ${kod}` : ""}] ${current.field(alan[0]!)}: ${kisa.replace(/\n/g, " · ")}`);
         }
       }
       for (const c of d.cocuklar) gez(c);
@@ -801,7 +868,7 @@ function bulAraci(dizin: string, metin: string): { metin: string; isError: boole
   }
   if (!toplam) {
     return { metin: y(`🔎 "${metin}" hiçbir düğümün KOD/ad/görev/belge/geribildirim alanında geçmiyor (${programlar.size} .sar tarandı — boş ≠ hata).`,
-      `🔎 "${metin}" does not occur in the KOD, name, görev, document or feedback field of any node (${programlar.size} .sar files scanned — empty ≠ error).`), isError: false };
+      `🔎 "${metin}" does not occur in the ⟦KOD~ID⟧, name, ⟦görev⟧, document or feedback field of any node (${programlar.size} .sar files scanned — empty ≠ error).`), isError: false };
   }
   const kirpNotu = toplam > SONUC_SINIRI ? y(`\n… ilk ${SONUC_SINIRI} gösterildi (toplam ${toplam} — aramayı daralt).`,
     `\n… the first ${SONUC_SINIRI} are shown (${toplam} in total — narrow the search).`) : "";
@@ -828,7 +895,7 @@ function prizmaAraci(kaynak: string, yuz: string): { metin: string; isError: boo
     return { metin: y(`✖ prizma: bilinmeyen yüz "${yuz}". Geçerli: `, `✖ prizma: unknown yuz "${yuz}". Valid: `) + YUZLER.join(" · "), isError: true };
   }
   try {
-    const metin = yuz === "md" ? prizmaMd(kaynak) : yansıt(kaynak, yuz as Yüz);
+    const metin = yuz === "md" ? prizmaMd(kaynak, current.lang) : yansıt(kaynak, yuz as Yüz);
     return { metin, isError: false };
   } catch (e) {
     if (e instanceof SozDizimHatasi) {
@@ -839,15 +906,19 @@ function prizmaAraci(kaynak: string, yuz: string): { metin: string; isError: boo
   }
 }
 
+/** İki dildeki durum sözcüğünün asıl adı; tanınmıyorsa olduğu gibi. / The canonical status for a word in either language. */
+const canonicalStatus = (word: string): string => canonicalOf(word, "value", "durum", "Adım") ?? word;
+
 /** durum-guncelle: İLK yazan araç — DAR SINIR (yalnız Adım.durum · yalnız kanon enum ·
  *  adimDurumYaz: kilit + satirdaDegerDegistir + re-parse guard; şüphede DOKUNMAZ). */
-function durumGuncelleAraci(dizin: string, kod: string, durum: string): { metin: string; isError: boolean } {
+function durumGuncelleAraci(dizin: string, kod: string, durumHam: string): { metin: string; isError: boolean } {
+  const durum = canonicalStatus(durumHam);
   const gecerli = guncelSnf().semalar?.["Adım"]?.enum?.durum ?? [];   // normalize kanon — `*` çözülmüş (doğuş-rehberi turu)
-  if (!kod) return { metin: y("✖ durum-guncelle: 'kod' argümanı gerekli (Adım KOD'u).", "✖ durum-guncelle: the 'kod' argument is required (an Adım KOD)."), isError: true };
+  if (!kod) return { metin: y("✖ durum-guncelle: 'kod' argümanı gerekli (Adım KOD'u).", "✖ durum-guncelle: the 'kod' argument is required (⟦a:Adım⟧ ⟦KOD~ID⟧)."), isError: true };
   if (!gecerli.includes(durum)) {
     return {
-      metin: y(`✖ Geçersiz durum: "${durum}" — dosyaya DOKUNULMADI. Geçerli (kanondan): `,
-        `✖ Invalid durum: "${durum}" — the file was NOT TOUCHED. Valid (from the canon): `) + gecerli.join(" · "),
+      metin: y(`✖ Geçersiz durum: "${durumHam}" — dosyaya DOKUNULMADI. Geçerli (kanondan): `,
+        `✖ Invalid ⟦durum⟧: "${durumHam}" — the file was NOT TOUCHED. Valid (from the canon): `) + gecerli.map((d) => wordFor(d, "value", current.lang, "durum")).join(" · "),
       isError: true,
     };
   }
@@ -858,19 +929,19 @@ function durumGuncelleAraci(dizin: string, kod: string, durum: string): { metin:
   const etiket = adimEtiketiBul(programlar, kod);
   if (!etiket) {
     return { metin: y(`✖ '${kod}' kodlu Adım bulunamadı (${programlar.size} .sar tarandı) — dosyaya DOKUNULMADI.`,
-      `✖ No Adım with KOD '${kod}' was found (${programlar.size} .sar files scanned) — the file was NOT TOUCHED.`), isError: true };
+      `✖ No ⟦Adım⟧ with ⟦KOD~ID⟧ '${kod}' was found (${programlar.size} .sar files scanned) — the file was NOT TOUCHED.`), isError: true };
   }
   // TUR-2 DURUM MAKİNESİ: geçiş tablosu KANONDAN geçer — yasak geçiş (bloklu→
   // tamamlandı) adimDurumYaz içinde YAZ-ANINDA reddedilir (üç yazıcı tek mesaj).
   const s = adimDurumYaz(join(dizin, etiket), kod, durum, guncelSnf().durumGecisleri);
   if (!s.yazildi) {
     return { metin: y(`✖ durum yazılamadı (fail-safe — dosyaya dokunulmadı): ${s.sebep}`,
-      `✖ durum could not be written (fail-safe — the file was not touched): ${s.sebep}`), isError: true };
+      `✖ ⟦durum⟧ could not be written (fail-safe — the file was not touched): ${s.sebep}`), isError: true };
   }
   return {
-    metin: `✍️ ${etiket} → ${kod} durum: ${durum} ` +
+    metin: `✍️ ${etiket} → ${kod} ${current.field("durum")}: ${current.value("durum", durum)} ` +
       y(`(yalnız durum alanı — kilit+guard'lı tek-yazar, SENK-A05).\n🧭 TAM hüküm için değişiklikten sonra: denetle-proje { dizin } koş.`,
-        `(only the durum field — single writer with lock and guard, SENK-A05).\n🧭 For the FULL verdict after the change: run denetle-proje { dizin }.`),
+        `(only the ⟦durum⟧ field — single writer with lock and guard, SENK-A05).\n🧭 For the FULL verdict after the change: run denetle-proje { dizin }.`),
     isError: false,
   };
 }
@@ -925,11 +996,25 @@ function dizinSec(ham: unknown): { dizin: string; not: string } {
   const kok = gercekYol(oturum);
   const goreli = relative(kok, verilen);
   const disarida = goreli === ".." || goreli.startsWith(".." + sep) || isAbsolute(goreli);
-  return { dizin: ham, not: disarida ? dilHanesi(MCP_KOK_DISI_NOTU, MCP_DILI)(verilen, kok) + "\n\n" : "" };
+  return { dizin: ham, not: disarida ? MCP_KOK_DISI_NOTU[current.lang](verilen, kok) + "\n\n" : "" };
 }
 
 /** tools/call parametreleri: araç adı ve serbest argüman haritası. Alanlar tek tek daraltılır. */
 type AracCagriParametreleri = { name?: string; arguments?: Record<string, unknown> };
+
+/** Yapısal sonuç: anahtarlar aynıdır, tanı kimliği ve düzeyi okuyanın dilindedir. / The structured result: same keys, id and level for the reader. */
+function structuredFindings(s: DenetimSonucu): object {
+  if (current.lang === "tr") return s;
+  return { ...s, tanilar: s.tanilar.map(({ dilMetinleri: _both, ...t }) => ({ ...t, kod: current.diagnostic(t.kod), duzey: wordFor(t.duzey, "value", current.lang, "düzey") })) };
+}
+
+/** Çağrının sözünü ettiği klasör: verilen dizin, dosyanın dizini ya da oturumun dizini; uzakta verilmemişse yoktur. / The folder a call speaks about. */
+function subjectFolder(args: Record<string, unknown>): string | undefined {
+  if (typeof args["dizin"] === "string" && args["dizin"].trim()) return args["dizin"];
+  if (typeof args["yol"] === "string" && args["yol"].trim()) return dirname(args["yol"]);
+  if (uzakKipMi()) return undefined;
+  return typeof args["hedef"] === "string" && args["hedef"].trim() ? args["hedef"] : process.cwd();
+}
 
 function aracCagir(id: number | string | null, params: unknown): Cevap {
   const p = (params ?? {}) as AracCagriParametreleri;
@@ -965,22 +1050,25 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
   if (ad === MCP_ARAC_ADI.dogus) {
     if (typeof arg0.hedef !== "string" || !arg0.hedef.trim()) {
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: y("✖ dogus için hedef dizin gerekli: { hedef: \"<dizin>\", tur: \"proje\" | \"calisma-alani\", ad?: \"<ad>\", proje?: \"<ilk-proje-adı>\" }",
-        "✖ dogus needs a target directory: { hedef: \"<directory>\", tur: \"proje\" | \"calisma-alani\", ad?: \"<name>\", proje?: \"<first-project-name>\" }") }], isError: true } };
+        "✖ dogus needs a target directory: { hedef: \"<directory>\", tur: \"project\" | \"workspace\", ad?: \"<name>\", proje?: \"<first-project-name>\" }") }], isError: true } };
     }
     // GOC-A10 (Founder 2026-08-23): tür verilmemişse araç YAZMAZ, soruyu sorar — ajan aynı çağrıyı tur alanıyla yineler.
     const turHam = typeof arg0.tur === "string" ? arg0.tur : undefined;
-    const tur = dogusTuruCoz(turHam);
+    const tur = dogusTuruCoz(turHam === undefined ? undefined : canonicalOf(turHam.trim().toLowerCase(), "callWord") ?? turHam);
     if (turHam === undefined) {
-      return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: dogusSorusu(MCP_DILI) + y("\n\n🧭 Hiçbir dosya yazılmadı. Yazım için aynı çağrıyı tur alanıyla yinele: { hedef: \"",
-        "\n\n🧭 No file was written. To write, repeat the same call with the tur field: { hedef: \"") + arg0.hedef + "\", tur: \"proje\" | \"calisma-alani\", ad?, proje? }" }], isError: false } };
+      return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: dogusSorusu(current.lang) + y("\n\n🧭 Hiçbir dosya yazılmadı. Yazım için aynı çağrıyı tur alanıyla yinele: { hedef: \"",
+        "\n\n🧭 No file was written. To write, repeat the same call with the tur field: { hedef: \"") + arg0.hedef + y("\", tur: \"proje\" | \"calisma-alani\", ad?, proje? }", "\", tur: \"project\" | \"workspace\", ad?, proje? }") }], isError: false } };
     }
     if (!tur) {
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: y(`✖ tur yalnız "proje" ya da "calisma-alani" olabilir; verilen: "${turHam}".\n`,
-        `✖ tur can only be "proje" or "calisma-alani"; given: "${turHam}".\n`) + dogusSorusu(MCP_DILI) }], isError: true } };
+        `✖ tur can only be "project" or "workspace"; given: "${turHam}".\n`) + dogusSorusu(current.lang) }], isError: true } };
     }
     try {
-      const s = dogusYaz(arg0.hedef, typeof arg0.ad === "string" ? arg0.ad : undefined, undefined, tur, typeof arg0.proje === "string" ? arg0.proje : undefined);
-      return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: dogusRaporu(s, arg0.hedef, MCP_DILI) }], isError: false } };
+      // Son girdi doğacak dosyaların dilidir (IKD-DIL-A06); doğuş parçası birleşene kadar yazıcı onu okumaz.
+      // The last argument is the language of the new files; the writer reads it once the birth part is joined.
+      const birth = [arg0.hedef, typeof arg0.ad === "string" ? arg0.ad : undefined, undefined, tur, typeof arg0.proje === "string" ? arg0.proje : undefined, current.lang];
+      const s = dogusYaz(...birth as unknown as Parameters<typeof dogusYaz>);
+      return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: dogusRaporu(s, arg0.hedef, current.lang) }], isError: false } };
     } catch (e) {
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: y("✖ Doğuş paketi yazılamadı: ", "✖ The birth package could not be written: ") + (e as Error).message }], isError: true } };
     }
@@ -1033,7 +1121,7 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
     const kod = typeof arg0.kod === "string" ? arg0.kod : "";
     const durum = typeof arg0.durum === "string" ? arg0.durum : "";
     const s = durumGuncelleAraci(d.dizin, kod, durum);
-    if (!s.isError) yurutucuTemasi(d.dizin, kod, "durum-guncelle", durum);   // HST-MTR-A04
+    if (!s.isError) yurutucuTemasi(d.dizin, kod, "durum-guncelle", canonicalStatus(durum));   // HST-MTR-A04
     return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: d.not + s.metin }], isError: s.isError } };
   }
   if (ad === MCP_ARAC_ADI.siniflama) {
@@ -1066,7 +1154,7 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
         ? y(`✖ '${arg.yol}' bir DİZİN — denetle TEK dosya denetler. Dizin/proje denetimi için denetle-proje aracını kullan (dizin: "${arg.yol}").`,
           `✖ '${arg.yol}' is a DIRECTORY — denetle checks ONE file. For a directory or project check use the denetle-proje tool (dizin: "${arg.yol}").`)
         : y(`✖ Dosya okunamadı: ${(e as Error).message} — tek dosya için denetle (yol: dosya.sar), dizin için denetle-proje.`,
-          `✖ The file could not be read: ${(e as Error).message} — use denetle for one file (yol: dosya.sar) and denetle-proje for a directory.`);
+          `✖ The file could not be read: ${(e as Error).message} — use denetle for one file (yol: file.sar) and denetle-proje for a directory.`);
       return {
         jsonrpc: "2.0",
         id,
@@ -1083,12 +1171,13 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
     : typeof arg.dizin === "string" ? arg.dizin : undefined;
   const etkinSnf = ortuKoku ? siniflamaOrtuMerge(guncelSnf(), siniflamaOrtuYukle(ortuKoku)) : guncelSnf();
   const projedeMi = anadizinVarMi(ortuKoku);   // IDA dersi: projede tek-dosya temizi yanlış-yeşildir
+  speakAbout(kaynak);
   const sonuc = denetleAraci(kaynak, etkinSnf, projedeMi ? "var" : "yok");
   // ağaç-yüzü turu: agac=true → yanıta ağaç yüzü de eklenir (CLI --agac ile AYNI
   // çekirdek agacYüz — dört yüzey tek üreticiyi çağırır, kopya render yasak).
   let agacMetni: string | undefined;
   if (arg.agac === true) {
-    try { agacMetni = agacYüz(kaynak); }
+    try { agacMetni = agacYüz(kaynak, { kokAd: undefined, ...{ lang: current.names } }); }   // dosyanın dili / the language of the file
     catch { agacMetni = undefined; }   // ağaç çizilemiyorsa denetim sonucu yine döner
   }
   return {
@@ -1099,18 +1188,25 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
         { type: "text", text: dizinNotu + taniMetni(sonuc, projedeMi) },
         ...(agacMetni ? [{ type: "text", text: y("🌳 Yapı ağacı:\n```\n", "🌳 Structure tree:\n```\n") + agacMetni.trimEnd() + "\n```" }] : []),
       ],
-      structuredContent: agacMetni ? { ...sonuc, agac: agacMetni } : sonuc,
+      structuredContent: { ...structuredFindings(sonuc), ...(agacMetni ? { agac: agacMetni } : {}) },
       isError: false, // drift = aracın SONUCU, aracın hatası değil
     },
   };
 }
 
-/** Bir JSON-RPC isteğini işler. Bildirim (id yok) → null (cevap yazılmaz). */
-export function isle(istek: Istek): Cevap | null {
+/**
+ * Bir JSON-RPC isteğini işler. Bildirim (id yok) → null (cevap yazılmaz). `requested` taşımanın bildiği dildir (uzakta
+ * Accept-Language); çağrının kendi `lang` girdisi önce gelir.
+ * Handles one JSON-RPC request. `requested` is the language the transport knows; the `lang` input of the call wins.
+ */
+export function isle(istek: Istek, requested?: string): Cevap | null {
   const { id, method, params } = istek;
 
   // Bildirimler (notifications/initialized vb.) id taşımaz → yanıtsız yut.
   if (id === undefined || id === null) return null;
+
+  const call = method === "tools/call" ? (params ?? {}) as AracCagriParametreleri : {}, args = call.arguments ?? {};
+  current = voiceFor(subjectFolder(args), args["lang"] ?? requested, TEACHING_TOOLS.has(call.name));
 
   switch (method) {
     case "initialize":
@@ -1125,11 +1221,11 @@ export function isle(istek: Istek): Cevap | null {
           serverInfo: SUNUCU,
           // Sunucu talimatı: istemci bunu ajanın sistem bağlamına ekler. Ürünün
           // kendi "önce beni kullan" cümlesidir; kullanıcı ayarına muhtaç değildir.
-          instructions: dilHanesi(MCP_SUNUCU_TALIMATI, MCP_DILI),
+          instructions: y(MCP_SUNUCU_TALIMATI.tr, MCP_SUNUCU_TALIMATI.en),
         },
       };
     case "tools/list":
-      return { jsonrpc: "2.0", id, result: { tools: MCP_ARAC_SEMALARI } };
+      return { jsonrpc: "2.0", id, result: { tools: toolSchemas() } };
     case "tools/call":
       return aracCagir(id, params);
     case "ping":
@@ -1158,10 +1254,11 @@ if (!uzakKipMi()) {
     if (cevap) process.stdout.write(JSON.stringify(cevap) + "\n");
   });
 
+  current = voiceFor(process.cwd(), undefined);
   process.stderr.write(y(
-    `sarmal MCP hazır (stdio · ${SUNUCU.version} · dil: ${MCP_DILI}) — ` +
-    `araçlar: ${MCP_ARAC_SEMALARI.map((a) => a.name).join(" · ")} · SNF: ${SNF_YOL}\n`,
-    `sarmal MCP ready (stdio · ${SUNUCU.version} · language: ${MCP_DILI}) — ` +
-    `tools: ${MCP_ARAC_SEMALARI.map((a) => a.name).join(" · ")} · SNF: ${SNF_YOL}\n`,
+    `sarmal MCP hazır (stdio · ${SUNUCU.version} · dil: ${current.lang}) — ` +
+    `araçlar: ${Object.values(MCP_ARAC_ADI).join(" · ")} · SNF: ${SNF_YOL}\n`,
+    `sarmal MCP ready (stdio · ${SUNUCU.version} · language: ${current.lang}) — ` +
+    `tools: ${Object.values(MCP_ARAC_ADI).join(" · ")} · SNF: ${SNF_YOL}\n`,
   ));
 }
