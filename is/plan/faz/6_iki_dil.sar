@@ -1,0 +1,369 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// is/plan/faz/6_iki_dil.sar — FAZ-2027-IKIDIL · İki Dil Mevsimi
+//
+//   HÜKÜM (Founder · 2026-12-26): Sarmal hem Türkçe hem İngilizce yazılabilen
+//   bir dil olur. Motor iki yazımı da okur. Eklentinin dili VS Code'un görüntü
+//   dilini izler ve kullanıcı isterse İngilizceye ya da Türkçeye sabitler.
+//   İngilizce seçildiğinde bütün aileler ve alanlar Türkçe hâlindeki kadar iyi
+//   görünür: hiçbir simge, renk ya da çizgi eksilmez, kaymaz ve bozulmaz.
+//   Kodun adları, dosya adları ve sınamalar İngilizceye çevrilir; yorumlar iki
+//   dilde yazılır. Niyet cümleleri Türkçe kalır. Kararların tam metni
+//   is/plan/ozerk_kararlar.sar dosyasındadır (OZK-19, OZK-20, OZK-21, OZK-22).
+//
+//   SIRA: önce motor iki dili tanır, sonra editör iki dilde eşit görünür, sonra
+//   kod tabanı çevrilir, en son her şey iki dilde baştan sona denenir. Kod
+//   çevirisi iki dil işinden sonra gelir, çünkü aynı dosyalara dokunur ve iki
+//   iş aynı anda yürürse biri ötekini bozar.
+//
+//   NEDEN TEK MEVSİM: motor, önceki Fazda açık Adım varken sonraki Fazın
+//   başlamasına izin vermez. Yalnız Founder'ın bakışını bekleyen Adımlar
+//   çeviriyi durdurmasın diye iki iş aynı Fazda yaşar.
+//
+//   UZAK DEPO: bu mevsimde hiçbir şey uzak depoya gönderilmez. Bütün işlemeler
+//   yerelde kalır ve gönderim ancak Founder IKD-KBL-A03 turunda gördükten sonra
+//   ayrı bir sözle yapılır.
+// ═══════════════════════════════════════════════════════════════════════════
+
+Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
+  ne: "🌀 Sarmal'ın Türkçe ve İngilizce yazımı eşit tanıdığı, editörün iki dilde aynı güzellikte göründüğü ve kod tabanının İngilizceye çevrildiği mevsim" ) {
+
+  -->|
+  ## Amaç
+  Sarmal motorunun Türkçe ve İngilizce yazılmış .sar dosyalarını aynı doğrulukla
+  okumasıdır. İngilizce konuşan bir kullanıcı bugün dosyadaki sözcükleri
+  anlayamaz; İngilizce yazdığı dosyayı ise motor tanımaz.
+
+  ## Kapsam
+  Kapsar: iki dilin ortak sözlüğü, ayrıştırıcı, dönüştürücü, dosyaya yazan
+  araçlar, tanı metinleri, komut satırı, MCP cevapları, İngilizce proje doğuşu,
+  kanon maddesi ve kardeş projeden gelen karar bağının görülmesi. Kapsamaz: VS
+  Code eklentisi (BLK-IKD-EDITOR) ve kaynak kodun adları (BLK-IKD-CEVIRI).
+
+  ## Sonuç
+  Blok kapandığında aynı plan iki dilde yazıldığında aynı ağaca, aynı bulgulara
+  ve aynı grafa çıkar. Türkçe dosyaların bugünkü davranışı hiç değişmez.
+  |<--
+  Blok( kod: BLK-IKD-DIL, ad: "İki Dilli Dil ve Motor",
+    ne: "🗣️ Motorun Türkçe ve İngilizce yazımı eşit okuması, yazması ve anlatması" ) {
+
+    Katman( kod: IKD-DIL, takım: [ TAKIM-CEKIRDEK ], ad: "İki Dilli Motor",
+      ne: "Sözlük, ayrıştırıcı, dönüştürücü, yazan araçlar ve metinler" ) {
+
+      AltKatman( kod: ALT-IKD-DIL-KOD, departman: kodlama, ad: "Motor Kodu",
+        ne: "☘️ Motorun iki dili tanıması, dosyanın dilini koruması, seçilen dilde konuşması ve kardeş projelerin karar bağını görmesi" ) {
+
+        Adım( kod: IKD-DIL-A01, ad: "İki Dilin Ortak Sözlüğü", durum: beklemede, öncelik: p0, bağımlı: [],
+          referans: [ OZK-19 ],
+          ne: "📖 Dilin her sözcüğünün tek bir kaynakta Türkçe ve İngilizce karşılığıyla durması. Bugünkü sözlükte eksik alanlar, iki Türkçe sözcüğe verilmiş aynı İngilizce karşılık ve bulunamayan durum değerleri vardır; motor, editör ve dönüştürücü ancak eksiksiz bir sözlük üzerine kurulabilir." ) {
+          görev: [
+            "oz/ceviri/dil-sozlugu.json dosyasını bütün tipler, kenarlar, alanlar, kapalı değerler, motor sözcükleri ve tanı kimlikleri için tamamla; bu dosya tek kaynak olarak kalır.",
+            "Sözlükten urun/cekirdek/src/vocabulary-data.ts dosyasını üreten aracı yaz. Ayrıştırıcı eklenti paketinde ve git süzgecinde de çalışacağı için sözlüğü çalışırken diskten okuyamaz.",
+            "Bir sözcüğün karşılığını rolüne göre (tip, alan, değer, anahtar sözcük) bulan arama işlevlerini urun/cekirdek/src/vocabulary.ts dosyasına yaz.",
+            "Ağaç tiplerine, dosyada yazan sözcüğü taşıyan isteğe bağlı written alanını ekle. Ağaçtaki asıl ad Türkçe kalır; written yalnız dosyadaki yazım farklıysa dolar.",
+            "Aynı metinde iki dilin karışıp karışmadığını sayan yeni ölçeri bugünkü İngilizce yüz ölçerinin yanına ekle. Eski ölçer, onu kullanan son sınama yeni ölçere geçtiğinde silinir."
+          ]
+          kabul: [
+            "Her tipin, kenarın, alanın, değerin, motor sözcüğünün ve canlı tanı kimliğinin İngilizce karşılığı vardır ve her karşılık geri tek bir Türkçe sözcüğe döner; sözlükten bir sözcük silindiğinde sınama kırmızıya düşer.",
+            "Aynı ad alanında hiçbir İngilizce sözcük iki kez geçmez ve başka bir Türkçe sözcükle çakışmaz.",
+            "Üretici ikinci kez koşulduğunda vocabulary-data.ts dosyasının tek baytı değişmez.",
+            "beklemede durumunun İngilizce karşılığı sorulduğunda pending döner.",
+            "Tip denetimi temizdir ve çekirdek süitinin sonucu bu Adımdan önceki sonuçla aynıdır."
+          ]
+          sınır: "Bu Adımda ayrıştırıcının davranışı değişmez. Projelerin kendi eklediği değerler (örtü dosyasındaki departman adları gibi) sözlüğe yazılmaz; onların karşılığını proje kendisi verir."
+        }
+
+        Adım( kod: IKD-DIL-A02, ad: "Ayrıştırıcının İki Dili Tanıması", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A01 ],
+          referans: [ OZK-19, HTR-YINELENEN-ALTKATMAN-KODU-YANLIS-TANI ],
+          ne: "🗣️ Faz ile Phase, görev ile task, durum: beklemede ile status: pending yazımlarının motor için aynı şey olması. Çeviri yalnız ayrıştırıcıda yapılır; motorun geri kalanı bugünkü gibi Türkçe adlarla çalışır, böylece Türkçe sözcük kullanan üç binden fazla yer okuma için değişmez." ) {
+          görev: [
+            "Ayrıştırıcıya her sözcüğün rolünü (tip, alan, belirli bir alanın değeri, kullanıcının kendi anahtarı) göz önüne alarak iki dili tanıt ve asıl adın yanına dosyadaki yazımı koy.",
+            "Dosyanın dilini, tanınan sözcüklerin çoğunluğundan bul. İki dilde aynı yazılan sözcük sayılmaz; eşitlikte projenin kök dosyasının dili geçerlidir.",
+            "Ham metin okuyan yerleri iki dile aç: belge başlıkları (Amaç, Kapsam, Sonuç ile Purpose, Scope, Outcome), dosya mühürleri, faz ve öğreti klasörlerinin İngilizce adları, örtü dosyasının yolu, evet ve hayır değerleri, döngü durma koşulları ve sözleşme metinleri.",
+            "Türkçe büyük ve küçük harf kuralının İngilizce adlara uygulandığı yerleri bul ve adın dilini bilen tek bir yardımcıya bağla.",
+            "Aynı kodun ikinci kez tanımlanmasını, hangi dosyada olursa olsun, kendi adıyla ve ilk sebep olarak bildir. Bugün ikinci tanım yerine bağımlılık sırasıyla ilgili yanıltıcı bir hata çıkmaktadır."
+          ]
+          kabul: [
+            "Aynı planın Türkçe ve İngilizce hâli, written alanı dışında aynı ağacı verir.",
+            "Depodaki ayrıştırılabilen her .sar dosyasının ağacı, bu Adımdan önceki motorun verdiği ağaçla aynıdır.",
+            "Her düğümün ve değerin satır ve sütunu dosyadaki sözcüğü gösterir; bu Türkçe, İngilizce ve karışık dosyada ayrı ayrı ölçülür.",
+            "Kullanıcının kendi seçtiği anahtarlar (alanlar, terimler, raflar, istek ve yanıt haritaları) hiçbir durumda çevrilmez.",
+            "Sözlükteki her tipi, alanı ve değeri taşıyan sınama dosyasının Türkçe ve İngilizce hâli, sütun numaraları dışında aynı bulguları verir. Bütün deponun karşılaştırması dönüştürücüden sonra IKD-KBL-A01 Adımında yapılır.",
+            "Aynı kod iki dosyada tanımlandığında ilk ve kendi başına anlaşılır bulgu yinelenen tanımı söyler; ondan doğan ikincil hatalar bu bulgunun önüne geçmez.",
+            "Deponun bütün dosyalarını ayrıştırmanın bir turu en çok 10 milisaniye uzar."
+          ]
+          sınır: "Hiçbir dosya çevrilmez ve hiçbir dosyaya yazılmaz. İki dili karışık kullanan dosya geçerlidir ve bulgu almaz. Tanınmayan sözcük yazıldığı gibi kalır."
+        }
+
+        Adım( kod: IKD-DIL-A03, ad: "Kayıpsız Dil Dönüştürücüsü", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
+          referans: [ OZK-19, OZK-21 ],
+          ne: "🔁 Bir .sar dosyasını Türkçeden İngilizceye ve geri çeviren dönüştürücü. Yalnız dilin kendi sözcüklerini değiştirir; cümlelere, kodlara, yorumlara ve belge bloklarına dokunmaz." ) {
+          görev: [
+            "Dönüştürücüyü urun/cekirdek/src/translate-text.ts dosyasına yaz. Değişecek sözcüklerin listesini ayrıştırıcıdan alır; kendi başına metin aramaz.",
+            "İki kip kur. Düz kip hiçbir boşluğa dokunmaz ve birebir geri dönüşü güvenceye alır. Varsayılan kip alt alta hizalanmış değerleri çeviriden sonra da hizalı tutar ve birebir dönmeyecek satırları adıyla bildirir.",
+            "Sonucu hem tam metin hem de küçük düzenlemeler listesi olarak ver; editör bu listeyle imlecin ve kaydırmanın yerini koruyabilir.",
+            "Komut satırına sarmal translate komutunu ekle: hedef dili, düz kipi ve hiçbir şey yazmayan deneme kipini alır; çevrilen, birebir dönmeyen ve ayrıştırılamayan dosyaları listeler."
+          ]
+          kabul: [
+            "Düz kipte depodaki ayrıştırılabilen her .sar dosyası İngilizceye çevrilip geri döndüğünde bayt bayt aynıdır.",
+            "Varsayılan kipte kalan fark yalnız boşluktur ve her farklı satır bildirilir. 2026-12-26 ön denemesinde 798 dosyanın 15'inde böyle fark çıkmıştır; aynı dosyalarda bu sayı artmaz.",
+            "Her dosyanın ağacı çeviriden önce ve sonra aynıdır.",
+            "Metinler, yorumlar, belge blokları, kodlar ve satır sayısı değişmez; bu her dosyada ölçülür.",
+            "Biçimlendiricinin çıktısıyla aynı olan bir dosya çeviriden sonra da biçimlendiricinin çıktısıyla aynıdır.",
+            "Deneme kipi diske tek bir bayt yazmaz."
+          ]
+          sınır: "Dönüştürücü biçimlendirme yapmaz ve niyet cümlelerini çevirmez. Mühürlü arşiv dosyaları çevrilmez. Dosyaları ne zaman çevireceğine editör karar verir (IKD-EDT-A04)."
+        }
+
+        Adım( kod: IKD-DIL-A04, ad: "Yazan Araçların Dosyanın Dilini Koruması", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
+          referans: [ OZK-19 ],
+          ne: "✍️ Bir .sar dosyasına yazan her motor aracının, dosya hangi dilde yazılmışsa o dilde yazması. Bugünkü yazma yolu İngilizce bir durumu değiştirmeyi reddeder, çünkü değiştireceği sözcüğün uzunluğunu Türkçe karşılığından hesaplar." ) {
+          görev: [
+            "Durum yazan, koşu kaydı yazan ve tek bir değeri değiştiren yolları dosyadaki yazımın uzunluğunu kullanacak ve dosyanın dilindeki sözcüğü yazacak biçimde düzelt.",
+            "Durumu hiç yazılmamış bir Adıma durum eklerken alanı koddan sonraya koy; bugün koddan önceye konduğu için ayrı bir uyarı doğmaktadır.",
+            "Biçimlendiricinin yüz sütun sınırını asıl Türkçe sözcüklerle ölçmesini sağla; böylece aynı dosya iki dilde aynı yerden bölünür.",
+            "İskelet ve tema üreten yolların dosyanın diline uymasını sağla."
+          ]
+          kabul: [
+            "İngilizce dosyada in-progress durumu done olur, Türkçe dosyada geliştirmede durumu tamamlandı olur ve iki durumda da yalnız o sözcük değişir.",
+            "İngilizce dosyaya yazılan koşu kaydının bütün alan adları İngilizcedir.",
+            "Eksik durum koddan sonra yazılır ve kodun ilk alan olmadığını söyleyen uyarı doğmaz.",
+            "Biçimlendirici bir dosyayı ve onun İngilizce yazılmış ikizini aynı satırlardan böler; bu, yüz sütunu aşan satırlar taşıyan dosyalarda ölçülür.",
+            "Bugünkü yazma sınamaları değişmeden yeşil kalır."
+          ]
+          sınır: "Eklentinin kendi yazma yolları bu Adımın dışındadır; onları IKD-EDT-A06 düzeltir. Yazma kilidi ve yazdıktan sonra yeniden okuma güvencesi olduğu gibi kalır."
+        }
+
+        Adım( kod: IKD-DIL-A05, ad: "Tanı, Komut Satırı ve MCP Metinlerinin Seçilen Dilde Konuşması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+          referans: [ OZK-19, OZK-20 ],
+          ne: "💬 Motorun söylediği her cümlenin okuyanın dilinde olması ve dosyadaki adları dosyada yazdığı gibi anması. Bugün komut satırının 26 çıktısından 20'si, İngilizce seçilse bile Türkçe cümle basar." ) {
+          görev: [
+            "Tanı metinlerindeki bütün tip, alan ve değer adlarını işarete çevir; işaret, bulgu dosyaya bağlanırken o dosyanın diliyle bir kez çözülür.",
+            "Tanı kimliklerine İngilizce karşılık ver. Motorun içindeki kimlik değişmez; İngilizce okuyan İngilizce kimliği görür ve iki kimlik de girdi olarak kabul edilir.",
+            "Okuyanın dilini şu sırayla bul: çağrıda verilen dil, SARMAL_DIL değişkeni, eklentinin kaydettiği seçim, VS Code'un görüntü dili, projenin dili, Türkçe.",
+            "Komut satırının Türkçe cümlelerini iki dilli metin dosyasına taşı ve komutlara İngilizce takma adlar ekle; Türkçe komut adları çalışmaya devam eder.",
+            "MCP sunucusunun dili her çağrıda okumasını ve değerleri iki dilde kabul etmesini sağla: tamamlandı ile done, Adım ile Step aynı sonucu verir.",
+            "İngilizce yüz sınamalarını IKD-DIL-A01 ile gelen yeni ölçere taşı; bugünkü sınamalar, İngilizce cümlede Türkçe ad bulunmasını şart koşan eski ilkeyi korumaktadır."
+          ]
+          kabul: [
+            "Türkçe bir dosya hakkındaki Türkçe metin bugünküyle bayt bayt aynıdır.",
+            "İngilizce bir dosya hakkındaki İngilizce metin, canlı tanı kimliklerinin tamamı için örnek veriyle basıldığında tek bir Türkçe sözcük taşımaz; kullanıcının kendi yazdıkları bunun dışındadır.",
+            "Türkçe bir dosya hakkındaki İngilizce metin, alanları dosyada durduğu gibi Türkçe adıyla anar.",
+            "SARMAL_DIL=en ile bugün Türkçe konuşan 20 komut çıktısının hiçbirinde motorun Türkçe cümlesi kalmaz; SARMAL_DIL=tr ile bütün çıktılar bugünküyle aynıdır.",
+            "MCP sunucusu yeniden başlatılmadan dil değişir ve cevap yeni dilde gelir.",
+            "Dil sırası dışarıdan verilen bir ortamla sınanır; hiçbir sınama kullanıcının ev klasörünü okumaz.",
+            "MCP araç adları, girdi adları ve grafın JSON anahtarları değişmemiştir."
+          ]
+          sınır: "Eklentinin panel ve editör metinleri bu Adımın dışındadır (IKD-EDT-A03). Kullanıcının niyet cümleleri hiçbir çıktıda çevrilmez."
+        }
+
+        Adım( kod: IKD-DIL-A06, ad: "İngilizce Proje Doğuşu ve Şablonlar", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+          referans: [ OZK-19, OZK-22 ],
+          ne: "🌱 İngilizce seçen bir kullanıcının yeni projesinin baştan sona İngilizce doğması. Bugün doğuş aracı her kullanıcıya Türkçe adlı dosyalar ve Türkçe yönergeler yazar." ) {
+          görev: [
+            "Doğuş aracına dil seçeneği ekle; seçilmezse okuyanın dili kullanılır.",
+            "Doğuş dosyalarının ve düğüm şablonlarının İngilizce hâllerini elle yaz; yorumlar, klasör adları ve ajan yönerge dosyaları da buna dâhildir.",
+            "AGENTS.md ile CLAUDE.md dosyalarının İngilizce hâlinin yalnız İngilizce sözcükleri öğretmesini ve Türkçe yazımın da geçerli olduğunu bir kez söylemesini sağla.",
+            "Doğuş kilidinin İngilizce kök dosyayı (adı _main.sar ile biten dosya) da koruduğunu doğrula."
+          ]
+          kabul: [
+            "İngilizce doğan bir proje ve bir çalışma alanı denetimden sıfır hatayla geçer.",
+            "İngilizce doğuşun yazdığı hiçbir dosyada, yorumlar ve klasör adları dâhil, Türkçe sözcük yoktur; bu bir sınamayla ölçülür.",
+            "Her İngilizce şablon, Türkçe ikiziyle aynı ağaç biçimini taşır.",
+            "INVOICE App adı invoice_app dosya adını verir; bugün adın başına noktasız ı gelmektedir.",
+            "Türkçe doğuşun yazdığı dosyalar bugünküyle bayt bayt aynıdır."
+          ]
+          sınır: "Var olan projelerin dosya ve klasör adları değiştirilmez. Doğuş hiçbir düğümü kendiliğinden doldurmaz; bugünkü soru ve onay düzeni aynen kalır."
+        }
+
+        Adım( kod: IKD-DIL-A08, ad: "Kardeş Projeden Gelen Karar Bağının Görülmesi", durum: beklemede, öncelik: p1, bağımlı: [],
+          ne: "🔗 Bir projede yazılmış kararı başka bir projenin Adımı uyguladığında, motorun bu bağı görmemesi ve kararı uygulanmamış sayması. 2026-12-26 ölçümünde yedi projeli bir çalışma alanındaki 11 uyarının 9'u bu yüzden yanlıştır." ) {
+          görev: [
+            "Uygulanmamış karar denetiminin bağları yalnız denetlenen projeden değil, denetlenen klasördeki bütün projelerden toplamasını sağla.",
+            "Proje kodu ile yazılmış bağı (PROJE::KARAR biçimi) doğru projedeki karara çöz; bugün bu yazım ham metin olarak saklandığı için kararın koduyla hiç eşleşmez.",
+            "Yanlış uyarıyı ve doğru uyarıyı gösteren iki sınamayı düzeltmeden önce yaz."
+          ]
+          kabul: [
+            "Kararı yalnız kardeş projedeki bir Adım uyguluyorsa uyarı çıkmaz; sınama düzeltmeden önce kırmızı, sonra yeşildir.",
+            "Kararı hiçbir proje uygulamıyorsa uyarı çıkmaya devam eder.",
+            "İki projede aynı karar kodu bulunduğunda bağ yalnız adı yazılan projenin kararına sayılır."
+          ]
+          sınır: "Denetlenen klasörün dışındaki projeler taranmaz. Uyarının düzeyi ve öteki karar denetimleri değişmez."
+        }
+      }
+
+      AltKatman( kod: ALT-IKD-DIL-KNN, departman: planlama, ad: "Kanon ve Kılavuzlar",
+        ne: "☘️ İki dil hükmünün kanona ve öğretim metinlerine yazılması" ) {
+
+        Adım( kod: IKD-DIL-A07, ad: "Kanonun ve Kılavuzların İki Dil Hükmüne Uyması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+          referans: [ OZK-19, DIL-1, DIL-1.1, DIL-1.2 ],
+          ne: "📜 Kanonun İngilizceyi eşit bir yazım olarak tanıması ve öğretim metinlerinin iki dilde doğru örnek vermesi. Kanon bugün kaynağın Türkçe öncelikli yazıldığını söyler; motor iki dil bilirken kanon tek dil anlatırsa ikisi çelişir." ) {
+          görev: [
+            "Kanonun DİL bölümüne İngilizcenin eşit bir yazım olduğunu, ağacın tek ve değişmez kaldığını ve dosyanın kendi dilini koruduğunu söyleyen maddeyi yaz. Türkçe yazım, adlandırma, dosya adı ve plan klasörü kurallarını anlatan maddelerdeki cümleleri buna uydur.",
+            "Öğretim metinlerindeki örnek kodun İngilizce hâlini yaz; İngilizce okuyana yalnız İngilizce örnek gösterilir.",
+            "Kaynak dosyadan alınan özet değerlerini dosyanın ham metninden değil asıl Türkçe ağacından hesaplat; böylece dil değiştiğinde özet değişmez.",
+            "Kanondan türetilen sayfaları bir kez yeniden üret ve kök belgelerde dosyanın her dilde Türkçe kaldığını söyleyen eski cümleleri düzelt."
+          ]
+          kabul: [
+            "Kanonda iki dil maddesi vardır ve madde OZK-19 kararının söylediğinden fazlasını söylemez; depo denetimi sıfır hata verir.",
+            "İngilizce öğretim metnindeki her örnek kod İngilizcedir ve denetimden hatasız geçer.",
+            "Bir dosyanın ve İngilizce yazılmış ikizinin kaynak özetleri aynıdır.",
+            "Türetilmiş sayfaların tazelik sınamaları yeşildir.",
+            "Dosyanın yalnız Türkçe yazılabildiğini söyleyen hiçbir cümle kök belgelerde ve öğretim metinlerinde kalmamıştır; aranan cümlelerin listesi koşu kaydında adreslenir.",
+            "Kanonda değişen cümlelerin eski ve yeni hâli, Founder'ın IKD-KBL-A03 turunda göreceği listeye konmuştur."
+          ]
+          sınır: "Kanonun başka hiçbir hükmü değiştirilmez. Mağaza ve README metinleri bu Adımın dışındadır (MGZ-A07)."
+        }
+      }
+    }
+  }
+
+  -->|
+  ## Amaç
+  VS Code'da İngilizce seçen kullanıcının dosyayı, panelleri ve ipuçlarını Türkçe
+  seçen kullanıcı kadar güzel ve eksiksiz görmesidir.
+
+  ## Kapsam
+  Kapsar: renkler, simgeler, girinti çizgileri, ipuçları, tamamlama, hızlı
+  düzeltmeler, paneller, graf, dil seçimi, dosyaların dil değişimi, git süzgeci ve
+  editörden dosyaya yazan düğmeler. Kapsamaz: yeni panel özellikleri; bu Blok
+  bugünkü yüzü iki dilde eşitler.
+
+  ## Sonuç
+  Blok kapandığında dil değiştirmek hiçbir simgeyi, rengi, çizgiyi ya da ipucunu
+  eksiltmez. Dil VS Code'u izler, kullanıcı isterse sabitler ve git geçmişi bu
+  değişimi görmez.
+  |<--
+  Blok( kod: BLK-IKD-EDITOR, ad: "İki Dilli Editör",
+    ne: "🖥️ VS Code eklentisinin iki dilde aynı güzellikte ve aynı eksiksizlikte çalışması" ) {
+
+    Katman( kod: IKD-EDT, takım: [ TAKIM-EKLENTI ], ad: "İki Dilli Editör Yüzü",
+      ne: "Boyama, yazım yardımı, metinler, dil seçimi ve yazan düğmeler" ) {
+
+      AltKatman( kod: ALT-IKD-EDT-KOD, departman: kodlama, ad: "Eklenti Yüzleri",
+        ne: "☘️ Görünüşün ve metinlerin iki dilde eşitliği, dilin seçilmesi, dosyaların çevrilmesi ve dosyaya yazan düğmeler" ) {
+
+        Adım( kod: IKD-EDT-A01, ad: "Renk, Simge ve Dilbilgisinin İki Dilde Eşitliği", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02, IKD-DIL-A03 ],
+          referans: [ OZK-19, OZK-21 ],
+          ne: "🎨 Adım, sınır, Katman, Blok ve öteki bütün ailelerin İngilizce yazımında Türkçedeki simgeyi, rengi ve yeri taşıması. Bugün aynı plan Türkçe açıldığında 74 simge, İngilizce açıldığında sıfır simge çizilir ve 36 sözcük rengini yitirir." ) {
+          görev: [
+            "Renk, simge ve kapsül tablolarını yalnız asıl Türkçe adla ara; dosyadaki yazımı ise uzunluk ve yer hesabında kullan. Tablo tektir, bu yüzden iki dil birbirinden ayrılamaz.",
+            "Renklendirme dilbilgisindeki anahtar sözcükleri (çağır, Tip, Kural, ve, veya, değil) sözlükten iki dilde üreten aracı yaz ve derlemeye bağla.",
+            "Kapanış etiketinin düğümün türünün yanında kodunu da göstermesini sağla; ayar bunu söylediği hâlde kod bugün iki dilde de boştur.",
+            "VS Code İngilizce çalışırken .sar dosyalarındaki her ı harfinin çevresine çizilen turuncu kutuyu kapat. VS Code bu harfi i harfinin benzeri sanar; niyet cümleleri Türkçe kaldığı için İngilizce yüz bu kutularla dolar. Eklenti, editor.unicodeHighlight.ambiguousCharacters ayarını .sar dili için varsayılan olarak kapatır.",
+            "Bir dosyayı iki dilde açıp bütün boyamaları, simgeleri, anahat satırlarını ve bulguları tek tek karşılaştıran eşitlik sınamasını yaz.",
+            "Dosyadaki sözcüğe asıl adın uzunluğuyla dokunan ve dil sözcüğünü düzenli ifadeyle arayan kodu yakalayan ikinci bir sınama yaz."
+          ]
+          kabul: [
+            "Sözlükteki her tipi, alanı, kenarı ve değeri taşıyan sınama dosyasında ve üç gerçek planda iki dil arasında eksik ya da fazla tek bir boyama, simge, renkli sözcük, anahat satırı, satır üstü düğme ya da bulgu yoktur.",
+            "Simge doğru sözcüğün önünde durur ve hiçbir harfi örtmez; hizalı değerler iki dilde de hizalıdır ve satırların girinti kademesi aynıdır.",
+            "Dilbilgisi iki dilde aynı renk sınıflarını aynı sırayla verir; Kısıtlı Modda da renkler gelir.",
+            "Kapanış etiketi iki dilde de türü ve kodu gösterir.",
+            "VS Code İngilizce iken Türkçe harf taşıyan bir .sar dosyasında hiçbir harfin çevresinde kutu yoktur; bu, varsayılan ayarlı gerçek bir pencerede fotoğrafla doğrulanır.",
+            "Sözlükten bir İngilizce sözcük silindiğinde eşitlik sınaması kırmızıya düşer.",
+            "Üretici ikinci kez koşulduğunda hiçbir dosya değişmez ve diskteki dilbilgisi eskidiyse sınama bunu söyler."
+          ]
+          sınır: "Türkçe dosyaların bugünkü rengi, simgesi ve düzeni değişmez; yeni bir görünüş tasarlanmaz. Kutuyu kapatan ayar yalnız .sar dosyalarını kapsar, kullanıcının öteki dillerdeki ayarına dokunmaz."
+        }
+
+        Adım( kod: IKD-EDT-A02, ad: "İpucu, Tamamlama ve Hızlı Düzeltmelerin Dosyanın Dilini İzlemesi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+          referans: [ OZK-19, OZK-20 ],
+          ne: "💡 İngilizce bir dosyada çalışan kullanıcının ipucunu, tamamlama önerisini, hazır parçayı ve hızlı düzeltmeyi İngilizce sözcüklerle alması. Bugün İngilizce bir tipin üstünde ipucu açılmaz, tamamlama Türkçe sözcük yazar ve yedi hızlı düzeltmeden beşi hiç görünmez." ) {
+          görev: [
+            "İpucu, imza yardımı ve tamamlamada bağlamı ham metin aramasından değil ağaçtan bul; adları dosyanın diliyle göster ve yaz.",
+            "Hazır kod parçalarını paket bildiriminden çıkarıp tamamlamaya taşı; paket bildirimindeki parça dil ayarını izleyemez.",
+            "Hızlı düzeltmelerin yazdığı metni dosyanın diline bağla. Düzeltme, önerilen adı İngilizce cümleden ayıklamak yerine bulgunun kendi alanından okur.",
+            "Okuma kipinin iki dildeki belge başlıklarını tanımasını sağla."
+          ]
+          kabul: [
+            "Sözlükteki her tip, kenar, alan ve değer İngilizce dosyada ipucu açar ve ipucu dosyada bulunmayan bir ad anmaz.",
+            "İngilizce dosyada tamamlama yalnız İngilizce sözcük yazar; Ad yazıldığında Step önerisi çıkar.",
+            "Yedi hızlı düzeltmenin yedisi de İngilizce dosyada görünür ve İngilizce sözcük yazar.",
+            "İmza yardımı Step açılış ayracının içinde açılır.",
+            "Türkçe dosyada ipucu, tamamlama ve düzeltmeler bugünküyle aynıdır."
+          ]
+          sınır: "Yeni ipucu içeriği yazılmaz; yalnız Türkçede bulunup İngilizcede bulunmayan açıklamalar çevrilir."
+        }
+
+        Adım( kod: IKD-EDT-A03, ad: "Panel, Graf ve Arayüz Metinlerinin Seçilen Dilde Konuşması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A01 ],
+          referans: [ OZK-20, HTR-INGILIZCE-YUZ-YALNIZ-ETIKET ],
+          ne: "🗂️ Ray, Tren, Makinist, Sinyaller ve Ayarlar sekmeleri ile Mini Graf'ın bütün tür, durum ve alan adlarını seçilen dilde söylemesi. Founder 2026-12-10 tarihinde İngilizce yüzü bu yüzden kabul etmemiştir: panelde kilitli, revize, Faz ve Adım gibi sözcükler Türkçe kalıyordu." ) {
+          görev: [
+            "Panel ve graf metinlerindeki tür, aile ve durum adlarını elle yazılmış metinden çıkarıp sözlükten al.",
+            "Karar sayıları, bina görünümü ve koni kartı gibi ham değeri olduğu gibi basan yerleri bul ve sözlüğe bağla.",
+            "Editörün yüzlerinde ad dosyadaki gibi, panellerde, grafta ve iletilerde ise arayüzün dilinde yazılır; bu ayrımı metin dosyasında tek kural olarak uygula.",
+            "Paket metinlerini ve tanıtım rehberinin sayfalarını iki dilde tamamla.",
+            "Eklentinin İngilizce yüz sınamasını IKD-DIL-A01 ile gelen yeni ölçere taşı.",
+            "Görsel denetim aracının beklentilerini yeni metinlere göre güncelle; araç bugün 857 denetimin 12'sinde düşmektedir."
+          ]
+          kabul: [
+            "İngilizce arayüzde hiçbir panel sayfası, kullanıcının kendi yazdıkları dışında, Türkçe bir dil sözcüğü taşımaz; bu bir sınamayla sayılır ve sonuç sıfırdır.",
+            "Türkçe arayüzün metinleri değişmemiştir.",
+            "arac/gorsel-kontrol.mjs İngilizce ve Türkçe seçiliyken 300, 460 ve 1400 piksel genişlikte düşen denetim bırakmaz.",
+            "Hiçbir İngilizce metin kutusundan taşmaz ve üç genişlikte de okunur.",
+            "İki paket metni dosyası aynı anahtarları taşır; İngilizce VS Code İngilizce rehberi, Türkçe VS Code Türkçe rehberi açar."
+          ]
+          sınır: "Panellere yeni bölüm eklenmez. Komut başlıkları ve ayar sayfası her zaman VS Code'un görüntü dilini izler; bu VS Code'un sınırıdır ve eklenti değiştiremez."
+        }
+
+        Adım( kod: IKD-EDT-A04, ad: "Dil Seçimi ve Dosyaların Dil Değişimi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
+          referans: [ OZK-20, OZK-21 ],
+          ne: "🌐 Eklentinin dilinin kendiliğinden VS Code'u izlemesi, kullanıcının isterse İngilizceye ya da Türkçeye sabitlemesi ve projedeki .sar dosyalarının bir soru sorularak o dile çevrilmesi" ) {
+          görev: [
+            "sarmal.dil ayarının üç değerini bütün yüzlere bağla: otomatik değer VS Code'un görüntü dilini izler, öteki iki değer dili İngilizceye ya da Türkçeye sabitler. Sabitlenen seçimi motorun da okuyacağı kullanıcı ayar dosyasına yaz.",
+            "Dosyaları başka dilde yazılmış bir proje ilk açıldığında bir kez sor: proje çevrilsin mi, yoksa dosyalar olduğu gibi mi kalsın. Cevabı proje başına hatırla.",
+            "Açık dosyaları editörün içinde küçük düzenlemelerle, kapalı dosyaları geçici dosya ve yeniden adlandırmayla çevir. Her dosya önce geri çevrilip karşılaştırılır; birebir dönmeyen dosyaya dokunulmaz ve adı listelenir.",
+            "Kayıt sırasında öteki dilde yazılmış sözcükleri dosyanın diline getir. Başka bir programın değiştirdiği dosyayı yalnız ekranda açıksa ve beş saniye değişmeden kaldıysa çevir.",
+            "Git deposu olmayan klasörde özgün dosyaların bir kopyasını 30 gün sakla ve bunu soruda söyle."
+          ]
+          kabul: [
+            "Ayar otomatikteyken İngilizce VS Code'da eklenti İngilizce, Türkçe VS Code'da Türkçe açılır; ayar İngilizceye ya da Türkçeye sabitlendiğinde VS Code'un dili ne olursa olsun seçilen dil geçerlidir. Dört birleşim ayrı ayrı sınanır.",
+            "Soru proje başına bir kez çıkar ve cevabı pencere yeniden açıldığında hatırlanır.",
+            "Kaydedilmemiş dosya editörde çevrilir ve kaydedilmemiş olarak kalır; tek bir geri alma önceki metni getirir; imleç ve kaydırma yeri değişmez.",
+            "Birebir geri dönmeyen dosya hiç değişmez ve listede adıyla görünür.",
+            "Kısıtlı Modda, bitmemiş bir git birleştirmesi sırasında ve mühürlü arşiv dosyalarında çeviri yapılmaz.",
+            "İngilizce dosyaya yazılan Türkçe dil sözcüğü kayıttan sonra İngilizcedir; niyet cümlesindeki aynı sözcük değişmez.",
+            "Ekranda olmayan dosyalar arka planda yeniden yazılmaz ve otomatik kayıt hiçbir soru açmaz."
+          ]
+          sınır: "Kullanıcı kabul etmeden hiçbir dosya çevrilmez. Çeviri hiçbir dosyayı biçimlendirmez. Git tarafı IKD-EDT-A05 Adımının işidir; o Adım bitmeden git deposundaki projelerde çeviri sorusu sunulmaz."
+        }
+
+        Adım( kod: IKD-EDT-A05, ad: "Depoda Tek Dil: Git Süzgeci", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
+          referans: [ OZK-21 ],
+          ne: "🧷 Kullanıcı dosyaları kendi dilinde görürken git deposunun tek bir dilde kalması. Süzgeç olmazsa her dil değişimi bütün dosyaları değişmiş gösterir ve farklı dil kullanan iki kişi birbirinin dosyasını sürekli yeniden yazar." ) {
+          görev: [
+            "Git'in dosyayı okurken depo diline, yazarken kullanıcının diline çevirmesini sağlayan yerel süzgeci yaz. Süzgeç yalnız o kopyanın kendi git ayarlarına kurulur.",
+            "Kullanıcının dokunmadığı satırların depodaki baytlarını aynen koru; böylece bir işleme yalnız gerçek değişikliği taşır.",
+            "Fark görünümünün iki yanını da kullanıcının dilinde göster.",
+            "Eklenti her açılışta süzgecin çalıştığını denetler, bozuksa bunu söyler ve onarma düğmesi sunar. Süzgeci kaldıran bir komut ekle."
+          ]
+          kabul: [
+            "500 ya da daha çok dosya çevrildikten sonra git status boştur.",
+            "Tek bir sözcüğün değişmesi, deponun dilinde tek satırlık bir fark verir.",
+            "Eklenti kurulu olmayan yeni bir kopya deponun dilindedir ve temizdir.",
+            "Süzgeç programı bulunamadığında hiçbir içerik yitmez ve onarma, deponun dilini geri getirir.",
+            "Dal değiştirme, zula ve birleştirme çevrilmiş bir kopyada doğru sonuç verir.",
+            "İzlenen hiçbir dosya, kanca ya da uzak depo ayarı değişmez; kaldırma komutu kopyanın ayarlarını önceki hâline döndürür."
+          ]
+          sınır: "Uzak depoya hiçbir şey gönderilmez ve deponun geçmişi yeniden yazılmaz. Windows ile alt modüller bu Adımda ölçülmediyse bu, koşu kaydında açıkça söylenir."
+        }
+
+        Adım( kod: IKD-EDT-A06, ad: "Editörden Yazan Yüzlerin Dosyanın Dilini Koruması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A04 ],
+          referans: [ OZK-19 ],
+          ne: "🖊️ Panelden durum değiştirme, onay verme, geribildirim yazma ve hatırlatıcı kapatma düğmelerinin dosyaya dosyanın kendi dilinde yazması. Bugün hepsi Türkçe sözcük yazar ve İngilizce dosyayı karışık hâle getirir." ) {
+          görev: [
+            "Yol haritası, onay kuyruğu, geribildirim ve hatırlatıcı düğmelerinin yazdığı alan adlarını ve değerleri dosyanın diline bağla.",
+            "Onay metninin başındaki sözcüğü iki dilde tanı; kuyruk bugün yalnız Türkçe yazılmış onayı okur.",
+            "Yazma işini motorun ortak yazma yoluna bağla; eklentide ikinci bir yazma yöntemi kalmasın."
+          ]
+          kabul: [
+            "İngilizce dosyada bir kapıyı onaylamak, geribildirim yazmak, durumu değiştirmek ve hatırlatıcı kapatmak yalnız İngilizce dil sözcüğü ekler.",
+            "Aynı dört işlem Türkçe dosyada bugünküyle bayt bayt aynı sonucu verir.",
+            "İngilizce yazılmış onay kuyrukta verilmiş onay olarak görünür.",
+            "Her yazmadan sonra dosya hatasız ayrıştırılır; yazma başarısızsa dosya değişmez ve kullanıcı bunu görür."
+          ]
+          sınır: "Onayların ve hatırlatıcıların anlamı değişmez; kullanıcının yazdığı cümle çevrilmez."
+        }
+      }
+    }
+  }
+}
