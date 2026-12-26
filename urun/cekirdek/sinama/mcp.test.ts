@@ -12,8 +12,7 @@ import { hostname, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Dil makineye bağlı kalmasın: sunucu dili her çağrıda okur (reader-language.ts).
-// The answer must not depend on the machine: the server reads the language on every call.
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
 process.env["SARMAL_DIL"] = "tr";
 
 const MCP = fileURLToPath(new URL("../src/mcp.ts", import.meta.url));

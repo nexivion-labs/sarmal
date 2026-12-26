@@ -136,7 +136,7 @@ test("MGZ-A03: komut satırı Sorunlar panelindeki tanının kimliğini, satır�
   assert.ok(panel, "panelde söz-dizim tanısı yok — karşılaştırma kurulamaz");
   const konum = `${panel.range.start.line + 1}:${panel.range.start.character + 1}`;
   const kos = (args: string[]): string => {
-    try { return execFileSync(process.execPath, [SARMAL, ...args], { encoding: "utf8", stdio: "pipe", timeout: 30_000 }); }
+    try { return execFileSync(process.execPath, [SARMAL, ...args], { encoding: "utf8", stdio: "pipe", timeout: 30_000, env: { ...process.env, SARMAL_DIL: "tr" } }); }   // panel Türkçe / the panel is Turkish
     catch (h) { const x = h as { stdout?: string; stderr?: string }; return `${x.stdout ?? ""}${x.stderr ?? ""}`; }
   };
   const tek = kos([a.kirik]);

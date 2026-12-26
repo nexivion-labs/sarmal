@@ -122,6 +122,8 @@ jobs:
       # (gomulu-kanon.ts) temiz klonda da uyarısız geçer; dolayısıyla denetim
       # hiçbir üretici çalıştırmadan doğrudan temiz klon üstünde koşar.
       - name: sarmal denetle
+        env:
+          SARMAL_DIL: tr   # adım aşağıda Türkçe özet satırını okur / the step reads the Turkish summary line
         run: |
           node urun/cekirdek/src/sarmal.ts denetle . | tee denetim.log
           if grep -q "── ÖZET:" denetim.log; then

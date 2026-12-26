@@ -17,6 +17,9 @@ import { fileURLToPath } from "node:url";
 const SARMAL = fileURLToPath(new URL("../src/sarmal.ts", import.meta.url));
 import { sablonMetni, sablonTurleri, mimariDiyalog } from "../src/sablon.ts";
 
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
+process.env["SARMAL_DIL"] = "tr";
+
 test("A05/A3: başla('proje') şablonu kopyala→iskelet→denetle TAM-yeşil (kırık-referans tuzağı ölü)", () => {
   const s = sablonMetni("proje");
   assert.ok(s, "proje şablonu kütüphanede yok");

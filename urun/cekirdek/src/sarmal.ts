@@ -62,11 +62,11 @@ import { MCP_ARAC_ADI } from "./mcp-metinleri.ts";
 // üreticiye repo üzerinde yazma izni vermektir — gerçek koşular tek-kullanımlık
 // fikstür dizininde yapılır (kanıt-ekseni turu).
 function etmenSeç(dizin = ".") {
-  const gercek = process.argv.includes("--gercek");
+  const gercek = args.includes("--gercek");
   const taban = gercek ? nvidiaEtmenYap(üretimKöprüsüYap(dizin)) : demoEtmenYap();
-  if (!process.argv.includes("--iz")) return taban;
+  if (!args.includes("--iz")) return taban;
   const dosya = join(dizin, ".sarmal", "trace", `kosu-${new Date().toISOString().replace(/[:.]/g, "-")}.jsonl`);
-  console.log(`📜 iz: trace → ${dosya} (HAM prompt+yanıt · rotasyon 5MB)`);
+  console.log(T.traceOn(dosya));
   return izliEtmenYap(taban, {
     dosya,
     model: gercek ? (process.env.NVIDIA_MODEL ?? "meta/llama-3.3-70b-instruct") : "demo-stub",
@@ -76,16 +76,14 @@ function etmenSeç(dizin = ".") {
 // Dalga 3 kabuk ekleri: --guvenlik (üçüncü halka · GUV-A03) + --yaz başlangıç
 // durum-yayını (IZLE-A02: koşu başlarken durum: geliştirmede — panel anlık görür).
 function komutEkSeç(dizin: string, sozlesmeDizin?: string): KomutEk {
-  const guvenlikAktif = process.argv.includes("--guvenlik") ? true : undefined;
+  const guvenlikAktif = args.includes("--guvenlik") ? true : undefined;
   let onBasla: KomutEk["onBasla"];
-  if (process.argv.includes("--yaz")) {
+  if (args.includes("--yaz")) {
     onBasla = (adimKod: string): void => {
       const etiket = adimEtiketiBul(programlariTopla(dizin, sozlesmeDizin), adimKod);
       if (!etiket) return;
       const s = adimDurumYaz(join(dizin, etiket), adimKod, "geliştirmede");
-      console.log(s.yazildi
-        ? `🚦 durum yayını (IZLE-A02): ${etiket} → ${adimKod} durum: geliştirmede`
-        : `🚦 durum yayını atlandı (fail-safe): ${s.sebep}`);
+      console.log(s.yazildi ? T.statusPublished(etiket, adimKod, "geliştirmede") : T.statusSkipped(s.sebep));
     };
   }
   // kanıt-ekseni turu: kontrol-noktası disk I/O'su KABUKTA yaşar — dongu.ts `node:fs`siz
@@ -100,36 +98,40 @@ function komutEkSeç(dizin: string, sozlesmeDizin?: string): KomutEk {
 // `--yaz` bayrağı → koşu kararı plana geri yazılır (STR-4 · sonYaz enjeksiyonu —
 // dongu koniYaz'ı BİLMEZ, döngüsel-import yok; kabuk bağlar).
 function geriYaziciSeç(dizin: string, sozlesmeDizin?: string): SonYaz | undefined {
-  if (!process.argv.includes("--yaz")) return undefined;
+  if (!args.includes("--yaz")) return undefined;
   return (adimKod: string, sonuç: DonguSonuç): void => {
     const etiket = adimEtiketiBul(programlariTopla(dizin, sozlesmeDizin), adimKod);
-    if (!etiket) { console.error(`✍️  --yaz: '${adimKod}' Adım dosyası bulunamadı — plan güncellenmedi.`); return; }
+    if (!etiket) { console.error(T.writeStepMissing(adimKod)); return; }
     const gy = adimGeriYaz(join(dizin, etiket), adimKod, sonuç, {
       tarih: new Date().toISOString().slice(0, 10),
-      model: process.env.NVIDIA_MODEL ?? (process.argv.includes("--gercek") ? "meta/llama-3.3-70b-instruct" : "demo-stub"),
+      model: process.env.NVIDIA_MODEL ?? (args.includes("--gercek") ? "meta/llama-3.3-70b-instruct" : "demo-stub"),
     });
-    console.log(gy.yazildi
-      ? `✍️  plan güncellendi (canlı spec): ${etiket} → durum: ${muhurDurum(sonuç.mühür)} + koşu kaydı`
-      : `✍️  --yaz başarısız (fail-safe, dosyaya dokunulmadı): ${gy.sebep}`);
+    console.log(gy.yazildi ? T.planUpdated(etiket, muhurDurum(sonuç.mühür)) : T.planNotUpdated(gy.sebep));
   };
 }
 import { ebediEnvanter, EBEDI_KILIT_ADI } from "./kuralci.ts";
 import { belgeMd } from "./belgele.ts";
 import { yansıt, type Yüz } from "./prizma.ts";
 import { prizmaMd } from "./prizma-md.ts";
-import { agacYüz, agacBlokUygula } from "./agac.ts";
+import { agacYüz, agacBlokUygula, MissingTreeRootError } from "./agac.ts";
 import { etkiMetni } from "./etki.ts";
 import { grafYuz } from "./graf.ts";
 import { sablonMetni, sablonTurleri, mimariDiyalog } from "./sablon.ts";
 import { designmdTema, temaDesignmd } from "./tema-designmd.ts";
-import { projectLanguage } from "./project-language.ts";
-import { cevir, etkinCiktiDili } from "./cevir.ts";
+import { cevir, CIKTI_DILI_ORTAM_DEGISKENI } from "./cevir.ts";
 import { yonergeIkiziDenetle, ikizRaporu, YONERGE_IKIZLERI, yokSaymaRaporu } from "./yonerge-ikizi.ts";   // KYN-MTR-A02: yönerge ikizi nöbeti kök kapısıdır, varlık denetiminden ayrıdır
 import { kokYuzeyiDenetle, kokYuzeyiRaporu } from "./kok-yuzeyi.ts";   // KYN-MTR-A04: kök yüzeyi nöbeti de kök kapısıdır ve varlık karnesine yazmaz
 import type { EbediKilit } from "./kuralci.ts";
 import type { Dugum } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
 import { sozDizimTanisi, taniDilineCevir } from "./tani-metinleri.ts";
+import { backboneTexts, canonicalArguments, commandName, commandTexts, COMMAND_ALIASES, diagnosticName, kindOf, syntaxMessage } from "./command-texts.ts";
+import { canonicalOf } from "./vocabulary.ts";
+import type { Lang } from "./vocabulary.ts";
+import { readerLanguage } from "./reader-language.ts";
+import { findProjectLanguage, projectLanguage } from "./project-language.ts";
+import { sourceLanguage } from "./file-language.ts";
+import { lineRanges, translateProject } from "./translate-project.ts";
 
 /**
  * MGZ-A03 · Sözdizimi hatasının satırı. Ayrıştırılamayan dosya öteki tanılarla
@@ -138,7 +140,7 @@ import { sozDizimTanisi, taniDilineCevir } from "./tani-metinleri.ts";
  * standart hata akışına gider ve çıkış kodu değişmez (davranış korunur).
  */
 function sozDizimSatiri(dosya: string, tani: Tani): string {
-  return `✖ ${dosya}:${tani.satir}:${tani.sutun} [${tani.kod}] ${tani.mesaj}`;
+  return `✖ ${dosya}:${tani.satir}:${tani.sutun} [${diagnosticName(tani.kod, LANG)}] ${taniDilineCevir(tani, LANG).mesaj}`;
 }
 
 // ── Çıkış kapısı: makine yüzü boruya EKSİKSİZ teslim edilir ─────────────────
@@ -175,8 +177,29 @@ function ciktiKapisiniEsZamanliyaAl(): void {
 }
 ciktiKapisiniEsZamanliyaAl();
 
-const args = process.argv.slice(2);
+// ── DİL / LANGUAGE ──────────────────────────────────────────────────────────
+//   `--lang` her komutta cevabın dilini seçer; `doğuş` ve `cevir-proje` onu doğan
+//   ya da çevrilen dosyaların dili olarak da okur. Seçenek burada ayıklanır, böylece
+//   hiçbir dal onun değerini dizin ya da kod sanmaz. Okuyanın dili bir kez bulunur ve
+//   ortam değişkenine yazılır: derindeki her üretici aynı cevabı okur.
+//   `--lang` chooses the language of the answer in every command; `new` and `translate`
+//   also read it as the language of the files. It is taken out here, so no branch reads
+//   its value as a folder or an id. The reader's language is found once and pinned to the
+//   environment, so every deeper producer reads the same answer.
+const rawArgs = process.argv.slice(2);
+const langIdx = rawArgs.indexOf("--lang");
+const langArgument: string | undefined = langIdx >= 0 ? rawArgs[langIdx + 1] : undefined;
+const args = canonicalArguments(langIdx >= 0 ? rawArgs.filter((_, i) => i !== langIdx && i !== langIdx + 1) : rawArgs);
 const yol = args[0];
+const isTranslate = yol === "cevir-proje" || yol === "çevir-proje";
+
+/** Komutun baktığı proje: argümanlarda var olan ilk yol, yoksa çalışılan dizin. / The project a command looks at: the first argument that exists on disk, or the current folder. */
+function commandFolder(): string {
+  const path = args.slice(yol !== undefined && KNOWN_COMMANDS.has(yol) ? 1 : 0).find((a) => !a.startsWith("--") && existsSync(a));
+  // Doğacak klasör henüz yoktur; dili çevresindeki projeden okunur. / A folder to be born does not exist yet; its surroundings tell the language.
+  if (path === undefined) return (yol === "dogus" || yol === "doğuş") && args[1] && !args[1].startsWith("--") ? args[1] : ".";
+  return statSync(path).isDirectory() ? path : dirname(path);
+}
 
 // ── Yardım-yüzeyi sabitleri (CLI kapısı turu · ölçülmüş kusur onarımı) ───────
 //   Bilinmeyen-komut önerisi ve MCP-yalnız araç yönlendirmesi bu iki listeden
@@ -189,7 +212,7 @@ const BILINEN_KOMUTLAR: readonly string[] = [
   "denetle", "kilitle", "yonerge-ikizi", "kok-yuzeyi", "graf", "gezin", "etki", "sira", "ray",
   "sonraki", "omurga", "sef", "sef-dogrula", "sef-dongu", "sef-akis", "sef-paralel",
   "sef-arac-kanit", "dongu-kos", "rbac", "gateway", "lig", "belge-yuzleri-uret",
-  "kanon-tutarlilik-uret", "taksonomi-uret", "icindekiler", "ogret", "karne", "cevir", "help",
+  "kanon-tutarlilik-uret", "taksonomi-uret", "icindekiler", "ogret", "karne", "cevir", "cevir-proje", "çevir-proje", "help",
 ];
 // CLI kapısı turu (Şart 2 kapanışı — ölçülmüş kusur onarımı): elle yazılmış
 // sekizli kopya emekli edildi. Bu liste artık mcp-metinleri.ts'teki TEK KAYNAK
@@ -201,20 +224,41 @@ const MCP_ARACLARI: readonly string[] = Object.values(MCP_ARAC_ADI).filter(
   (ad) => !BILINEN_KOMUTLAR.includes(ad),
 );
 
+const KNOWN_COMMANDS: ReadonlySet<string> = new Set(BILINEN_KOMUTLAR);
+
+const LANG: Lang = readerLanguage({ argument: isTranslate ? undefined : langArgument, project: () => findProjectLanguage(commandFolder()) });
+process.env[CIKTI_DILI_ORTAM_DEGISKENI] = LANG;
+/** Kullanıcının dosyasına yazacağı sözcüklerin dili. / The language of the words a user writes into a file. */
+const PROJECT_LANG: Lang = projectLanguage(commandFolder(), "tr");
+const T = commandTexts(LANG, PROJECT_LANG);
+
+/**
+ * Son argümanı dil olan bir üreticiyi çağırır. Üç üretici (dogusYaz, prizmaMd, beceriKartiBul) dili eşzamanlı
+ * dallarda alır; tür denetimi o dallar birleşene dek burada susar. Birleşmeden sonra doğrudan çağrıya döner.
+ * Calls a producer whose last argument is the language. Three of them get that argument in parallel branches;
+ * the type check is silent here until those are merged, then these become plain calls again.
+ */
+const inReaderLanguage = <A extends unknown[], R>(produce: (...a: A) => R, ...given: unknown[]): R => produce(...(given as A));
+
+if (langIdx >= 0 && langArgument !== "tr" && langArgument !== "en") {
+  console.error(T.badLanguage(langArgument));
+  process.exit(1);
+}
+
 if (yol === "--help" || yol === "-h" || yol === "help") {
-  console.log(yardimMetni());
+  console.log(T.help(MCP_ARACLARI));
   process.exit(0);
 }
 
 if (!yol) {
-  console.error("Kullanım: node src/sarmal.ts <dosya.sar> [--iskelet <hedef>] | denetle <dizin> | yonerge-ikizi [kök] [--sahnelenmiş] | kok-yuzeyi [kök] | doğuş <hedef> [--ad <proje-adı>] | sarmal --help (tam komut listesi)");
+  console.error(T.usage);
   process.exit(1);
 }
 
 const bayrakIdx = args.indexOf("--iskelet");
 const hedef = bayrakIdx >= 0 ? args[bayrakIdx + 1] : undefined;
 if (bayrakIdx >= 0 && !hedef) {
-  console.error("✖ --iskelet için hedef dizin gerekli: --iskelet <hedef>");
+  console.error(T.skeletonTarget);
   process.exit(1);
 }
 
@@ -229,7 +273,7 @@ function sozlesmeDizinAyristir(): string | undefined {
   if (i < 0) return undefined;
   const d = args[i + 1];
   if (!d || d.startsWith("--")) {
-    console.error("✖ --sozlesme için dizin gerekli: --sozlesme <dizin>");
+    console.error(T.contractsFolder);
     process.exit(1);
   }
   return d;
@@ -250,13 +294,13 @@ if (yol === "yonerge-ikizi") {
   const kok = args[1] && !args[1].startsWith("--") ? args[1] : ".";
   const kip = args.includes("--sahnelenmiş") ? "sahnelenmiş" : "çalışma-ağacı";
   const tanilar = yonergeIkiziDenetle(kok, YONERGE_IKIZLERI, kip);
-  console.log(ikizRaporu(tanilar, YONERGE_IKIZLERI, kip));
+  console.log(ikizRaporu(tanilar, YONERGE_IKIZLERI, kip, LANG));
   // Aynı kurulum tuzağının ikinci yüzü: ikizler bayt özdeş olsa bile küresel yok
   // sayma kuralı onları (ve bütün `.sar` kaynağını) depodan uzak tutuyor olabilir.
   // Ölçüm bilgi düzeyindedir ve çıkış kodunu DOLDURMAZ, çünkü istisnanın yokluğu
   // bir ayrışma değil bir kurulum eksiğidir ve işlemeyi durdurmak onun karşılığı
   // olmaz; görünmez kalması ise tam olarak ölçülmüş kusurdur (BKM-DNT-A15).
-  console.log(yokSaymaRaporu(kok));
+  console.log(yokSaymaRaporu(kok, undefined, LANG));
   process.exit(tanilar.some((t) => t.duzey === "hata") ? 4 : 0);
 }
 
@@ -277,7 +321,7 @@ if (yol === "yonerge-ikizi") {
 if (yol === "kok-yuzeyi") {
   const kok = args[1] && !args[1].startsWith("--") ? args[1] : ".";
   const bulgular = kokYuzeyiDenetle(kok);
-  console.log(kokYuzeyiRaporu(bulgular));
+  console.log(kokYuzeyiRaporu(bulgular, undefined, LANG));
   process.exit(bulgular.some((b) => b.tani.duzey === "hata") ? 4 : 0);
 }
 
@@ -288,13 +332,13 @@ if (yol === "kok-yuzeyi") {
 if (yol === "denetle") {
   const dizin = args[1];
   if (!dizin || dizin.startsWith("--")) {
-    console.error("✖ denetle için proje dizini gerekli: sarmal denetle <dizin> [--ana <spec.sar>] [--tam-liste]");
+    console.error(T.needs.denetle);
     process.exit(1);
   }
   const anaIdx = args.indexOf("--ana");
   const anaYolu = anaIdx >= 0 ? args[anaIdx + 1] : undefined;
   if (anaIdx >= 0 && !anaYolu) {
-    console.error("✖ --ana için spec dosyası gerekli: --ana <spec.sar>");
+    console.error(T.needs.ana);
     process.exit(1);
   }
   process.exit(denetleKomutu(dizin, anaYolu));
@@ -308,7 +352,7 @@ if (yol === "denetle") {
 if (yol === "doğuş" || yol === "dogus") {
   const hedef = args[1];
   if (!hedef || hedef.startsWith("--")) {
-    console.error("✖ doğuş için hedef dizin gerekli: sarmal doğuş <hedef> [--tur proje|calisma-alani] [--ad <ad>] [--proje <ilk-proje-adı>]");
+    console.error(T.needs.dogus);
     process.exit(1);
   }
   const secenek = (bayrak: string, acik: string): string | undefined => {
@@ -316,7 +360,7 @@ if (yol === "doğuş" || yol === "dogus") {
     if (idx < 0) return undefined;
     const deger = args[idx + 1];
     if (!deger || deger.startsWith("--")) {
-      console.error(`✖ ${bayrak} için ${acik} gerekli: ${bayrak} <${acik}>`);
+      console.error(T.optionNeeds(bayrak, acik));
       process.exit(1);
     }
     return deger;
@@ -325,30 +369,30 @@ if (yol === "doğuş" || yol === "dogus") {
   const proje = secenek("--proje", "ilk-proje-adı");
   const turHam = secenek("--tur", "tür");
   const { dogusYaz, dogusRaporu, dogusTuruCoz, dogusSorusu } = await import("./dogus.ts");
-  let tur = dogusTuruCoz(turHam);
+  let tur = dogusTuruCoz(turHam === undefined ? undefined : canonicalOf(turHam, "callWord") ?? turHam);
   if (turHam !== undefined && !tur) {
-    console.error(`✖ --tur yalnız "proje" ya da "calisma-alani" olabilir; verilen: "${turHam}".\n${dogusSorusu()}`);
+    console.error(T.badKind(turHam, dogusSorusu(LANG)));
     process.exit(1);
   }
   if (!tur) {
     if (process.stdin.isTTY && process.stdout.isTTY) {
       const { createInterface } = await import("node:readline/promises");
       const rl = createInterface({ input: process.stdin, output: process.stdout });
-      console.log(dogusSorusu());
-      const cevap = await rl.question("   Seçimin [1 = tek proje · 2 = çalışma alanı]: ");
+      console.log(dogusSorusu(LANG));
+      const cevap = await rl.question(T.kindPrompt);
       rl.close();
-      tur = dogusTuruCoz(cevap);
+      tur = dogusTuruCoz(canonicalOf(cevap.trim(), "callWord") ?? cevap);
       if (!tur) {
-        console.error(`✖ Cevap anlaşılmadı: "${cevap}". 1 ya da 2 yaz, ya da --tur bayrağını ver.`);
+        console.error(T.kindUnclear(cevap));
         process.exit(1);
       }
     } else {
       tur = "proje";
-      console.error("ℹ️ --tur verilmedi ve etkileşimli uçbirim yok; tek proje varsayıldı. Çalışma alanı doğurmak için: --tur calisma-alani");
+      console.error(T.kindAssumed);
     }
   }
-  const sonuc = dogusYaz(hedef, ad, undefined, tur, proje);
-  console.log(dogusRaporu(sonuc, hedef));
+  const sonuc = inReaderLanguage(dogusYaz, hedef, ad, undefined, tur, proje, LANG);
+  console.log(dogusRaporu(sonuc, hedef, LANG));
   process.exit(0);
 }
 
@@ -358,7 +402,7 @@ if (yol === "doğuş" || yol === "dogus") {
 if (yol === "dongu-kos") {
   const kod = args[1];
   if (!kod || kod.startsWith("--")) {
-    console.error("✖ dongu-kos için Döngü KOD gerekli: sarmal dongu-kos <DNG-KOD> [dizin] [--izle] [--aralik <ms>]");
+    console.error(T.needs.donguKos);
     process.exit(1);
   }
   const dizin = args[2] && !args[2].startsWith("--") ? args[2] : ".";
@@ -366,9 +410,9 @@ if (yol === "dongu-kos") {
   const aralikMs = aralikIdx >= 0 ? Number(args[aralikIdx + 1]) : undefined;
   const raporla = (s: import("./makro-dongu.ts").KosumSonucu): never => {
     for (const t of s.turlar) {
-      console.log(`🔁 tur ${t.tur}: ${t.kosulan.map((k) => `${k.kod}(${k.cikis})`).join(" · ") || "—"} → hata ${t.hata} · uyarı ${t.uyari} [${t.karar}]`);
+      console.log(T.loopRound(t.tur, t.kosulan, t.hata, t.uyari, t.karar));
     }
-    console.log(`${s.cikis === 0 ? "✅" : s.cikis === 5 ? "🛑" : "✖"} ${s.gerekce} (${s.turlar.length} tur)`);
+    console.log(T.loopEnd(s.cikis === 0 ? "✅" : s.cikis === 5 ? "🛑" : "✖", s.gerekce, s.turlar.length));
     process.exit(s.cikis);
   };
   if (args.includes("--izle")) {
@@ -386,11 +430,11 @@ if (yol === "dongu-kos") {
 if (yol === "gezin") {
   const kod = args[1];
   if (!kod || kod.startsWith("--")) {
-    console.error("✖ gezin için KOD gerekli: sarmal gezin <KOD> [dizin]");
+    console.error(T.needs.gezin);
     process.exit(1);
   }
   const dizin = args[2] && !args[2].startsWith("--") ? args[2] : ".";
-  process.exit(gezinKomutu(dizin, kod));
+  process.exit(gezinKomutu(dizin, kod, LANG));
 }
 
 // ── `sef <ADIM-KOD> [dizin]` alt komutu (RAY-3 · salt-okuma) ─────────────────
@@ -399,7 +443,7 @@ if (yol === "gezin") {
 if (yol === "sef") {
   const adimKod = args[1];
   if (!adimKod || adimKod.startsWith("--")) {
-    console.error("✖ sef için Adım KOD gerekli: sarmal sef <ADIM-KOD> [dizin]");
+    console.error(T.needs.sef);
     process.exit(1);
   }
   const dizin = args[2] && !args[2].startsWith("--") ? args[2] : ".";
@@ -412,7 +456,7 @@ if (yol === "sef-dogrula") {
   const sozlesmeKod = args[1];
   const ciktiYolu = args[2];
   if (!sozlesmeKod || !ciktiYolu || sozlesmeKod.startsWith("--") || ciktiYolu.startsWith("--")) {
-    console.error("✖ Kullanım: sarmal sef-dogrula <SOZLESME-KOD> <cikti.json> [dizin]");
+    console.error(T.needs.sefDogrula);
     process.exit(1);
   }
   const dizin = args[3] && !args[3].startsWith("--") ? args[3] : ".";
@@ -425,7 +469,7 @@ if (yol === "sef-dogrula") {
 if (yol === "sef-dongu") {
   const adimKod = args[1];
   if (!adimKod || adimKod.startsWith("--")) {
-    console.error("✖ sef-dongu için Adım KOD gerekli: sarmal sef-dongu <ADIM-KOD> [dizin] [--sozlesme <dizin>]");
+    console.error(T.needs.sefDongu);
     process.exit(1);
   }
   const dizin = args[2] && !args[2].startsWith("--") ? args[2] : ".";
@@ -438,9 +482,8 @@ if (yol === "sef-dongu") {
 //    sonuç geri beslenir → model DEVAM eder. İki senaryo (izinli · izinsiz-RED). GERÇEK
 //    API çağrısı yapar (token harcar) → --gercek ZORUNLU (kazara koşu güvenliği).
 if (yol === "sef-arac-kanit") {
-  if (!process.argv.includes("--gercek")) {
-    console.error("✖ sef-arac-kanit CANLI kanıt turudur — GERÇEK NVIDIA çağrısı yapar (token harcar).\n" +
-      "  Bilerek koş: sarmal sef-arac-kanit [dizin] --gercek [--dosya <yol>]");
+  if (!args.includes("--gercek")) {
+    console.error(T.needs.sefAracKanit);
     process.exit(1);
   }
   const dizin = args[1] && !args[1].startsWith("--") ? args[1] : ".";
@@ -460,7 +503,7 @@ if (yol === "sef-akis") {
   const dizinArg = rest.find((a) => a === "." || a.includes("/") || a.startsWith(".."));
   const adımlar = rest.filter((a) => a !== dizinArg);
   if (adımlar.length === 0) {
-    console.error("✖ Kullanım: sarmal sef-akis <ADIM1> <ADIM2> ... [dizin] [--sirali] [--sozlesme <dizin>]");
+    console.error(T.needs.sefAkis);
     process.exit(1);
   }
   // ── ORK-3 (ZINCIR-A03): --sirali → elle sıra yerine MOTOR sırası (Kahn rütbesi).
@@ -468,7 +511,7 @@ if (yol === "sef-akis") {
   if (args.includes("--sirali")) {
     const { programlar } = programlariYukle(dizinArg ?? ".");
     akisAdimlari = motorSirala(adımlar, dagKur(programlar));
-    console.log(`🔢 --sirali: motor sırası uygulandı → ${akisAdimlari.join(" → ")}`);
+    console.log(T.ordered(akisAdimlari));
   }
   process.exit(sefAkisKomutu(dizinArg ?? ".", akisAdimlari, etmenSeç(dizinArg ?? "."), sozlesmeDizin, geriYaziciSeç(dizinArg ?? ".", sozlesmeDizin), komutEkSeç(dizinArg ?? ".", sozlesmeDizin)));
 }
@@ -484,7 +527,7 @@ if (yol === "sef-paralel") {
   const dizinArg = rest.find((a) => a === "." || a.includes("/") || a.startsWith(".."));
   const adımlar = rest.filter((a) => a !== dizinArg);
   if (adımlar.length === 0) {
-    console.error("✖ Kullanım: sarmal sef-paralel <ADIM1> <ADIM2> ... [dizin] [--cap N] [--guvenlik] [--iz] [--yaz]");
+    console.error(T.needs.sefParalel);
     process.exit(1);
   }
   const cap = capIdx >= 0 ? Number(args[capIdx + 1]) || 4 : undefined;
@@ -496,13 +539,13 @@ if (yol === "sef-paralel") {
 // ── `rbac [dizin]` (RAY-3 · Aşama 4 · D.1) — Etmen kadrosunu yetki kurallarına vurur ──
 if (yol === "rbac") {
   const dizin = args[1] && !args[1].startsWith("--") ? args[1] : ".";
-  process.exit(sefRbacKomutu(dizin));
+  process.exit(sefRbacKomutu(dizin, LANG));
 }
 
 // ── `gateway [dizin]` (RAY-3 · Aşama 4 · Gateway-RAY) — Etmen mcpİzinleri beyanlarını denetler ──
 if (yol === "gateway") {
   const dizin = args[1] && !args[1].startsWith("--") ? args[1] : ".";
-  process.exit(sefGatewayKomutu(dizin));
+  process.exit(sefGatewayKomutu(dizin, LANG));
 }
 
 // ── `sira [dizin]` (ORK-3) — bağımlılık-güdümlü topolojik sıra + türetilmiş ardıllar ──
@@ -534,7 +577,7 @@ if (yol === "omurga") {
 if (yol === "lig") {
   const planYolu = args[1];
   if (!planYolu || planYolu.startsWith("--")) {
-    console.error("✖ Kullanım: sarmal lig <plan.sar> [--karar <karar.md>] [--modeller a,b,c]");
+    console.error(T.needs.lig);
     process.exit(1);
   }
   const kararIdx = args.indexOf("--karar");
@@ -549,22 +592,22 @@ if (yol === "lig") {
 if (yol === "belge") {
   const dosya = args[1];
   if (!dosya || dosya.startsWith("--")) {
-    console.error("✖ belge için .sar dosyası gerekli: sarmal belge <dosya.sar> [--yaz <hedef.md>]");
+    console.error(T.needs.belge);
     process.exit(1);
   }
   const yazIdx = args.indexOf("--yaz");
   const mdHedef = yazIdx >= 0 ? args[yazIdx + 1] : undefined;
   if (yazIdx >= 0 && !mdHedef) {
-    console.error("✖ --yaz için hedef dosya gerekli: --yaz <hedef.md>");
+    console.error(T.targetFor("--yaz", "hedef.md"));
     process.exit(1);
   }
   try {
-    const md = belgeMd(readFileSync(dosya, "utf8"));
-    if (mdHedef) { writeFileSync(mdHedef, md, "utf8"); console.log(`✅ Belge yazıldı → ${mdHedef}`); }
+    const md = belgeMd(readFileSync(dosya, "utf8"), { lang: LANG });
+    if (mdHedef) { writeFileSync(mdHedef, md, "utf8"); console.log(T.documentWritten(mdHedef)); }
     else console.log(md);
     process.exit(0);
   } catch (e) {
-    if (e instanceof SozDizimHatasi) { console.error(`✖ Söz dizimi (${e.satir}:${e.sutun}): ${e.message}`); process.exit(2); }
+    if (e instanceof SozDizimHatasi) { console.error(T.syntaxError(e.satir, e.sutun, syntaxMessage(e, LANG))); process.exit(2); }
     throw e;
   }
 }
@@ -575,7 +618,7 @@ if (yol === "belge") {
 if (yol === "belge-yuzleri-uret") {
   const dizin = args[1] && !args[1].startsWith("--") ? args[1] : "..";
   const sonuc = belgeYuzleriniUret(dizin);
-  console.log(`📚 belge yüzleri: ${sonuc.degisen.length} değişti · ${sonuc.degismeyen.length} aynı · ${sonuc.kanonMaddesi} madde · ${sonuc.aracSayisi} araç.`);
+  console.log(T.pagesGenerated(sonuc.degisen.length, sonuc.degismeyen.length, sonuc.kanonMaddesi, sonuc.aracSayisi));
   // HST-MTR-A02: sayı ayrışması üretimi durdurmaz; bulgu yüzü tazeleyen kişiye söylenir.
   if (sonuc.kanonSayimiBulgusu) console.log(`⚠️ ${sonuc.kanonSayimiBulgusu}`);
   // HST-MTR-A12: tanı kümesi ayrışması da üretimi durdurmaz; ayrışan küme adıyla söylenir.
@@ -591,9 +634,9 @@ if (yol === "belge-yuzleri-uret") {
 if (yol === "kanon-tutarlilik-uret") {
   const dizin = args[1] && !args[1].startsWith("--") ? args[1] : "..";
   const sonuc = kanonTutarlilikUret(dizin);
-  console.log(`⚖️ kanon tutarlılık: ${sonuc.degisti ? "tazelendi" : "aynı"} · ${sonuc.madde} madde · ${sonuc.yeni} yeni · ${sonuc.onceki} önceki · ${sonuc.emekli} emekli · ${sonuc.emeklilikBorcu} açık emeklilik borcu.`);
+  console.log(T.canonReport(sonuc.degisti, sonuc.madde, sonuc.yeni, sonuc.onceki, sonuc.emekli, sonuc.emeklilikBorcu));
   // HST-MTR-A01: taşıyıcısı belge metninden ayrışan madde, yüzü tazeleyen kişiye adıyla söylenir.
-  if (sonuc.tasiyiciAyrisan.length > 0) console.log(`⚠️ taşıyıcısı belge metninden ayrışan madde: ${sonuc.tasiyiciAyrisan.join(" · ")} (ayrıntı: is/nitelik/goc/kanon_tutarlilik.sar).`);
+  if (sonuc.tasiyiciAyrisan.length > 0) console.log(T.canonCarrier(sonuc.tasiyiciAyrisan));
   // HST-MTR-A02: sayı ayrışması üretimi durdurmaz; bulgu yüzü tazeleyen kişiye söylenir.
   if (sonuc.kanonSayimiBulgusu) console.log(`⚠️ ${sonuc.kanonSayimiBulgusu}`);
   // HST-MTR-A12: tanı kümesi ayrışması da üretimi durdurmaz; ayrışan küme adıyla söylenir.
@@ -609,29 +652,29 @@ if (yol === "kanon-tutarlilik-uret") {
 if (yol === "yansıt" || yol === "yansit") {
   const dosya = args[1];
   if (!dosya || dosya.startsWith("--")) {
-    console.error("✖ yansıt için .sar dosyası gerekli: sarmal yansıt <dosya.sar> --json|--yaml|--xml|--md [--yaz <hedef>]");
+    console.error(T.needs.yansit);
     process.exit(1);
   }
   const yüz: Yüz | "md" | undefined = args.includes("--json") ? "json" : args.includes("--yaml") ? "yaml"
     : args.includes("--xml") ? "xml" : args.includes("--md") ? "md" : undefined;
   if (!yüz) {
-    console.error("✖ yüz seç: --json (makine) · --yaml (config) · --xml (ajan) · --md (insan)");
+    console.error(T.needs.yuz);
     process.exit(1);
   }
   const yazIdx = args.indexOf("--yaz");
   const hedef = yazIdx >= 0 ? args[yazIdx + 1] : undefined;
   if (yazIdx >= 0 && !hedef) {
-    console.error("✖ --yaz için hedef dosya gerekli: --yaz <hedef>");
+    console.error(T.targetFor("--yaz", "hedef"));
     process.exit(1);
   }
   try {
     const kaynak = readFileSync(dosya, "utf8");
-    const çıktı = yüz === "md" ? prizmaMd(kaynak) : yansıt(kaynak, yüz);
-    if (hedef) { writeFileSync(hedef, çıktı, "utf8"); console.log(`✅ ${yüz.toUpperCase()} yüzü yazıldı → ${hedef}`); }
+    const çıktı = yüz === "md" ? inReaderLanguage(prizmaMd, kaynak, LANG) : yansıt(kaynak, yüz);
+    if (hedef) { writeFileSync(hedef, çıktı, "utf8"); console.log(T.faceWritten(yüz.toUpperCase(), hedef)); }
     else process.stdout.write(çıktı);
     process.exit(0);
   } catch (e) {
-    if (e instanceof SozDizimHatasi) { console.error(`✖ Söz dizimi (${e.satir}:${e.sutun}): ${e.message}`); process.exit(2); }
+    if (e instanceof SozDizimHatasi) { console.error(T.syntaxError(e.satir, e.sutun, syntaxMessage(e, LANG))); process.exit(2); }
     throw e;
   }
 }
@@ -645,16 +688,16 @@ if (yol === "yansıt" || yol === "yansit") {
 if (yol === "etki") {
   const kod = args[1];
   if (!kod || kod.startsWith("--")) {
-    console.error("✖ Kullanım: sarmal etki <KOD> [dizin]");
+    console.error(T.needs.etki);
     process.exit(1);
   }
   const dizin = args[2] && !args[2].startsWith("--") ? args[2] : ".";
   const { programlar, hatalar } = programlariYukle(dizin);
   if (hatalar.length) {
-    console.error(`✖ ${hatalar.length} sözdizim hatası — önce düzelt (sarmal <dosya> ile bak).`);
+    console.error(T.syntaxErrors(hatalar.length));
     process.exit(2);
   }
-  console.log(etkiMetni(dagKur(programlar), kod));
+  console.log(etkiMetni(dagKur(programlar), kod, LANG, (dosya) => programlar.get(dosya)?.language));
   process.exit(0);
 }
 
@@ -665,26 +708,25 @@ if (yol === "başla" || yol === "basla") {
   // Doğuş anlatısı öğretim kapısının gövdesinde yaşar ve rehberin iki yüzü onu
   // oradan okur (YUZ-1.2); tembel yükleme öteki komutların açılışını yavaşlatmaz.
   const { dogusAnlatisi } = await import("./ogret.ts");
-  const tur = args[1];
+  const tur = args[1] === undefined ? undefined : kindOf(args[1]);
   if (!tur || tur.startsWith("--")) {
     console.log([
-      "🌱 SARMAL ŞABLON KÜTÜPHANESİ — kanonik şablonlar sablon/ altında yaşar.",
+      T.startIntro,
       "",
       // BKM-DNT-A16: rehberin iki yüzü (CLI · MCP) aynı doğuş anlatısını taşır.
-      dogusAnlatisi(),
+      dogusAnlatisi(LANG),
       "",
-      mimariDiyalog(),
+      mimariDiyalog(LANG),
       "",
-      `📐 Kullanım: sarmal başla <tür>   ·   türler: ${sablonTurleri().join(" · ")}`,
+      T.startUsage(sablonTurleri()),
       "",
-      "Her şablon eksiksiz gelir (boş iskelet bırakma — eksik niyet drift'e yol açar);",
-      "yazdıktan sonra `sarmal denetle` ile doğrula.",
+      ...T.startAdvice,
     ].join("\n"));
     process.exit(0);
   }
-  const s = sablonMetni(tur);
+  const s = sablonMetni(tur, LANG);
   if (!s) {
-    console.error(`✖ Bilinmeyen tür: "${tur}". Geçerli: ${sablonTurleri().join(" · ")}`);
+    console.error(T.unknownKind(args[1]!, sablonTurleri()));
     process.exit(1);
   }
   // DIL-1.2 önek (GBR-A05 · IDA #3): anadizin kökü (proje/çalışmaalanı) için beklenen
@@ -694,12 +736,12 @@ if (yol === "başla" || yol === "basla") {
   const anadizinKok = turKucuk === "proje" || turKucuk === "çalışmaalanı" || turKucuk === "calismaalani";
   console.log([
     s.baslik, "",
-    ...(anadizinKok ? [dogusAnlatisi(), ""] : []),
-    ...(turKucuk === "proje" ? [mimariDiyalog(), ""] : []),
-    "📋 ŞABLON (kopyala, doldur — <...> yer-tutucuları gerçek değerle değiştir):",
+    ...(anadizinKok ? [dogusAnlatisi(LANG), ""] : []),
+    ...(turKucuk === "proje" ? [mimariDiyalog(LANG), ""] : []),
+    T.templateHeading,
     "", s.sablon, "",
-    ...(anadizinKok ? ["💾 KAYDET: giriş dosyasını '<varlık>_anadizin.sar' olarak yaz (ör. ida_anadizin.sar) —", "   önek varlık kimliğidir; motor giriş dosyasını bu desenle tanır (öneksiz ad 'ana-yok' verir · MIM-3).", ""] : []),
-    "🛡️ BEKÇİ (boş bırakırsan motor uyarır): " + s.bekci,
+    ...(anadizinKok ? [...T.saveAs, ""] : []),
+    T.guard + s.bekci,
   ].join("\n"));
   process.exit(0);
 }
@@ -712,12 +754,12 @@ if (yol === "graf") {
   const kokIdx = args.indexOf("--kok");
   const kok = kokIdx >= 0 ? args[kokIdx + 1] : undefined;
   if (kokIdx >= 0 && (!kok || kok.startsWith("--"))) {
-    console.error("✖ --kok için düğüm kodu gerekli: sarmal graf <dizin> --kok <KOD>");
+    console.error(T.needs.grafKok);
     process.exit(1);
   }
   const { programlar, hatalar } = programlariYukle(dizin);
   if (hatalar.length) {
-    console.error(`✖ ${hatalar.length} sözdizim hatası — önce düzelt (sarmal <dosya> ile bak).`);
+    console.error(T.syntaxErrors(hatalar.length));
     process.exit(2);
   }
   // ORK-4 (KPS-ADA-A01): graf yüzü de ad alanı kapısını taşır — aynı hedef
@@ -727,7 +769,7 @@ if (yol === "graf") {
   const çıktı = grafYuz(dag, kok);
   if (çıktı === undefined) {
     // KPS-KOD-A01: kardeş projelerde ortak kod "yok" değildir — seçenekler projesiyle sorulur.
-    console.error(dugumYokMetni(dag, kok!, `✖ '${kok}' kodlu düğüm grafikte yok — önce ilan et (kod: ${kok}).`));
+    console.error(dugumYokMetni(dag, kok!, T.nodeMissing(kok!), LANG));
     process.exit(1);
   }
   process.stdout.write(çıktı);
@@ -740,7 +782,7 @@ if (yol === "graf") {
 if (yol === "icindekiler") {
   const dosyaYolu = args[1];
   if (!dosyaYolu || dosyaYolu.startsWith("--")) {
-    console.error("✖ Kullanım: sarmal icindekiler <dosya.md>");
+    console.error(T.needs.icindekiler);
     process.exit(1);
   }
   const BAS = "<!-- SARMAL:ICINDEKILER -->";
@@ -763,8 +805,8 @@ if (yol === "icindekiler") {
     else satirlar.push("", ...blok.split("\n"));
     yeni = satirlar.join("\n");
   }
-  if (yeni === eski) console.log(`✅ içindekiler güncel — ${dosyaYolu} değişmedi (idempotent).`);
-  else { writeFileSync(dosyaYolu, yeni); console.log(`📑 içindekiler tazelendi → ${dosyaYolu} (${basliklar.length} başlık).`); }
+  if (yeni === eski) console.log(T.contentsCurrent(dosyaYolu));
+  else { writeFileSync(dosyaYolu, yeni); console.log(T.contentsWritten(dosyaYolu, basliklar.length)); }
   process.exit(0);
 }
 
@@ -779,12 +821,12 @@ if (yol === "ogret") {
   const konu = args[1] && !args[1].startsWith("--") ? args[1] : undefined;
   if (konu) {
     const { beceriKartiBul } = await import("./beceri-karti.ts");
-    const kart = beceriKartiBul(konu);
+    const kart = inReaderLanguage(beceriKartiBul, konu, undefined, LANG);
     console.log(kart.metin);
     process.exit(kart.isError ? 1 : 0);
   }
   const snf = siniflamaYukle(SNF_YOL);
-  console.log(ogretKarti(snf));
+  console.log(ogretKarti(snf, LANG));
   process.exit(0);
 }
 
@@ -795,17 +837,17 @@ if (yol === "taksonomi-uret") {
   const dizin = args[1] && !args[1].startsWith("--") ? args[1] : "..";
   const mdYolu = join(dizin, "oz", "siniflama", "kayit.md");
   if (!existsSync(mdYolu)) {
-    console.error(`✖ taksonomi-uret: ${mdYolu} bulunamadı.`);
+    console.error(T.taxonomyMissing(mdYolu));
     process.exit(1);
   }
   const snf = siniflamaOrtuMerge(siniflamaYukle(SNF_YOL), siniflamaOrtuYukle(dizin));
   const eski = readFileSync(mdYolu, "utf8");
   const yeni = taksonomiBlokUygula(eski, taksonomiMd(snf));
   if (yeni === eski) {
-    console.log(`✅ taksonomi güncel — ${mdYolu} değişmedi (idempotent).`);
+    console.log(T.taxonomyCurrent(mdYolu));
   } else {
     writeFileSync(mdYolu, yeni);
-    console.log(`📇 makine-envanteri tazelendi → ${mdYolu} (kaynak: kayit.json kanonu).`);
+    console.log(T.taxonomyWritten(mdYolu));
   }
   process.exit(0);
 }
@@ -813,45 +855,47 @@ if (yol === "taksonomi-uret") {
 if (yol === "agac" || yol === "ağaç") {
   const dosya = args[1];
   if (!dosya || dosya.startsWith("--")) {
-    console.error("✖ agac için .sar dosyası gerekli: sarmal agac <dosya.sar> [--kod] [--kok <KOD>] [--yaz <hedef.txt>] [--readme <hedef.md>]");
+    console.error(T.needs.agac);
     process.exit(1);
   }
   const kodVar = args.includes("--kod");
   const yazIdx = args.indexOf("--yaz");
   const hedef = yazIdx >= 0 ? args[yazIdx + 1] : undefined;
   if (yazIdx >= 0 && !hedef) {
-    console.error("✖ --yaz için hedef dosya gerekli: --yaz <hedef.txt>");
+    console.error(T.targetFor("--yaz", "hedef.txt"));
     process.exit(1);
   }
   // ağaç-yüzü turu: --kok <KOD> → yalnız o düğümün alt-ağacı basılır.
   const kokIdx = args.indexOf("--kok");
   const altKok = kokIdx >= 0 ? args[kokIdx + 1] : undefined;
   if (kokIdx >= 0 && (!altKok || altKok.startsWith("--"))) {
-    console.error("✖ --kok için düğüm KOD'u gerekli: --kok <KOD>");
+    console.error(T.needs.agacKok);
     process.exit(1);
   }
   // ağaç-yüzü turu: --readme <md> → işaretli SARMAL:AGAC bloğu idempotent yenilenir.
   const rIdx = args.indexOf("--readme");
   const readmeHedef = rIdx >= 0 ? args[rIdx + 1] : undefined;
   if (rIdx >= 0 && (!readmeHedef || readmeHedef.startsWith("--"))) {
-    console.error("✖ --readme için hedef .md gerekli: --readme <README.md>");
+    console.error(T.needs.agacReadme);
     process.exit(1);
   }
   try {
-    const çıktı = agacYüz(readFileSync(dosya, "utf8"), { kod: kodVar, altKok });
+    const kaynak = readFileSync(dosya, "utf8");
+    const dosyaDili = sourceLanguage(kaynak, PROJECT_LANG);
+    const çıktı = agacYüz(kaynak, { kod: kodVar, altKok, lang: dosyaDili });
     if (readmeHedef) {
       const eski = existsSync(readmeHedef) ? readFileSync(readmeHedef, "utf8") : "";
-      const yeni = agacBlokUygula(eski, çıktı);
-      if (yeni === eski) console.log(`✅ README ağacı güncel — ${readmeHedef} değişmedi (idempotent).`);
-      else { writeFileSync(readmeHedef, yeni, "utf8"); console.log(`🌳 README ağacı tazelendi → ${readmeHedef} (kaynak: ${dosya}).`); }
+      const yeni = agacBlokUygula(eski, çıktı, dosyaDili);
+      if (yeni === eski) console.log(T.readmeTreeCurrent(readmeHedef));
+      else { writeFileSync(readmeHedef, yeni, "utf8"); console.log(T.readmeTreeWritten(readmeHedef, dosya)); }
     } else if (hedef) {
       writeFileSync(hedef, çıktı, "utf8");
-      console.log(`✅ Ağaç yüzü yazıldı → ${hedef}`);
+      console.log(T.treeWritten(hedef));
     } else process.stdout.write(çıktı);
     process.exit(0);
   } catch (e) {
-    if (e instanceof SozDizimHatasi) { console.error(`✖ Söz dizimi (${e.satir}:${e.sutun}): ${e.message}`); process.exit(2); }
-    if (e instanceof Error && e.message.includes("ağaç-yüzü turu")) { console.error(`✖ ${e.message}`); process.exit(1); }
+    if (e instanceof SozDizimHatasi) { console.error(T.syntaxError(e.satir, e.sutun, syntaxMessage(e, LANG))); process.exit(2); }
+    if (e instanceof MissingTreeRootError) { console.error(T.treeRootMissing(e.id)); process.exit(1); }
     throw e;
   }
 }
@@ -863,7 +907,7 @@ if (yol === "agac" || yol === "ağaç") {
 if (yol === "tema-md") {
   const dosya = args[1];
   if (!dosya || dosya.startsWith("--")) {
-    console.error("✖ tema-md için dosya gerekli: sarmal tema-md <dosya.md | dosya.sar> [--dışa]");
+    console.error(T.needs.temaMd);
     process.exit(1);
   }
   const disa = args.includes("--dışa");
@@ -872,7 +916,7 @@ if (yol === "tema-md") {
     console.log(disa ? temaDesignmd(ayristir(belirtecle(icerik))) : designmdTema(icerik, projectLanguage(dirname(dosya))));   // yeni metin projenin dilinde / new text speaks the project's language
     process.exit(0);
   } catch (e) {
-    if (e instanceof SozDizimHatasi) { console.error(`✖ ${dosya}:${e.satir}:${e.sutun} — ${e.message}`); process.exit(2); }
+    if (e instanceof SozDizimHatasi) { console.error(`✖ ${dosya}:${e.satir}:${e.sutun} — ${syntaxMessage(e, LANG)}`); process.exit(2); }
     throw e;
   }
 }
@@ -883,7 +927,7 @@ if (yol === "tema-md") {
 if (yol === "karne") {
   const dizin = args[1] && !args[1].startsWith("--") ? args[1] : ".";
   const snf = siniflamaOrtuMerge(siniflamaYukle(SNF_YOL), siniflamaOrtuYukle(dizin));
-  console.log(karneRaporu(snf, programHaritasi(dizin)));
+  console.log(karneRaporu(snf, programHaritasi(dizin), LANG));
   process.exit(0);
 }
 
@@ -893,25 +937,39 @@ if (yol === "karne") {
 if (yol === "cevir") {
   const kelime = args[1];
   if (!kelime || kelime.startsWith("--")) {
-    console.error("✖ cevir için kelime gerekli: sarmal cevir <kelime>");
+    console.error(T.needs.cevir);
     process.exit(1);
   }
   const c = cevir(kelime);
   if (!c.bulundu) {
-    console.log(`ℹ "${kelime}" sözlüklerde yok (keyword/kavram/terim değil ya da henüz eklenmedi).`);
+    console.log(T.wordUnknown(kelime));
     process.exit(0);
   }
   console.log(`🔤 "${kelime}"`);
   if (c.i18n) {
-    console.log(`  [dil] ${c.i18n.tur} · kanonik: ${c.i18n.kanonik}`);
+    console.log(T.wordLanguage(c.i18n.tur, c.i18n.kanonik));
     for (const [dl, kr] of Object.entries(c.i18n.diller)) console.log(`     ${dl}: ${kr}`);
   }
   if (c.stack) {
-    console.log(`  [stack] kavram: ${c.stack.kavram}`);
+    console.log(T.wordStack(c.stack.kavram));
     for (const [dl, kr] of Object.entries(c.stack.hedefler)) if (!dl.startsWith("_")) console.log(`     ${dl}: ${kr}`);
   }
-  if (c.terim) console.log(`  [terim] ${c.terim.tr} ↔ ${c.terim.en}`);
+  if (c.terim) console.log(T.wordTerm(c.terim.tr, c.terim.en));
   process.exit(0);
+}
+
+// ── `cevir-proje <dizin | dosya.sar> --lang en|tr [--plain] [--dry-run]` · `translate` (IKD-DIL-A05) ──
+//    Bir projenin .sar dosyalarını öteki dilin sözcükleriyle yazar. Kararlar ve
+//    güvenlik ölçümü translate-project.ts içindedir; bu kol yalnız sonucu basar.
+//    Writes the .sar files of a project with the words of the other language. The
+//    safety check lives in translate-project.ts; this branch only prints the result.
+if (yol === "cevir-proje" || yol === "çevir-proje") {
+  const target = args[1];
+  if (!target || target.startsWith("--") || langArgument === undefined) {
+    console.error(T.needs.cevirProje);
+    process.exit(1);
+  }
+  process.exit(translateCommand(target, langArgument as Lang, args.includes("--plain"), args.includes("--dry-run")));
 }
 
 // ── `kilitle <dizin>` alt komutu (M-2 · PLN-6): EBEDİ kuralları mühürler ─────
@@ -920,7 +978,7 @@ if (yol === "cevir") {
 if (yol === "kilitle") {
   const dizin = args[1];
   if (!dizin || dizin.startsWith("--")) {
-    console.error("✖ kilitle için proje dizini gerekli: sarmal kilitle <dizin>");
+    console.error(T.needs.kilitle);
     process.exit(1);
   }
   process.exit(kilitleKomutu(dizin));
@@ -938,18 +996,18 @@ if (yol === "kilitle") {
 // var-olan-ama-dosya-değil bekçisi MCP yönlendirmesini gölgelerdi (Şart 1/Şart 2
 // birbirini örterdi — ölçülmüş kusurun üçüncü somut hâli).
 if (MCP_ARACLARI.includes(yol)) {
-  console.error(`✖ "${yol}" komut satırında yaşamaz — yalnız Sarmal MCP sunucusu üzerinden çağrılan bir araçtır. Çözüm: MCP sunucusu bağlıysa "${yol}" aracını doğrudan çağır (araç adı: mcp__sarmal__${yol}); komut satırından eşdeğer bir kanıt istiyorsan "sarmal --help" ile mevcut komutlara bak.`);
+  console.error(T.mcpOnly(yol));
   process.exit(1);
 }
 
 if (!existsSync(yol)) {
   const dosyaGibiMi = yol.includes(".") || yol.includes("/") || yol.includes("\\");
   if (dosyaGibiMi) {
-    console.error(`✖ Dosya bulunamadı: "${yol}". Çözüm: yol yazımını denetle ve var olan bir .sar dosyasının doğru yolunu ver; proje geneli bir denetim istiyorsan "sarmal denetle <dizin>" komutunu kullan.`);
+    console.error(T.fileNotFound(yol));
     process.exit(1);
   }
-  const benzer = enYakinKomut(yol, BILINEN_KOMUTLAR);
-  console.error(`✖ Bilinmeyen komut: "${yol}".${benzer ? ` Bunu mu demek istedin: "sarmal ${benzer}"?` : ""} Çözüm: tam komut listesi için "sarmal --help" çalıştır.`);
+  const benzer = enYakinKomut(yol, LANG === "en" ? [...Object.keys(COMMAND_ALIASES), ...BILINEN_KOMUTLAR] : BILINEN_KOMUTLAR);
+  console.error(T.unknownCommand(yol, benzer === undefined ? undefined : commandName(benzer, LANG)));
   process.exit(1);
 }
 
@@ -963,9 +1021,9 @@ if (!existsSync(yol)) {
 const yolDurumu = statSync(yol);
 if (!yolDurumu.isFile()) {
   if (yolDurumu.isDirectory()) {
-    console.error(`✖ "${yol}" bir dizindir, .sar dosyası değildir. Çözüm: bu dizinin proje genelinde denetimini istiyorsan "sarmal denetle ${yol}" komutunu çalıştır; belirli bir .sar dosyasını incelemek istiyorsan dosyanın tam yolunu ver.`);
+    console.error(T.isFolder(yol));
   } else {
-    console.error(`✖ "${yol}" bir .sar dosyası değildir (desteklenmeyen dosya sistemi türü). Çözüm: var olan bir .sar dosyasının yolunu ver.`);
+    console.error(T.notAFile(yol));
   }
   process.exit(1);
 }
@@ -978,7 +1036,7 @@ if (!yolDurumu.isFile()) {
 try {
   const kaynak = readFileSync(yol, "utf8");
   const program = ayristir(belirtecle(kaynak));
-  console.log(agaciYaz(program));
+  console.log(agaciYaz(program, LANG));
 
   // Tekil dosya da örtü-farkındadır: dosyanın bulunduğu dizinin
   // oz/siniflama/ortu.json'u varsa enum genişler; yoksa taban (find-up sonraki tur).
@@ -992,14 +1050,14 @@ try {
     // Drift'li ağaç iskeletlenmez — sağlam kök → düzenli dal.
     if (tanilar.some((t) => t.duzey === "hata")) {
       tanilariYaz(yol, tanilar);
-      console.error("\n✖ İskelet üretilmedi — önce yukarıdaki drift'i gider.");
+      console.error(T.skeletonRefused);
       process.exit(4);
     }
     iskeletiUret(program, snf, hedef);
   } else {
     tanilariYaz(yol, tanilar);
     // C9 (bug-avı · sinav2-A7 akrabası): tek-dosya "temiz"i bütün-temiz sanılmasın.
-    console.log("ℹ Tek-dosya görünümü — çok-dosya tanıları (kırık-referans · yinelenen-kod · DAG/döngü · yapı-aynası) yalnız `sarmal denetle <dizin>` kapısında koşar.");
+    console.log(T.singleFileNote);
     if (tanilar.some((t) => t.duzey === "hata")) process.exit(4);
   }
 } catch (e) {
@@ -1017,19 +1075,19 @@ function iskeletiUret(
   hedef: string,
 ): void {
   const uygulamalar = iskeletYaz(iskeletPlani(program, snf), hedef);
-  console.log(`\n── İSKELET → ${hedef} ──`);
+  console.log(T.skeleton(hedef));
   let dizin = 0;
   let dosya = 0;
   let atlandi = 0;
   for (const u of uygulamalar) {
     const im = u.durum === "atlandı" ? "·" : "+";
     const et = u.durum === "atlandı" ? "atlandı" : u.oge.tur;
-    console.log(`${im} ${et.padEnd(7)} ${u.oge.yol}${u.durum === "atlandı" ? "   (zaten var)" : ""}`);
+    console.log(`${im} ${T.skeletonKind(et).padEnd(7)} ${u.oge.yol}${u.durum === "atlandı" ? T.exists : ""}`);
     if (u.durum === "atlandı") atlandi++;
     else if (u.oge.tur === "dizin") dizin++;
     else dosya++;
   }
-  console.log(`\n✅ ${dizin} dizin · ${dosya} dosya oluşturuldu${atlandi ? ` · ${atlandi} atlandi` : ""}.`);
+  console.log(T.skeletonDone(dizin, dosya, atlandi));
 }
 
 /**
@@ -1042,12 +1100,11 @@ function iskeletiUret(
  *  Çıkış: 0 temiz/yalnız-uyarı · 2 söz dizim hatası · 4 denetim drift'i (hata).
  */
 function denetleKomutu(dizin: string, anaYolu?: string): number {
-  // MGZ-A11 · İngilizce yüzün tek ilkesi: `SARMAL_DIL=en` iken kabuğun düzyazısı ve
-  // tanıların okuma yüzü İngilizcedir; MCP `denetle-proje` köprüsü bu çıktıyı aynen
-  // döndürdüğü için iki yüz aynı sesi verir. Türkçe hane kanonik yüzdür ve değişmez.
-  const dil = etkinCiktiDili();
-  const y = (tr: string, en: string): string => (dil === "en" ? en : tr);
-  console.log(y(`── DENETİM → ${dizin}${anaYolu ? ` (spec: ${anaYolu})` : ""} ──`, `── CHECK → ${dizin}${anaYolu ? ` (spec: ${anaYolu})` : ""} ──`));
+  // IKD-DIL-A05: kabuğun cümleleri command-texts.ts içinde iki dilde durur; MCP
+  // `denetle-proje` köprüsü bu çıktıyı aynen döndürdüğü için iki yüz aynı sesi verir.
+  // The sentences live in command-texts.ts; the MCP bridge returns this output as it is.
+  const C = T.check;
+  console.log(C.heading(dizin, anaYolu));
   // BKM-OLG-A07: vade nöbetlerinin "bugün"ü CLI bayrağından enjekte edilir (determinizm).
   const tarihIdx = args.indexOf("--tarih");
   const bugun = tarihIdx >= 0 && args[tarihIdx + 1] && !args[tarihIdx + 1].startsWith("--")
@@ -1075,45 +1132,32 @@ function denetleKomutu(dizin: string, anaYolu?: string): number {
   let suzgec: string | undefined;
   if (taniIdx >= 0) {
     if (!taniGirdi) {
-      console.error("✖ --tanı için tanı kimliği gerekli: --tanı <kod> (kanonik ya da diakritiksiz yazım kabul edilir)");
+      console.error(C.filterNeeds);
       return 1;
     }
-    suzgec = taniKodCoz(taniGirdi, siniflamaOrtuMerge(siniflamaYukle(SNF_YOL), siniflamaOrtuYukle(dizin)));
+    suzgec = taniKodCoz(canonicalOf(taniGirdi, "diagnostic") ?? taniGirdi, siniflamaOrtuMerge(siniflamaYukle(SNF_YOL), siniflamaOrtuYukle(dizin)));
     if (!suzgec) {
-      console.error(`✖ '${taniGirdi}' tanı sicilinde çözülmedi — motor uydurma kimlik basmaz; sicildeki kanonik yazımı kullan.`);
+      console.error(C.filterUnknown(taniGirdi));
       return 1;
     }
-    console.log(y(`🔎 Tanı süzgeci: ${suzgec}${suzgec === taniGirdi ? "" : ` (girdi '${taniGirdi}' katlanmış arama adıyla çözüldü)`} — özet satırı TAM koşumu anlatır, süzgeç yalnız listeyi daraltır.`,
-      `🔎 Diagnostic filter: ${suzgec}${suzgec === taniGirdi ? "" : ` (input '${taniGirdi}' was resolved through its folded search name)`} — the summary line describes the FULL run; the filter only narrows the list.`));
+    console.log(C.filter(suzgec, taniGirdi));
   }
-  if (tamListe) {
-    console.log(y("🔓 Özetleme kapalı (--tam-liste): aynı türden bulgular tek satıra katlanmadı, her bulgu kendi satırıyla basıldı. Tür dökümündeki sayılar özetli kiptekilerle birebir aynıdır — değişen yalnız sunumdur.",
-      "🔓 Summarising is off (--tam-liste): findings of the same kind were not folded into one row; every finding was printed on its own row. The numbers in the kind breakdown are exactly those of the summarised mode — only the presentation changes."));
-  }
+  if (tamListe) console.log(C.fullList);
   for (const r of s.akis) {
     const tanilar = suzgec ? r.tanilar.filter((t) => t.kod === suzgec) : r.tanilar;
-    if (tanilar.length) raporla(r.dosya, dil === "tr" ? tanilar : tanilar.map((t) => taniDilineCevir(t, dil)));
+    if (tanilar.length) raporla(r.dosya, LANG === "tr" ? tanilar : tanilar.map((t) => taniDilineCevir(t, LANG)));
   }
   if (!s.tamKosum) return s.cikis;
 
-  const muafNotu = s.muaflar.size
-    ? y(`\nℹ️ ${s.muaflar.size} dosya bilerek-hatalı (tanıları atlandı): `, `\nℹ️ ${s.muaflar.size} files are deliberately faulty (their diagnostics were skipped): `) + [...s.muaflar].join(" · ")
-    : "";
+  const muafNotu = s.muaflar.size ? C.exempt(s.muaflar.size) + [...s.muaflar].join(" · ") : "";
   // ── YUZ-3 (VIT-K77-A02): build-sonu karnesi — tek bakışta plan sağlığı.
   const krn = s.karne!;
   const kd = krn.durumlar;
   // OGR-5: karne ürün kapsamındadır; örnek dünyasının açık Adımları ayrı satırla görünür.
-  const dersNotu = s.dersAcik > 0
-    ? y(`\n📚 Örnek dünyasında ${s.dersAcik} açık Adım — ders malzemesidir ve kasıtlı olarak açıktır; ürün gündemine ve karneye girmez.`,
-      `\n📚 ${s.dersAcik} open Adım nodes in the example world — they are teaching material and deliberately open; they do not enter the product agenda or the scorecard.`)
-    : "";
+  const dersNotu = s.dersAcik > 0 ? C.lessons(s.dersAcik) : "";
   // RF-T6-A02 · SOL HÜKMÜ (b): dayanak eşleme borcu KARNEDE yaşar (tek satır, ürün/örnek ayrık).
   const dy = s.dayanak;
-  const dayanakNotu = dy.urun > 0
-    ? y(`\n⚖️ Dayanak eşleme: ürün ${dy.urun} kural dayanaksız — nöbet işaretledi (Problems/denetim; dayanak: K-nn yaz ya da dayanaksız: "gerekçe" beyan et)${dy.kuralsizKarar ? ` · ters envanter: ${dy.kuralsizKarar} kilitli karar hiçbir kuralın dayanağı değil` : ""}`,
-      `\n⚖️ dayanak mapping: ${dy.urun} product Kural nodes have no dayanak — the guard flagged them (Problems/check; write dayanak: K-nn or declare dayanaksız: "reason")${dy.kuralsizKarar ? ` · reverse inventory: ${dy.kuralsizKarar} locked decisions are the dayanak of no Kural` : ""}`)
-    : y(`\n⚖️ Dayanak haritası TAM: ürün kuralları bağlı${dy.beyanli ? ` (bilinçli-beyanlı ${dy.beyanli} dahil)` : ""} · ders-dünyası ${dy.ornek} örnek kuralı kasıtlı olarak dayanaksızdır${dy.kuralsizKarar ? ` · ters envanter: ${dy.kuralsizKarar} kilitli karar hiçbir kuralın dayanağı değil` : ""}`,
-      `\n⚖️ dayanak map COMPLETE: product Kural nodes are bound${dy.beyanli ? ` (including ${dy.beyanli} consciously declared)` : ""} · the example world's ${dy.ornek} sample Kural nodes are deliberately without dayanak${dy.kuralsizKarar ? ` · reverse inventory: ${dy.kuralsizKarar} locked decisions are the dayanak of no Kural` : ""}`);
+  const dayanakNotu = dy.urun > 0 ? C.basisOpen(dy.urun, dy.kuralsizKarar) : C.basisFull(dy.beyanli, dy.ornek, dy.kuralsizKarar);
   // ── PROJE AYRIMI (KPS-AYR-A01 · YAS-3.3) ────────────────────────────────────
   //   Çatı kökünden koşulan denetim, bulguları hangi Projenin taşıdığını ADIYLA
   //   söyler. Bugüne kadar doğru kullanım "her projeyi kendi kökünden denetle"
@@ -1124,47 +1168,37 @@ function denetleKomutu(dizin: string, anaYolu?: string): number {
     const projeSayisi = s.projeGruplari.filter((p) => !p.catininKendisi).length;
     if (projeSayisi < 2) return "";
     const satirlar = s.projeGruplari.map((p) => {
-      const ad = p.catininKendisi ? y("çatının kendi ilanı (hiçbir Projenin malı değil)", "the umbrella's own declaration (owned by no Proje)") : p.ad ? `${p.ad} (${p.kod})` : p.kod;
+      const ad = p.catininKendisi ? C.umbrella : p.ad ? `${p.ad} (${p.kod})` : p.kod;
       const k = p.karne;
       const kd2 = k?.durumlar ?? {};
-      const karne = k ? y(` · ${k.dugum} düğüm · ${k.adim} Adım → `, ` · ${k.dugum} nodes · ${k.adim} Adım → `) +
+      const karne = k ? C.projectCard(k.dugum, k.adim) +
         `🟢 ${kd2["tamamlandı"] ?? 0} · 🟡 ${kd2["geliştirmede"] ?? 0} · 🔵 ${kd2["beklemede"] ?? 0}` : "";
-      return `   ${ad} — ` + y(`✖ ${p.hata} hata · ⚠ ${p.uyari} uyarı · ℹ ${p.bilgi} bilgi · ${p.dosyaSayisi} dosya`,
-        `✖ ${p.hata} errors · ⚠ ${p.uyari} warnings · ℹ ${p.bilgi} info · ${p.dosyaSayisi} files`) + karne;
+      return `   ${ad} — ` + C.projectCounts(p.hata, p.uyari, p.bilgi, p.dosyaSayisi) + karne;
     }).join("\n");
     // KPS-KOD-A01 · ORK-4: kardeş projelerin ortak kodları BEKLENEN durumdur ve
     // tanı üretmez; sayı burada okunur ki "ikinci projenin sekiz düğümü nereye
     // gitti" sorusu bir daha sorulmasın. Ayrışamayan kök ise çevrimin sustuğu
     // yerdir: aynı Proje kodu iki kökte ilanlıysa ad alanı ayıramaz ve bunu söyler.
     const ak = s.adAlani;
-    const ortak = ak.ortakKod.length
-      ? y(`\n   🔀 kardeş projelerde ortak kod: ${ak.ortakKod.length} (beklenen durum, tanı değil — her biri kendi Projesi altında \`PRJ::KOD\` anahtarıyla ayrı düğümdür): `,
-        `\n   🔀 KOD shared by sibling projects: ${ak.ortakKod.length} (an expected state, not a diagnostic — each is a separate node under its own Proje with the \`PRJ::KOD\` key): `) +
-        ak.ortakKod.map((o) => o.kod).join(" · ")
-      : "";
+    const ortak = ak.ortakKod.length ? C.sharedIds(ak.ortakKod.length) + ak.ortakKod.map((o) => o.kod).join(" · ") : "";
     const ayrisamayan = ak.ayrisamayan.length
-      ? y(`\n   ⚠️ ad alanı olmadan ayrışamayan Proje kökü: ${ak.ayrisamayan.map((a) => `${a.kod} (${a.dosyalar.join(" · ")})`).join("; ")} — aynı Proje kodu birden çok kökte ilanlı; \`PRJ::KOD\` iki kökü birden gösterdiği için graf bu kökleri AYIRAMADI ve ilk tanım kazandı`,
-        `\n   ⚠️ Proje roots that cannot be separated without a namespace: ${ak.ayrisamayan.map((a) => `${a.kod} (${a.dosyalar.join(" · ")})`).join("; ")} — the same Proje KOD is declared in several roots; because \`PRJ::KOD\` points to both, the graph COULD NOT SEPARATE these roots and the first definition won`)
+      ? C.inseparable(ak.ayrisamayan.map((a) => `${a.kod} (${a.dosyalar.join(" · ")})`).join("; "))
       : "";
-    return y(`\n\n🏛️ PROJE AYRIMI — ${projeSayisi} Proje kökü. Her hanenin kimliği dizin yolu değil tekil Proje kodudur (YAS-3.3); bir Proje taşınsa hanesi adıyla korunur ve ayrı Projelerin bulguları birleşmez:\n`,
-      `\n\n🏛️ Proje SEPARATION — ${projeSayisi} Proje roots. Each row's identity is the unique Proje KOD, not a directory path (YAS-3.3); if a Proje moves, its row is kept by name and the findings of separate Proje roots never merge:\n`) +
-      `${satirlar}${ortak}${ayrisamayan}`;
+    return C.projects(projeSayisi) + `${satirlar}${ortak}${ayrisamayan}`;
   };
-  const karneSatiri = y(`📋 Karne (ürün): ${krn.dugum} düğüm · ${krn.adim} Adım → `, `📋 Scorecard (product): ${krn.dugum} nodes · ${krn.adim} Adım → `) +
+  const karneSatiri = C.card(krn.dugum, krn.adim) +
     `🟢 ${kd["tamamlandı"] ?? 0} · 🟡 ${kd["geliştirmede"] ?? 0} · 🔵 ${kd["beklemede"] ?? 0} · ⛔ ${kd["bloklu"] ?? 0}${dayanakNotu}${dersNotu}`;
   // MOTOR SUSMAZ (Founder 2026-07-14): açık adım varken motor "bitti/TAM-yeşil" DEMEZ.
   const acikSayi = s.acikAdimlar.length;
   const acikBlok = (): string => {
     if (acikSayi === 0) return "";
     const gelistirmede = s.acikAdimlar.filter((a) => (a.step ? !a.step.waiting : /geliştirmede/.test(a.tani.mesaj))).length;
-    const bekleyen = acikSayi - gelistirmede;
     // İngilizce kipte satır tanının İngilizce hanesinden kurulur; sayım yukarıda kanonik metinden yapıldı.
-    const liste = s.acikAdimlar.slice(0, 8).map((a) => dil === "en"
-      ? `   • ${(a.tani.dilMetinleri?.en.mesaj ?? a.tani.mesaj).replace(/^.. Open Adım \([^)]*\) /, "").replace(/\. The engine does not forget.*$/, "")}`
-      : `   • ${a.tani.mesaj.replace(/^.. AÇIK ADIM \([^)]*\) /, "").replace(/\. Motor bunu.*$/, "")}`).join("\n");
-    const artan = acikSayi > 8 ? y(`\n   … ve ${acikSayi - 8} açık Adım daha`, `\n   … and ${acikSayi - 8} more open Adım nodes`) : "";
-    return y(`\n\n🚧 MOTOR SUSMUYOR — ${acikSayi} açık Adım (🚧 ${gelistirmede} geliştirmede · 🔵 ${bekleyen} beklemede). Hepsi 'tamamlandı' olunca motor susar:\n`,
-      `\n\n🚧 THE ENGINE DOES NOT FALL SILENT — ${acikSayi} open Adım nodes (🚧 ${gelistirmede} geliştirmede · 🔵 ${bekleyen} beklemede). The engine falls silent once all are 'tamamlandı':\n`) + `${liste}${artan}`;
+    const liste = s.acikAdimlar.slice(0, 8).map((a) => LANG === "en"
+      ? `   • ${(a.tani.dilMetinleri?.en.mesaj ?? a.tani.mesaj).replace(/^.. Open (?:Adım|Step|step) \([^)]*\) /, "").replace(/\. The engine does not forget.*$/, "")}`
+      : `   • ${a.tani.mesaj.replace(/^.. AÇIK (?:ADIM|STEP) \([^)]*\) /, "").replace(/\. Motor bunu.*$/, "")}`).join("\n");
+    const artan = acikSayi > 8 ? C.moreOpen(acikSayi - 8) : "";
+    return C.open(acikSayi, gelistirmede, acikSayi - gelistirmede) + `${liste}${artan}`;
   };
   // ── TÜR DÖKÜMÜ — kapının kendi sayısını dürüstçe söylediği yer ──────────────
   //   Dosya başına basılan özet satırı yalnız O DOSYANIN kalanını anlatır; bir
@@ -1173,33 +1207,24 @@ function denetleKomutu(dizin: string, anaYolu?: string): number {
   //   bu yüzden çıktıyı metin olarak ayrıştırmaya gerek yoktur.
   const turBloku = (): string => {
     if (!s.turDokumu.length) return "";
-    const rozet = (d: string): string => (d === "hata" ? y("✖ hata", "✖ error") : d === "uyarı" ? y("⚠ uyarı", "⚠ warning") : y("ℹ bilgi", "ℹ info"));
     const gercekToplam = s.turDokumu.reduce((t, r) => t + r.toplam, 0);
     const basilanSatir = s.akis.reduce((t, r) => t + r.tanilar.length, 0);
     const genislik = Math.max(...s.turDokumu.map((r) => String(r.toplam).length));
     const satirlar = s.turDokumu.map((r) =>
-      `   ${String(r.toplam).padStart(genislik)} × ${r.kod} — ${r.dosyaSayisi} ${y("dosya", "files")} · ${r.duzeyler.map(rozet).join(" + ")}`).join("\n");
-    return y(`\n\n📊 TÜR DÖKÜMÜ — ${s.turDokumu.length} tanı türü · ${gercekToplam} GERÇEK bulgu (yukarıda ${basilanSatir} satır basıldı; aradaki fark özet satırlarına katlandı):\n`,
-      `\n\n📊 KIND BREAKDOWN — ${s.turDokumu.length} diagnostic kinds · ${gercekToplam} REAL findings (${basilanSatir} rows were printed above; the difference was folded into summary rows):\n`) +
-      satirlar +
-      y(`\n   ℹ️ Bu sayılar tam sayımdır: özet satırlarının katladığı bulgular dâhildir. Tek tek görmek istersen denetimi \`--tam-liste\` ile koştur; tek bir türe bakmak istersen \`--tanı <kimlik>\` süzgecini kullan.`,
-        `\n   ℹ️ These numbers are a full count: findings folded into summary rows are included. To see them one by one run the check with \`--tam-liste\`; to look at a single kind use the \`--tanı <kimlik>\` filter.`);
+      `   ${String(r.toplam).padStart(genislik)} × ${diagnosticName(r.kod, LANG)} — ${C.files(r.dosyaSayisi)} · ${r.duzeyler.map(C.badge).join(" + ")}`).join("\n");
+    return C.kinds(s.turDokumu.length, gercekToplam, basilanSatir) + satirlar + C.kindsNote;
   };
   if (s.toplamHata + s.toplamUyari === 0) {
     if (acikSayi === 0) {
-      console.log(y(`\n✅ Drift yok + tüm Adımlar tamamlandı — disk ${s.anaEtiket} ilanına uygun (kod=KANUN, klasör=ayna). Motor SUSTU (TAM-yeşil).`,
-        `\n✅ No drift + every Adım is tamamlandı — the disk conforms to the ${s.anaEtiket} declaration (code = LAW, folder = mirror). The engine FELL SILENT (FULL green).`) +
-        `${muafNotu}\n${karneSatiri}${projeBloku()}${turBloku()}`);
+      console.log(`${C.allGreen(s.anaEtiket)}${muafNotu}\n${karneSatiri}${projeBloku()}${turBloku()}`);
       return 0;
     }
-    console.log(y(`\n🟡 Yapı temiz (drift yok) AMA iş bitmedi — motor susmuyor.`, `\n🟡 The structure is clean (no drift) BUT the work is not finished — the engine does not fall silent.`) +
-      `${muafNotu}\n${karneSatiri}${projeBloku()}${acikBlok()}${turBloku()}`);
+    console.log(`${C.cleanButOpen}${muafNotu}\n${karneSatiri}${projeBloku()}${acikBlok()}${turBloku()}`);
     return 0;
   }
   const riskli = [...s.dosyaTanilari.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
     .map(([d, n]) => `${d} (${n})`).join(" · ");
-  console.log(y(`\n── ÖZET: ${s.toplamHata} hata · ${s.toplamUyari} uyarı ──`, `\n── SUMMARY: ${s.toplamHata} errors · ${s.toplamUyari} warnings ──`) +
-    `${muafNotu}\n${karneSatiri}${projeBloku()}${riskli ? y(`\n🔥 En çok tanı: ${riskli}`, `\n🔥 Most diagnostics: ${riskli}`) : ""}${acikBlok()}${turBloku()}`);
+  console.log(`${C.summary(s.toplamHata, s.toplamUyari)}${muafNotu}\n${karneSatiri}${projeBloku()}${riskli ? C.most(riskli) : ""}${acikBlok()}${turBloku()}`);
   return s.cikis;
 }
 
@@ -1233,78 +1258,9 @@ function enYakinKomut(girdi: string, adaylar: readonly string[]): string | undef
   return enKisaMesafe <= Math.max(2, Math.ceil(girdi.length / 2)) ? enIyi : undefined;
 }
 
-/** `--help` · `-h` · `help` yüzeyi — otuz dört alt komutu gruplanmış biçimde,
- *  her birinin ne işe yaradığını tam cümleyle anlatır (CLI kapısı turu ·
- *  ölçülmüş kusur onarımı). Kanondan üretilmez; komut envanteri değiştiğinde
- *  elle güncellenir — YUZ-1.2 anlamında ikinci kaynak değil, dağıtıcının
- *  kendi yansımasıdır. */
-function yardimMetni(): string {
-  const grup = (baslik: string, satirlar: string[]): string =>
-    `${baslik}\n` + satirlar.map((s) => `  ${s}`).join("\n");
-  return [
-    "🌀 SARMAL — komut satırı arayüzü. Kullanım: sarmal <komut> [argümanlar]",
-    "",
-    grup("🌱 DOĞUŞ VE ŞABLON", [
-      "başla [tür]                                Kanonik şablon kütüphanesini listeler; tür verilirse o şablonun tam metnini basar.",
-      "doğuş <hedef> [--tur proje|calisma-alani] Boş bir dizinde yeni proje ya da çalışma alanı doğurur; tür verilmezse sorar. Ek: --ad <ad> --proje <ilk-proje-adı>.",
-    ]),
-    "",
-    grup("🌳 TEKİL DOSYA YÜZLERİ (Prizma — kaynak asla değişmez)", [
-      "<dosya.sar> [--iskelet <hedef>]             Dosyayı ayrıştırır, ağacını ve drift tanılarını basar; --iskelet ile klasör/dosya iskeleti üretir.",
-      "belge <dosya.sar> [--yaz <hedef.md>]        İnsan-okur Markdown yüzünü üretir.",
-      "yansıt <dosya.sar> --json|--yaml|--xml|--md Makine/config/ajan/insan yüzünü üretir (JSON · YAML · XML · okunur MD).",
-      "agac <dosya.sar> [--kod] [--kok K] [...]    Klasör-ağacı çizimini basar (├──/└──).",
-      "tema-md <dosya> [--dışa]                    DESIGN.md standardı ile Sarmal Tema kaynağı arasında dönüştürür.",
-    ]),
-    "",
-    grup("🚦 PROJE GENELİ DENETİM", [
-      "denetle <dizin> [--ana S] [--tam-liste]     Proje dizinini uçtan uca denetler: yapı, kural, DAG ve dayanak tanılarını tek raporda toplar (Kapı 2).",
-      "kilitle <dizin>                             Dizindeki EBEDİ kuralları mühürler; mühür sonrası her dokunuş ebedi-ihlal hatası doğurur.",
-      "yonerge-ikizi [kök] [--sahnelenmiş]         CLAUDE.md ile AGENTS.md yönerge ikizlerinin bayt özdeşliğini denetler.",
-      "kok-yuzeyi [kök]                            Çalışma alanı kökündeki yüzey dosyalarının kod atıflarını denetler.",
-    ]),
-    "",
-    grup("🧭 YAPI VE BAĞIMLILIK SORGULARI", [
-      "graf [dizin] [--kok K]                      Kanonik graf yüzünü (düğüm + kenar + karne) JSON olarak basar.",
-      "gezin <KOD> [dizin]                         Bir kodun tanımını ve tüm atıflarını dosya:satır:sütun olarak listeler.",
-      "etki <KOD> [dizin]                          Bir düğüme dokunulursa hangi Adımların etkileneceğini topolojik sırada gösterir.",
-      "sira <dizin>                                Bağımlılık zincirinden türetilen topolojik yürütme sırasını listeler.",
-      "ray <dizin>                                 Bloklardan otomatik türetilen ray sırasını (Blok→ray) gösterir.",
-      "sonraki <dizin>                             Şu anda koşulabilir Adımları listeler (ŞEF'in girdisi).",
-      "omurga <dizin>                              Projenin akış omurgasında hangi durakta olduğunu canlı gösterir.",
-    ]),
-    "",
-    grup("🎯 ŞEF VE ORKESTRASYON", [
-      "sef <ADIM-KOD> [dizin]                      Bir Adımın konisinden bağlam-montajlı prompt ve token raporu üretir (dosya yazmaz).",
-      "sef-dogrula <SÖZLEŞME-KOD> <çıktı.json>     Etmen çıktısını bir sözleşmeye vurar.",
-      "sef-dongu <ADIM-KOD> [dizin] [bayraklar]    İzole üret→denetle→yama döngüsünü koşturur.",
-      "sef-akis <ADIM1> <ADIM2> ... [dizin]        Çok adımlı ŞEF zincirini, kararı bir sonrakine devrederek koşturur.",
-      "sef-paralel <ADIM1> <ADIM2> ... [dizin]     Bağımsız Adımları DAG'dan türetilen paralel kümelerde eşzamanlı koşturur.",
-      "sef-arac-kanit [dizin] --gercek             Gerçek NVIDIA modeliyle canlı tool-round kanıtı üretir (token harcar).",
-      "dongu-kos <DNG-KOD> [dizin] [--izle]        Bir Döngü tanımını el/koşul ya da olay/zaman kipinde koşturur.",
-      "rbac [dizin]                                Etmen kadrosunu yetki kurallarına vurur.",
-      "gateway [dizin]                             Etmenlerin mcpİzinleri beyanlarını denetler.",
-      "lig <plan.sar> [--karar K] [--modeller ...] Planı çalgıcı-ligi modellerine sunar, uzlaşı sentezi döner.",
-    ]),
-    "",
-    grup("🛠️ ÜRETİM VE BAKIM", [
-      "belge-yuzleri-uret [dizin]                  Kalıcı yüzlerin (README, indeks) işaretli üretim bölgelerini kanondan tazeler.",
-      "kanon-tutarlilik-uret [dizin]                Kanon sekizlisinden örnek, tanı eşlemesi ve kaynak mührü üretir.",
-      "taksonomi-uret [dizin]                      kayit.json şemasından kayit.md makine-envanterini üretir.",
-      "icindekiler <dosya.md>                      Bir Markdown dosyasının ### başlıklarından içindekiler bloğu üretir.",
-    ]),
-    "",
-    grup("📖 BİLGİ", [
-      "ogret [konu]                                Kanondan üretilen karşılama kartını basar.",
-      "karne [dizin]                                Etmen karne raporunu (onaylı skala + kadro) basar.",
-      "cevir <kelime>                               Bir kelimeyi i18n, stack ve terim sözlüklerinde arar.",
-    ]),
-    "",
-    `MCP-YALNIZ ARAÇLAR — komut satırı karşılığı yoktur, yalnız Sarmal MCP sunucusundan çağrılır: ${MCP_ARACLARI.join(" · ")}`,
-    "",
-    "Çıkış kodu sözleşmesi: 0 temiz/yalnız-uyarı · 1 kullanım hatası · 2 söz dizim hatası · 4 drift (hata).",
-  ].join("\n");
-}
+// `--help` metni command-texts.ts içinde yaşar; komut eklendiğinde orada da bir satır
+// alır (nöbet: cli-kapisi.test.ts otuz beş alt komutu sayar).
+// The help text lives in command-texts.ts; a new command gets a row there.
 
 // ── `sira <dizin>` (ORK-3) — DAG'dan türetilmiş yürütme sırası ────────────────
 //    Bağımlılık zinciri olan Adım'ları topolojik sırada + türetilmiş ardıllarıyla
@@ -1312,14 +1268,14 @@ function yardimMetni(): string {
 function siraKomutu(dizin: string): number {
   const { programlar, hatalar } = programlariYukle(dizin);
   if (hatalar.length) {
-    console.error(`✖ ${hatalar.length} sözdizim hatası — önce düzelt (sarmal <dosya> ile bak).`);
+    console.error(T.syntaxErrors(hatalar.length));
     return 2;
   }
   const dag = dagKur(programlar);
   const donguTani = dagTanilari(dag);
   if (donguTani.length) {
-    console.error(`✖ ${donguTani.length} düğüm bağımlılık döngüsünde — topolojik sıra üretilemez:`);
-    for (const { dosya, tani } of donguTani) console.error(`  • ${tani.mesaj} (${dosya}:${tani.satir})`);
+    console.error(T.cycle(donguTani.length, "order"));
+    for (const { dosya, tani } of donguTani) console.error(`  • ${taniDilineCevir(tani, LANG).mesaj} (${dosya}:${tani.satir})`);
     return 4;
   }
   const { sira } = topolojikSira(dag);
@@ -1327,15 +1283,15 @@ function siraKomutu(dizin: string): number {
     const d = dag.dugumler.get(k)!;
     return d.tip === "Adım" && (d.oncekiler.length > 0 || d.sonrakiler.length > 0);
   });
-  console.log(`🔗 Bağımlılık güdümlü sıra — ${dag.dugumler.size} düğüm · ${zincirli.length} zincirli Adım\n`);
+  console.log(T.orderHeading(dag.dugumler.size, zincirli.length));
   let no = 1;
   for (const kod of zincirli) {
     const d = dag.dugumler.get(kod)!;
-    const onc = d.oncekiler.length ? `  ← önce: [${d.oncekiler.join(", ")}]` : "";
-    const ard = d.sonrakiler.length ? `  → sonra: [${d.sonrakiler.join(", ")}]` : "";
+    const onc = d.oncekiler.length ? T.before(d.oncekiler) : "";
+    const ard = d.sonrakiler.length ? T.after(d.sonrakiler) : "";
     console.log(`${String(no++).padStart(3)}. ${kod}${onc}${ard}`);
   }
-  if (!zincirli.length) console.log("(hiçbir Adım'da bağımlı/besler kenarı yok — tüm işler bağımsız)");
+  if (!zincirli.length) console.log(T.orderEmpty);
   return 0;
 }
 
@@ -1348,30 +1304,30 @@ function siraKomutu(dizin: string): number {
 function sonrakiKomutu(dizin: string): number {
   const { programlar, hatalar } = programlariYukle(dizin);
   if (hatalar.length) {
-    console.error(`✖ ${hatalar.length} sözdizim hatası — önce düzelt (sarmal <dosya> ile bak).`);
+    console.error(T.syntaxErrors(hatalar.length));
     return 2;
   }
   const dag = dagKur(programlar);
   const donguTani = dagTanilari(dag);
   if (donguTani.length) {
-    console.error(`✖ ${donguTani.length} düğüm bağımlılık döngüsünde — seçici güvenli sıra üretemez:`);
-    for (const { dosya, tani } of donguTani) console.error(`  • ${tani.mesaj} (${dosya}:${tani.satir})`);
+    console.error(T.cycle(donguTani.length, "next"));
+    for (const { dosya, tani } of donguTani) console.error(`  • ${taniDilineCevir(tani, LANG).mesaj} (${dosya}:${tani.satir})`);
     return 4;
   }
   const hazir = secilebilirAdimlar(dag);
   if (!hazir.length) {
-    console.log("🟢 Koşulabilir Adım yok — ray boşaldı ya da açık Adımların öncülleri henüz bitmedi (denetle motor-susmaz gündemini gösterir).");
+    console.log(T.nextEmpty);
     return 0;
   }
   const aktif = hazir.filter((a) => a.aktif).length;
-  console.log(`🎯 Adım-seçici — ${hazir.length} koşulabilir Adım (🚧 ${aktif} aktif cephe · 🔵 ${hazir.length - aktif} hazır-bekleyen)\n`);
+  console.log(T.nextHeading(hazir.length, aktif));
   let no = 1;
   for (const a of hazir) {
     const im = a.aktif ? "🚧" : "🔵";
-    console.log(`${String(no++).padStart(3)}. ${im} ${a.kod} — ${a.ne || "(niyet yazılmamış)"}`);
+    console.log(`${String(no++).padStart(3)}. ${im} ${a.kod} — ${a.ne || T.noIntent}`);
     console.log(`      ${a.dosya}:${a.satir}`);
   }
-  console.log(`\n▶ ŞEF girdisi: sıradaki = ${hazir[0].kod} (${hazir[0].aktif ? "aktif cephe — önce bunu bitir" : "hazır — öncülleri tamam"}). Hangisinin seçileceği ve kime atanacağı orkestrasyon zekâsının işidir.`);
+  console.log(T.nextFirst(hazir[0].kod, hazir[0].aktif));
   return 0;
 }
 
@@ -1382,30 +1338,30 @@ function sonrakiKomutu(dizin: string): number {
 function rayKomutu(dizin: string): number {
   const { programlar, hatalar } = programlariYukle(dizin);
   if (hatalar.length) {
-    console.error(`✖ ${hatalar.length} sözdizim hatası — önce düzelt (sarmal <dosya> ile bak).`);
+    console.error(T.syntaxErrors(hatalar.length));
     return 2;
   }
   const dag = dagKur(programlar);
   const donguTani = dagTanilari(dag);
   if (donguTani.length) {
-    console.error(`✖ ${donguTani.length} düğüm bağımlılık döngüsünde — ray sırası üretilemez:`);
-    for (const { dosya, tani } of donguTani) console.error(`  • ${tani.mesaj} (${dosya}:${tani.satir})`);
+    console.error(T.cycle(donguTani.length, "rail"));
+    for (const { dosya, tani } of donguTani) console.error(`  • ${taniDilineCevir(tani, LANG).mesaj} (${dosya}:${tani.satir})`);
     return 4;
   }
   const ray = blokRayi(programlar, dag);
   if (!ray.length) {
-    console.log("🚂 Rayda Blok yok — henüz Blok ilan edilmemiş (anadizin/plan'da Blok açınca otomatik iner).");
+    console.log(T.railEmpty);
     return 0;
   }
   const ikon = (d: string) => d === "tamamlandı" ? "🟢" : d === "geliştirmede" ? "🚧" : "🔵";
   const kalan = ray.filter((b) => b.durum !== "tamamlandı").length;
-  console.log(`🚂 RAY — Blok→ray otomatik iniş (E1-A07) · ${ray.length} Blok · ${kalan} açık (elle-wire yok, DAG'dan türetildi)\n`);
+  console.log(T.railHeading(ray.length, kalan));
   for (const b of ray) {
-    const onc = b.oncekiler.length ? `  ← önce: [${b.oncekiler.join(", ")}]` : "";
+    const onc = b.oncekiler.length ? T.before(b.oncekiler) : "";
     console.log(`${String(b.sira).padStart(3)}. ${ikon(b.durum)} ${b.kod} — ${b.ad}${onc}`);
     console.log(`      ${b.dosya}:${b.satir}`);
   }
-  console.log(kalan ? `\n🚧 Motor susmaz: ${kalan} Blok tamamlanmayı bekliyor.` : `\n🟢 Tüm Bloklar tamamlandı — ray boşaldı, motor susar.`);
+  console.log(kalan ? T.railOpen(kalan) : T.railDone);
   return 0;
 }
 
@@ -1415,7 +1371,7 @@ function rayKomutu(dizin: string): number {
 function omurgaKomutu(dizin: string): number {
   const { programlar, hatalar } = programlariYukle(dizin);
   if (hatalar.length) {
-    console.error(`✖ ${hatalar.length} sözdizim hatası — önce düzelt (sarmal <dosya> ile bak).`);
+    console.error(T.syntaxErrors(hatalar.length));
     return 2;
   }
   // Proje geneli düğüm-tipi varlığı (durak sinyalleri) + Adım durum sayımı.
@@ -1448,28 +1404,62 @@ function omurgaKomutu(dizin: string): number {
   const yasa = has("Anayasa", "Kural", "GenelKural", "ÖzelKural", "Mekanizma");
   const iskelet = has("Blok") && has("Katman", "AltKatman") && has("Adım");
   const koni = adimTop > 0 && koniDolu === adimTop;
+  const B = backboneTexts(LANG);
+  const say = (d: string): number => durumSay.get(d) ?? 0;
   const duraklar: D[] = [
-    { ikon: dur(dogus, anadizinVar), ad: "🌱 DOĞUŞ", durum: dogus ? "kimlik+teknoloji ilanlı" : anadizinVar ? "anadizin var, Teknoloji/Takım eksik" : "anadizin yok", bekci: "ana-yok · rafsız-anadizin · anadizin-plan-karışması · doğuş-sırası · teknolojisiz-yüzey" },
-    { ikon: dur(yasa, dogus), ad: "⚖️ YASA+MEKANİZMA", durum: yasa ? "yasa/mekanizma ilanlı" : "yasa henüz yok", bekci: "kural-ihlali · kural-çatışması · ebedi-ihlal · kapsam" },
-    { ikon: dur(iskelet, yasa || dogus), ad: "🧱 İSKELET/DİKEY-DİLİM", durum: iskelet ? "tam-zincir plan var" : "plan iskeleti eksik", bekci: "silo-blok · kavuşumsuz-dilim · fazsız-blok · katmansız-adım · DAG · ray" },
-    { ikon: dur(koni, iskelet), ad: "🎯 KONİ+KAVUŞUM", durum: adimTop ? `${koniDolu}/${adimTop} Adım koni-dolu` : "Adım yok", bekci: "konisiz-adım · öksüz-düğme · kavuşumsuz-ekran · yetim-meyve · çalışma-anı-konisi üretir ✓" },
-    { ikon: "👤", ad: "🔒 OLGUNLUK KAPISI", durum: "İNSAN ONAYI — makine karışmaz", bekci: "olgunluk-onayı HATIRLATICI ✓ (B2=A · geçiş anında ateşler, kesmez)" },
-    { ikon: dur(hepsiBitti, kodlanan > 0), ad: "⌨️ KODLA→ÇALIŞTIR→DÜZELT", durum: kodlanan ? `${kodlanan} Adım kodlanıyor/kodlandı` : "kodlama başlamadı", bekci: "ŞEF: üretici≠denetçi · kabulGate · AŞ-0..10 (hedef #13)" },
-    { ikon: dur(hepsiBitti, kodlanan > 0), ad: "✅ DURUM", durum: `🟢 ${durumSay.get("tamamlandı") ?? 0} · 🚧 ${durumSay.get("geliştirmede") ?? 0} · 🔵 ${durumSay.get("beklemede") ?? 0}${(durumSay.get("doğrulanmamış") ?? 0) > 0 ? ` · 🟠 ${durumSay.get("doğrulanmamış")}` : ""}`, bekci: "açık-adım (MOTOR-SUSMAZ) · durum-tutarsızlığı · gayrimeşru-geçiş · faz-vade" },
+    { ikon: dur(dogus, anadizinVar), ad: B.birth.name, durum: dogus ? B.birth.done : anadizinVar ? B.birth.partial : B.birth.none, bekci: B.birth.guard },
+    { ikon: dur(yasa, dogus), ad: B.law.name, durum: yasa ? B.law.done : B.law.none, bekci: B.law.guard },
+    { ikon: dur(iskelet, yasa || dogus), ad: B.frame.name, durum: iskelet ? B.frame.done : B.frame.none, bekci: B.frame.guard },
+    { ikon: dur(koni, iskelet), ad: B.cone.name, durum: adimTop ? B.cone.done(koniDolu, adimTop) : B.cone.none, bekci: B.cone.guard },
+    { ikon: "👤", ad: B.maturity.name, durum: B.maturity.state, bekci: B.maturity.guard },
+    { ikon: dur(hepsiBitti, kodlanan > 0), ad: B.build.name, durum: kodlanan ? B.build.some(kodlanan) : B.build.none, bekci: B.build.guard },
+    { ikon: dur(hepsiBitti, kodlanan > 0), ad: B.status.name, durum: `🟢 ${say("tamamlandı")} · 🚧 ${say("geliştirmede")} · 🔵 ${say("beklemede")}${say("doğrulanmamış") > 0 ? ` · 🟠 ${say("doğrulanmamış")}` : ""}`, bekci: B.status.guard },
   ];
 
-  console.log(`🧭 AKIŞ OMURGASI — ${dizin} (harita: is/plan/akis_omurgasi.sar · her durağın bekçileri motora İŞLİ)\n`);
-  console.log("  EVRE 1 · PLAN ──────────────────────────────────────────────");
+  console.log(B.heading(dizin));
+  console.log(B.plan);
   for (let i = 0; i < 5; i++) { const d = duraklar[i]; console.log(`  ${d.ikon} ${d.ad} — ${d.durum}\n      🛡️ ${d.bekci}`); }
-  console.log("  EVRE 2 · KOD ───────────────────────────────────────────────");
+  console.log(B.code);
   for (let i = 5; i < 7; i++) { const d = duraklar[i]; console.log(`  ${d.ikon} ${d.ad} — ${d.durum}\n      🛡️ ${d.bekci}`); }
   // Odak = sırayla ilk "✅ değil ve 👤 değil" durak (henüz geçilmemiş ilk kapı).
   const odak = duraklar.find((d) => d.ikon !== "✅" && d.ikon !== "👤");
-  if (!anadizinVar) console.log("\n⬜ Henüz doğuş yok — `sarmal başla proje` ile başla (DOĞUŞ durağı).");
-  else if (hepsiBitti && !odak) console.log("\n🟢 Tüm Adımlar tamamlandı — yolculuk bitti, motor susar (TAM-yeşil).");
-  else if (odak) console.log(`\n👉 Şu an odak: ${odak.ad.replace(/^\S+ /, "")} — bir sonraki geçilecek durak.`);
-  else console.log("\n🔒 Plan olgun görünüyor — OLGUNLUK KAPISI: insan onayıyla EVRE-2'ye geç.");
+  if (!anadizinVar) console.log(B.notBorn);
+  else if (hepsiBitti && !odak) console.log(B.finished);
+  else if (odak) console.log(B.focus(odak.ad.replace(/^\S+ /, "")));
+  else console.log(B.mature);
   return 0;
+}
+
+/** Çeviri komutunun sunumu. / The presentation of the translate command. */
+function translateCommand(target: string, lang: Lang, plain: boolean, dryRun: boolean): number {
+  const M = T.translate;
+  const result = translateProject(target, lang, { mode: plain ? "plain" : "default", dryRun });
+  if (result === undefined) {
+    console.error(M.notFound(target));
+    return 1;
+  }
+  console.log(M.heading(target, lang, plain));
+  for (const f of result.converted) console.log(M.row(f.file, f.words));
+  if (result.converted.length) console.log("");
+  if (result.converted.length + result.unparsable.length + result.refused.length === 0) console.log(M.nothing(lang));
+  else console.log(M.converted(result.converted.length, result.converted.reduce((n, f) => n + f.words, 0), dryRun));
+  if (result.converted.length && result.same.length) console.log(M.same(result.same.length, lang));
+  if (result.sealed.length) console.log(M.sealed(result.sealed.length));
+  const inexact = result.converted.filter((f) => f.inexactLines.length > 0);
+  if (inexact.length) {
+    console.log(M.inexact(inexact.length, inexact.reduce((n, f) => n + f.inexactLines.length, 0)));
+    for (const f of inexact) console.log(M.lines(f.file, lineRanges(f.inexactLines)));
+  }
+  if (result.unparsable.length) {
+    console.error(M.unparsable(result.unparsable.length));
+    for (const f of result.unparsable) console.error(sozDizimSatiri(f.file, sozDizimTanisi(f.error)));
+  }
+  if (result.refused.length) {
+    console.error(M.refused(result.refused.length));
+    for (const f of result.refused) console.error(`✖ ${f.file} — ${M.reason[f.reason]}`);
+  }
+  if (result.git && result.converted.length) console.log(M.git);
+  return result.refused.length ? 4 : result.unparsable.length ? 2 : 0;
 }
 
 /** Proje kökündeki ebedi mührü okur (yoksa undefined — tüm ebediler mühürsüz sayılır). */
@@ -1490,19 +1480,19 @@ function kilitleKomutu(dizin: string): number {
     console.error(sozDizimSatiri(h.etiket, h.tani));   // MGZ-A03: denetimle aynı biçim ve kimlik
     return 2;
   }
-  if (muaflar.size) console.log(`ℹ ${muaflar.size} dosya bilerek-hatalı — parse edilenler envantere girer, bozuk olanlar mühürlemeyi kesmez.`);
+  if (muaflar.size) console.log(T.lockExempt(muaflar.size));
   const env = ebediEnvanter(programlar);
   if (env.size === 0) {
-    console.log("ℹ Mühürlenecek ebedi kural yok (ebedi: evet taşıyan Kural bulunamadı).");
+    console.log(T.lockEmpty);
     return 0;
   }
   const kilit: EbediKilit = {
-    not: "EBEDİ kural mührü — 'sarmal kilitle <dizin>' üretir; ELLE DÜZENLENMEZ (FEL-4: değişiklik = bilinçli karar + KARARLAR kaydı + yeniden mühür).",
+    not: T.lockNote,
     muhurlenme: new Date().toISOString().slice(0, 10),
     kurallar: Object.fromEntries([...env.entries()].map(([kod, e]) => [kod, e.imza])),
   };
   writeFileSync(join(dizin, EBEDI_KILIT_ADI), JSON.stringify(kilit, null, 2).normalize("NFC") + "\n", "utf8");
-  console.log(`🔏 ${env.size} ebedi kural mühürlendi → ${join(dizin, EBEDI_KILIT_ADI)}`);
+  console.log(T.locked(env.size, join(dizin, EBEDI_KILIT_ADI)));
   for (const [kod, e] of env) console.log(`   · ${kod}  (${e.dosya}:${e.satir})`);
   return 0;
 }
@@ -1517,20 +1507,20 @@ function raporla(kaynak: string, tanilar: Tani[]): void {
   for (const t of tanilar) {
     const konum = t.satir > 0 ? ` ${kaynak}:${t.satir}:${t.sutun}`
       : t.hedefDosya ? ` ${posix.join(posix.dirname(kaynak), t.hedefDosya)}` : "";
-    console.log(`${im(t.duzey)}${konum} [${t.kod}] ${t.mesaj}`);
+    console.log(`${im(t.duzey)}${konum} [${diagnosticName(t.kod, LANG)}] ${t.mesaj}`);
     if (t.oneri) console.log(`   ↳ ${t.oneri}`);
   }
 }
 
 function tanilariYaz(yol: string, tanilar: Tani[]): void {
   if (tanilar.length === 0) {
-    console.log("\n✅ Drift yok — ağaç Sınıflama'ya (SNF-0) uygun.");
+    console.log(T.noDrift);
     return;
   }
   const im = (d: string): string => (d === "hata" ? "✖" : d === "uyarı" ? "⚠" : "ℹ");
-  console.log(`\n── DRİFT (${tanilar.length}) ──`);
-  for (const t of tanilar) {
-    console.log(`${im(t.duzey)} ${yol}:${t.satir}:${t.sutun} [${t.kod}] ${t.mesaj}`);
+  console.log(T.drift(tanilar.length));
+  for (const t of tanilar.map((x) => taniDilineCevir(x, LANG))) {
+    console.log(`${im(t.duzey)} ${yol}:${t.satir}:${t.sutun} [${diagnosticName(t.kod, LANG)}] ${t.mesaj}`);
     if (t.oneri) console.log(`   ↳ ${t.oneri}`);
   }
 }

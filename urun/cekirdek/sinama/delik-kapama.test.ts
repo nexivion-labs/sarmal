@@ -30,6 +30,9 @@ import { temaDenetle } from "../src/tema.ts";
 import { agaciYaz } from "../src/yazdir.ts";
 import { calismaAlaniKur, dogusAgaciKur, fazMetni, planYolu } from "./dogus-agaci.ts";
 
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
+process.env["SARMAL_DIL"] = "tr";
+
 const parse = (k: string) => ayristir(belirtecle(k));
 
 // ── yolcoz.ts — yol türetme çekirdeği ────────────────────────────────────────

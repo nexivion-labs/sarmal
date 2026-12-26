@@ -30,6 +30,9 @@ for aday in . */; do
 done
 [ -n "$VARLIK" ] || { echo "🚪 sarmal-kapı: motor bulunamadı → atlandı"; exit 0; }
 MOTOR="$VARLIK/urun/cekirdek/src/sarmal.ts"
+# Kapı motorun Türkçe özet satırını okur; motor ise okuyanın dilinde konuşur (IKD-DIL-A05).
+# The gate reads the Turkish summary line, so the language is fixed here.
+export SARMAL_DIL=tr
 # Sahnelenen yollar depo köküne göredir; gövde kökte yaşıyorsa önek boş kalır.
 [ "$VARLIK" = "." ] && ONEK="" || ONEK="$VARLIK/"
 

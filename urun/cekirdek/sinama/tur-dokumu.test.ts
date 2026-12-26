@@ -32,6 +32,9 @@ import { spawnSync } from "node:child_process";
 import { denetimKos } from "../src/denetim.ts";
 import { dogusAgaciKur, fazMetni, fazYolu } from "./dogus-agaci.ts";
 
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
+process.env["SARMAL_DIL"] = "tr";
+
 const SNF_YOL = fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url));
 const KOK = fileURLToPath(new URL("..", import.meta.url));
 

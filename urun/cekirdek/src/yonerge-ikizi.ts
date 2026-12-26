@@ -87,7 +87,8 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { uzakKipMi } from "./uzak/kip.ts";   // uzak kipte git çağrılmaz
 import type { Tani } from "./tani.ts";
-import { ikizTanisi } from "./tani-metinleri.ts";   // kullanıcıya söylenen her cümle tek katalogda yaşar (CDL-A02); üretici yalnız olguyu verir
+import type { Lang } from "./vocabulary.ts";
+import { ikizTanisi, taniDilineCevir } from "./tani-metinleri.ts";   // kullanıcıya söylenen her cümle tek katalogda yaşar (CDL-A02); üretici yalnız olguyu verir
 
 /**
  * Bir ikiz kümesi, aynı metni taşımak zorunda olan dosyaların birlikte anıldığı
@@ -102,6 +103,17 @@ export interface IkizKumesi {
   dosyalar: readonly string[];
   /** Kümenin var oluş gerekçesi — hükmün nedeni kayıtta yaşar. */
   gerekce: string;
+  /** Ad ve gerekçe İngilizce okuyan için; yoksa Türkçeleri basılır. / Name and reason for an English reader. */
+  english?: { name: string; reason: string };
+}
+
+/**
+ * Metnine ilan listesinden bir cümle giren tanıyı kurar: Türkçe hane Türkçe cümleyi, İngilizce hane İngilizcesini taşır.
+ * Builds a finding that quotes a sentence of a declared list: each language gets the sentence in that language.
+ */
+export function inBothLanguages(build: (quoted: string) => Tani, tr: string, en: string | undefined): Tani {
+  const tani = build(tr), dilMetinleri = en === undefined ? undefined : build(en).dilMetinleri;
+  return tani.dilMetinleri && dilMetinleri ? { ...tani, dilMetinleri: { tr: tani.dilMetinleri.tr, en: dilMetinleri.en } } : tani;
 }
 
 /**
@@ -121,6 +133,7 @@ export const YONERGE_IKIZLERI: readonly IkizKumesi[] = [
     gerekce:
       "Aynı yönerge metni iki yürütücü adıyla okunur; metinler ayrışırsa iki ajan " +
       "iki ayrı kurala uyar ve hangi metnin bağlayıcı olduğu belirsizleşir (YUZ-1.2).",
+    english: { name: "agent instructions", reason: "Two agents read the same instructions under two names. When the texts differ, the agents follow different rules and nobody knows which one counts (YUZ-1.2)." },
   },
 ];
 
@@ -215,19 +228,21 @@ export function izKlasoruSatiriEksigi(icerik: string | undefined): string[] {
  * ne olduğunu da yazar, çünkü bu kusurun onarımı üç satır eklemekten ibarettir
  * ve kullanıcıyı belgeye göndermek gereksiz bir turdur.
  */
-export function yokSaymaRaporu(kok: string, desenler: readonly string[] = KURESEL_YOK_SAYMA_DESENLERI): string {
+export function yokSaymaRaporu(kok: string, desenler: readonly string[] = KURESEL_YOK_SAYMA_DESENLERI, lang: Lang = "tr"): string {
+  const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
   const yol = join(kok, ".gitignore");
   const icerik = existsSync(yol) ? readFileSync(yol, "utf8") : undefined;
   const eksikler = yokSaymaIstisnasiEksikleri(icerik, desenler);
-  const nerede = icerik === undefined ? ".gitignore dosyası yok" : ".gitignore eksik";
+  const nerede = icerik === undefined ? y(".gitignore dosyası yok", "there is no .gitignore") : y(".gitignore eksik", ".gitignore is incomplete");
   const istisna = eksikler.length === 0
-    ? [`🛡️✅ küresel yok sayma istisnası: tam — .gitignore ${yokSaymaIstisnaSatirlari(desenler).join(" · ")} satırlarını taşıyor`]
+    ? [y(`🛡️✅ küresel yok sayma istisnası: tam — .gitignore ${yokSaymaIstisnaSatirlari(desenler).join(" · ")} satırlarını taşıyor`,
+      `🛡️✅ exceptions to a global ignore file: complete — .gitignore has the lines ${yokSaymaIstisnaSatirlari(desenler).join(" · ")}`)]
     : [
-      `🛡️⛔ küresel yok sayma istisnası: ${eksikler.length} eksik — ${nerede} (${kok})`,
-      `   → şu satırları ${kok}/.gitignore dosyasının sonuna ekle: ${eksikler.join(" · ")}`,
-      "   → ölçmek için: git check-ignore -v <dosya> — hangi kuralın yok saydığını söyler",
+      y(`🛡️⛔ küresel yok sayma istisnası: ${eksikler.length} eksik — ${nerede} (${kok})`, `🛡️⛔ exceptions to a global ignore file: ${eksikler.length} missing — ${nerede} (${kok})`),
+      y(`   → şu satırları ${kok}/.gitignore dosyasının sonuna ekle: ${eksikler.join(" · ")}`, `   → add these lines at the end of ${kok}/.gitignore: ${eksikler.join(" · ")}`),
+      y("   → ölçmek için: git check-ignore -v <dosya> — hangi kuralın yok saydığını söyler", "   → to see which rule ignores a file: git check-ignore -v <file>"),
     ];
-  return [...istisna, ...izKlasoruBulgusu(kok, icerik, nerede)].join("\n");
+  return [...istisna, ...izKlasoruBulgusu(kok, icerik, nerede, lang)].join("\n");
 }
 
 /**
@@ -239,13 +254,15 @@ export function yokSaymaRaporu(kok: string, desenler: readonly string[] = KURESE
  * Satırı taşıyan ya da klasörü bilinçle olumsuzlayan bir kök hiçbir satır almaz;
  * bu yüzden onarılmış bir kökün raporu öncekiyle bayt bayt aynı kalır.
  */
-function izKlasoruBulgusu(kok: string, icerik: string | undefined, nerede: string): string[] {
+function izKlasoruBulgusu(kok: string, icerik: string | undefined, nerede: string, lang: Lang): string[] {
+  const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
   const eksik = izKlasoruSatiriEksigi(icerik);
   if (eksik.length === 0) return [];
   return [
-    `🛡️⛔ motorun iz klasörü yok sayılmıyor [iz-klasoru-eksik] — ${nerede} (${kok})`,
-    `   → şu satırı ${kok}/.gitignore dosyasının sonuna ekle: ${eksik.join(" · ")} — motorun koşu izi ham istem taşır ve satır yoksa toplu bir ekleme onu depoya sokar`,
-    `   → ölçmek için: git status --short ${IZ_KLASORU_SATIRI} — satır eklendikten sonra hiçbir dosya göstermemeli`,
+    y(`🛡️⛔ motorun iz klasörü yok sayılmıyor [iz-klasoru-eksik] — ${nerede} (${kok})`, `🛡️⛔ the trace folder of the engine is not ignored [trace-folder-missing] — ${nerede} (${kok})`),
+    y(`   → şu satırı ${kok}/.gitignore dosyasının sonuna ekle: ${eksik.join(" · ")} — motorun koşu izi ham istem taşır ve satır yoksa toplu bir ekleme onu depoya sokar`,
+      `   → add this line at the end of ${kok}/.gitignore: ${eksik.join(" · ")} — the traces hold raw prompts, and without the line a bulk add puts them into the repository`),
+    y(`   → ölçmek için: git status --short ${IZ_KLASORU_SATIRI} — satır eklendikten sonra hiçbir dosya göstermemeli`, `   → to check: git status --short ${IZ_KLASORU_SATIRI} — it must show no file once the line is there`),
   ];
 }
 
@@ -342,7 +359,7 @@ export function ikizAyrismasi(
   const sahne = kip === "sahnelenmiş";
 
   if (kume.dosyalar.length < 2) {
-    tanilar.push(ikizTanisi("ikiz-tekil", "uyarı", { kümeAdı: kume.ad, sahne }, { satir: 1, sutun: 1 }));
+    tanilar.push(inBothLanguages((ad) => ikizTanisi("ikiz-tekil", "uyarı", { kümeAdı: ad, sahne }, { satir: 1, sutun: 1 }), kume.ad, kume.english?.name));
     return tanilar;
   }
 
@@ -351,7 +368,7 @@ export function ikizAyrismasi(
   const eksikler = kume.dosyalar.filter((y) => harita.get(y) === undefined);
   if (eksikler.length > 0) {
     for (const yol of eksikler) {
-      tanilar.push(ikizTanisi("ikiz-eksik-dosya", "hata", { kümeAdı: kume.ad, yol, sahne }, { satir: 1, sutun: 1 }));
+      tanilar.push(inBothLanguages((ad) => ikizTanisi("ikiz-eksik-dosya", "hata", { kümeAdı: ad, yol, sahne }, { satir: 1, sutun: 1 }), kume.ad, kume.english?.name));
     }
     // Eksik dosya varken satır karşılaştırması yapılmaz: olmayan metnin satırı olmaz.
     return tanilar;
@@ -367,20 +384,20 @@ export function ikizAyrismasi(
     const farklar = satirFarklari(cipaMetin, karsiMetin);
     const gosterilen = farklar.slice(0, AYRISMA_GOSTERIM_SINIRI);
     for (const f of gosterilen) {
-      tanilar.push(ikizTanisi(
+      tanilar.push(inBothLanguages((gerekçe) => ikizTanisi(
         "ikiz-ayrışması",
         "hata",
         {
           çıpaYol: cipaYol,
           karşıYol: karsiYol,
           satırNo: f.satir,
-          gerekçe: kume.gerekce,
+          gerekçe,
           sahne,
           ...satirBaglami("çıpa", f.cipa),
           ...satirBaglami("karşı", f.karsi),
         },
         { satir: f.satir, sutun: 1 },
-      ));
+      ), kume.gerekce, kume.english?.reason));
     }
     if (farklar.length > gosterilen.length) {
       tanilar.push({
@@ -469,9 +486,9 @@ export function yonergeIkiziDenetle(
 }
 
 /** Kipin insan yüzü — rapor başlığında hangi yüzün ölçüldüğü yazılı durur. */
-const KIP_ADI: Readonly<Record<IkizKipi, string>> = {
-  "çalışma-ağacı": "çalışma ağacı yüzü",
-  "sahnelenmiş": "sahnelenmiş yüz",
+const KIP_ADI: Readonly<Record<Lang, Readonly<Record<IkizKipi, string>>>> = {
+  tr: { "çalışma-ağacı": "çalışma ağacı yüzü", "sahnelenmiş": "sahnelenmiş yüz" },
+  en: { "çalışma-ağacı": "files on disk", "sahnelenmiş": "staged files" },
 };
 
 /**
@@ -488,14 +505,18 @@ export function ikizRaporu(
   tanilar: readonly Tani[],
   kumeler: readonly IkizKumesi[] = YONERGE_IKIZLERI,
   kip: IkizKipi = "çalışma-ağacı",
+  lang: Lang = "tr",
 ): string {
+  const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
+  const yuz = KIP_ADI[lang][kip];
   if (tanilar.length === 0) {
     const adlar = kumeler.map((k) => k.dosyalar.join(" ≡ ")).join(" · ");
-    return `👯✅ yönerge ikizi: ayrışma yok — ${KIP_ADI[kip]} (${adlar})`;
+    return y(`👯✅ yönerge ikizi: ayrışma yok — ${yuz} (${adlar})`, `👯✅ instruction twins: identical — ${yuz} (${adlar})`);
   }
-  const satirlar = tanilar.map((t) => {
+  const satirlar = tanilar.map((ham) => {
+    const t = taniDilineCevir(ham, lang);
     const simge = t.duzey === "hata" ? "⛔" : t.duzey === "uyarı" ? "⚠️" : "ℹ️";
     return t.oneri ? `${simge} ${t.mesaj}\n   → ${t.oneri}` : `${simge} ${t.mesaj}`;
   });
-  return [`👯⛔ yönerge ikizi: ${tanilar.length} bulgu — ${KIP_ADI[kip]} ölçüldü`, ...satirlar].join("\n");
+  return [y(`👯⛔ yönerge ikizi: ${tanilar.length} bulgu — ${yuz} ölçüldü`, `👯⛔ instruction twins: ${tanilar.length} ${tanilar.length === 1 ? "finding" : "findings"} — checked: ${yuz}`), ...satirlar].join("\n");
 }

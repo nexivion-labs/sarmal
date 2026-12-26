@@ -22,8 +22,10 @@
 
 import type { Program, Dugum, Deger } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
-import { eskiTani } from "./tani-metinleri.ts";   // tanı cümlesi tek kaynakta yaşar (CDL-A02)
+import { eskiTani, taniDilineCevir } from "./tani-metinleri.ts";   // tanı cümlesi tek kaynakta yaşar (CDL-A02)
 import { programHaritasi } from "./sef.ts";
+import { diagnosticName } from "./command-texts.ts";
+import type { Lang } from "./vocabulary.ts";
 
 // ── Tipler ───────────────────────────────────────────────────────────────────
 
@@ -72,17 +74,19 @@ export function araçİzinDenetle(
   mod: Mod,
   beyanlar: readonly İzinBeyan[],
   matris: İzinMatrisi = BOŞ_MATRIS,
+  lang: Lang = "tr",
 ): İzinKararı {
+  const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
   // ① BEYAN — Etmen bu aracı+modu istediğini deklare etmiş mi? (yazılmayan yasak)
   if (!beyanlar.some((b) => b.araç === araç && b.mod === mod)) {
-    return { izinli: false, sebep: `least-privilege: '${etmen}' aracı '${araç}:${mod}' beyan etmemiş (yazılmayan yasak)` };
+    return { izinli: false, sebep: y(`least-privilege: '${etmen}' aracı '${araç}:${mod}' beyan etmemiş (yazılmayan yasak)`, `least privilege: '${etmen}' did not declare the tool '${araç}:${mod}' (what is not written is forbidden)`) };
   }
   // ② MATRİS — GİZLİ atama bu erişime izin veriyor mu? (fail-closed lookup)
   const izinliModlar = matris.get(etmen)?.get(araç);
   if (!izinliModlar || !izinliModlar.has(mod)) {
-    return { izinli: false, sebep: `izin-matrisi: '${etmen}' → '${araç}:${mod}' atanmamış (fail-closed — eksik=RED)` };
+    return { izinli: false, sebep: y(`izin-matrisi: '${etmen}' → '${araç}:${mod}' atanmamış (fail-closed — eksik=RED)`, `permission table: '${etmen}' → '${araç}:${mod}' is not assigned (missing means refused)`) };
   }
-  return { izinli: true, sebep: `beyan ∧ matris: '${etmen}' → '${araç}:${mod}' izinli` };
+  return { izinli: true, sebep: y(`beyan ∧ matris: '${etmen}' → '${araç}:${mod}' izinli`, `declared and assigned: '${etmen}' may use '${araç}:${mod}'`) };
 }
 
 // ── GRAF ön-denetim (saf) ───────────────────────────────────────────────────
@@ -148,14 +152,15 @@ export function gatewayGrafDenetle(programlar: ReadonlyMap<string, Program>): Ar
 // ── ETKİLİ CLI KABUĞU ───────────────────────────────────────────────────────
 
 /** `sarmal gateway <dizin>` — Etmen kadrosunun mcpİzinleri beyanlarını denetler. */
-export function sefGatewayKomutu(dizin: string): number {
+export function sefGatewayKomutu(dizin: string, lang: Lang = "tr"): number {
+  const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
   const programlar = programHaritasi(dizin);
   const tanilar = gatewayGrafDenetle(programlar);
   if (tanilar.length === 0) {
-    console.log(`✅ Gateway temiz — Etmen mcpİzinleri beyanları geçerli (${programlar.size} .sar).`);
+    console.log(y(`✅ Gateway temiz — Etmen mcpİzinleri beyanları geçerli (${programlar.size} .sar).`, `✅ The gateway is clean — the tools declared by the agents are valid (${programlar.size} .sar files read).`));
     return 0;
   }
-  console.log(`✖ Gateway — ${tanilar.length} izin-beyan ihlali (${programlar.size} .sar):`);
-  for (const { dosya, tani } of tanilar) console.log(`   • [${tani.kod}] ${dosya}: ${tani.mesaj}`);
+  console.log(y(`✖ Gateway — ${tanilar.length} izin-beyan ihlali (${programlar.size} .sar):`, `✖ Gateway — ${tanilar.length} invalid tool ${tanilar.length === 1 ? "declaration" : "declarations"} (${programlar.size} .sar files read):`));
+  for (const { dosya, tani } of tanilar) console.log(`   • [${diagnosticName(tani.kod, lang)}] ${dosya}: ${taniDilineCevir(tani, lang).mesaj}`);
   return 4;
 }

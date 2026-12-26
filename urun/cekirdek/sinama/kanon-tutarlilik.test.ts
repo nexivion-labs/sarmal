@@ -33,6 +33,9 @@ import {
   YENI_TANI_KANONU,
 } from "../src/tani-sicili.ts";
 
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
+process.env["SARMAL_DIL"] = "tr";
+
 const KOK = fileURLToPath(new URL("../../..", import.meta.url));
 const KANON_SHA = [
   "dil.sar:3ed77f36fc53f5d048365b7134685d96e2b71eb847adccc39e144f139539de92",

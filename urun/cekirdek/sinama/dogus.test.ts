@@ -131,6 +131,9 @@ test("dolu-dizin sözleşmesi: var olan dosya ezilmez, atlanır ve raporlanır",
 //   kökü olur ve ilk proje onun altında kendi köküyle doğar (MIM-1.1).
 import { dogusTuruCoz, dogusSorusu, DOGUS_TURLERI } from "../src/dogus.ts";
 
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
+process.env["SARMAL_DIL"] = "tr";
+
 test("GOC-A10: dogusTuruCoz — serbest cevap iki türe iner, tanınmayan cevap tanımsız kalır", () => {
   assert.deepEqual(DOGUS_TURLERI, ["proje", "calisma-alani"]);
   for (const c of ["proje", "1", "tek", "Tek Proje"]) assert.equal(dogusTuruCoz(c), "proje", c);

@@ -11,11 +11,14 @@
 import { belirtecle } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import { yalınla, type YalınDüğüm, type YalınDeğer } from "./prizma.ts";
+import { wordFor } from "./vocabulary.ts";
+import type { Lang } from "./vocabulary.ts";
 
 export interface AgacSecenek {
   kod?: boolean;      // her satıra [KOD] kimlik etiketi ekle (kimlik-varyantı)
   kokAd?: string;     // kök satırının adı (verilmezse düğümden türetilir)
   kokYorum?: boolean; // kök satırına da yorum bas (varsayılan: hayır — sade)
+  lang?: Lang;        // dosyanın dili: tip adı ve [değişmez] işareti / language of the file, for the type name and the mark
 }
 
 interface Satır { onek: string; isim: string; yorum: string; }
@@ -38,15 +41,15 @@ function genişlik(s: string): number {
 }
 
 // ── bir düğümün adı: yol (klasör) > kod (yaprak) > tip ───────────────────────
-function isimBul(n: YalınDüğüm): string {
+function isimBul(n: YalınDüğüm, sec: AgacSecenek): string {
   const yol = n.alanlar["yol"];
   if (typeof yol === "string" && yol) return yol;
   if (n.kod) return n.kod;
-  return n.tip;
+  return wordFor(n.tip, "type", sec.lang ?? "tr");
 }
 
 // ── bir düğümün yorumu: `ne` alanı (+ opsiyonel kod/kararlılık etiketleri) ────
-function yorumBul(n: YalınDüğüm, _sec: AgacSecenek): string {
+function yorumBul(n: YalınDüğüm, sec: AgacSecenek): string {
   const ne = n.alanlar["ne"];
   // HST-YUZ-A02: ⏎ işareti ile gerçek satır sonu aynı biçimde tek boşluğa iner.
   // Yalnız ⏎ indirildiği sürece çok satırlı ne metninin ikinci satırı sütun
@@ -55,7 +58,7 @@ function yorumBul(n: YalınDüğüm, _sec: AgacSecenek): string {
   // gövdeden geçtiği için onarım üç yüze birden iner.
   let y = typeof ne === "string" ? ne.replace(/\s*[⏎\r\n]\s*/g, " ").trim() : "";
   const kar = n.alanlar["kararlılık"];
-  if (typeof kar === "string" && kar === "değişmez") y += (y ? "  " : "") + "[değişmez]";
+  if (typeof kar === "string" && kar === "değişmez") y += (y ? "  " : "") + `[${wordFor("değişmez", "value", sec.lang ?? "tr", "kararlılık")}]`;
   return y;
 }
 
@@ -64,7 +67,7 @@ type Çocuk = { dugum?: YalınDüğüm; isim: string; yorum: string };
 function çocuklarıTopla(n: YalınDüğüm, sec: AgacSecenek): Çocuk[] {
   const liste: Çocuk[] = [];
   for (const c of n.çocuklar ?? []) {
-    liste.push({ dugum: c, isim: isimBul(c), yorum: yorumBul(c, sec) });
+    liste.push({ dugum: c, isim: isimBul(c, sec), yorum: yorumBul(c, sec) });
   }
   const raflar = n.alanlar["raflar"];
   if (raflar && typeof raflar === "object" && !Array.isArray(raflar)) {
@@ -101,10 +104,20 @@ function hizala(satırlar: Satır[]): string {
 /** Bir nötr düğümü ├──/└── ağaç çizimine render eder (kök + alt-ağaç). */
 export function agacUret(kök: YalınDüğüm, sec: AgacSecenek = {}): string {
   const satırlar: Satır[] = [];
-  const kokIsim = sec.kokAd ?? (kök.alanlar["ad"] as string) ?? isimBul(kök);
+  const kokIsim = sec.kokAd ?? (kök.alanlar["ad"] as string) ?? isimBul(kök, sec);
   satırlar.push({ onek: "", isim: kokIsim, yorum: sec.kokYorum ? yorumBul(kök, sec) : "" });
   gez(çocuklarıTopla(kök, sec), "", satırlar, sec);
   return hizala(satırlar);
+}
+
+/** İstenen kök bu kaynakta yok; komut satırı onu kısa bir cümleyle bildirir. / The wanted root is not in this source; the command line reports it in one sentence. */
+export class MissingTreeRootError extends Error {
+  readonly id: string;
+  constructor(id: string) {
+    super(`'${id}' kodlu düğüm bu kaynakta yok — alt ağacın kökü çözülemediği için ağaç üretilemedi.`);
+    this.name = "MissingTreeRootError";
+    this.id = id;
+  }
 }
 
 /** Yalın ağaçta verilen KOD'lu düğümü bulur (ağaç-yüzü turu · alt-ağaç kökü). */
@@ -125,7 +138,7 @@ export function agacYüz(kaynak: string, sec: AgacSecenek & { altKok?: string } 
   if (sec.altKok) {
     const bulunanlar = köke.map((n) => dugumBul(n, sec.altKok!)).filter((n): n is YalınDüğüm => !!n);
     if (!bulunanlar.length) {
-      throw new Error(`'${sec.altKok}' kodlu düğüm bu kaynakta yok — alt ağacın kökü çözülemediği için ağaç üretilemedi.`);
+      throw new MissingTreeRootError(sec.altKok);
     }
     köke = bulunanlar;
   }
@@ -139,10 +152,13 @@ export function agacYüz(kaynak: string, sec: AgacSecenek & { altKok?: string } 
 export const AGAC_BAS = "<!-- SARMAL:AGAC -->";
 export const AGAC_SON = "<!-- /SARMAL:AGAC -->";
 
-export function agacBlokUygula(mevcut: string, agac: string): string {
+/** Uyarı satırını blok hangi kaynaktan üretildiyse o dilde yazar. / The warning line is written in the language of the source. */
+export function agacBlokUygula(mevcut: string, agac: string, lang: Lang = "tr"): string {
   const blok = [
     AGAC_BAS,
-    "<!-- Bu ağaç .sar kaynağından ÜRETİLİR — elle yapılan düzenleme bir sonraki üretimde silinir (YUZ-2.3). Tazele: sarmal agac <kaynak.sar> --readme <bu dosya> -->",
+    lang === "en"
+      ? "<!-- This tree is GENERATED from a .sar source; edits by hand are lost the next time (YUZ-2.3). Refresh: sarmal tree <source.sar> --readme <this file> -->"
+      : "<!-- Bu ağaç .sar kaynağından ÜRETİLİR — elle yapılan düzenleme bir sonraki üretimde silinir (YUZ-2.3). Tazele: sarmal agac <kaynak.sar> --readme <bu dosya> -->",
     "```",
     agac.trimEnd(),
     "```",

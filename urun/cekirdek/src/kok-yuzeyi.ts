@@ -108,8 +108,10 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { KimlikIndeksi } from "./kimlik.ts";
 import { programlariYukle, kodIndeksle, diskTara, KOD_SEKLI } from "./denetci.ts";   // HST-MTR-A10: kimlik şekli süzgeci varlık kapısıyla TEK kaynaktır
-import { kokYuzeyiTanisi } from "./tani-metinleri.ts";   // kullanıcıya söylenen her cümle tek katalogda yaşar; üretici yalnız olguyu verir
+import { kokYuzeyiTanisi, taniDilineCevir } from "./tani-metinleri.ts";
+import { inBothLanguages } from "./yonerge-ikizi.ts";   // kullanıcıya söylenen her cümle tek katalogda yaşar; üretici yalnız olguyu verir
 import type { Tani } from "./tani.ts";
+import type { Lang } from "./vocabulary.ts";
 
 /**
  * Bir kök yüzeyi, çalışma alanının kökünde yaşayan ve dış dünyaya bizim
@@ -122,6 +124,8 @@ export interface KokYuzeyi {
   yol: string;
   /** Dosyanın taşıdığı yüz — listenin okunabilir gerekçesi. */
   ne: string;
+  /** Aynı gerekçe İngilizce okuyan için; yoksa Türkçesi basılır. / The same reason for an English reader. */
+  what?: string;
 }
 
 /** Kökte duran fakat bilinçli olarak nöbet dışında bırakılan dosya. */
@@ -138,19 +142,31 @@ export interface KokKapsamDisi {
  * yeni bir yüzey doğduğunda yapılacak iş bu diziye tek bir kayıt eklemektir.
  */
 export const KOK_YUZEYLERI: readonly KokYuzeyi[] = [
-  { yol: "README.md", ne: "İngilizce tanıtım yüzü — deponun ilk okunan sayfası ve raf haritası" },
-  { yol: "README.tr.md", ne: "Türkçe tanıtım yüzü — aynı karşılamanın ikinci dili" },
-  { yol: "CONTRIBUTING.md", ne: "Katkı rehberi — kaynağın nerede yaşadığını ve hangi kapıdan geçildiğini anlatır" },
-  { yol: "SECURITY.md", ne: "Güvenlik bildirimi — zafiyet bildirim yolu ve sorumluluk sınırı" },
-  { yol: "CODE_OF_CONDUCT.md", ne: "Davranış kuralı — topluluk yüzü" },
-  { yol: "CLAUDE.md", ne: "Yürütücü yönergesi — kalıcı kurallar ve adresler işaretçisi" },
-  { yol: "AGENTS.md", ne: "Yürütücü yönergesinin ikinci adı — ikiz nöbeti ayrıca bayt özdeşliğini korur" },
-  { yol: "PRIVACY.md", ne: "Gizlilik politikası — hangi verinin toplandığı ve nereye gittiği; dizin başvurusunun şart koştuğu yüz" },
+  { yol: "README.md", ne: "İngilizce tanıtım yüzü — deponun ilk okunan sayfası ve raf haritası",
+    what: "the English introduction, the first page people read" },
+  { yol: "README.tr.md", ne: "Türkçe tanıtım yüzü — aynı karşılamanın ikinci dili",
+    what: "the Turkish introduction" },
+  { yol: "CONTRIBUTING.md", ne: "Katkı rehberi — kaynağın nerede yaşadığını ve hangi kapıdan geçildiğini anlatır",
+    what: "how to contribute and which checks a change passes" },
+  { yol: "SECURITY.md", ne: "Güvenlik bildirimi — zafiyet bildirim yolu ve sorumluluk sınırı",
+    what: "how to report a vulnerability" },
+  { yol: "CODE_OF_CONDUCT.md", ne: "Davranış kuralı — topluluk yüzü",
+    what: "the code of conduct" },
+  { yol: "CLAUDE.md", ne: "Yürütücü yönergesi — kalıcı kurallar ve adresler işaretçisi",
+    what: "the instructions for agents" },
+  { yol: "AGENTS.md", ne: "Yürütücü yönergesinin ikinci adı — ikiz nöbeti ayrıca bayt özdeşliğini korur",
+    what: "the same instructions under their second name; instruction-twins keeps the two identical" },
+  { yol: "PRIVACY.md", ne: "Gizlilik politikası — hangi verinin toplandığı ve nereye gittiği; dizin başvurusunun şart koştuğu yüz",
+    what: "which data is collected and where it goes" },
   // Açık deponun tek kökü (GOC-A08 · 2026-08-25): açık aracın kökündeki beş üretilen belge de artık depo kökündedir.
-  { yol: "NEDIR.md", ne: "Kavramsal açıklama yüzü — Sarmal nedir, ne değildir" },
-  { yol: "KAVRAMLAR.md", ne: "Başvuru indeksi — kavramların kanonik adresleri" },
-  { yol: "ROL-HARITASI.md", ne: "Açık ve kapalı rol sınırının haritası" },
-  { yol: "NOTICE.md", ne: "Atıf bildirimi — gömülü üçüncü taraf kaynakların lisans kayıtları" },
+  { yol: "NEDIR.md", ne: "Kavramsal açıklama yüzü — Sarmal nedir, ne değildir",
+    what: "what Sarmal is and what it is not" },
+  { yol: "KAVRAMLAR.md", ne: "Başvuru indeksi — kavramların kanonik adresleri",
+    what: "the index of the concepts" },
+  { yol: "ROL-HARITASI.md", ne: "Açık ve kapalı rol sınırının haritası",
+    what: "which roles are open and which are private" },
+  { yol: "NOTICE.md", ne: "Atıf bildirimi — gömülü üçüncü taraf kaynakların lisans kayıtları",
+    what: "licences of embedded third-party sources" },
 ];
 
 /**
@@ -225,7 +241,7 @@ export function kokYuzeyiAtiflari(
     if (icerik === undefined) {
       out.push({
         dosya: yuz.yol,
-        tani: kokYuzeyiTanisi("kök-yüzeyi-eksik-dosya", "hata", { yol: yuz.yol, ne: yuz.ne }, { satir: 1, sutun: 1 }),
+        tani: inBothLanguages((ne) => kokYuzeyiTanisi("kök-yüzeyi-eksik-dosya", "hata", { yol: yuz.yol, ne }, { satir: 1, sutun: 1 }), yuz.ne, yuz.what),
       });
       continue;
     }
@@ -337,17 +353,23 @@ export function kokYuzeyiDenetle(
 export function kokYuzeyiRaporu(
   bulgular: ReadonlyArray<{ dosya: string; tani: Tani }>,
   yuzler: readonly KokYuzeyi[] = KOK_YUZEYLERI,
+  lang: Lang = "tr",
 ): string {
+  const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
   if (bulgular.length === 0) {
-    return `🌍✅ kök yüzeyi: karşılıksız atıf yok — ${yuzler.map((y) => y.yol).join(" · ")}`;
+    const yollar = yuzler.map((yuz) => yuz.yol).join(" · ");
+    return y(`🌍✅ kök yüzeyi: karşılıksız atıf yok — ${yollar}`, `🌍✅ root surface: every id mentioned in these files exists — ${yollar}`);
   }
   const hata = bulgular.filter((b) => b.tani.duzey === "hata").length;
-  const satirlar = bulgular.map(({ dosya, tani }) => {
+  const satirlar = bulgular.map(({ dosya, tani: ham }) => {
+    const tani = taniDilineCevir(ham, lang);
     const simge = tani.duzey === "hata" ? "⛔" : tani.duzey === "uyarı" ? "⚠️" : "ℹ️";
     const konum = tani.satir > 0 ? `${dosya}:${tani.satir}:${tani.sutun}` : dosya;
     const govde = `${simge} ${konum} — ${tani.mesaj}`;
     return tani.oneri ? `${govde}\n   → ${tani.oneri}` : govde;
   });
-  const baslik = `🌍${hata > 0 ? "⛔" : "⚠️"} kök yüzeyi: ${bulgular.length} bulgu (${hata} hata) — ${yuzler.length} yüzey ölçüldü`;
+  const n = bulgular.length;
+  const baslik = `🌍${hata > 0 ? "⛔" : "⚠️"} ` + y(`kök yüzeyi: ${n} bulgu (${hata} hata) — ${yuzler.length} yüzey ölçüldü`,
+    `root surface: ${n} ${n === 1 ? "finding" : "findings"} (${hata} ${hata === 1 ? "error" : "errors"}) — ${yuzler.length} files checked`);
   return [baslik, ...satirlar].join("\n");
 }

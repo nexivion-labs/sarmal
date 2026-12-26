@@ -1818,9 +1818,9 @@ export function gezinRaporu(indeks: KimlikIndeksi, kod: string, dosyaOku?: (dosy
 }
 
 /** `sarmal gezin <KOD> [dizin]` — F12/⇧F12'nin CLI ikizi (YUZ-1.2 dogfood). */
-export function gezinKomutu(dizin: string, kod: string): number {
+export function gezinKomutu(dizin: string, kod: string, dil: "tr" | "en" = "tr"): number {
   const indeks = dizindenIndeks(dizin);
-  const rapor = gezinRaporu(indeks, kod, dosyaOkuGuvenli, bolgeEtiketi, dizin);
+  const rapor = gezinRaporu(indeks, kod, dosyaOkuGuvenli, bolgeEtiketi, dizin, dil);
   console.log(rapor);
   return rapor.startsWith("✖") ? 4 : 0;
 }

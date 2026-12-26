@@ -56,6 +56,10 @@ import { ayristir } from "../src/ayristirici.ts";
 // büyüme-tamlığı testi MCP_ARAC_ADI'nı tek kaynaktan alır, kendi kopyasını
 // elle yazmaz — aksi hâlde bu test dosyası da ikinci bir bayat liste olurdu.
 import { MCP_ARAC_ADI } from "../src/mcp-metinleri.ts";
+import { COMMAND_ALIASES, commandTexts } from "../src/command-texts.ts";
+
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
+process.env["SARMAL_DIL"] = "tr";
 
 const SARMAL = fileURLToPath(new URL("../src/sarmal.ts", import.meta.url));
 
@@ -131,27 +135,25 @@ for (const bayrak of ["--help", "-h", "help"]) {
   });
 }
 
-// ── ②b Doküman drifti nöbeti (Şart 3 kapanışı — "AYRICA BİR SAYI YANLIŞTIR") ──
-//    yardimMetni() JSDoc'u alt komut sayısını ELLE anar (kanondan üretilmez —
-//    bilinçli tercih, bkz. fonksiyonun kendi yorumu). Bu test o sayının gerçek
-//    dağıtıcı dal sayısıyla senkron kaldığını GERÇEK KAYNAK METNİNDEN ölçer:
-//    her `if (yol === "...")` gövdesi bir alt komuttur, --help/-h/help meta-dalı
-//    hariç. Eski hâlde ölçülen gerçek sayı otuz dört idi, belge otuz yedi diyordu.
+// ── ②b Yardım metni nöbeti (Şart 3 kapanışı — "AYRICA BİR SAYI YANLIŞTIR") ────
+//    Yardım metni command-texts.ts içinde elle yazılır (kanondan üretilmez). Eskiden
+//    bu nöbet bir yorumdaki sayıyı ölçüyordu; artık metnin kendisini ölçer: her
+//    `if (yol === "...")` kolu bir alt komuttur ve iki dildeki yardımda anılır
+//    (--help/-h/help meta-kolu hariç). IKD-DIL-A05 ile otuz dörtten otuz beşe çıktı.
+//    The guard used to measure a number in a comment; now it measures the text: every
+//    branch of the dispatcher is named in the help of both languages.
 
-test('yardimMetni() JSDoc\'undaki alt komut sayısı dağıtıcının gerçek dal sayısıyla birebir örtüşür (doküman drifti nöbeti)', () => {
+test("yardım metni dağıtıcının her alt komutunu iki dilde anar (doküman drifti nöbeti)", () => {
   const kaynak = readFileSync(fileURLToPath(new URL("../src/sarmal.ts", import.meta.url)), "utf8");
-  const dallar = [...kaynak.matchAll(/if \(yol === "([^"]+)"/g)].map((m) => m[1]);
-  const gercekSayi = dallar.filter((ad) => ad !== "--help").length;
-  assert.equal(
-    gercekSayi,
-    34,
-    `dağıtıcıdaki gerçek alt komut sayısı değişmiş görünüyor (${gercekSayi}) — bu sayı ve yardimMetni() JSDoc'u BİRLİKTE güncellenmeli`,
-  );
-  assert.match(
-    kaynak,
-    /yüzeyi — otuz dört alt komutu/,
-    `yardimMetni() JSDoc'u gerçek sayıyla (${gercekSayi}) senkron değil — "otuz dört" ibaresi bulunamadı`,
-  );
+  const dallar = [...kaynak.matchAll(/if \(yol === "([^"]+)"(?: \|\| yol === "([^"]+)")?/g)].filter((m) => m[1] !== "--help");
+  assert.equal(dallar.length, 35, "dağıtıcıdaki alt komut sayısı değişti; yeni komutun iki dilde yardım satırı ve İngilizce adı olmalı");
+  const tr = commandTexts("tr").help([]), en = commandTexts("en").help([]);
+  for (const dal of dallar) {
+    const adlar = dal.slice(1).filter((x): x is string => x !== undefined);
+    const takma = Object.keys(COMMAND_ALIASES).find((k) => adlar.includes(COMMAND_ALIASES[k]!)) ?? adlar[0]!;
+    assert.ok(adlar.some((ad) => tr.includes(`\n  ${ad} `)), `Türkçe yardımda yok: ${adlar.join(" · ")}`);
+    assert.ok(en.includes(`\n  ${takma} `), `İngilizce yardımda yok: ${takma}`);
+  }
 });
 
 // ── ③ Yalnız MCP'de yaşayan dokuz araç — sessiz çökme yerine dürüst yönlendirme ──

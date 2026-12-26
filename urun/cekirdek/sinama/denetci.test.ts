@@ -17,6 +17,9 @@ import type { Program } from "../src/sozdizim.ts";
 import { adAlaniKapsamiKur, projeKapsamlari } from "../src/kimlik.ts";
 import { dogrula as tekDosyaDogrula } from "../src/dogrulayici.ts";
 
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
+process.env["SARMAL_DIL"] = "tr";
+
 const snf = siniflamaYukle(fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url)));
 const ornek = readFileSync(fileURLToPath(new URL("../../../ogreti/ornek/gercek/blok_kimlik.sar", import.meta.url)), "utf8");
 const plan = () => iskeletPlani(ayristir(belirtecle(ornek)), snf);

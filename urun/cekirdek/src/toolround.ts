@@ -23,6 +23,7 @@
 import { spawnSync } from "node:child_process";
 import type { Mod, İzinBeyan, İzinMatrisi } from "./gateway.ts";
 import { araçİzinDenetle, BOŞ_MATRIS } from "./gateway.ts";
+import { etkinCiktiDili } from "./cevir.ts";
 
 /** SZL-ARAÇ-TALEP — Etmen'in araç isteği (etmen·araç·mod·argüman·gerekçe). */
 export interface AraçTalep {
@@ -74,7 +75,7 @@ export interface ToolRoundSecenek {
  * İzinsiz → durum:red (döngü kırılmaz). Araç fırlatırsa → durum:hata (döngü kırılmaz).
  */
 export function araçTuru(talep: AraçTalep, sec: ToolRoundSecenek): AraçSonuç {
-  const karar = araçİzinDenetle(talep.etmen, talep.araç, talep.mod, sec.beyanlar, sec.matris ?? BOŞ_MATRIS);
+  const karar = araçİzinDenetle(talep.etmen, talep.araç, talep.mod, sec.beyanlar, sec.matris ?? BOŞ_MATRIS, etkinCiktiDili());
   if (!karar.izinli) {
     return { durum: "red", araç: talep.araç, mod: talep.mod, güvenilmez: true, sebep: karar.sebep };
   }

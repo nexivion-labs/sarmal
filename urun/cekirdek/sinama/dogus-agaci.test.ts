@@ -34,6 +34,9 @@ import {
   DOGUS_TARIHI, DUZEN, calismaAlaniKur, dogusAgaciKur, dogusDuzeni, fazMetni, fazYolu, planYolu,
 } from "./dogus-agaci.ts";
 
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
+process.env["SARMAL_DIL"] = "tr";
+
 const CEKIRDEK = fileURLToPath(new URL("..", import.meta.url));
 const SNF = siniflamaYukle(fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url)));
 

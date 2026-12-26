@@ -43,9 +43,11 @@
 
 import type { Program, Dugum } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
-import { eskiTani } from "./tani-metinleri.ts";   // tanı cümlesi tek kaynakta yaşar (CDL-A02)
+import { eskiTani, taniDilineCevir } from "./tani-metinleri.ts";   // tanı cümlesi tek kaynakta yaşar (CDL-A02)
 import { DERS_DUNYASI } from "./kimlik.ts";   // OGR-5 ders-dünyası sınırı tek kaynaktan okunur
 import { programVeMuaflar } from "./sef.ts";
+import { diagnosticName } from "./command-texts.ts";
+import type { Lang } from "./vocabulary.ts";
 
 export type Bellek = "izole" | "paylaşık";
 /** ŞEF'in bir role atadığı Etmen yetki profili (GİZLİ ürün bunu hesaplar). */
@@ -64,26 +66,27 @@ export const VARSAYILAN_ROL_PROFIL: Record<string, RolProfil> = {
 // ── ÇAĞRI-anı gateway (saf) ─────────────────────────────────────────────────
 
 /** Bir rol-atamasını yetki değişmezlerine vurur (çağrı yapılmadan ÖNCE). */
-export function rbacÇağrıDenetle(rol: string, profil: RolProfil): RbacIhlal[] {
+export function rbacÇağrıDenetle(rol: string, profil: RolProfil, lang: Lang = "tr"): RbacIhlal[] {
+  const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
   const out: RbacIhlal[] = [];
   if (rol === "denetçi") {
     if (profil.yetki !== "L5") {
-      out.push({ kural: "L5-denetçi", mesaj: `denetçi yetki L5 olmalı (geldi: ${profil.yetki}) — L5 yalnız denetçiye` });
+      out.push({ kural: "L5-denetçi", mesaj: y(`denetçi yetki L5 olmalı (geldi: ${profil.yetki}) — L5 yalnız denetçiye`, `the auditor must have access L5 (it has ${profil.yetki}) — L5 belongs to auditors only`) });
     }
     if (profil.bellek !== "izole") {
-      out.push({ kural: "denetçi-izole", mesaj: `denetçi bellek izole olmalı (geldi: ${profil.bellek}) — L5+paylaşık = HATA (EBEDİ)` });
+      out.push({ kural: "denetçi-izole", mesaj: y(`denetçi bellek izole olmalı (geldi: ${profil.bellek}) — L5+paylaşık = HATA (EBEDİ)`, "the memory of the auditor must be isolated — L5 with shared memory is an error (immutable rule)") });
     }
   } else if (rol === "güvenlik") {
     // HALKA-GUV-A01: güvenlik-denetçi de denetim ailesi — L5 · izole zorunlu.
     if (profil.yetki !== "L5") {
-      out.push({ kural: "L5-güvenlik", mesaj: `güvenlik-denetçi yetki L5 olmalı (geldi: ${profil.yetki}) — denetim ailesi` });
+      out.push({ kural: "L5-güvenlik", mesaj: y(`güvenlik-denetçi yetki L5 olmalı (geldi: ${profil.yetki}) — denetim ailesi`, `the security auditor must have access L5 (it has ${profil.yetki})`) });
     }
     if (profil.bellek !== "izole") {
-      out.push({ kural: "güvenlik-izole", mesaj: `güvenlik-denetçi bellek izole olmalı (geldi: ${profil.bellek}) — denetim izole (EBEDİ)` });
+      out.push({ kural: "güvenlik-izole", mesaj: y(`güvenlik-denetçi bellek izole olmalı (geldi: ${profil.bellek}) — denetim izole (EBEDİ)`, "the memory of the security auditor must be isolated (immutable rule)") });
     }
   } else if (rol === "üretici") {
     if (profil.yetki === "L5") {
-      out.push({ kural: "L5-yalnız-denetçi", mesaj: "üretici L5 yetki alamaz — L5 denetim ailesine (denetçi·güvenlik) ayrılmış" });
+      out.push({ kural: "L5-yalnız-denetçi", mesaj: y("üretici L5 yetki alamaz — L5 denetim ailesine (denetçi·güvenlik) ayrılmış", "a producer cannot have access L5 — it is reserved for auditors") });
     }
   }
   return out;
@@ -190,13 +193,14 @@ export function rbacAltKomutTanilari(
  *  Kapsamı ana denetim akışıyla AYNI süzgeçten (rbacKapsami) alır; iki yüzeyin
  *  bildirdiği sayı bu yüzden koşuldan bağımsız olarak tutar. Bu kabuk yalnız
  *  sunum yapar; karar `rbacAltKomutTanilari` içindedir. */
-export function sefRbacKomutu(dizin: string): number {
+export function sefRbacKomutu(dizin: string, lang: Lang = "tr"): number {
+  const y = (tr: string, en: string): string => (lang === "en" ? en : tr);
   const { programSayisi, tanilar } = rbacAltKomutTanilari(dizin);
   if (tanilar.length === 0) {
-    console.log(`✅ RBAC temiz — Etmen kadrosu yetki kurallarına uygun (${programSayisi} .sar).`);
+    console.log(y(`✅ RBAC temiz — Etmen kadrosu yetki kurallarına uygun (${programSayisi} .sar).`, `✅ RBAC is clean — every agent follows the access rules (${programSayisi} .sar files read).`));
     return 0;
   }
-  console.log(`✖ RBAC — ${tanilar.length} ihlal (${programSayisi} .sar):`);
-  for (const { dosya, tani } of tanilar) console.log(`   • [${tani.kod}] ${dosya}: ${tani.mesaj}`);
+  console.log(y(`✖ RBAC — ${tanilar.length} ihlal (${programSayisi} .sar):`, `✖ RBAC — ${tanilar.length} ${tanilar.length === 1 ? "violation" : "violations"} (${programSayisi} .sar files read):`));
+  for (const { dosya, tani } of tanilar) console.log(`   • [${diagnosticName(tani.kod, lang)}] ${dosya}: ${taniDilineCevir(tani, lang).mesaj}`);
   return 4;
 }

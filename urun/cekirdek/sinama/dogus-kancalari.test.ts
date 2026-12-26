@@ -417,7 +417,7 @@ test("denetim kapısı eşliği: sessiz geçiş, motorsuzluk, temiz ağaç, iki 
     // Taze kökte doğuş sırasının tek uyarısı vardır; özet satırı onu sayar.
     assert.match(baglam(tr), /^🚪✅ sarmal-kapı · .+ · ── ÖZET: 0 hata · 1 uyarı ──$/u);
     const en = kapiEsligi(kok, yaz, motorlu("en"), "temiz · en");
-    assert.match(baglam(en), /^🚪✅ sarmal-kapı · .+ · ── SUMMARY: 0 errors · 1 warnings ──$/u,
+    assert.match(baglam(en), /^🚪✅ sarmal-kapı · .+ · ── SUMMARY: 0 errors · 1 warning ──$/u,
       `İngilizce kipte özet düştü ve uyarı "denetim temiz" diye yutuldu:\n${baglam(en)}`);
     // Kabuk komutuyla dokunuş: son iki dakikada değişmiş kaynak vardır, kapı koşar
     const kabukla = kapiEsligi(kok, JSON.stringify({ tool_name: "Bash", cwd: kok, tool_input: { command: `touch ${plan}` } }), motorlu("tr"), "kabukla dokunuş");
@@ -436,12 +436,12 @@ test("denetim kapısı eşliği: sessiz geçiş, motorsuzluk, temiz ağaç, iki 
     const devir = join(kok, "is", "durum", "durum_devir.sar");
     const devirMetni = readFileSync(devir, "utf8");
     writeFileSync(devir, `${devirMetni}\nUydurmaTip( kod: UYD-1, ne: "deneme" )\n`, "utf8");
-    for (const [dil, ozet] of [["tr", /\n── ÖZET: 1 hata · 1 uyarı ──\n$/u], ["en", /\n── SUMMARY: 1 errors · 1 warnings ──\n$/u]] as const) {
+    for (const [dil, ozet] of [["tr", /\n── ÖZET: 1 hata · 1 uyarı ──\n$/u], ["en", /\n── SUMMARY: 1 error · 1 warning ──\n$/u]] as const) {
       const h = kapiEsligi(kok, yaz, motorlu(dil), `hatalı · ${dil}`);
       assert.equal(h.kod, 2, `hatalı ağaçta kapı kapanmadı (${dil})`);
       assert.equal(h.stdout, "");
       assert.match(h.stderr, /^✖ sarmal-kapı · .+ DENETİM HATA VERDİ/u);
-      assert.match(h.stderr, /\n✖ is\/durum\/durum_devir\.sar:\d+:\d+ \[bilinmeyen-tip\]/u, "motorun hata satırları aktarılmadı");
+      assert.match(h.stderr, dil === "tr" ? /\n✖ is\/durum\/durum_devir\.sar:\d+:\d+ \[bilinmeyen-tip\]/u : /\n✖ is\/durum\/durum_devir\.sar:\d+:\d+ \[unknown-type\]/u, "motorun hata satırları aktarılmadı");
       assert.match(h.stderr, ozet, `${dil} kipinde hata özeti düştü`);
     }
     writeFileSync(devir, devirMetni, "utf8");

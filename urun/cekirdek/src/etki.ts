@@ -11,8 +11,11 @@
 
 import type { Dag } from "./dag.ts";
 import { topolojikSira, dugumYokMetni } from "./dag.ts";
-import type { CiktiDili } from "./cevir.ts";
-import { voice, type Voice } from "./voice.ts";
+import { dilHanesi, type CiktiDili } from "./cevir.ts";
+import { wordFor } from "./vocabulary.ts";
+
+/** Adların dili: bütün proje için tek dil ya da dosya başına bir işlev. / The language of the names: one for the project, or a function per file. */
+export type NameLanguage = CiktiDili | ((dosya: string) => CiktiDili | undefined);
 
 export interface EtkiSonuc {
   kod: string;
@@ -57,41 +60,41 @@ export function etkiCoz(dag: Dag, kod: string, hazirSira?: readonly string[]): E
   };
 }
 
-function satir(dag: Dag, kod: string, onek: string, y: Voice): string {
+function satir(dag: Dag, kod: string, onek: string, names: NameLanguage = "tr"): string {
   const d = dag.dugumler.get(kod);
   const rozet = d?.durum ? (DURUM_ROZET[d.durum] ?? "·") : "·";
-  return `${onek}${rozet} ${kod}${d ? `  (${y.type(d.tip)} · ${d.dosya})` : ""}`;
+  return `${onek}${rozet} ${kod}${d ? `  (${wordFor(d.tip, "type", (typeof names === "string" ? names : names(d.dosya)) ?? "tr")} · ${d.dosya})` : ""}`;
 }
 
 /** İnsan yüzü (saf render): rozetli etki listesi ya da dürüst "bekleyen yok".
- *  `dil` cümleyi, `names` tip ve alan adlarını seçer. / `dil` picks the sentence, `names` the names of types and fields. */
-export function etkiMetni(dag: Dag, kod: string, dil: CiktiDili = "tr", names: CiktiDili = "tr"): string {
-  const y = voice(dil, names);
+ *  MGZ-A11: `dil` yalnız düzyazıyı seçer; Türkçe hane kanonik yüzdür ve değişmez. */
+export function etkiMetni(dag: Dag, kod: string, dil: CiktiDili = "tr", names: NameLanguage = "tr"): string {
+  const y = (tr: string, en: string): string => dilHanesi({ tr, en }, dil);
   const e = etkiCoz(dag, kod);
   // KPS-KOD-A01: kardeş projelerde ortak kod "yok" değildir — seçenekler projesiyle sorulur.
   if (!e) return dugumYokMetni(dag, kod, y(`✖ '${kod}' kodlu düğüm grafikte yok — önce ilan et (kod: ${kod}).`,
-    `✖ No node with ⟦KOD~ID⟧ '${kod}' is in the graph — declare it first (⟦kod⟧: ${kod}).`), dil, names);
-  const bas = y(`💥 Etki analizi — ${kod}: bu düğüme dokunursan…`, `💥 Impact analysis — ${kod}: if you touch this node…`);
+    `✖ The graph has no node with the id '${kod}' — declare it first.`), dil);
+  const bas = y(`💥 Etki analizi — ${kod}: bu düğüme dokunursan…`, `💥 Impact — ${kod}: if you change this node…`);
   const bolum = (baslik: string, kodlar: string[]): string[] =>
-    kodlar.length ? [baslik, ...kodlar.map((k) => satir(dag, k, "  ", y))] : [];
+    kodlar.length ? [baslik, ...kodlar.map((k) => satir(dag, k, "  ", names))] : [];
   // hatırlatıcı-rayı turu: hatırlat-bağı AYRI bölüm (topolojik ardıl DEĞİL — düğüm işlenince gözden geçirilecek bağlam).
   const htrBolum = e.hatırlatBaglari.length
     ? ["", y(`🔔 Hatırlat-bağı (${e.hatırlatBaglari.length} · bu düğüm işlenince gözden geçir · topolojik sıra dışı):`,
-      `🔔 ⟦hatırlat⟧ links (${e.hatırlatBaglari.length} · review them when this node is worked on · outside the topological order):`),
-       ...e.hatırlatBaglari.map((k) => satir(dag, k, "  ", y))]
+      `🔔 Reminders (${e.hatırlatBaglari.length} · read them when you work on this node · not part of the order):`),
+       ...e.hatırlatBaglari.map((k) => satir(dag, k, "  ", names))]
     : [];
   if (!e.dogrudan.length && !e.gecisli.length) {
     return `${bas}\n\n` + y("✅ Bu düğümü bekleyen yok — etki bu düğümle sınırlı (boş ≠ hata).",
-      "✅ Nothing waits on this node — the impact is limited to the node itself (empty ≠ error).") + htrBolum.join("\n");
+      "✅ Nothing waits for this node — only the node itself is affected.") + htrBolum.join("\n");
   }
   return [
     bas,
     "",
-    ...bolum(y(`⚡ Doğrudan bekleyenler (${e.dogrudan.length}):`, `⚡ Direct dependants (${e.dogrudan.length}):`), e.dogrudan),
-    ...bolum(y(`🌊 Geçişli bekleyenler (${e.gecisli.length}):`, `🌊 Transitive dependants (${e.gecisli.length}):`), e.gecisli),
+    ...bolum(y(`⚡ Doğrudan bekleyenler (${e.dogrudan.length}):`, `⚡ Waiting directly (${e.dogrudan.length}):`), e.dogrudan),
+    ...bolum(y(`🌊 Geçişli bekleyenler (${e.gecisli.length}):`, `🌊 Waiting indirectly (${e.gecisli.length}):`), e.gecisli),
     ...htrBolum,
     "",
     y(`Toplam ${e.dogrudan.length + e.gecisli.length} düğüm bu değişiklikten etkilenir (topolojik sırada${e.hatırlatBaglari.length ? ` · +${e.hatırlatBaglari.length} hatırlat-bağı` : ""}).`,
-      `${e.dogrudan.length + e.gecisli.length} nodes in total are affected by this change (in topological order${e.hatırlatBaglari.length ? ` · +${e.hatırlatBaglari.length} ${y.field("hatırlat")} links` : ""}).`),
+      `${e.dogrudan.length + e.gecisli.length} ${e.dogrudan.length + e.gecisli.length === 1 ? "node is" : "nodes are"} affected by this change (in the order of the dependencies${e.hatırlatBaglari.length ? ` · +${e.hatırlatBaglari.length} ${e.hatırlatBaglari.length === 1 ? "reminder" : "reminders"}` : ""}).`),
   ].join("\n");
 }

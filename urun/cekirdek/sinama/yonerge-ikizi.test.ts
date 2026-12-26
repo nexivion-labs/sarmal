@@ -50,6 +50,9 @@ import {
   type IkizKumesi,
 } from "../src/yonerge-ikizi.ts";
 
+// Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
+process.env["SARMAL_DIL"] = "tr";
+
 /** Çalışma alanı kökü: sinama/ → cekirdek/ → _Sarmal/ → kök. */
 const KOK = fileURLToPath(new URL("../../../", import.meta.url));
 
