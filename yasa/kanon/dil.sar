@@ -21,19 +21,19 @@ Karar( kod: DIL-0, durum: kilitli,
 
 -->|
 ### DIL-1 · Tek Kaynak Dili ve Normalizasyon [HATA]
-**Hüküm:** Kanonik kaynak-gerçek yalnız `.sar` biçiminde ve Türkçe öncelikli yazılır; kaynak metin kimlik, ad ve değer karşılaştırmalarından önce NFC biçimine normalleştirilir, türetilmiş hiçbir metin ya da veri yüzü eş-yetkili kaynak sayılamaz; dayanak: DIL-0; ilgili: [DIL-0, TIP-0, YUZ-0].
+**Hüküm:** Kanonik kaynak-gerçek yalnız `.sar` biçiminde, Türkçe ya da İngilizce yazılır (DIL-1.9); kaynak metin kimlik, ad ve değer karşılaştırmalarından önce NFC biçimine normalleştirilir, türetilmiş hiçbir metin ya da veri yüzü eş-yetkili kaynak sayılamaz; dayanak: DIL-0; ilgili: [DIL-0, TIP-0, YUZ-0].
 **Gerekçe:** Aynı hükmün farklı dosya biçimlerinde yaşaması kaynak çatallanmasına, görünüşte aynı Türkçe karakterlerin farklı Unicode dizileriyle saklanması ise sahte kimlik ve başvuru hatalarına yol açar.
 **Örnek:** Doğru: hüküm `kanon.sar` içinde yaşar ve diğer yüzler ondan üretilir; yanlış: aynı hükmü ayrı bir metin dosyasında elle güncel tutmak veya NFD dizilimini yeni bir ad saymak.
 **Zorlama:** Yeni tanı önerisi `kanonik-kaynak-biçimi` · HATA · “Kanonik hüküm `.sar` dışında eş-yetkili kaynak olarak tutuluyor; tek kaynak diline taşı.” · yüzey: Problems, proje CLI ve satır-lensi; `normalizasyon-uyumsuz` · BİLGİ · “Dosya NFD Türkçe karakter taşıyor; dış yüzlerle uyuşmaz.” · yüzey: proje CLI · format: `{duzey, kod, mesaj, satir, sutun, oneri}`.
 |<--
 Karar( kod: DIL-1, durum: kilitli,
        ne: "DIL-1 · Tek Kaynak Dili ve Normalizasyon [HATA]",
-       karar: "Kanonik kaynak-gerçek yalnız `.sar` biçiminde ve Türkçe öncelikli yazılır; kaynak metin kimlik, ad ve değer karşılaştırmalarından önce NFC biçimine normalleştirilir, türetilmiş hiçbir metin ya da veri yüzü eş-yetkili kaynak sayılamaz; dayanak: DIL-0; ilgili: [DIL-0, TIP-0, YUZ-0].",
+       karar: "Kanonik kaynak-gerçek yalnız `.sar` biçiminde, Türkçe ya da İngilizce yazılır (DIL-1.9); kaynak metin kimlik, ad ve değer karşılaştırmalarından önce NFC biçimine normalleştirilir, türetilmiş hiçbir metin ya da veri yüzü eş-yetkili kaynak sayılamaz; dayanak: DIL-0; ilgili: [DIL-0, TIP-0, YUZ-0].",
        gerekçe: "Aynı hükmün farklı dosya biçimlerinde yaşaması kaynak çatallanmasına, görünüşte aynı Türkçe karakterlerin farklı Unicode dizileriyle saklanması ise sahte kimlik ve başvuru hatalarına yol açar." )
 
 -->|
 ### DIL-1.1 · Türkçe Orthografi [UYARI]
-**Hüküm:** Kanonik adlar, alanlar ve niyet cümleleri Türkçe sözcükleri bütün diakritikleriyle ve tam orthografiyle yazar; `ç`, `ğ`, `ı`, `İ`, `ö`, `ş` ve `ü` karakterlerini anlamı ya da kanonik kimliği değiştiren ASCII karşılıklarına indirgemek yasaktır; dayanak: DIL-1; ilgili: [DIL-0, OGR-0, YUZ-0].
+**Hüküm:** Türkçe yazılan kanonik adlar, alanlar ve niyet cümleleri sözcükleri bütün diakritikleriyle ve tam orthografiyle yazar; `ç`, `ğ`, `ı`, `İ`, `ö`, `ş` ve `ü` karakterlerini anlamı ya da kanonik kimliği değiştiren ASCII karşılıklarına indirgemek yasaktır; dayanak: DIL-1; ilgili: [DIL-0, OGR-0, YUZ-0].
 **Gerekçe:** Diakritik kaybı aynı kavramı iki ayrı yazıma böler, alan eşleşmesini sessizce düşürür ve öğretilen dille çalışan dil arasına görünmez fark koyar.
 **Örnek:** Doğru: `sözleşme`, `sınır`, `değerlendirme`; yanlış: `sozlesme`, `sinir`, `degerlendirme`.
 **Zorlama:** `diakritik-kayıp` · BİLGİ · “Alan adı şapkasız; niyet sessizce kaybolur.” · yüzey: proje CLI; yeni tanı önerisi `orthografi-kaybı` · UYARI · “Kanonik Türkçe ad veya niyet diakritik kaybı taşıyor; tam orthografiyi kullan.” · yüzey: Problems, proje CLI ve satır-lensi · format: `{duzey, kod, mesaj, satir, sutun, oneri}`.
@@ -46,7 +46,7 @@ Kural türkçeOrthografi( kod: DIL-1.1,
 
 -->|
 ### DIL-1.2 · Bildirim ve Adlandırma [UYARI]
-**Hüküm:** Düğüm ve kullanıcı tipi adları büyük harfle, parametre, alan ve kural adları küçük harfle başlar; kimlik taşıyan her bildirimde `kod` ilk parametredir ve aynı alan ikinci kez yazılamaz; ilanlı şema sırası dışında anlamı belirsiz bir adlandırma kurulamaz; dayanak: DIL-1; ilgili: [DIL-0, TIP-0, YAS-0].
+**Hüküm:** Düğüm ve kullanıcı tipi adları büyük harfle, parametre, alan ve kural adları küçük harfle başlar; kimlik taşıyan her bildirimde `kod` (İngilizce yazımda `id`) ilk parametredir ve aynı alan ikinci kez yazılamaz; ilanlı şema sırası dışında anlamı belirsiz bir adlandırma kurulamaz; dayanak: DIL-1; ilgili: [DIL-0, TIP-0, YAS-0].
 **Gerekçe:** Kararsız harf düzeni aynı sözceyi tip ve alan rollerinde belirsizleştirir; kimliğin geriye itilmesi veya alanın yinelenmesi de ilk bakışta okunabilirliği bozar ve hangi değerin geçerli olduğu konusunda drift yaratır.
 **Örnek:** Doğru: `Adım( kod: ADM-01, ne: "Kimlik denetimi", durum: beklemede )`; yanlış: `adım( ne: "Kimlik denetimi", Kod: ADM-01, ne: "İkinci değer" )`.
 **Zorlama:** `ad-biçimi` · UYARI · “Tip adı büyük, parametre ve alan adı küçük harfle başlamalı.”; `kod-ilk-değil` · UYARI · “Kimlik ilk bakışta okunsun; `kod` ilk parametre olmalı.”; `yinelenen-parametre` · UYARI · “Motor ilk değeri okur, yinelenen değer çöpe gider.” · yüzey: Problems, tek-dosya CLI ve satır-lensi · format: `{duzey, kod, mesaj, satir, sutun, oneri}`.
@@ -97,7 +97,7 @@ Kural anlatımBütünlüğü( kod: DIL-1.5,
 
 -->|
 ### DIL-1.6 · Plan Kademelerinin Adı [UYARI]
-**Hüküm:** Faz, Blok, Katman ve AltKatman bildirimlerinin her biri `ad` alanını taşır ve bu alan boş bırakılamaz; ad kodun açılımı değil insanın okuyacağı bir addır, Türkçe yazım kurallarına uyar ve her anlamlı sözcüğü büyük harfle başlar, bağlaç ile edatlar küçük kalır; kısaltma, telgraf yazımı ve yalnız küçük harften kurulu ad yazılamaz; dayanak: DIL-1; ilgili: [DIL-0, MIM-0, YUZ-0].
+**Hüküm:** Faz, Blok, Katman ve AltKatman bildirimlerinin her biri `ad` alanını taşır ve bu alan boş bırakılamaz; ad kodun açılımı değil insanın okuyacağı bir addır, yazıldığı dilin yazım kurallarına uyar ve her anlamlı sözcüğü büyük harfle başlar, bağlaç ile edatlar küçük kalır; kısaltma, telgraf yazımı ve yalnız küçük harften kurulu ad yazılamaz; dayanak: DIL-1; ilgili: [DIL-0, MIM-0, YUZ-0].
 **Gerekçe:** Adsız bir kademe yüzeylerde yalnız koduyla görünür ve kod bir kimliktir, anlam taşımaz; Founder paneli açtığında hangi kutunun hangi işi tuttuğunu koddan çıkaramaz ve her okuma kaynağa inmeyi gerektirir. Adın yazımının serbest bırakılması ise aynı ağaçta üç ayrı yazım düzeni doğurur ve panelin ray satırı ile graf etiketi birbiriyle uyumsuz görünür; adın nizami yazılması bir süs değil, kademeyi bir bakışta ayırt edilebilir kılan tek şeydir. Kural Adımı kapsamına almaz, çünkü Adımın anlamını `ne` alanı taşır ve Adım sayısı kademelerin sayısından bir kat büyüktür.
 **Örnek:** Doğru: `Blok( kod: BLK-PRF-TEKAGAC, ad: "Tek Ağaç" )` ve `AltKatman( kod: ALT-TA-INCELEME, ad: "Tek Ağaç Denetimi ve Canlı Ölçüm" )`; yanlış: `Blok( kod: BLK-PRF-TEKAGAC )` ya da `AltKatman( kod: ALT-TA-INCELEME, ad: "tek ağaç denetimi ve canlı ölçüm" )`.
 **Zorlama:** Bugün zorlanmaz ve bu madde henüz hiçbir tanı İLAN ETMEZ; ilan bir taahhüttür ve kanonun ilan ettiği her tanının aynı turda sicilde ve bir üreticide bulunması gerekir (A08 üçlü senkron), dolayısıyla ilan ancak zorlama gerçekten yazıldığında düşülür. Hükmün `ad` alanının VARLIĞI ayağı ölçülebilirdir ve şema kapısından zorlanacaktır, çünkü Faz, Katman ile AltKatman şemaları `ad` alanını bugün zaten zorunlu saymakta, yalnız Blok şeması saymamaktadır; yazım ayağı da ölçülebilirdir, çünkü adın ilk harfi metinden okunur. Zorlamanın yazılması, bugünkü ağaçtaki uyumsuz kademelerin onarılmasıyla aynı işin parçasıdır ve o iş bir hatırlatıcıyla plana bağlanmıştır; zorlama o Adımda doğduğunda bu paragraf tanı ilanıyla birlikte tazelenir. O güne kadar uyum insan kapısında sınanır.
@@ -131,6 +131,18 @@ Kural düğümKoduStandardı( kod: DIL-1.8,
        otorite: anayasa, katman: niyet, kapsam: genel,
        dayanak: DIL-1,
        tanı: [ ilansız-önek, kod-biçimi-uyumsuz ] )
+
+-->|
+### DIL-1.9 · İki Dil, Tek Ağaç [BİLGİ]
+**Hüküm:** Dilin bütün tipleri, alanları, kenarları, değerleri ve anahtar sözcükleri Türkçe ya da İngilizce yazılabilir ve iki yazım eşittir; kanonun Türkçe andığı bir ad İngilizce karşılığını da kapsar. İki yazım aynı ağaca çıkar ve ağaçtaki asıl adlar Türkçedir; bu yüzden denetim, graf ve mühürler yazım dilinden etkilenmez. Her dosya kendi dilini korur: dosyaya yazan araç o dosyanın dilinde yazar ve iki dili karışık taşıyan dosya da geçerlidir. Bir git deposu tek bir dilde saklanır; dayanak: DIL-1; ilgili: [DIL-0, TIP-0, MIM-0, YUZ-0].
+**Gerekçe:** Founder 2026-12-26 tarihinde Sarmal'ın iki dilli olmasına hükmetmiştir, çünkü yalnız arayüzü çevrilmiş bir üründe İngilizce okuyan kullanıcı dosyanın kendi sözcüklerini yine anlayamaz ve dosyanın üstüne İngilizce boyamak denendiğinde bozuk bir görüntü vermiştir. Ağacın tek kalması, aynı planın iki dilde iki ayrı hüküm ve iki ayrı mühür taşımasını önler. Dosyanın kendi dilini koruması, bir aracın yazdığı tek alanın dosyayı sahibinin istemediği bir karışıma çevirmesini engeller. Deponun tek dilde saklanması, farklı dil kullanan iki kişinin birbirinin dosyasını baştan yazmasını önler; bu cümle Founder'ın hükmü değil lider ajanın teknik seçimidir ve Founder'ın onayını bekler.
+**Örnek:** Doğru: `Adım( kod: ADM-01, durum: beklemede )` ile `Step( id: ADM-01, status: pending )` aynı düğümdür; yanlış: bir aracın İngilizce bir dosyaya `durum: tamamlandı` yazması ya da iki yazımı iki ayrı tip saymak.
+**Zorlama:** Zorlanmaz — niyet katmanı; bu madde hiçbir tanı ilan etmez, çünkü iki dilden biriyle ya da ikisi birden kullanılarak yazılmış dosya bir kusur değildir. Karşılıkların tek kaynağı `oz/ceviri/dil-sozlugu.json` dosyasıdır ve iki yazımın aynı ağaca çıktığı çekirdek süitinde sınanır.
+|<--
+Kural ikiDilTekAğaç( kod: DIL-1.9,
+       ne: "DIL-1.9 · İki Dil, Tek Ağaç [BİLGİ]",
+       otorite: anayasa, katman: niyet, kapsam: genel,
+       dayanak: DIL-1 )
 
 -->|
 ### DIL-2 · Belge Blokları ve Şekil Muhafazası [HATA]

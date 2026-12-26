@@ -1,6 +1,6 @@
 // is/nitelik/goc/kanon_tutarlilik.sar — göç belge turu A03 kapanışı
 // Bu dosya türetilmiş ölçüm yüzüdür; kanon değildir ve hüküm değiştiremez.
-// KAYNAK-MUHRU kanon-demeti-sha256:6a9cd977fe7a38661a5c701b3fcd4e7c1d6ec7e5d0efb638e28ebaa80bfdc66d
+// KAYNAK-MUHRU kanon-demeti-sha256:5548ccf51251b792a0084a3161a2a12bda7bd0971865c39326baa1dfdb9d94f9
 
 -->|
 # Kanon tutarlılık yüzü
@@ -11,15 +11,15 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 
 | Kaynak | SHA-256 |
 |---|---|
-| `yasa/kanon/dil.sar` | `3ed77f36fc53f5d048365b7134685d96e2b71eb847adccc39e144f139539de92` |
-| `yasa/kanon/mim.sar` | `cefc34cd6c6f708660414eb354d05c868170216a16e2238564456309b3f0957a` |
+| `yasa/kanon/dil.sar` | `d304dafb4b8ff607e02123c5a686c95abcc387d28e54a5a86bd0be4d24f3e72b` |
+| `yasa/kanon/mim.sar` | `60f9a844ac3ba8524e51e8bd261d60424579f3d60eb8275ca862f521a5ef2e7f` |
 | `yasa/kanon/ogr.sar` | `ed91c13959ae35594b225b5fe066389fc20b10cbb43f888bb563c02e72cd0d67` |
 | `yasa/kanon/ork.sar` | `1040891c95d9001644cd39fe577821b59557ebd11f652df72da1da14ca8881d3` |
 | `yasa/kanon/str.sar` | `2146dd7647c0d06738de30e4e73ce0c38b0019ad9ca5aeb9b4e75e767635784e` |
 | `yasa/kanon/tip.sar` | `9e50275c279b1253c6f16bdf7e0e3352e463170fab70ce851db03fc025a062e3` |
 | `yasa/kanon/yas.sar` | `bd8f1b5466b4ce2a689c0caa232b461e28c2a42f810b0650f7bb472f5c4cfe55` |
 | `yasa/kanon/yuz.sar` | `4cf6145848fe3407ef828ced35e3bf3fcfbe0a218d07941e1f30a1a885d8e96f` |
-| kanon demeti | `6a9cd977fe7a38661a5c701b3fcd4e7c1d6ec7e5d0efb638e28ebaa80bfdc66d` |
+| kanon demeti | `5548ccf51251b792a0084a3161a2a12bda7bd0971865c39326baa1dfdb9d94f9` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
 | `oz/siniflama/kayit.json` | `ca343d8457c895a47d5bd95357245afe1215444787fb3affed66ba5c66885eda` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
@@ -29,11 +29,11 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | Ölçü | Beklenen | Gerçek | Sonuç |
 |---|---:|---:|---|
 | Resmi kaynak dosyası | 8 | 8 | GEÇTİ |
-| Kanon maddesi | 163 tekil | 163 | GEÇTİ |
-| Rol dağılımı | 38 Karar + 125 Kural | 38 Karar + 125 Kural | GEÇTİ |
-| Dört parçalı madde | 163/163 | 163/163 | GEÇTİ |
-| Kanonik örnek | 163/163 | 163/163 | GEÇTİ |
-| Taşıyıcı ile belge metni eşitliği | 163/163 | 163/163 | GEÇTİ |
+| Kanon maddesi | 164 tekil | 164 | GEÇTİ |
+| Rol dağılımı | 38 Karar + 126 Kural | 38 Karar + 126 Kural | GEÇTİ |
+| Dört parçalı madde | 164/164 | 164/164 | GEÇTİ |
+| Kanonik örnek | 164/164 | 164/164 | GEÇTİ |
+| Taşıyıcı ile belge metni eşitliği | 164/164 | 164/164 | GEÇTİ |
 | Çözülemeyen dayanak | 0 | 0 | GEÇTİ |
 | Yeni tanı→madde eşleşme eksiği | 0 | 0 | GEÇTİ |
 | Canlı-emekli kesişimi | 0 | 0 | GEÇTİ |
@@ -43,15 +43,15 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | Uygulanmış emekli tanı kümesi | 16 | 16 | GEÇTİ |
 | Emeklilik borcu | 37 | 37 | GEÇTİ |
 
-Resmi sonuç 163/163 maddedir. Tek adres `yasa/kanon/`; bu türev hüküm metni kurmaz.
+Resmi sonuç 164/164 maddedir. Tek adres `yasa/kanon/`; bu türev hüküm metni kurmaz.
 
 ## Taşıyıcı ile belge metni
 
-Kanon dosyalarının başlığı, Karar düğümündeki `karar` ve `gerekçe` alanlarını belge bloğundaki Hüküm ile Gerekçe metninin makine-okur taşıyıcısı olarak ilan eder; her maddenin `ne` alanı da belge başlığını taşır. Bu ölçüm 239 taşıyıcı alanı belge metniyle eşitlik üzerinden karşılaştırır; boşluk ve satır kırılımı fark sayılmaz, harf, noktalama ve sözcük farkı sayılır.
+Kanon dosyalarının başlığı, Karar düğümündeki `karar` ve `gerekçe` alanlarını belge bloğundaki Hüküm ile Gerekçe metninin makine-okur taşıyıcısı olarak ilan eder; her maddenin `ne` alanı da belge başlığını taşır. Bu ölçüm 240 taşıyıcı alanı belge metniyle eşitlik üzerinden karşılaştırır; boşluk ve satır kırılımı fark sayılmaz, harf, noktalama ve sözcük farkı sayılır.
 
 Belge metninden ayrışan taşıyıcı alan yoktur.
 
-## Kanonik örnekler — 163/163
+## Kanonik örnekler — 164/164
 
 | Madde | Rol | Resmi dosya | Kanondan ölçülen Örnek bölümü |
 |---|---|---|---|
@@ -65,6 +65,7 @@ Belge metninden ayrışan taşıyıcı alan yoktur.
 | `DIL-1.6` | Kural | `dil.sar` | Doğru: `Blok( kod: BLK-PRF-TEKAGAC, ad: "Tek Ağaç" )` ve `AltKatman( kod: ALT-TA-INCELEME, ad: "Tek Ağaç Denetimi ve Canlı Ölçüm" )`; yanlış: `Blok( kod: BLK-PRF-TEKAGAC )` ya da `AltKatman( kod: ALT-TA-INCELEME, ad: "tek ağaç denetimi ve canlı ölçüm" )`. |
 | `DIL-1.7` | Kural | `dil.sar` | Doğru: `koşu: Koşum( kod: KSM-ADM-01, tarih: 2026-09-02, mühür: VERIFIED, karar: kabul, kanıt: "sinama/kimlik.test.ts · 4/4", ne: "Kimlik denetimi anlamsal simgeye taşındı ve dört nöbetle kilitlendi. Süit yeşildir. Founder görünümü canlı pencerede doğruladı ve son kabul maddesi kapandı." )`; yanlış: `koşu: "2026-09-02 · ... — ÖNCEKİ KAYIT: 2026-08-24 · ... — ÖNCEKİ KAYIT: ..."` zinciriyle on bir turun metnini tek dizgede biriktirmek. |
 | `DIL-1.8` | Kural | `dil.sar` | Doğru: `Adım( kod: RFM-KANON-A01 )` sicilde ilanlı `RFM` önekiyle doğar, üç parça taşır ve son parçasında seri harfi ile iki basamaklı sıra bulunur; `Blok( kod: BLK-RFM )` iki parçayla yetinir, çünkü Blok bir sıra taşımaz. Yanlış: `Adım( kod: rfm_kanon_1 )` küçük harf, alt çizgi ve tek basamaklı sıra taşır; `Adım( kod: XYZ-A01 )` sicilde ilanı olmayan bir önekle doğar; `Adım( kod: RFM-KANON-A05 )` kodunu `A03` yazılmadan kurmak sırada boşluk bırakır; var olan `GOC-SPEC-A01` kodunu yeni standarda uydurmak için yeniden adlandırmak ise ileriye dönüklük hükmünün doğrudan ihlalidir. |
+| `DIL-1.9` | Kural | `dil.sar` | Doğru: `Adım( kod: ADM-01, durum: beklemede )` ile `Step( id: ADM-01, status: pending )` aynı düğümdür; yanlış: bir aracın İngilizce bir dosyaya `durum: tamamlandı` yazması ya da iki yazımı iki ayrı tip saymak. |
 | `DIL-2` | Karar | `dil.sar` | Doğru: belge içindeki `A \| B` satırı ile altındaki girintili şekil aynen kalır; yanlış: tek bir boru karakterini kapanış saymak veya göreli boşlukları yeniden akıtmak. |
 | `DIL-2.1` | Kural | `dil.sar` | Doğru: belge bloğunu doğrudan `Karar( kod: KAR-01 )` izler; yanlış: belge ile Karar arasına `ne:` özelliği koymak veya kapsamı belge sonrasında kapatmak. |
 | `DIL-2.2` | Kural | `dil.sar` | Doğru: biçimlendirme öncesi ve sonrası çok satırlı değerin sözcükleri ile göreli sütunları aynıdır; yanlış: satırları birleştirmek, yorumu yeniden yazmak veya hizalı sütunu kaydırmak. |
@@ -460,7 +461,7 @@ Emekli kararı bulunduğu hâlde uyumluluk için sabit veya sınıflama-türevli
 
 | Bulgu | Ölçüm | Hüküm |
 |---|---:|---|
-| Kanon sayımı kaydından ayrışma | 163 / 163 | YOK |
+| Kanon sayımı kaydından ayrışma | 164 / 164 | YOK |
 | Tanı kümesi sayımı kaydından ayrışma | 208 / 208 | YOK |
 | Planın 69 yeni tanı damgası ile canlı sicil | 69 taban + 29 sonradan doğan kimlik = 98 | ÇÖZÜLDÜ · güncel sayı 98 |
 | Yeni tanının resmi maddesi eksik | 0 | YOK |
@@ -476,7 +477,7 @@ Kanon dosyalarının hiçbir baytı bu üretimde değiştirilmez. Kaynak mühür
 |<--
 
 Veri( kod: VR-GOC-KANON-TUTARLILIK-MUHRU,
-      ne: "Resmi yasa/kanon sekizlisinin 163/163 maddesi, 38 Karar ve 125 Kural rolüyle ölçüldü; sekiz kaynak SHA-256 değeri ve demet mührü bu türevde kayıtlıdır." )
+      ne: "Resmi yasa/kanon sekizlisinin 164/164 maddesi, 38 Karar ve 126 Kural rolüyle ölçüldü; sekiz kaynak SHA-256 değeri ve demet mührü bu türevde kayıtlıdır." )
 
 Veri( kod: VR-GOC-TANI-MADDE-HARITASI,
       ne: "Planın 69 yeni tanı tabanı YUZ-3.3 tanısıyla, iki gözlemle, ORK-8 mevsim vadesi ile mühür dürüstlüğüyle, MIM-1.7 AltKatman tekilliğiyle, MIM-3.4 dosya mühürlerinin üç tanısıyla, MIM-1.2 projesiz Faz gözlemiyle, MIM-3.2 Kitaplık kademesiyle, Faz sırası ile Blok yapısının altı tanısıyla, Faz dosyası düzeninin dört gözlemiyle, DIL-2.2 girinti gözlemiyle ve DIL-1.8 düğüm kodu standardının iki uyarısıyla 98 canlı yeni kimliğe ulaşır; önceki 101 sabit kimlik, 9 sınıflama-türevli kimlik, 16 uygulanmış emekli kimlik ve 37 açık emeklilik borcu ayrı kümeler olarak ölçülür." )

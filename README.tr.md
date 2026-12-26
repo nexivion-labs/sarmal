@@ -117,7 +117,7 @@ Beş yüz kişilik bir monorepo için yine değildir; orada olgun araçlar vard�
 
 ## Türkçe adların İngilizce karşılıkları
 
-Dilin yüzü bilinçle Türkçedir: anahtar sözcükler, tanılar, kanon, klasör adları ve kod kimliklerinin çoğu Türkçe yazılır; eklenti, MCP araç metinleri ve ana belgeler ise iki dillidir. İngilizce eş anlamlı anahtar sözcükler ikinci sürümün kararıdır. O güne kadar Türkçe bilmeyen bir okur bir `.sar` dosyasını ve depoyu aşağıdaki iki tabloyla okur; İngilizce tanıtımda aynı tablolar yer alır.
+Sarmal iki dilli bir dildir: bir `.sar` dosyası Türkçe ya da İngilizce yazılabilir, iki yazım aynı ağaca çıkar ve her dosya yazıldığı dilde kalır. Bu depo kendi dosyalarını Türkçe tutar: plan, kanon, klasör adları ve kod kimliklerinin çoğu Türkçedir. Türkçe bilmeyen bir okur onları aşağıdaki iki tabloyla okur; İngilizce tanıtımda aynı tablolar yer alır.
 
 | Türkçe | İngilizce | Anlamı |
 |---|---|---|
@@ -131,8 +131,8 @@ Dilin yüzü bilinçle Türkçedir: anahtar sözcükler, tanılar, kanon, klasö
 | `Karar` · `Kural` · `Kapı` | Decision · Rule · Gate | Kayda geçmiş karar, kural düğümü ve kabul kapısı |
 | `Etmen` · `Beceri` · `Tetikleyici` | Agent · Skill · Trigger | Kimin çalıştığı, ne bildiği ve o bilginin ne zaman devreye girdiği |
 | `görev` · `kabul` · `sınır` | task · acceptance · boundary | Ne yapılacağı, nasıl sınanacağı ve neyin kapsam dışında kaldığı |
-| `bağımlı` · `referans` · `üretir` | depends on · reference · produces | Sırayı, dayanağı ve teslimi taşıyan kenarlar |
-| `durum` | status | `beklemede` waiting → `geliştirmede` in progress → `tamamlandı` done; ayrıca `bloklu` blocked |
+| `bağımlı` · `referans` · `üretir` | dependsOn · references · produces | Sırayı, dayanağı ve teslimi taşıyan kenarlar |
+| `durum` | status | `beklemede` pending → `geliştirmede` in-progress → `tamamlandı` done; ayrıca `bloklu` blocked |
 | `hata` · `uyarı` · `bilgi` | error · warning · info | Bir tanının üç düzeyi |
 
 | Klasör | İngilizce | İçinde ne yaşar |
@@ -230,7 +230,7 @@ Sarmal'ın yerel parçaları hiçbir veri toplamaz: motor sizin makinenizde koş
 
 ## Raf haritası
 
-[`yasa/kanon/`](yasa/kanon/) kanonun tek adresidir: sekiz bölüm dosyasında 163 tekil madde yaşar, 38 Karar ve 125 Kural. [`oz/siniflama/`](oz/siniflama/) tip sistemidir; [`ogreti/`](ogreti/) şablonları, örnekleri ve öğretim yüzlerini taşır; [`is/`](is/) Sarmal'ın kendi planı, durum kaydı ve hatırlatıcılarıdır; [`urun/cekirdek/`](urun/cekirdek/) motor, komut satırı ve MCP sunucusu, [`urun/eklenti/`](urun/eklenti/) VS Code eklentisidir. Kalıcı belgeler hüküm kopyası değil, bu kaynaklardan üretilen okuma yüzleridir.
+[`yasa/kanon/`](yasa/kanon/) kanonun tek adresidir: sekiz bölüm dosyasında 164 tekil madde yaşar, 38 Karar ve 126 Kural. [`oz/siniflama/`](oz/siniflama/) tip sistemidir; [`ogreti/`](ogreti/) şablonları, örnekleri ve öğretim yüzlerini taşır; [`is/`](is/) Sarmal'ın kendi planı, durum kaydı ve hatırlatıcılarıdır; [`urun/cekirdek/`](urun/cekirdek/) motor, komut satırı ve MCP sunucusu, [`urun/eklenti/`](urun/eklenti/) VS Code eklentisidir. Kalıcı belgeler hüküm kopyası değil, bu kaynaklardan üretilen okuma yüzleridir.
 
 ## Öğren
 

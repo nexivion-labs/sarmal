@@ -28,7 +28,7 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 
 | Kaynak | SHA-256 |
 |---|---|
-| `yasa/kanon demeti (A03 formülü)` | `6a9cd977fe7a38661a5c701b3fcd4e7c1d6ec7e5d0efb638e28ebaa80bfdc66d` |
+| `yasa/kanon demeti (A03 formülü)` | `5548ccf51251b792a0084a3161a2a12bda7bd0971865c39326baa1dfdb9d94f9` |
 | `oz/siniflama/kayit.json` | `ca343d8457c895a47d5bd95357245afe1215444787fb3affed66ba5c66885eda` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
@@ -44,6 +44,14 @@ her not hangi kaynağın niçin ilerlediğini söyler.
 Tazeleme notu (2026-12-26 · plandan kalkan Adım kodları): Tanı sicilinin tek bir yorum
 satırında, plandan kalkan Adımın kodu yerine aynı kuralı ölçen dosyanın kodu yazılmıştır.
 Hiçbir tanı, düzey ya da kod satırı değişmemiştir.
+
+Tazeleme notu (2026-12-26 · kanonun iki dili · IKD-DIL-A07): Founder'ın 2026-12-26
+tarihli iki dil hükmüyle DIL bölümünde DIL-1.9 maddesi doğmuş, DIL-1, DIL-1.1, DIL-1.2,
+DIL-1.6, MIM-1.2 ve MIM-3.4 maddelerinde yalnız yazım dilini anlatan cümleler buna
+uydurulmuştur. Kanon 163 maddeden 164 maddeye, Kural kümesi 125'ten 126'ya çıkmıştır;
+Karar sayısı ve tanı kimlikleri değişmemiştir. Kaynak mühürlerinden yalnız kanon demeti
+ilerlemiştir. Mühür bundan sonra dosyanın asıl Türkçe metninden alınır; Türkçe dosyada bu,
+dosyanın kendi özetidir ve öteki altı bölümün mührü bu yüzden aynı kalmıştır.
 
 Tazeleme notu (2026-12-26 · panelin editör sekmesi): Eklentiye panelin tamamını bir
 editör sekmesinde açan komut eklenmiştir. İki yerelleştirme kataloğuna yalnız bu komutun

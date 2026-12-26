@@ -103,6 +103,16 @@ test("iki kök tanıtım yüzü üretilen bölgede Gizlilik Politikası bölüm�
   }
 });
 
+test("IKD-DIL-A07: hiçbir kök belge dosyanın yalnız Türkçe yazılabildiğini söylemez / no root document says a file is always Turkish", () => {
+  const OLD = [/İngilizce eş anlamlı anahtar sözcükler/u, /yüzü bilinçle Türkçedir/u, /language surface is Turkish by design/u,
+    /English aliases for keywords/u, /file stays Turkish/u, /dosya her dilde Türkçe/u];
+  for (const path of ["README.md", "README.tr.md", "NEDIR.md", "KAVRAMLAR.md", "ROL-HARITASI.md", "urun/cekirdek/README.md", "urun/eklenti/README.md", "urun/eklenti/README.en.md"]) {
+    const text = readFileSync(join(KOK, path), "utf8");
+    for (const sentence of OLD) assert.doesNotMatch(text, sentence, path);
+  }
+  assert.match(readFileSync(join(KOK, "NEDIR.md"), "utf8"), /Dil iki dillidir: bir `\.sar` dosyası Türkçe ya da İngilizce yazılabilir/u);
+});
+
 test("belge üreticisinin kanon ölçümü resmi kanon ölçümüyle birebirdir", () => {
   // Sayı burada dondurulmaz: tek kaydı src/kanon-tutarlilik.ts içindeki KANON_SAYIMI, kayda
   // karşı tek nöbeti sinama/kanon-tutarlilik.test.ts içindedir (HST-MTR-A02). Bu sınama iki ölçümün aynı

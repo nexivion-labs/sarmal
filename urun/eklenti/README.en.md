@@ -25,9 +25,9 @@ Syntax highlighting and semantic coloring, an outline, folding, signature help, 
 
 The side panels make the plan visible. Roadmap lists phases, blocks and steps with their status, Mini Graph draws the dependency skeleton, Approvals collects the gates that wait for a decision, and Reminders and Observations carry the engine's watches in plain language. The status bar shows their counters, and when the type registry cannot be found it says plainly that the built-in base canon is in use. No fallback is silent.
 
-## One principle for the English window
+## English and Turkish
 
-Sarmal is a language with Turkish roots, and the extension keeps one simple rule for English users. A `.sar` file looks exactly the way it does in every other window: the file stays Turkish and nothing is painted over it. The interface, the diagnostics and the hover tips speak English, and they quote the real Turkish names found in your file, so what the message says is what you can search for in the source.
+Sarmal is a language with Turkish roots and two equal spellings. You can write a `.sar` file in English or in Turkish; both build the same tree, and a file keeps the language it is written in. The words you see are the real text of the file: nothing is painted over it. The diagnostics and the hover tips quote the names the way your file writes them, so what the message says is what you can search for in the source.
 
 ## Colors, MCP and privacy
 

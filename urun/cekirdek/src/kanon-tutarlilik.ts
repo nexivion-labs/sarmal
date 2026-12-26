@@ -62,6 +62,9 @@ import type { Deger, Dugum } from "./sozdizim.ts";
 //   2026-10-15 (BKM-OLG-A13 · Founder onayı): TIP-1.17 Profil tipi maddesi Kural
 //   olarak doğdu ve Kural kümesi yüz yirmi dörtten yüz yirmi beşe, kanon yüz
 //   altmış ikiden yüz altmış üçe çıktı; Karar sayısı değişmedi.
+//   2026-12-26 (IKD-DIL-A07 · Founder'ın iki dil hükmü): DIL-1.9 İki Dil, Tek Ağaç maddesi
+//   Kural olarak doğdu ve Kural kümesi yüz yirmi beşten yüz yirmi altıya, kanon yüz altmış
+//   üçten yüz altmış dörde çıktı; Karar sayısı değişmedi.
 
 /** Kanonun dondurulmuş sayımı: `yasa/kanon/` altındaki bölüm dosyası, Karar ve Kural sayısı. */
 export interface KanonSayimi {
@@ -76,7 +79,7 @@ export interface OlculenKanonSayimi extends KanonSayimi {
 }
 
 /** TEK KAYIT. Kanon meşru biçimde büyüdüğünde ya da küçüldüğünde yalnız burası değişir. */
-export const KANON_SAYIMI: KanonSayimi = { dosya: 8, karar: 38, kural: 125 };
+export const KANON_SAYIMI: KanonSayimi = { dosya: 8, karar: 38, kural: 126 };
 
 /** Kaydın depo köküne göre yeri; bulgu ve belge metinleri bu adresi verir. */
 export const KANON_SAYIMI_KAYDI = "urun/cekirdek/src/kanon-tutarlilik.ts";

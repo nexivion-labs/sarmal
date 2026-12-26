@@ -506,7 +506,7 @@ Ajan tarafında kapı ŞEF mekanizmasıdır. ŞEF bir Adımın konisini toplar, 
 
 ## Sınır
 
-Sarmal ${o.kanon.madde} maddelik bir kanonla ağır bir dildir ve bunu gizlemez; değeri üçüncü haftada, bir kararın gerekçesini ararken ya da drift yakalandığında hissedilir. Tatlı noktası uzun ömürlü, az kişiyle yürüyen, kararı yoğun ve işin çoğunu ajanların yaptığı projelerdir; büyük ekiplerin monorepolarında olgun araçlar vardır ve Sarmal ikinci bir gerçek kaynağı olur. Dilin yüzü bilinçle Türkçedir: anahtar sözcükler, tanılar ve kanon Türkçe yazılır, eklenti ile MCP metinleri iki dillidir; İngilizce eş anlamlı anahtar sözcükler ikinci sürümün kararıdır.
+Sarmal ${o.kanon.madde} maddelik bir kanonla ağır bir dildir ve bunu gizlemez; değeri üçüncü haftada, bir kararın gerekçesini ararken ya da drift yakalandığında hissedilir. Tatlı noktası uzun ömürlü, az kişiyle yürüyen, kararı yoğun ve işin çoğunu ajanların yaptığı projelerdir; büyük ekiplerin monorepolarında olgun araçlar vardır ve Sarmal ikinci bir gerçek kaynağı olur. Dil iki dillidir: bir \`.sar\` dosyası Türkçe ya da İngilizce yazılabilir, iki yazım aynı ağaca çıkar ve her dosya kendi dilini korur. Kanonun ve Sarmal deposunun kendi dili Türkçedir.
 
 Sarmal Apache-2.0 ile açıktır. Sarmal ile yönetilen ayrı bir kapalı ürün vardır; açık dilin belgesi o ürünün içeriğini taşımaz. Bu ayrım, açık dilin kendi etmenini yazma yeteneğini kapsamasına engel değildir: Etmen, Beceri, Tetikleyici ve sef açık araç zinciridir.`;
 }

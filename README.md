@@ -117,22 +117,22 @@ It is still not for a five-hundred-person monorepo; mature tools exist there and
 
 ## Reading Sarmal's Turkish names
 
-The language surface is Turkish by design: keywords, diagnostics, the canon, folder names and most code identifiers are written in Turkish, while the extension, the MCP tool texts and the main documents are bilingual. English aliases for keywords are a planned second-version decision. Until then, the two tables below are enough to read a `.sar` file and to find your way around the repository; the Turkish introduction carries the same tables.
+Sarmal is a bilingual language: a `.sar` file can be written in English or in Turkish, both spellings build the same tree, and a file keeps the language it is written in. This repository keeps its own files in Turkish: the plan, the canon, the folder names and most code identifiers. The two tables below are enough to read them and to find your way around; the Turkish introduction carries the same tables.
 
 | Turkish | English | Meaning |
 |---|---|---|
 | `Faz` | Phase | Time axis: a growth season; sibling phases run in order |
 | `Blok` | Block | Work axis: one vertical slice of work that keeps its identity across phases |
 | `Katman` | Layer | Technology axis: binds to a team or a technology |
-| `AltKatman` | Sublayer | Discipline axis: planning, coding, testing, review or security |
+| `AltKatman` | Sublayer | Department axis: planning, coding, testing, review or security |
 | `Adım` | Step | Flow: the smallest unit of work, one agent session |
 | `Meyve` | Fruit | The deliverable a Step produces, resolved to a file on disk |
 | `Kitaplık` · `Raf` | Library · Shelf | A branching folder and a leaf folder, declared before they exist |
 | `Karar` · `Kural` · `Kapı` | Decision · Rule · Gate | A recorded decision, a rule node and an acceptance gate |
 | `Etmen` · `Beceri` · `Tetikleyici` | Agent · Skill · Trigger | Who works, what it knows and when that knowledge applies |
 | `görev` · `kabul` · `sınır` | task · acceptance · boundary | What to do, how it is checked and what stays out of scope |
-| `bağımlı` · `referans` · `üretir` | depends on · reference · produces | The edges that carry order, rationale and delivery |
-| `durum` | status | `beklemede` waiting → `geliştirmede` in progress → `tamamlandı` done; also `bloklu` blocked |
+| `bağımlı` · `referans` · `üretir` | dependsOn · references · produces | The edges that carry order, rationale and delivery |
+| `durum` | status | `beklemede` pending → `geliştirmede` in-progress → `tamamlandı` done; also `bloklu` blocked |
 | `hata` · `uyarı` · `bilgi` | error · warning · info | The three levels of a diagnostic |
 
 | Folder | English | What lives there |
@@ -230,7 +230,7 @@ Sarmal's local parts collect no data: the engine runs on your machine, your plan
 
 ## Shelf map
 
-[`yasa/kanon/`](yasa/kanon/) is the only address of the canon: eight section files hold 163 unique articles, 38 Decisions and 125 Rules. [`oz/siniflama/`](oz/siniflama/) is the type system; [`ogreti/`](ogreti/) carries templates, examples and teaching surfaces; [`is/`](is/) is Sarmal's own plan, status record and reminders; [`urun/cekirdek/`](urun/cekirdek/) is the engine, CLI and MCP server, [`urun/eklenti/`](urun/eklenti/) the VS Code extension. Documents are derived reading surfaces, not a second canon.
+[`yasa/kanon/`](yasa/kanon/) is the only address of the canon: eight section files hold 164 unique articles, 38 Decisions and 126 Rules. [`oz/siniflama/`](oz/siniflama/) is the type system; [`ogreti/`](ogreti/) carries templates, examples and teaching surfaces; [`is/`](is/) is Sarmal's own plan, status record and reminders; [`urun/cekirdek/`](urun/cekirdek/) is the engine, CLI and MCP server, [`urun/eklenti/`](urun/eklenti/) the VS Code extension. Documents are derived reading surfaces, not a second canon.
 
 ## Learn
 
