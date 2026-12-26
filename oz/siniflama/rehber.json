@@ -4,7 +4,7 @@
   "ikiz": "oz/siniflama/kayit.json",
   "girisler": {
     "ÇalışmaAlanı": {
-      "tanim": "ÇalışmaAlanı (bahçe 🏡), tek bir tabanda birden çok Uygulama'yı (ağacı) paralel yetiştiren en üst konteynerdir. Tek auth, ortak yasa, ortak Blok/Etmen; her Uygulama ayrı ağaç ama aynı toprakta.",
+      "tanim": "ÇalışmaAlanı (bahçe 🏡), tek bir tabanda birden çok Uygulama'yı (ağacı) paralel yetiştiren en üst konteynerdir. Tek auth, ortak yasa, ortak Mekanizma/Etmen; her Uygulama ayrı ağaç ama aynı toprakta.",
       "yeri": "En tepede. İçinde Uygulama ve Proje sarar: **ÇalışmaAlanı** › Uygulama/Proje › …",
       "gorev": "Büyük işi tek noktadan yönetir — çok teknoloji, çok ekip, çok app'i ortak kurallarla birleştirir; kod-tabanlı `çağır` ile parçaları paylaştırır.",
       "ajan": "Ajanlara **ortak anayasa + ortak havuz** verir: tüm ajanlar aynı kurala uyar, işi birbirine bağlar.",
@@ -12,14 +12,14 @@
     },
     "Uygulama": {
       "tanim": "Uygulama (ağaç 🌳), ÇalışmaAlanı içinde yaşayan tek bir uygulamadır. Kendi kökü, gövdesi, dalları vardır ama bahçenin ortak yasasına tabidir.",
-      "yeri": "ÇalışmaAlanı altında, Proje ile aynı seviyede: ÇalışmaAlanı › **Uygulama** › Blok/Teknoloji/Ekran…",
+      "yeri": "ÇalışmaAlanı altında, Proje ile aynı seviyede: ÇalışmaAlanı › **Uygulama** › Faz/Teknoloji/Ekran…",
       "gorev": "Bir ürünü baştan sona tanımlar; başka Uygulama'larla ortak parçaları `çağır` ile paylaşır, kendine özgü kısmı ayrı tutar.",
       "ajan": "Ajana **bu ağacın sınırını** çizer: 'sen bu uygulamanın işiyle ilgilen' der.",
       "insan": "İnsana çok-app'i **paralel** geliştirme imkânı verir — biri diğerini bozmaz."
     },
     "Proje": {
       "tanim": "Proje (kök 🌱), tek bir ağacın üretken köküdür — Flutter'ın `main.dart`'ı gibi. Tüm hiyerarşiyi ve kuralları ANA olarak İLAN eder; bu ilan tanınmadan tek satır kod yazılmaz (Yapı-Önce: fiziksel yapı üretilmeden kanonik kökte ilan edilir).",
-      "yeri": "Ağacın en altında, her şeyi besleyen kök: **Proje** › Faz › Blok › Katman › Adım. Bu kanonik dizilişte rütbe atlamak serbesttir; küçük bir iş Faz ve Katman yazmadan da ilerleyebilir.",
+      "yeri": "Ağacın en altında, her şeyi besleyen kök: **Proje** › Faz › Blok › Katman › Adım. Katı rejimde hiçbir kademe atlanmaz ve Katman ile Adım arasında bir AltKatman durur; esnek rejimde Katman Adımları doğrudan da taşıyabilir.",
       "gorev": "Klasör hiyerarşisini + kullanılan teknolojileri + rafları ilan eder; sağlam kök = drift'siz dal.",
       "ajan": "Ajana **tek kaynak-gerçek** verir: 'yapı budur, buna göre üret' — tahmin yok.",
       "insan": "İnsana projenin **tek anayasa dosyasını** verir: her şey nereden başlar, nerede durur bellidir.",
@@ -31,9 +31,9 @@
       ]
     },
     "Blok": {
-      "tanim": "Blok (gövde 🪵), İŞ eksenidir — ayrı bir sınıf ya da dosya gibi yeniden kullanılabilen dikey iş dilimidir. En önemli özelliği şudur: **önyüz ve arkayüz adımlarını TEK çatı altında kavuşturur**; bir özellik hem önyüzü hem arkayüzüyle burada buluşur. Kimliği TEKİLDİR; mevsimler boyunca AYNI gövde büyür ve ileriki fazlarda `çağır BLK-X` ile sürer.",
-      "yeri": "Proje/Uygulama altında (zaman gerekiyorsa bir Faz onu sarar); içinde Katman sarar: Proje › Faz › **Blok** › Katman › Adım.",
-      "gorev": "Bir özelliği (ör. 'kimlik') uçtan uca toplar; farklı teknoloji katmanlarını (Flutter+FastAPI) tek kabul kapısında birleştirir; fazlar-arası sürekliliği `çağır` ile taşır.",
+      "tanim": "Blok (gövde 🪵), İŞ eksenidir — bir özelliği uçtan uca kapsayan dikey iş dilimidir. En önemli özelliği şudur: **önyüz ve arkayüz adımlarını TEK çatı altında kavuşturur**; bir özellik hem önyüzü hem arkayüzüyle burada buluşur. Kimliği TEKİLDİR ve tam olarak bir Fazın gövdesinde yaşar.",
+      "yeri": "Bir Fazın gövdesinde durur; içinde Katman sarar: Proje › Faz › **Blok** › Katman › Adım.",
+      "gorev": "Bir özelliği (ör. 'kimlik') uçtan uca toplar; farklı teknoloji katmanlarını (Flutter+FastAPI) tek kabul kapısında birleştirir.",
       "ajan": "Ajana **kavuşturma noktasını** verir: 'önyüz A05'e, arkayüz A05'e bakacak' — kenarlarla bağlar.",
       "insan": "İnsana bir özelliği **bir bütün** olarak gösterir: parçalar dağılmaz, bir gövdede toplanır.",
       "koken": [
@@ -45,7 +45,7 @@
     },
     "Faz": {
       "tanim": "Faz (mevsim/yıl halkası 🌀), ZAMAN eksenidir — projenin bir büyüme dönemidir. Zaman ağacın parçası değil BÜYÜME DÖNEMİDİR; halka, o mevsimde büyüyen her dalın odununu kapsar. Kardeş fazlar SIRALIDIR: sırayı motor türetir, çünkü bir fazın Adımları kendinden önceki fazın Kapısına örtük olarak bağımlıdır.",
-      "yeri": "Proje altında Blok'ları sarar: Proje › **Faz** › Blok › Katman › Adım. Küçük iş Faz yazmaz (rütbe-atlama serbest); AYNI Blok sonraki fazda `çağır` ile sürer.",
+      "yeri": "Proje altında Blok'ları sarar: Proje › **Faz** › Blok › Katman › Adım. Her Blok bir Fazın gövdesinde yaşar ve her Fazın kendi dosyası vardır.",
       "gorev": "Projeyi zaman dilimlerine böler. İşin boyutunu değil ZAMANI ayırır; kardeş fazlar arasındaki sırayı faz-sırası bekçisi motorda türetir.",
       "ajan": "Ajana **hangi dönemde** çalıştığını söyler: 'sen mvp fazındasın' — bağlamı o dönemin kapsamıyla sınırlar; önceki faz kapanmadan sonraki dönemin işine sızmayı (drift) engeller.",
       "insan": "İnsana projenin **yol haritasını** bir bakışta gösterir: hangi dönem bitti, hangisi büyüyor — mevsimler halinde okunur.",
@@ -58,7 +58,7 @@
     },
     "Katman": {
       "tanim": "Katman (dal 🌿), TEKNOLOJİ eksenidir — bir Blok'un içindeki teknoloji dilimidir: **önyüz · arkayüz · güvenlik · denetim**. Bir Takım ya da Teknoloji bağı bekler: dilin ve yığının kim olduğu Katman'da beyan edilir, beyan edilmezse katmansız-teknoloji bekçisi uyarır.",
-      "yeri": "Blok altında yaşar; içinde Adım (yaprak) ve AltKatman (ufak dal) taşır: Blok › **Katman** › (AltKatman) › Adım. Bir Blok altında birden çok Katman durur, çünkü her teknoloji dilimi ayrı bir daldır. Önerilen diziliş şudur: Adım'ı doğrudan taşımak yerine konu bazlı AltKatman modülleri sar. Doğrudan taşımak da geçerlidir; bilgi bekçisi bunu yalnız ölçer, ceza vermez. Kavuşum kuralı ise şudur: farklı Katmanların modülleri birbirine doğrudan değil Sözleşme üzerinden kavuşur, yani dikey dilim aynı sözleşmeye bağımlı modül çiftidir.",
+      "yeri": "Blok altında yaşar; içinde Adım (yaprak) ve AltKatman (ufak dal) taşır: Blok › **Katman** › (AltKatman) › Adım. Bir Blok altında birden çok Katman durur, çünkü her teknoloji dilimi ayrı bir daldır. Katı rejimde Adımlar her zaman bir AltKatman'ın altında durur. Esnek rejimde Katman onları doğrudan da taşıyabilir; motor bunu yalnız bilgi olarak söyler. Kavuşum kuralı ise şudur: farklı Katmanların modülleri birbirine doğrudan değil Sözleşme üzerinden kavuşur, yani dikey dilim aynı sözleşmeye bağımlı modül çiftidir.",
       "gorev": "Bloku teknoloji dilimlerine böler; ilişkili Adım'ları bir dalda toplar (ör. 'önyüz' katmanı tüm ekran adımlarını tutar). **1 Katman → çok Adım.** Takım bağı burada verilir — Adımlar dalın teknolojisini miras alır.",
       "ajan": "Ajana **dar bir bağlam konisi** verir: 'yalnız bu teknoloji diliminin adımlarıyla ilgilen'. Odağı daraltır, komşu katmana sızmayı (drift) engeller.",
       "insan": "İnsana **sindirilebilir harita** sunar: koca bloğu tek seferde değil, teknoloji dilimi dilimi görür; breadcrumb'da nerede olduğunu bir bakışta anlar.",
@@ -69,14 +69,14 @@
     },
     "AltKatman": {
       "tanim": "AltKatman (ufak dal 🌿) — DEPARTMAN eksenidir (MIM-1.5): her AltKatman planlama · kodlama · sınama · inceleme · güvenlik çekirdek beşlisinden tam olarak birini `departman:` alanıyla temsil eder. Yeni bir departman yalnız ÇalışmaAlanı örtüsünün katkılı enum genişletmesiyle eklenir; taban küme yerinde değiştirilemez. Alan adı tektir: `rol:` adı RBAC ve ajan rolüne rezervedir, AltKatman'da kullanılmaz.",
-      "yeri": "Katman altında yaşar; içinde Adım taşır: Katman › **AltKatman** › Adım. Katı rejimde her Katman→Adım yolu en az bir AltKatman'dan geçer (YAS-1.1); AltKatman zinciri derinleşirse derin-dal bilgi tanısı sorar (fren — ceza değil soru).",
+      "yeri": "Katman altında yaşar; içinde Adım taşır: Katman › **AltKatman** › Adım. Katı rejimde her Katman→Adım yolu en az bir AltKatman'dan geçer (YAS-1.1); AltKatman başka bir AltKatman'ı saramaz; motor bunu hata olarak bildirir.",
       "gorev": "Katman'ın işini görünür departman sorumluluklarına böler; teknoloji bağını KÖK Katman'dan MİRAS alır — kendi bağını beyan ETMEZ (katmansız-teknoloji bekçisi AltKatman'a bakmaz).",
       "ajan": "Ajana **daha da dar bir koni** verir: 'yalnız bu departmanın adımlarıyla ilgilen' — kabul sahipliği departmandan okunur; teknoloji bağını kök Katman'dan alır, yeniden sormaz.",
       "insan": "İnsana **departman haritası** sunar: aynı Katman'daki işlerin hangi sorumlulukta (planlama mı, kodlama mı, sınama mı) olduğunu adıyla söyler."
     },
     "Adım": {
       "tanim": "Adım (yaprak 🍃), AKIŞ eksenidir — ağacın en küçük iş birimidir, yani bölünemeyen tek görevdir. Ama basit bir satır değil, **zengin bir düğümdür**: içinde bir bağlam konisi taşır (görev · referans · kabul · dokunulmaz · bağımlılık · sınır).",
-      "yeri": "Katman altında, ağacın ucunda: Katman › **Adım**. Çocuk sarmaz (yaprak); ilişkileri kenarlarla kurar (`bağımlı`, `üretir`, `besler`, `referans`).",
+      "yeri": "AltKatman altında (esnek rejimde doğrudan Katman altında da), ağacın ucunda: Katman › AltKatman › **Adım**. Başka bir Adım sarmaz (yaprak); ilişkileri kenarlarla kurar (`bağımlı`, `üretir`, `besler`, `referans`).",
       "gorev": "Bir işi tam tanımlar: ne yapılacak (görev), hangi kaynaklarla (referans), ne zaman doğru sayılır (kabul), neye dokunulmaz, neye bağlı, nerede durur.",
       "ajan": "Ajana **doğrudan prompt kaynağıdır**: orkestratör bu koniyi okur, referansları zorla yükler, XML-tag'li bir prompt üretir → ajan tahmin etmeden, tam bağlamla üretir. Meyveyi (`üretir`) buradan doğurur.",
       "insan": "İnsana her işin **tam tarifini** verir: 'bu adım tam olarak ne, nasıl kabul edilir' — belirsizlik yok, drift yok.",
@@ -88,9 +88,9 @@
       ]
     },
     "Teknoloji": {
-      "tanim": "Teknoloji, bir stack'i (Flutter, FastAPI, PostgreSQL…) temsil eden widget'tır. `çağır KOD` ile getirilir; bir Adım ona `bağımlı` olunca 'bu adımın meyvesi bu dilde olacak' demektir.",
-      "yeri": "Proje/Uygulama altında ilan edilir; Adım'lar `bağımlı: FLUTTER` gibi kenarlarla ona bağlanır.",
-      "gorev": "Sarmal'ın dil-bağımsızlığını sağlar: aynı Türkçe niyet, `bağımlı`ya göre farklı teknolojiye çevrilir (Flutter→Dart, FastAPI→Python).",
+      "tanim": "Teknoloji, tek bir teknolojiyi (Flutter, FastAPI, PostgreSQL…) temsil eden düğümdür. Bir Katman ona `kullanır: TEK-FLUTTER` ile bağlanınca 'bu katmandaki adımların meyvesi bu dilde olacak' demektir.",
+      "yeri": "Proje/Uygulama altında ilan edilir; Katmanlar ona `kullanır: TEK-FLUTTER` ile bağlanır, bir Takım da onu `bağımlı:` listesinde sayar.",
+      "gorev": "Sarmal'ın dil-bağımsızlığını sağlar: aynı niyet, Katmanın Teknolojisine göre farklı bir dile çevrilir (Flutter→Dart, FastAPI→Python).",
       "ajan": "Ajana **hangi dilde yazacağını** söyler: çeviri tablosunu Teknoloji widget'ı taşır.",
       "insan": "İnsana teknoloji seçimini **tek yerde** verir: stack değişince niyet değil, sadece bağlanılan Teknoloji değişir."
     },
@@ -132,7 +132,7 @@
     "Kod": {
       "tanim": "Kod, üretilen kaynak koddur — ağacın MEYVESİ 🍎. Bir Adım'ın `üretir` kenarının hedefi; gerçek `.py/.dart/.ts` dosyası. Sarmal onu `.sar`'a çoğaltmaz, sadece niyetle bağlar; kod hedef dilinde, gerçek dosyada kalır.",
       "yeri": "Ürün ailesinde; `Adım ──üretir──▶ Kod`. Gerçek dosya çalışılan dizinde.",
-      "gorev": "Niyetin somut çıktısını temsil eder; Denetçi 'bu meyve var mı, spec'e uyuyor mu' diye denetler.",
+      "gorev": "Niyetin somut çıktısını temsil eder; motor, beyan edilen dosyanın gerçekten var olduğunu denetler.",
       "ajan": "Ajanın **ürettiği sonuç**: koniden aldığı bağlamla bunu yazar, Sınama kabul'e karşı doğrular.",
       "insan": "İnsana 'niyet gerçekten koda döndü mü'yü **izlenebilir** kılar: spec ↔ kod bağı kopmaz."
     },
@@ -356,17 +356,17 @@
     },
     "MCP": {
       "tanim": "MCP, bir MCP sunucusu düğümüdür: ajanların **denetimli araç erişim kapısıdır**. Ajan araca doğrudan değil bu denetimli geçitten ulaşır; geçidin sözleşmesi çalışma anında zorlanır.",
-      "yeri": "Teknoloji ailesinde; Adım'lara `bağımlı` kenarıyla bağlanır (bağımlılık tiplemesi).",
+      "yeri": "Teknoloji ailesinde, çoğunlukla bir Teknoloji'nin içinde durur; Etmen orada neyi kullanabileceğini `mcpİzinleri:` alanında söyler.",
       "gorev": "Dış yetenekleri (dosya, DB, API) ajana **kontrollü** açar: hangi araç, hangi izinle erişilebilir.",
       "ajan": "Ajana **güvenli eller** verir: yalnız izinli araçlara, izinli biçimde erişir — sınırsız erişim yok.",
       "insan": "İnsana **denetim** verir: ajanın neye dokunabildiği tek kapıdan yönetilir."
     },
     "Araç": {
       "tanim": "Araç, MCP-dışı bir dış araçtır (CLI/API): ajanın kullandığı harici yetenek (ör. `git`, bir REST servisi).",
-      "yeri": "Teknoloji ailesinde; Adım/Etmen'e `bağımlı` kenarıyla bağlanır.",
-      "gorev": "Dışarıdaki bir kabiliyeti ağaca tanıtır; adımların ona bağımlılığını görünür kılar.",
+      "yeri": "Teknoloji ailesinde, çoğunlukla bir Teknoloji'nin içinde durur; Etmen kullandığı araçları `araçlar:` alanında sayar.",
+      "gorev": "Dışarıdaki bir kabiliyeti ağaca tanıtır; projenin ona dayandığını görünür kılar.",
       "ajan": "Ajana **kullanabileceği aleti** tanıtır: hangi dış aracın mevcut olduğunu bilir.",
-      "insan": "İnsana **bağımlılık haritası** verir: hangi adım hangi dış araca dayanıyor, bellidir."
+      "insan": "İnsana **dış araç envanterini** verir: projenin nelere dayandığı bellidir."
     },
     "Model": {
       "tanim": "Model, bir AI-model kaydı/yönlendirmesidir (registry/routing): hangi işe hangi modelin koşacağını tanımlar.",
@@ -390,9 +390,9 @@
       "insan": "İnsana **somut çıktı** gösterir: adımın meyvesi olan ayar dosyası izlenebilir."
     },
     "Sözleşme": {
-      "tanim": "Sözleşme, önyüz+arkayüz+veritabanının AYNI şemaya üretildiği stack-nötr köprüdür (F-6). İki yüz: uç sözleşmesi `istek:/yanıt:(+hatalar:)` · veri sözleşmesi `alanlar:`. Alan tarifi kompakt: `eposta: \"metin · zorunlu · eposta-biçimi\"`. `sürüm:` zorunlu — sürüm artmadan kırıcı değişiklik = sözleşme-kırılması (Denetçi).",
+      "tanim": "Sözleşme, önyüz+arkayüz+veritabanının AYNI şemaya üretildiği stack-nötr köprüdür (F-6). İki yüz: uç sözleşmesi `istek:/yanıt:(+hatalar:)` · veri sözleşmesi `alanlar:`. Alan tarifi kompakt: `eposta: \"metin · zorunlu · eposta-biçimi\"`. `sürüm:` zorunlu — kırıcı bir değişiklik yeni bir sürüm ister.",
       "yeri": "Ürün ailesinde; genelde bir Blok'un kavuşturma noktasında `üretir` ile doğar.",
-      "gorev": "Tarafları sabitler: Uç `istek:/yanıt:` ile, Tablo `şema:` ile, Form `sözleşme:` ile bağlanır — uyumsuzluk `taraf-uyumsuz`, bağsızlık `askıda-sözleşme`. Şema değişirse üç taraf birden uyarılır; drift burada ölür.",
+      "gorev": "Tarafların anlaştığı şeyi sabitler: Uç ile Form ona `sözleşme:` ile, Tablo `şema:` ile bağlanır. Üçü de aynı şemayı okur, böylece tek yerdeki değişiklik hepsine ulaşır; `sözleşme:` alanında olmayan bir kod yazılırsa motor `kırık-referans` bildirir.",
       "ajan": "Ajana **uyulacak arayüzü** verir: ürettiği kod bu sözleşmeye uymalı — serbest uydurmaz.",
       "insan": "İnsana **kavuşturma garantisi** sağlar: önyüz ve arkayüz aynı sözleşmeye bakar."
     },
@@ -516,7 +516,7 @@
       "insan": "İnsana **canlı katalog** sunar: neyin var olduğunu, neyin nereye ait olduğunu tek kaynaktan görür."
     },
     "Hatırlatıcı": {
-      "tanim": "Hatırlatıcı, mekanik olarak tetiklenen ileri bağdır: durumu açık, tamamlandı ya da gereksiz olur; bir çapa taşır ve `hatırlat:` kenarıyla hedefine bağlanır. Çapa önem sırası şudur: mimari, adımdan belirgin biçimde önce gelir; adım yasa ve nitelikten, onlar da gelecekten önce gelir. Hedef aktifleştiğinde hatırlatıcı koniyle birlikte KENDİSİ gelir; hatırlatıcı açıkken hedef kapatılırsa kaçırılmış-hatırlatıcı HATASI doğar. Alınan ders şudur: tetik serbest metin olamaz.",
+      "tanim": "Hatırlatıcı, mekanik olarak tetiklenen ileri bağdır: durumu açık, kararlaştı, tamamlandı ya da gereksiz olur; bir çapa taşır ve `hatırlat:` kenarıyla hedefine bağlanır. Çapa önem sırası şudur: mimari, adımdan belirgin biçimde önce gelir; adım yasa ve nitelikten, onlar da gelecekten önce gelir. Hedef aktifleştiğinde hatırlatıcı koniyle birlikte KENDİSİ gelir; hedef tamamlanır ve hatırlatıcı açık kalırsa motor bunu ateşlemiş-hatırlatıcı tanısıyla bildirir. Hedef serbest metin değil bir koddur, böylece motor vaktin geldiğini görebilir.",
       "yeri": "Öz/meta düzleminde; henüz çözülmemiş referansları işaretler.",
       "gorev": "Gelecekte tamamlanacak bağları park eder; hedef doğunca bağlanmayı hatırlatır (yetim/kırık-bağ önleme).",
       "ajan": "Ajana **bekleyen işi** hatırlatır: 'şu düğüm gelince şunu bağla' — eksik unutulmaz.",
@@ -622,7 +622,7 @@
     },
     "KimlikPolitikası": {
       "tanim": "KimlikPolitikası, kimlik-doğrulama politikasıdır: jeton ömürleri, parola algoritması, kilitleme kuralları. Kimlik alanının sınırını KimlikKökü, dış sağlayıcıyı KimlikSağlayıcısı temsil eder; politika bu ikisiyle karıştırılmaz.",
-      "yeri": "arkayuz ailesinde; uygulama köküne bir kez ilan edilir, uçlar yetki: ile ona yaslanır.",
+      "yeri": "arkayuz ailesinde; bir KimlikKökü'nün içinde bir kez ilan edilir, uçlar yetki: ile ona yaslanır.",
       "gorev": "Güvenliğin sayılarını tek yerde toplar: 15dk erişim, 5 deneme, argon2id.",
       "ajan": "Ajana **güvenlik şartnamesi** verir: JWT/oturum tesisatını bu politikadan kurar.",
       "insan": "İnsana güvenlik kararlarını **denetlenebilir** kılar: politika dosyada, kodda gömülü değil."
@@ -721,7 +721,7 @@
     "Mevzuat": {
       "tanim": "Mevzuat, sistemin uymak zorunda olduğu DIŞ hukuki ya da düzenleyici normdur: KVKK, GDPR ve SOC2 gibi. Kuralın kendisi değil KAYNAĞIDIR; uygulaması Politika ve Adım tarafında yaşar. Dilin ilk resmî tip terfisidir: vitrinde bir tip ilanıyla doğdu, sonra kanona terfi etti.",
       "yeri": "Yasa ailesinde; `zorunluKılar:` kenarıyla Adım/Kapı/Politika'ya bağlanır.",
-      "gorev": "Hangi mevzuat hangi adımı bağlıyor — graf'tan sorgulanır; bağsız Mevzuat öksüz uyarısı alır.",
+      "gorev": "Hangi mevzuat hangi adımı bağlıyor — graf'tan sorgulanır; bağsız Mevzuat eksik-alan uyarısı alır.",
       "koken": [
         "F-7",
         "TIP-1",

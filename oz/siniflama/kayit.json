@@ -53,7 +53,7 @@
       "caprazRoller": [
         "plan"
       ],
-      "ne": "gövde — İŞ eksenidir; önyüz ve arkayüz adımlarını tek kimlik altında kavuşturur, fazlar arasında çağır kenarıyla sürer",
+      "ne": "gövde — İŞ eksenidir; önyüz ve arkayüz adımlarını tek kimlik altında kavuşturur ve tek bir Fazın gövdesinde yaşar",
       "koken": [
         "MIM-1",
         "MIM-1.2",
@@ -81,7 +81,7 @@
       "caprazRoller": [
         "plan"
       ],
-      "ne": "dal — TEKNOLOJİ eksenidir (önyüz · arkayüz · güvenlik gibi); bir Blok altında birden çok Katman yaşar ve her biri Takım bağı bekler",
+      "ne": "dal — TEKNOLOJİ eksenidir (önyüz · arkayüz · güvenlik gibi); bir Blok altında birden çok Katman yaşar ve her biri bir Takım ya da Teknoloji bağı bekler",
       "koken": [
         "MIM-1",
         "MIM-1.2",
@@ -95,7 +95,7 @@
       "caprazRoller": [
         "plan"
       ],
-      "ne": "ufak dal — DEPARTMAN ekseni (MIM-1.5): planlama·kodlama·sınama·inceleme·güvenlik çekirdek beşlisinden birini `departman:` alanıyla temsil eder; teknoloji bağını KÖK Katman'dan MİRAS alır, kendi bağ beyan etmez; AltKatman içinde AltKatman derin-dal freni alır"
+      "ne": "ufak dal — DEPARTMAN ekseni (MIM-1.5): planlama·kodlama·sınama·inceleme·güvenlik çekirdek beşlisinden birini `departman:` alanıyla temsil eder; teknoloji bağını KÖK Katman'dan MİRAS alır, kendi bağ beyan etmez; AltKatman başka bir AltKatmanı saramaz"
     },
     {
       "ad": "Adım",
@@ -235,7 +235,7 @@
     {
       "ad": "Mekanizma",
       "aile": "orkestrasyon",
-      "ne": "kesişen altyapı modülüdür (yönetişim · RBAC · telemetri · hız sınırı · denetim); BİR KEZ ilan edilir, birçok Adım ona referans verir ya da bağımlı olur; içeriği adımlara dağıtılmaz, tek kaynakta durur",
+      "ne": "kesişen altyapı modülüdür (yönetişim · RBAC · telemetri · hız sınırı · denetim); BİR KEZ ilan edilir, birçok Adım ona referans verir; içeriği adımlara dağıtılmaz, tek kaynakta durur",
       "koken": [
         "TIP-1.4",
         "DIL-3.1",
@@ -408,7 +408,7 @@
     {
       "ad": "Takım",
       "aile": "teknoloji",
-      "ne": "teknoloji takımı — bir arada benimsenen tutarlı yığın (bağımlı: üyeler); proje/etmen takımı bir bütün çağırır"
+      "ne": "takım — işi yürüten ekip; `bağımlı:` alanı çalıştığı teknolojileri ve kapsadığı takımları sayar, Katman kendi takımını `takım:` kenarıyla gösterir"
     },
     {
       "ad": "MCP",
@@ -729,7 +729,7 @@
     {
       "ad": "mevsim",
       "yon": "Blok -> Faz",
-      "ne": "zaman kenarı: Blok yürürlükteki mevsime kendi dosyasından bağlanır; yükleme çevrimi bu bağı Faz tarafına sanal çağır olarak normalize eder, böylece panel, karne ve fazsız-blok denetimi değişmeden iki yazımı da kapsar — çevrim TEK noktada yapılır",
+      "ne": "emekli yazım: Blok eskiden Fazını kendi dosyasından bu kenarla gösterirdi. Artık ikisini bağlamaz; Blok, Fazın gövdesine yazılır (motor faz-dışı-blok bildirir)",
       "koken": [
         "DIL-2",
         "TIP-2",
@@ -1021,8 +1021,8 @@
   "agacMetaforu": {
     "kök": "Proje/ANA",
     "mevsim": "Faz — yıl halkası 🌀 (ZAMAN ekseni: büyüme dönemidir; kardeş fazlar sıralıdır)",
-    "gövde": "Blok — İŞ (mevsimler boyunca AYNI gövde büyür; fazlar-arası çağır sürekliliği)",
-    "dal": "Katman — TEKNOLOJİ (Takım bağı bekler)",
+    "gövde": "Blok — İŞ (tek bir dikey dilim, bir Fazın gövdesinde)",
+    "dal": "Katman — TEKNOLOJİ (Takım ya da Teknoloji bağı bekler)",
     "yaprak": "Adım — AKIŞ",
     "meyve": "üretilen ürün (üretir → urun ailesi)",
     "bahçe": "ÇalışmaAlanı",
@@ -1471,7 +1471,7 @@
         "tarih",
         "dönüşTetikleyici"
       ],
-      "kural": "Çapası adım olan hatırlatıcıda `hatırlat:` KOD'u zorunludur; hedef Adım aktifleştiğinde hatırlatıcı onun konisiyle birlikte gelir ve hatırlatıcı açıkken hedefi kapatmak kaçırılmış-hatırlatıcı sayılır. Çapası adım dışında olanda (mimari · yasa · nitelik · gelecek) `dönüşTetikleyici:` zorunludur, çünkü hatırlatıcının hangi olayla canlanacağı yazılmalıdır. Çapa önem sırası şudur: mimari, adımdan belirgin biçimde önce gelir; adım yasa ve nitelikten, onlar da gelecekten önce gelir. Bu sıra öncelik alanından ayrıdır. Tamamlanan kayıt yerinde kalır, gereksiz olan silinir. Yaşam döngüsü açık, kararlaştı ve tamamlandı ya da gereksiz olarak ilerler; kararlaştı, işin zincire girdiği andır ve o anda `hatırlat:` Adım KOD'u zorunlu olur. Bunun üç meşru yolu vardır: hatırlatıcı mevcut bir Adıma eklenir, araya yeni bir Adım açılır ya da hedef zaten tamamlanmışsa kod aynı anda güncellenir.",
+      "kural": "Çapası adım olan hatırlatıcıda `hatırlat:` KOD'u zorunludur; hedef Adım aktifleştiğinde hatırlatıcı onun konisiyle birlikte gelir; Adım tamamlanır ve hatırlatıcı açık kalırsa motor bunu ateşlemiş-hatırlatıcı tanısıyla bildirir. Çapası adım dışında olanda (mimari · yasa · nitelik · gelecek) `dönüşTetikleyici:` zorunludur, çünkü hatırlatıcının hangi olayla canlanacağı yazılmalıdır. Çapa önem sırası şudur: mimari, adımdan belirgin biçimde önce gelir; adım yasa ve nitelikten, onlar da gelecekten önce gelir. Bu sıra öncelik alanından ayrıdır. Tamamlanan kayıt yerinde kalır, gereksiz olan silinir. Yaşam döngüsü açık, kararlaştı ve tamamlandı ya da gereksiz olarak ilerler; kararlaştı, işin zincire girdiği andır ve o anda `hatırlat:` Adım KOD'u zorunlu olur. Bunun üç meşru yolu vardır: hatırlatıcı mevcut bir Adıma eklenir, araya yeni bir Adım açılır ya da hedef zaten tamamlanmışsa kod aynı anda güncellenir.",
       "tür": {
         "tarih": "tarih"
       },
@@ -1710,7 +1710,7 @@
         "mevsim",
         "planlanmamış"
       ],
-      "kural": "mevsim: alanı, Blok'un yürürlükteki Faz'a kendi dosyasından kurduğu bağdır ve tek bir KOD taşır; yükleme çevrimi bu bağı sanal bir çağır kenarına normalize eder. Bir bağ tek yerde yazılır: aynı bağ hem burada hem de Faz'ın çağır listesinde yazılırsa çift-mevsim-kaydı uyarısı doğar. planlanmamış: alanı, tarih taahhüdü verilmemiş işin dürüst beyanıdır; değeri NEDEN metnidir ve boş yazılamaz, çünkü boş beyan beyan sayılmaz ve fazsız-blok bulgusu sürer.",
+      "kural": "Blok, Fazının gövdesinde yaşar. mevsim: alanı ile Fazın çağır listesi emeklidir: Bloku Faza bağlamaz ve motor ikisini de faz-dışı-blok tanısıyla bildirir. planlanmamış: alanı, henüz neden tarih verilmediğini söyler; boş metin gerekçe sayılmaz ve alan Fazın yerine geçmez, yani fazsız-blok hatası sürer.",
       "bolumZorunlu": [
         "Amaç",
         "Kapsam",
@@ -1780,10 +1780,10 @@
           "dayanak": "YAS-1",
           "tanı": "rejim-beyanı-eksik",
           "düzey": "hata",
-          "not": "Her Proje `rejim` alanını tam bir kez ve yalnız katı ya da esnek değeriyle beyan eder; CUE yıldızı bilinçli olarak konmadı, çünkü YAS-1 sessiz varsayılanı yasaklar. Motor zorlaması motor turunun tanı borcundadır; mevcut Proje bildirimlerinin beyana geçirilmesi proje-kod turunun göç kapsamıdır"
+          "not": "Her Proje `rejim` alanını tam bir kez ve yalnız katı ya da esnek değeriyle beyan eder; CUE yıldızı bilinçli olarak konmadı, çünkü YAS-1 sessiz varsayılanı yasaklar. Beyan yoksa ya da değer geçersizse motor rejim-beyanı-eksik bildirir"
         }
       },
-      "kural": "Rejim sözleşmesi (YAS-1 ailesi): katı rejimde her Katman→Adım sarma yolu en az bir AltKatman'dan geçer ve Katman'ın doğrudan Adım taşıması yasaktır (YAS-1.1 · zorlama tanısı katı-rejim-altkatman-eksik motor borcunda); yalnız esnek beyanlı küçük veya deneysel Projelerde Katman doğrudan Adım taşıyabilir ve bu izin AltKatman'ı yasaklamaz (YAS-1.2); rejim yalnız açık kullanıcı değişikliğiyle geçer, yapı otomatik sarılmaz, taşınmaz veya silinmez ve hedef rejime aykırı düğümler düzeltilene kadar görünür tanı taşır (YAS-1.3)",
+      "kural": "Rejim sözleşmesi (YAS-1 ailesi): katı rejimde her Katman→Adım sarma yolu en az bir AltKatman'dan geçer ve Katman'ın doğrudan Adım taşıması yasaktır (YAS-1.1 · motor katı-rejim-altkatman-eksik bildirir); yalnız esnek beyanlı küçük veya deneysel Projelerde Katman doğrudan Adım taşıyabilir ve bu izin AltKatman'ı yasaklamaz (YAS-1.2); rejim yalnız açık kullanıcı değişikliğiyle geçer, yapı otomatik sarılmaz, taşınmaz veya silinmez ve hedef rejime aykırı düğümler düzeltilene kadar görünür tanı taşır (YAS-1.3)",
       "not": "Görünürlük beyanı (Founder hükmü 2026-08-26): bir Proje yayımlanacaksa `açık`, kapalı kalacaksa `gizli` beyan eder; sözlük STR-3'ün açık-gizli sınırıyla aynıdır. Beyan zorunlu değildir ve yokluğunda proje AÇIK sayılır; sessiz varsayım burada nöbeti gevşetmez, sıkılaştırır. Açık-gizli sınır nöbeti bu beyanı okur, çünkü sınırın hangi yakasında olduğunu klasör adından çıkarmak iki yönden de yanlıştır: kapalı ürünün gerçek adı açık depoya yazılırsa ifşa olur, yazılmazsa nöbet kapalı tarafı kendi evinde haksız yere suçlar. Önek sicili (DIL-1.8): `önekler` listesi projenin düğüm kodu öneklerini tek yerde ilan eder; sicil beyan edildiği andan itibaren ilansız önekle doğan kod ve biçim dışı kod uyarı düzeyinde bildirilir, sicil beyan edilmemiş projede ise standart yürürlükte sayılmaz ve tanı doğmaz. `biçimMuafları` listesi standarttan önce doğmuş ve dokunulmaz kalan kodları adıyla, tire taşımayan bir öğe yazıldığında ise o önekin bütün kodlarını biçim tanısından muaf tutar."
     },
     "Orkestrasyon": {
@@ -1807,7 +1807,7 @@
       "tür": {
         "hedefTarih": "tarih"
       },
-      "kural": "Faz ZAMAN eksenidir; `hedefTarih` alanı fazın takvimini ISO biçiminde taşır. İçine Blok konan Faz tarih ister, tarihsiz kalırsa bulgu alır; geciken ve yaklaşan vadeleri motor nöbeti ölçer.",
+      "kural": "Faz ZAMAN eksenidir; `hedefTarih` alanı fazın takvimini ISO biçiminde taşır. Tarih güçlü tavsiyedir, zorunlu değildir. Tarih geçtiği hâlde Fazda açık Adım kaldıysa motor bunu mevsim-vadesi-geçti tanısıyla bildirir.",
       "koken": [
         "MIM-1",
         "MIM-1.2",
@@ -2429,7 +2429,7 @@
       "zorunlu": [
         "kod"
       ],
-      "kural": "Kimlik alanı sınırı (MIM-1.1 · ORK-5): tam olarak bir KimlikPolitikası kapsar ve sıfırdan çok KimlikSağlayıcısı sarar; ortak Auth kullanan Projeler bu kökü `kullanır` kenarıyla gösterir ve Proje kimlikleri birleşmez. Köksüz sağlayıcı ve kök dışı politika ihlaldir; motor zorlaması `auth-omurgası-ihlali` tanısıyla motor turunun borcundadır"
+      "kural": "Kimlik alanı sınırı (MIM-1.1 · ORK-5): tam olarak bir KimlikPolitikası kapsar ve sıfırdan çok KimlikSağlayıcısı sarar; ortak Auth kullanan Projeler bu kökü `kullanır` kenarıyla gösterir ve Proje kimlikleri birleşmez. Köksüz sağlayıcı ve kök dışı politika ihlaldir; motor ikisini de `auth-omurgası-ihlali` tanısıyla bildirir"
     },
     "KimlikSağlayıcısı": {
       "zorunlu": [
@@ -2479,7 +2479,7 @@
         "dosya (MIM-2.1: dosya-zorunlu türlerde proje kökü içinde çözülen somut yol — boş, proje dışı veya diskte karşılıksız yol teslim sayılmaz)",
         "ne"
       ],
-      "kural": "Meyve tam olarak bir Adımın `üretir` bağıyla doğar (MIM-2); Kod, Ekran, Uç ve Sözleşme türleri proje-içi `dosya` beyan eder (MIM-2.1), Karar, Onay ve dış-çıktı türleri kanonik muafiyet kataloğundadır (MIM-2.2) ve katalog dışı serbest muafiyet üretilemez. Üreticisiz Meyve zorlaması `üretimsiz-meyve` tanısıyla motor turunun borcundadır"
+      "kural": "Meyve tam olarak bir Adımın `üretir` bağıyla doğar (MIM-2); Kod, Ekran, Uç ve Sözleşme türleri proje-içi `dosya` beyan eder (MIM-2.1), Karar, Onay ve dış-çıktı türleri kanonik muafiyet kataloğundadır (MIM-2.2) ve katalog dışı serbest muafiyet üretilemez. Üreticisiz Meyveyi motor `üretimsiz-meyve` tanısıyla bildirir"
     },
     "Kuyruk": {
       "zorunlu": [
@@ -2779,7 +2779,7 @@
         "kod",
         "ad"
       ],
-      "kural": "Kanonik departman alan adı `departman:`dır (MIM-1.5); `rol:` adı RBAC ve ajan rolüne rezervedir ve AltKatman'da kullanılmaz — eski yazımdan sessiz dönüşüm yapılmaz, geçiş görünür raporla yürür. Teknoloji bağı KÖK Katman'da beyan edilir ve AltKatman miras alır (katmansız-teknoloji bekçisi AltKatman'a bakmaz); AltKatman{AltKatman} derin-dal bilgi tanısı alır (derinlik freni — ceza değil soru)",
+      "kural": "Kanonik departman alan adı `departman:`dır (MIM-1.5); `rol:` adı RBAC ve ajan rolüne rezervedir ve AltKatman'da kullanılmaz — eski yazımdan sessiz dönüşüm yapılmaz, geçiş görünür raporla yürür. Teknoloji bağı KÖK Katman'da beyan edilir ve AltKatman miras alır (katmansız-teknoloji bekçisi AltKatman'a bakmaz); AltKatman başka bir AltKatmanı saramaz, motor bunu mimari-bağı-ihlali hatasıyla bildirir",
       "enum": {
         "departman": [
           "planlama",

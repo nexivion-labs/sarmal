@@ -55,7 +55,7 @@ test("CDL-A06: karşılama kartı ve dil bağlamı iki düzyazı hanesini seçer
   const kartEn = ogretKarti(SNF, "en");
   assert.match(kartTr, /^🚪 SARMAL KARŞILAMA KARTI/u);
   assert.match(kartEn, /^🚪 Sarmal WELCOME CARD/u);
-  assert.match(kartEn, /🌀 Phase — .*TIME axis/u, "tip adı ve açıklaması İngilizce olmalı");
+  assert.match(kartEn, /🌀 Phase — .*stands for TIME/u, "tip adı ve açıklaması İngilizce olmalı");
   assert.match(kartEn, /Step → task\|acceptance\|produces/u, "zorunlu kenar adları İngilizce olmalı");
   assert.match(kartEn, /\(diagnostic: step-without-cone\)/u, "tanı kimliği İngilizce yüzüyle anılmalı");
 
@@ -63,7 +63,7 @@ test("CDL-A06: karşılama kartı ve dil bağlamı iki düzyazı hanesini seçer
   const baglamEn = dilBaglami("2026-08-02", "en");
   assert.match(baglamTr, /^# Sarmal Dil Bağlamı/u);
   assert.match(baglamEn, /^# Sarmal Language Context/u);
-  assert.match(baglamEn, /\*\*Phase\*\* — a season or a year-ring/u, "tip kanonu İngilizce adla derlenmeli");
+  assert.match(baglamEn, /\*\*Phase\*\* — a season, like a year ring/u, "tip kanonu İngilizce adla derlenmeli");
   assert.match(baglamEn, /\*\*dependsOn\*\* \(A->B\) — A depends on B/u, "kenar kanonu İngilizce adla derlenmeli");
   assert.match(baglamEn, /\*\*season\*\* \(Block -> Phase\)/u, "kenarın yönündeki tip adları da İngilizce olmalı");
   assert.match(baglamEn, /The `footprint:` convention.*The `footprint:` field/u, "şema kuralı alanı İngilizce adla anmalı");

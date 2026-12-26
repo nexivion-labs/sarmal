@@ -139,6 +139,7 @@ function valueTokenWord(field: string, value: string, lang: CiktiDili): string {
 
 function ingilizceCogul(ad: string): string {
   if (/[^aeiou]y$/u.test(ad)) return `${ad.slice(0, -1)}ies`;
+  if (ad.endsWith("f")) return `${ad.slice(0, -1)}ves`;   // Shelf → Shelves
   return /(?:s|sh|ch|x)$/u.test(ad) ? `${ad}es` : `${ad}s`;
 }
 

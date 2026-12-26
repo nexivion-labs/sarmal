@@ -61,6 +61,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             Kod( kod: KOD-SOZCUK-URET, dosya: "urun/cekirdek/src/vocabulary-generate.ts", ne: "🍎 Sözcük verisini dil sözlüğünden üreten araç; ikinci koşusu tek bayt değiştirmez" ),
             Kod( kod: KOD-SOZCUK-ARAMA, dosya: "urun/cekirdek/src/vocabulary.ts", ne: "🍎 Bir sözcüğün karşılığını rolüne göre bulan arama işlevleri" ),
             Kod( kod: KOD-KARISIK-DIL, dosya: "urun/cekirdek/src/mixed-language.ts", ne: "🍎 Bir metinde öteki dilden kalan sözcükleri sayan ölçer" ),
+            Kod( kod: KOD-SNM-SOZLUK-METNI, dosya: "urun/cekirdek/sinama/dictionary-texts.test.ts", ne: "🍎 Sözlükteki ve tip rehberindeki cümlelerin yaşayan tanıyı andığını ölçer" ),
             Kod( kod: KOD-SNM-SOZCUK, dosya: "urun/cekirdek/sinama/vocabulary.test.ts", ne: "🍎 Sözlüğün iki yönde tam ve çakışmasız olduğunu ölçer" )
           ],
           ne: "📖 Dilin her sözcüğünün tek bir kaynakta Türkçe ve İngilizce karşılığıyla durması. Bugünkü sözlükte eksik alanlar, iki Türkçe sözcüğe verilmiş aynı İngilizce karşılık ve bulunamayan durum değerleri vardır; motor, editör ve dönüştürücü ancak eksiksiz bir sözlük üzerine kurulabilir." ) {

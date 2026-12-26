@@ -95,8 +95,8 @@ test("ad jetonu: kaynak kipi dosyadaki adı, çeviri kipi sözlüğün karşıl�
 test("ad jetonu: eklentinin okuduğu kip dosyadaki adı, varsayılan kip MCP yüzünü korur", () => {
   const kaynak = sozlukDuzYazisi("widgetNe", "Adım", "yaprak", "en", "kaynak");
   const ceviri = sozlukDuzYazisi("widgetNe", "Adım", "yaprak", "en");
-  assert.match(kaynak, /`bağımlı: \[CODE\]`/u);
-  assert.match(ceviri, /`dependsOn: \[CODE\]`/u);
+  assert.match(kaynak, /`bağımlı: \[ID\]`/u);
+  assert.match(ceviri, /`dependsOn: \[ID\]`/u);
   assert.equal(sozlukDuzYazisi("widgetNe", "Adım", "yaprak", "tr", "kaynak"), "yaprak", "Türkçe yüz kanonun kendi metnidir");
   assert.deepEqual(ingilizceYuzKusurlari(kaynak), []);
 });

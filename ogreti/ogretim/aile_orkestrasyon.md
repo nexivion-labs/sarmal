@@ -3,7 +3,7 @@
 
 Bu aile kanonik sınıflama kaydında şöyle tanımlanır: yönetir (işletim: şablon·politika·akış·kanca). Ailede 7 tip yaşar.
 
-Bu kartın olgusal bölgeleri kanonik sınıflama kaydından üretilmiştir: oz/siniflama/kayit.json · mühür: f82e3071
+Bu kartın olgusal bölgeleri kanonik sınıflama kaydından üretilmiştir: oz/siniflama/kayit.json · mühür: 98cdcaff
 
 Anlatı bölgesi elle yazılır ve üreteç o bölgenin sınırını geçmez. Kartı tazelemek için depo kökünde `node urun/arac/ogretim-uret.ts` çalıştırılır.
 <!-- /SARMAL:KART_KUNYESI -->
@@ -30,7 +30,7 @@ Aşağıdaki iki tablo makine envanteridir. Elle yapılan düzenleme bir sonraki
 | 🔁 Döngü | tekrarlayan iştir: tetik ile döner, koşar zincirini işletir ve durunca ya da turLimiti ile DURUR; çıkışı olmayan döngü yazılamaz | kod · tetik · koşar |
 | 🎼 İşAkışı | aşamalı iş akışı tanımı (workflow) | kod · ne |
 | 🎼 Kanca | yaşam-döngüsü kancası (önce/sonra/hata); zorlama motoru | kod · evre · ne |
-| 🎼 Mekanizma | kesişen altyapı modülüdür (yönetişim · RBAC · telemetri · hız sınırı · denetim); BİR KEZ ilan edilir, birçok Adım ona referans verir ya da bağımlı olur; içeriği adımlara dağıtılmaz, tek kaynakta durur | kod |
+| 🎼 Mekanizma | kesişen altyapı modülüdür (yönetişim · RBAC · telemetri · hız sınırı · denetim); BİR KEZ ilan edilir, birçok Adım ona referans verir; içeriği adımlara dağıtılmaz, tek kaynakta durur | kod |
 | 🎼 Orkestrasyon | etmen havuzunu yönetir; Adım'dan istem üretip çalışma anında dağıtır | kod |
 | 🎼 Politika | işletim politikası / anti-desen (POL) | kod · alan · ne |
 | 🎼 Şablon | ajana verilecek bağlam/prompt formatı (yeni — CAT-0 TPL deseni) | kod · ne |

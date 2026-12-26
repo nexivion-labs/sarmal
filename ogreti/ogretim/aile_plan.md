@@ -3,7 +3,7 @@
 
 Bu aile kanonik sınıflama kaydında şöyle tanımlanır: içerir (containment) — omurga. Ailede 7 tip yaşar.
 
-Bu kartın olgusal bölgeleri kanonik sınıflama kaydından üretilmiştir: oz/siniflama/kayit.json · mühür: f82e3071
+Bu kartın olgusal bölgeleri kanonik sınıflama kaydından üretilmiştir: oz/siniflama/kayit.json · mühür: 98cdcaff
 
 Anlatı bölgesi elle yazılır ve üreteç o bölgenin sınırını geçmez. Kartı tazelemek için depo kökünde `node urun/arac/ogretim-uret.ts` çalıştırılır.
 <!-- /SARMAL:KART_KUNYESI -->
@@ -28,12 +28,12 @@ Aşağıdaki iki tablo makine envanteridir. Elle yapılan düzenleme bir sonraki
 | Tip | Ne | Zorunlu alanlar |
 |---|---|---|
 | 🍃 Adım | yaprak — en küçük iş birimidir ve koni alanlarını taşır (görev · referans · kabul · dokunulmaz · bağımlı · sınır); bağımlılık MEKANİKTİR, yalnız bağımlı: [KOD] kenarıyla yazılır | kod |
-| ☘️ AltKatman | ufak dal — DEPARTMAN ekseni (MIM-1.5): planlama·kodlama·sınama·inceleme·güvenlik çekirdek beşlisinden birini `departman:` alanıyla temsil eder; teknoloji bağını KÖK Katman'dan MİRAS alır, kendi bağ beyan etmez; AltKatman içinde AltKatman derin-dal freni alır | kod · ad |
-| 🪵 Blok | gövde — İŞ eksenidir; önyüz ve arkayüz adımlarını tek kimlik altında kavuşturur, fazlar arasında çağır kenarıyla sürer | kod |
+| ☘️ AltKatman | ufak dal — DEPARTMAN ekseni (MIM-1.5): planlama·kodlama·sınama·inceleme·güvenlik çekirdek beşlisinden birini `departman:` alanıyla temsil eder; teknoloji bağını KÖK Katman'dan MİRAS alır, kendi bağ beyan etmez; AltKatman başka bir AltKatmanı saramaz | kod · ad |
+| 🪵 Blok | gövde — İŞ eksenidir; önyüz ve arkayüz adımlarını tek kimlik altında kavuşturur ve tek bir Fazın gövdesinde yaşar | kod |
 | 🌀 Faz | mevsim ya da yıl halkası — ZAMAN eksenidir; Blok'ları sarar ve kardeş fazlar sıralıdır, sırayı motor türetir | kod · ad |
 | 🌳 Gereksinim | istenen özellik / user-story (REQ) | kod · ne |
 | 🚪 Kapı | kabul/geçit — bir aşamayı doğrulayıp geçiren kapı (GATE) | kod · kabul |
-| 🌿 Katman | dal — TEKNOLOJİ eksenidir (önyüz · arkayüz · güvenlik gibi); bir Blok altında birden çok Katman yaşar ve her biri Takım bağı bekler | kod · ad |
+| 🌿 Katman | dal — TEKNOLOJİ eksenidir (önyüz · arkayüz · güvenlik gibi); bir Blok altında birden çok Katman yaşar ve her biri bir Takım ya da Teknoloji bağı bekler | kod · ad |
 
 ### İzinli sarma ilişkileri
 
