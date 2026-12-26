@@ -72,6 +72,27 @@ test("değer sütunu çeviriden sonra da hizalıdır / a value column stays alig
 `);
 });
 
+test("gövde parametrelerin sütununda sürüyorsa sütun bölünmez / a column goes on from the parameters into the body", () => {
+  // Son satır dosyayı biçimleyicinin biçiminden çıkarır. / The last line keeps the file out of the form of the formatter.
+  const source = `Adım( kod: A,
+  üretir: [ X ],
+  ne:     "b" ) {
+  görev:  "c"
+  kabul:  "d"
+}
+   Adım( kod: B, ne: "x" )
+`;
+  assert.equal(english(source), `Step( id: A,
+  produces:   [ X ],
+  what:       "b" ) {
+  task:       "c"
+  acceptance: "d"
+}
+   Step( id: B, what: "x" )
+`);
+  assert.equal(english('Adım( kod: A,\n  ne:    "b" ) {\n  görev: "c"\n}\n   Adım( kod: B, ne: "x" )\n'), 'Step( id: A,\n  what: "b" ) {\n  task: "c"\n}\n   Step( id: B, what: "x" )\n');
+});
+
 test("tek boşlukla yazılmış alanlar hizalanmaz / fields written with one space are left alone", () => {
   const source = `Adım( kod: A,
       ne: "x",
@@ -244,7 +265,13 @@ test("deponun her .sar dosyası İngilizceye çevrilip geri döner / every .sar 
   const root = fileURLToPath(new URL("../../../", import.meta.url));
   const files = execFileSync("git", ["-C", root, "ls-files", "-z", "*.sar"], { encoding: "utf8" }).split("\0").filter(Boolean);
   const inexact: string[] = [];
-  let read = 0;
+  let read = 0, columns = 0;
+  const broken: string[] = [];
+  // Alt alta aynı girintide ve aynı değer sütununda duran iki alan, biri birden çok boşlukla. / Two neighbouring fields that share a value column on purpose.
+  const cell = (line: string): { indent: number; pad: number; column: number } | undefined => {
+    const m = /^(\s*)[\p{L}_][\p{L}\p{N}_]*:( *)\S/u.exec(line);
+    return m ? { indent: m[1]!.length, pad: m[2]!.length, column: m[0].length } : undefined;
+  };
   const normal = (text: string): boolean => bicimle(text, "\n").trimEnd() === text.trimEnd();
   for (const file of files) {
     const source = readFileSync(root + file, "utf8");
@@ -263,3 +290,12 @@ test("deponun her .sar dosyası İngilizceye çevrilip geri döner / every .sar 
   assert.ok(read > 100, `yalnız ${read} dosya okundu`);
   assert.ok(inexact.length <= read * 0.05, `boşluğu birebir dönmeyen dosya arttı / more inexact files: ${inexact.join(", ")}`);
 });
+    const cells = a.map(cell), next = t.text.split("\n").map(cell);
+    for (let i = 1; i < cells.length; i++) {
+      const [x, y] = [cells[i - 1], cells[i]];
+      if (!x || !y || x.indent !== y.indent || x.column !== y.column || (x.pad === 1 && y.pad === 1)) continue;
+      columns++;
+      if (next[i - 1]?.column !== next[i]?.column) broken.push(`${file}:${i + 1}`);
+    }
+  assert.ok(columns > 500, `yalnız ${columns} sütun çifti ölçüldü`);
+  assert.deepEqual(broken, [], "değer sütunu bozuldu / a value column broke");

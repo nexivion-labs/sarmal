@@ -237,12 +237,17 @@ function opensBracket(before: string): boolean {
   return before[i] === "(" || before[i] === "{";
 }
 
-/** Aynı sütunda başlayan ve satırını ya da ayracını açan alanlar birlikte bir kümedir. / Fields of one list that start in one column form a group. */
+/**
+ * Aynı sütunda başlayan ve satırını ya da ayracını açan alanlar birlikte bir kümedir. Bir düğümün parametreleri ile
+ * gövdesi tek listedir: `ne: "…" ) {` satırından sonra gövde aynı sütunda sürebilir.
+ * Fields of one list that start in one column form a group. The parameters and the body of a node are one list,
+ * because the body may go on in the same column after a line like `what: "…" ) {`.
+ */
 function fieldGroups(roots: readonly Dugum[], lines: readonly string[]): Param[][] {
   const groups: Param[][] = [];
-  const list = (params: readonly Param[]): void => {
+  const list = (...lists: (readonly Param[])[]): void => {
     const byColumn = new Map<number, Param[]>();
-    params.forEach((p, i) => {
+    for (const params of lists) params.forEach((p, i) => {
       const line = lines[p.satir - 1]!, before = line.slice(0, p.sutun - 1);
       if (line[p.sutun - 1] === "-") return;                     // --> KOD
       if (/^\s*$/u.test(before) || (i === 0 && opensBracket(before))) push(byColumn, p.sutun, p);
@@ -257,8 +262,7 @@ function fieldGroups(roots: readonly Dugum[], lines: readonly string[]): Param[]
     if (d.sag) value(d.sag);
   };
   const node = (n: Dugum): void => {
-    list(n.parametreler);
-    list(n.ozellikler);
+    list(n.parametreler, n.ozellikler);
     for (const p of [...n.parametreler, ...n.ozellikler]) value(p.deger);
     n.cocuklar.forEach(node);
   };
