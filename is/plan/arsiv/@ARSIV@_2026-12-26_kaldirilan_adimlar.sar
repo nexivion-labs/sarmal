@@ -1,0 +1,28 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// is/plan/arsiv/@ARSIV@_2026-12-26_kaldirilan_adimlar.sar — Plandan Kalkan Adımlar
+//
+//   NEDEN: Founder 2026-12-26 tarihinde plandaki eski ve yanlış Adımların
+//   kaldırılmasını istemiştir. Açık seksen üç Adım tek tek koda ve kayıtlara
+//   karşı ölçülmüş, bir bölümü plandan çıkmıştır. Bu kayıt yalnız ne olduğunu söyler:
+//   düşen Adımın işi yapılmayacaktır, birleşen Adımın işi yazılı Adımda sürer.
+//   Adımların eski tam metni git tarihçesinde, e39462c işlemesindedir.
+//
+//   MÜHÜR: dosya adındaki arşiv mührü (MIM-3.4) bu kaydı canlı plandan ayırır;
+//   motor dosyayı okumaz ve buradaki kodlar bir daha kullanılmaz.
+// ═══════════════════════════════════════════════════════════════════════════
+
+-->|
+# Plandan Kalkan Adımlar · 2026-12-26
+
+| Kod | Ad | Ne oldu | Neden | İçeriği nerede |
+|---|---|---|---|---|
+| KPR-MDL-A02 | Desenlerin Yapısal Okunması | düştü | Ne zaman kullanılacağı ve anti desen, Beceri tipinin zorunlu alanlarıdır; işin geri kalanı üreticinin göreviydi | KPR-URT-A01 |
+| KPR-OKU-A02 | Bellek Gizlilik Nöbeti | birleşti | Gizlilik nöbeti okuyucudan sonra gelirse okuyucu korumasız yayımlanabilir | KPR-OKU-A01 |
+| KPR-OKU-A03 | Sapma Nöbeti | birleşti | Biçim değişikliğinde durmak okuyucunun, elle değiştirilen dosyayı bildirmek üreticinin işidir | KPR-OKU-A01 ve KPR-URT-A01 |
+| KPR-SHP-A01 | Dış Düğümün Sahiplenilmesi | düştü | Geri alınamaz bir akıştır ve ölçülmüş bir talebi yoktur; kendi kartlarından üretim onu gerektirmez | HTR-KOPRU-SONRAKI-KAPSAM |
+| KPR-URT-A02 | Takılabilir Seçim Arayüzü | birleşti | Üreticinin tek bir parametresidir, ayrı bir Adım istemez | KPR-URT-A01 |
+| KPR-ARC-A01 | Öteki Araçların Biçim Ölçümü | düştü | Bugün ölçülen biçim, adaptör yazılana kadar bayatlar | HTR-KOPRU-SONRAKI-KAPSAM |
+| KPR-ARC-A02 | Öteki Araçların Okuma Adaptörleri | düştü | Okuyucu bir veri tablosuyla yazıldığında öteki araçlar yeni satırlardır ve o gün tek Adım olarak planlanır | HTR-KOPRU-SONRAKI-KAPSAM |
+|<--
+Veri( kod: VR-KALDIRILAN-ADIMLAR,
+  ne: "🗄️ 2026-12-26 plan onarımında plandan kalkan Adımların kaydı: kod, ad, ne olduğu, nedeni ve içeriğinin nerede sürdüğü" )

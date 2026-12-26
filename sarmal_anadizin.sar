@@ -89,6 +89,7 @@ Proje( kod: PRJ-SARMAL, ad: "Sarmal", rejim: katı, görünürlük: açık,
     // Fazın dosyasında durur ve tarih yine repoda kalır.
     // Eski anadizinde ilanlı iki rafın karşılığı (GOC-A08 yedinci küme, 2026-08-25): mekanizma
     // ilanları ile göç kanıtları alt raf olarak sürer; ilansız gövde sıfır ölçütü korunur.
+    Raf( kod: RAF-IS-PLAN-ARSIV, yol: "plan/arsiv/", ne: "plandan kalkan Adımların mühürlü kaydı: ne olduğu, nedeni ve içeriğinin nerede sürdüğü (2026-12-26)" )
     Raf( kod: RAF-IS-PLAN-MEKANIZMA, yol: "plan/mekanizma/", ne: "kesişen altyapı ilanları: ŞEF mekanizması" )
     Raf( kod: RAF-IS-DURUM, yol: "durum/", ne: "tek yetkili durum ve devir kaydı" )
     Raf( kod: RAF-IS-NITELIK, yol: "nitelik/", ne: "nitelik kayıtları: siciller, ölçümler ve kabul kanıtları" )

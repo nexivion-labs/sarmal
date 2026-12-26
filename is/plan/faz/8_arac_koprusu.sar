@@ -1,0 +1,182 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// is/plan/faz/8_arac_koprusu.sar — FAZ-2027-KOPRU · Araç Köprüsü Mevsimi
+//
+//   HÜKÜM (Founder · 2026-10-25): Sarmal, hangi yapay zekâ aracı kullanılırsa
+//   kullanılsın o aracın beceri (skill), alt ajan, kanca ve bellek dosyalarını
+//   tanımalı, kendi Etmen, Beceri, Yetenek, Tetikleyici, Kanca ve Bellek
+//   düğümleriyle eşleştirmeli ve bunları bir otomasyon panelinde göstermelidir.
+//   Desenler ve anti-desenler bu eşleşmenin parçasıdır.
+//
+//   SINIR (Founder onayı · 2026-10-25): köprünün tesisatı açıktır, içerik ve
+//   seçim politikası açık çekirdeğin dışında kalır. Dosya biçimi bilgisi, okuma
+//   adaptörü, eşleşme denetimi, panel ve genel üretici bu depoda yaşar. Hangi
+//   becerinin hangi köke ineceğine karar veren gelişmiş politika ve beceri
+//   içerikleri açık çekirdeğe bağımlılık olarak girmez; çekirdek yalnız
+//   takılabilir bir seçim parametresi ve yalın bir varsayılan taşır (STR-3).
+//
+//   SIRA: tahminle adaptör yazılmaz, önce biçim ölçülür; önce okunur, sonra
+//   üretilir; önce tek araç (Claude Code) baştan sona çalışır. Kanca üretilmez:
+//   kanca çalıştırılabilir bir komuttur ve makine yolu taşır; ilk sürümde yalnız
+//   okunur.
+//
+//   KÜÇÜLTME (2026-12-26): Faz, dosyasıyla birlikte yeni adını ve sırasını aldı ve
+//   on iki Adımdan beşe indi. Dışarıdan gelen becerinin sahiplenilmesi ile Codex,
+//   Gemini ve Cursor'a genişleme plandan çıktı, çünkü ikisi de önce ilk aracın
+//   çalıştığının görülmesini ister; HTR-KOPRU-SONRAKI-KAPSAM ikisini hatırlatır.
+// ═══════════════════════════════════════════════════════════════════════════
+
+Faz( kod: FAZ-2027-KOPRU, ad: "Araç Köprüsü Mevsimi", hedefTarih: "2027-05-31",
+  ne: "🌀 Sarmal'ın yapay zekâ araçlarının beceri, ajan, kanca ve bellek dosyalarını tanıdığı, kendi düğümleriyle eşleştirdiği ve gösterdiği mevsim" ) {
+
+  -->|
+  ## Amaç
+  Köprünün tahminle değil ölçülmüş biçimle yazılmasıdır. Claude Code'un dosya
+  biçimleri resmî belgeden ve gerçek bir makineden ölçülür, sonra envanterdeki bir
+  öğenin hangi bilgileri taşıyacağı yazılır.
+
+  ## Kapsam
+  Kapsar: Claude Code biçim ölçümü, kişisel veri taşımayan örnek dosyalar ve
+  envanter öğesinin kayıt sözleşmesi. Kapsamaz: okuma kodu, tip şemasına yeni alan
+  ve öteki araçların ölçümü.
+
+  ## Sonuç
+  Blok kapandığında her dosya türü için alan listesi, konum listesi ve kaynak
+  belge adresi kayıttadır; örnek dosyalar depodadır ve kişisel veri taşımaz;
+  envanter öğesinin sözleşmesi yazılıdır.
+  |<--
+  Blok( kod: BLK-KPR-MODEL, ad: "Biçim ve Sözleşme",
+    ne: "📏 Araç dosyalarının gerçek biçiminin ölçülmesi ve envanter öğesinin tanımlanması" ) {
+
+    Katman( kod: KPR-MDL, takım: [ TAKIM-CEKIRDEK ], ad: "Biçim Ölçümü ve Sözleşme",
+      ne: "Claude Code dosya biçimlerinin ölçümü, örnek dosyalar ve kayıt sözleşmesi" ) {
+
+      AltKatman( kod: ALT-KPR-MDL, departman: planlama, ad: "Ölçüm ve Tanım",
+        ne: "☘️ Biçimin belgeden ve makineden ölçülmesi, sözleşmenin yazılması" ) {
+
+        Adım( kod: KPR-OLC-A01, ad: "Claude Code Biçimlerinin Ölçümü", durum: beklemede, öncelik: p1, bağımlı: [],
+          ne: "📏 Claude Code'un skill, alt ajan, kanca, bellek ve kural dosyalarının alanlarının ve konumlarının ölçülmesi" ) {
+          görev: [
+            "Claude Code'un resmî belgesinden skill (SKILL.md ön bölümü ve klasör düzeni), alt ajan dosyası, kanca ayarı, bellek ve kural dosyalarının alanlarını ve proje, kullanıcı ve eklenti konumlarını çıkar; her bilginin belge adresini yaz.",
+            "Aynı biçimleri gerçek bir makinede yalnız okuyarak doğrula; kişisel içerik okunmaz, yalnız alan adları ve konumlar not edilir.",
+            "Ölçülen her tür için kişisel veri taşımayan sentetik bir örnek dosya üret ve fikstür korpusu olarak dondur; korpus ölçüldüğü araç sürümünü taşır."
+          ]
+          kabul: [
+            "Her dosya türü için alan listesi, konum listesi ve kaynak belge adresi kayıttadır.",
+            "Fikstür korpusu depodadır ve hiçbir dosyası kişi, müşteri ya da makine yolu taşımaz; bu bir nöbetle ölçülür.",
+            "Belge ile gerçek makine arasında ayrışan her alan adıyla kayda geçmiştir."
+          ]
+          sınır: "Adaptör kodu yazılmaz; öteki araçların biçimi bu Adımın dışındadır. Kullanıcının bellek ve ayar dosyalarının içeriği okunmaz ve kopyalanmaz."
+        }
+
+        Adım( kod: KPR-MDL-A01, ad: "Envanter Öğesinin Kayıt Sözleşmesi", durum: beklemede, öncelik: p1, bağımlı: [ KPR-OLC-A01 ],
+          referans: [ STR-3 ],
+          ne: "🧬 Makinede bulunan bir beceri ya da ajan dosyası Sarmal'ın Beceri düğümünün zorunlu alanlarını taşımaz; bu yüzden envanter öğesi bir düğüm değil yalın bir kayıttır. Bu Adım kaydın hangi bilgileri taşıyacağını yazar." ) {
+          görev: [
+            "Envanter öğesinin alanlarını yaz: araç, dosya türü, yol, başlık, parmak izi, araç sürümü ve sahiplik (Sarmal üretmiş ya da dışarıdan gelmiş).",
+            "Parmak izinin nasıl hesaplandığını ve araç sürümünün ona nasıl katıldığını yaz.",
+            "Bellek ve kural dosyaları için yalnız yol, başlık ve parmak izi tutulduğunu sözleşmeye yaz."
+          ]
+          kabul: [
+            "Kayıt sözleşmesi depodadır ve KPR-OLC-A01'de ölçülen her dosya türünü karşılar.",
+            "Örnek dosyaların her biri için doldurulmuş bir kayıt vardır.",
+            "Tip şemasında ve kanonda hiçbir değişiklik yapılmamıştır; depo denetimi sıfır hata verir."
+          ]
+          sınır: "Okuma kodu yazılmaz. Beceri, Etmen, Kanca ve Bellek tiplerine alan eklenmez; dışarıdan gelen bir dosyanın gerçek bir düğüm olması gündeme geldiğinde şema değişikliği Founder'a sorulur. Kullanıcı belleğinin içeriği için alan açılmaz."
+        }
+      }
+    }
+  }
+
+  -->|
+  ## Amaç
+  Kullanıcının hangi beceri, ajan, kanca ve belleğin Sarmal ile eşleştiğini
+  görmesi ve kendi .sar kartlarından Claude Code dosyalarını üretebilmesidir.
+
+  ## Kapsam
+  Kapsar: Claude Code okuma adaptörü, bellek gizliliği, eşleşme durumu, araç
+  biçimi değiştiğinde köprünün adıyla durması, Makinist sekmesindeki otomasyon
+  grubu ve beceri ile alt ajan dosyalarının üretimi. Kapsamaz: kanca üretimi,
+  dışarıdan gelen dosyanın sahiplenilmesi ve öteki araçlar.
+
+  ## Sonuç
+  Blok kapandığında envanter gerçek bir makinede doğrudur, bellek içeriği hiçbir
+  çıktıya geçmez ve açık deponun kendi kartlarından üretilen dosyalar Claude
+  Code'da yüklenir.
+  |<--
+  Blok( kod: BLK-KPR-OKUMA, ad: "Okuma, Gösterme ve Üretim",
+    ne: "🔎 Claude Code dosyalarının tanınması, panelde görünmesi ve kartlardan üretilmesi" ) {
+
+    Katman( kod: KPR-OKU, takım: [ TAKIM-CEKIRDEK ], ad: "Köprünün Motoru",
+      ne: "Okuma adaptörü ve dosya üreticisi" ) {
+
+      AltKatman( kod: ALT-KPR-OKU-KOD, departman: kodlama, ad: "Okuma ve Üretim",
+        ne: "☘️ Dosyaların taranması, eşleşme durumu ve kartlardan dosya üretimi" ) {
+
+        Adım( kod: KPR-OKU-A01, ad: "Claude Code Envanteri", durum: beklemede, öncelik: p1, bağımlı: [ KPR-MDL-A01 ],
+          ne: "🔎 Proje, kullanıcı ve eklenti konumlarındaki Claude Code dosyalarının taranması ve her birinin Sarmal'daki karşılığıyla eşleşip eşleşmediğinin söylenmesi. Kullanıcının bellek ve kural dosyaları kişi ve müşteri bilgisi taşıdığı için gizlilik nöbeti okuyucuyla birlikte doğar." ) {
+          görev: [
+            "Okuyucuyu bir veri tablosuyla yaz: dosya türü, konum ve alan eşlemesi kodun içinde değil tabloda durur.",
+            "Skill, alt ajan, kanca, bellek ve kural dosyalarını tara ve her birini KPR-MDL-A01'deki kayıtla döndür. Bellek ve kural dosyalarından yalnız yol, başlık ve parmak izi alınır.",
+            "Her öğenin durumunu hesapla: eşleşmiş, yalnız araçta, yalnız Sarmal'da, sapmış. Sapmış yalnız Sarmal'ın ürettiği dosyalar için söylenir; üretici yazılana kadar bu küme boştur.",
+            "Aracın dosya biçimi değiştiğinde, yani örnek dosyaların sınaması kırıldığında, köprü yanlış eşleşme üretmek yerine hangi biçimin değiştiğini söyleyerek dursun.",
+            "Envanteri bir MCP aracı ve bir komut satırı komutu olarak sun; çıktı taranan kökün kendi .sarmal dizinine yazılır."
+          ]
+          kabul: [
+            "Örnek dosyalarda envanter beklenen öğeleri ve durumları birebir verir.",
+            "Gerçek bir makinede koşulan envanter, kullanıcının skill ve kanca sayısını bağımsız bir sayımla aynı verir.",
+            "MCP aracı ile komut satırı aynı sonucu döndürür.",
+            "Envanter çıktısında bellek dosyası başına yalnız yol, başlık ve parmak izi vardır; içeriği kopyalamaya çalışan bir bozma nöbeti kırmızıya düşürür.",
+            "Bellek içeriği hiçbir .sar dosyasına, envanter çıktısına ya da sınama örneğine geçmez ve yasak sözcük kapısı köprünün çıktılarını da tarar.",
+            "Biçimi değiştirilmiş bir örnek köprüyü adıyla durdurur ve yanlış eşleşme üretmez."
+          ]
+          sınır: "Hiçbir araç dosyasına yazılmaz. Bellek içeriğini okuyan hiçbir özellik yazılmaz. Öteki araçlar bu Adımın dışındadır."
+        }
+
+        Adım( kod: KPR-URT-A01, ad: "Beceriden Skill, Etmenden Alt Ajan", durum: beklemede, öncelik: p1, bağımlı: [ KPR-OLC-A01 ],
+          referans: [ STR-3 ],
+          ne: "🏭 Açık deponun .sar beceri ve ajan kartlarından Claude Code'un okuduğu dosyaların üretilmesi. Sarmal'ın kendi kartları zaten .sar olduğu için dışarıdan bir dosyanın sahiplenilmesi gerekmez." ) {
+          görev: [
+            "Beceri kartından skill klasörünü ve SKILL.md dosyasını, Etmen kartından alt ajan dosyasını üreten genel üreticiyi yaz.",
+            "Üretilen her dosyaya elle düzenlenmeyeceğini ve kaynağının adını söyleyen bir başlık koy; açıklamayı kısa tut ve uzun desen metnini ek dosyaya indir, çünkü bütün açıklamalar her oturumda bağlama yüklenir.",
+            "Hangi kartın hangi köke ineceğini soran bir seçim parametresi ekle; varsayılan, kökün kendi kartlarının tamamıdır.",
+            "Üretilen bir dosya elle değiştirildiğinde denetim onu adıyla bildirsin ve iki çıkış göstersin: kaynaktan yeniden üret ya da dosyayı üretim dışına al.",
+            "Üreticiyi açık deponun kendi beceri kartlarıyla ve kadrosuyla kanıtla."
+          ]
+          kabul: [
+            "Açık deponun kartlarından üretilen skill dosyaları gerçek bir Claude Code oturumunda yüklenir ve doğru durumda çağrılır.",
+            "Üretilen dosya üreticinin çıktısıyla bayt bayt aynıdır; elle değiştirilmiş üretilmiş bir dosya denetimde adıyla görünür ve iki çıkış gösterilir.",
+            "Hiçbir açıklama belirlenen üst sınırı aşmaz.",
+            "Dışarıdan gelmiş bir dosyanın yoluna üretim yapılması istendiğinde üretici reddeder ve dosyaya dokunmaz; bu nöbetle gösterilmiştir.",
+            "Varsayılan seçim örnek kökün kartlarını birebir üretir; dışarıdan sahte bir seçim takıldığında üretilen küme değişir ve çekirdek o seçimi tanımaz."
+          ]
+          sınır: "Kanca üretilmez. Gelişmiş seçim politikası bu depoda yazılmaz ve açık çekirdeğe bağımlılık olarak girmez (STR-3). Sapma kendiliğinden onarılmaz; karar kullanıcınındır."
+        }
+      }
+    }
+
+    Katman( kod: KPR-PNL, takım: [ TAKIM-EKLENTI ], ad: "Otomasyon Grubu",
+      ne: "Envanterin Makinist sekmesinde görünmesi" ) {
+
+      AltKatman( kod: ALT-KPR-PNL, departman: kodlama, ad: "Envanter Görünümü",
+        ne: "☘️ Makinist ağacındaki otomasyon grubu ve satır eylemleri" ) {
+
+        Adım( kod: KPR-PNL-A01, ad: "Makinist'te Otomasyon Grubu", durum: beklemede, öncelik: p2, bağımlı: [ KPR-OKU-A01 ],
+          referans: [ YUZ-3.5 ],
+          ne: "🖥️ Envanterin VS Code panelinde görünmesi. Panelin beş sekmesi vardır ve en yeni kayıt yüzeyi olan Durumlar yeni bir sekme değil Makinist ağacının bir üst düğümü olmuştur; otomasyon envanteri de aynı yolu izler." ) {
+          görev: [
+            "Makinist ağacına bir otomasyon üst düğümü ekle; altını araca ve türe göre diz (beceri, ajan, kanca, bellek) ve her satırda eşleşme durumunu bir simgeyle göster.",
+            "Satır eylemlerini yaz: dosyayı aç, Sarmal'daki karşılığına git, eşleşme önerisini göster.",
+            "Grubu envanter aracının sonucundan besle; panel kendi başına ikinci bir tarama yapmaz.",
+            "Yeni metinleri iki dilde yaz."
+          ]
+          kabul: [
+            "Örnek çalışma alanında gruptaki durumlar envanter aracının çıktısıyla birebir aynıdır.",
+            "Panel açıkken dosya olaylarında ikinci bir tarama koşmaz; bu performans kanalında ölçülür.",
+            "Eklenti süiti yeşildir ve grup iki dilde görülmüştür."
+          ]
+          sınır: "Panel hiçbir araç dosyasına yazmaz ve yeni bir sekme açmaz. Ayrı bir sekme istenirse karar Founder'ındır."
+        }
+      }
+    }
+  }
+}
