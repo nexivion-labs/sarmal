@@ -1,18 +1,18 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
-# Canlı denetim
+# Live checks
 
-Bu rehber girişi elle korunur; görev canlı tanı ve yönlendirme ölçümünden üretilir.
+Sarmal checks your plan while you write. This page shows where each kind of finding appears.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
-<!-- SARMAL:URETILEN:REHBER-DENETIM:BAS -->
+<!-- SARMAL:URETILEN:REHBER-DENETIM-EN:BAS -->
 <!-- SARMAL:DIATAXIS How-To -->
 <!-- SARMAL:GOREV:TAM -->
-## Görev: tanıyı doğru okuma yüzünde kapatmak
+## Task: close a diagnostic in the right place
 
-1. Çalışma alanı kökünde `sarmal denetle .` çalıştırın.
-2. Hata ve uyarıyı Problems yüzünde, ileri bağlamı Hatırlatıcılar yüzünde, bilgi gözlemini Bildirimler (Gözlemler) yüzünde açın.
-3. Tanının gösterdiği kaynak satırını ve öneriyi izleyerek `.sar` kaynağını düzeltin.
-4. Aynı komutu yeniden çalıştırın; ilgili kimliğin kaybolduğunu ölçün.
+1. Run `sarmal denetle .` in the root of the workspace.
+2. Open errors and warnings in Problems, links to later work in Reminders, and measurements in Observations.
+3. Follow the source line and the suggestion of the diagnostic and correct the `.sar` source.
+4. Run the same command again and see that the diagnostic is gone.
 
-Yeni sicil kümesi 50 hata, 27 uyarı ve 21 bilgidir. Sabit sicilin yönlendirme matrisi 158 Problems, 3 Hatırlatıcılar ve 38 Bildirimler (Gözlemler) üretir.
-<!-- SARMAL:URETILEN:REHBER-DENETIM:SON -->
+The newest group of diagnostics has 50 errors, 27 warnings and 21 notes. All diagnostics together: 158 go to Problems, 3 to Reminders and 38 to Observations.
+<!-- SARMAL:URETILEN:REHBER-DENETIM-EN:SON -->

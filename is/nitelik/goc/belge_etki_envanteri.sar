@@ -77,12 +77,18 @@ Veri( kod: VR-GOC-BELGE-KALICI-YUZLER,
 
 | Kimlik | Yüz | Amaç | Kaynak | Üretici / bölge | Sahip | Mühür | Durum |
 |---|---|---|---|---|---|---:|---|
-| `YUZ-R01` | `urun/eklenti/medya/rehber/01-dil.md` | Tutorial | `SRC-KANON-8` + `SRC-SINIFLAMA` | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `5ecb714367c1` | BAYAT · Blok→Faz ve AltKatmansız omurga öğretiyor |
-| `YUZ-R02` | `urun/eklenti/medya/rehber/02-denetim.md` | How-To | `SRC-TANI` + iki manifest | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `14dc1079bf1e` | BAYAT · yüz yönlendirmesi ve güncel düzey dağılımı yok |
-| `YUZ-R03` | `urun/eklenti/medya/rehber/03-okuma.md` | How-To | YUZ-1 · YUZ-2.3 + `belgele.ts` | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `d9f278d09a3f` | YENİLENECEK · çalıştırılabilir görev sınırı makinece işaretlenecek |
-| `YUZ-R04` | `urun/eklenti/medya/rehber/04-ogrenim.md` | Tutorial | OGR-1 · OGR-2 + `ogret.ts` | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `db41ed294041` | YENİLENECEK · adım zinciri ve iki dilli kart bağı eklenecek |
-| `YUZ-R05` | `urun/eklenti/medya/rehber/05-bicim.md` | How-To | DIL-2 + canlı biçim üreticisi | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `a31ddeb65c0f` | BAYAT · eski Blok→Faz örneği taşıyor |
-| `YUZ-R06` | `urun/eklenti/medya/rehber/06-gezinme.md` | How-To | YUZ-3.2 + canlı gezinme komutu | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `c6eaffb05db5` | BAYAT · Faz kodu Katman öneki taşıyor ve eski omurga örneği var |
+| `YUZ-R01` | `urun/eklenti/medya/rehber/01-dil.nls.tr.md` | Tutorial | `SRC-KANON-8` + `SRC-SINIFLAMA` | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `5ecb714367c1` | BAYAT · Blok→Faz ve AltKatmansız omurga öğretiyor |
+| `YUZ-R02` | `urun/eklenti/medya/rehber/02-denetim.nls.tr.md` | How-To | `SRC-TANI` + iki manifest | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `14dc1079bf1e` | BAYAT · yüz yönlendirmesi ve güncel düzey dağılımı yok |
+| `YUZ-R03` | `urun/eklenti/medya/rehber/03-okuma.nls.tr.md` | How-To | YUZ-1 · YUZ-2.3 + `belgele.ts` | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `d9f278d09a3f` | YENİLENECEK · çalıştırılabilir görev sınırı makinece işaretlenecek |
+| `YUZ-R04` | `urun/eklenti/medya/rehber/04-ogrenim.nls.tr.md` | Tutorial | OGR-1 · OGR-2 + `ogret.ts` | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `db41ed294041` | YENİLENECEK · adım zinciri ve iki dilli kart bağı eklenecek |
+| `YUZ-R05` | `urun/eklenti/medya/rehber/05-bicim.nls.tr.md` | How-To | DIL-2 + canlı biçim üreticisi | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `a31ddeb65c0f` | BAYAT · eski Blok→Faz örneği taşıyor |
+| `YUZ-R06` | `urun/eklenti/medya/rehber/06-gezinme.nls.tr.md` | How-To | YUZ-3.2 + canlı gezinme komutu | A02 belge-yüzü üreticisi / tam üretilen | GOC-BELGE-A02 | `c6eaffb05db5` | BAYAT · Faz kodu Katman öneki taşıyor ve eski omurga örneği var |
+| `YUZ-R07` | `urun/eklenti/medya/rehber/01-dil.md` | Tutorial | `SRC-KANON-8` + `SRC-SINIFLAMA` | belge-yüzü üreticisi / tam üretilen | IKD-EDT-A03 | — | DOĞDU · `YUZ-R01` yüzünün İngilizcesi |
+| `YUZ-R08` | `urun/eklenti/medya/rehber/02-denetim.md` | How-To | `SRC-TANI` + iki manifest | belge-yüzü üreticisi / tam üretilen | IKD-EDT-A03 | — | DOĞDU · `YUZ-R02` yüzünün İngilizcesi |
+| `YUZ-R09` | `urun/eklenti/medya/rehber/03-okuma.md` | How-To | YUZ-1 · YUZ-2.3 + `belgele.ts` | belge-yüzü üreticisi / tam üretilen | IKD-EDT-A03 | — | DOĞDU · `YUZ-R03` yüzünün İngilizcesi |
+| `YUZ-R10` | `urun/eklenti/medya/rehber/04-ogrenim.md` | Tutorial | OGR-1 · OGR-2 + `ogret.ts` | belge-yüzü üreticisi / tam üretilen | IKD-EDT-A03 | — | DOĞDU · `YUZ-R04` yüzünün İngilizcesi |
+| `YUZ-R11` | `urun/eklenti/medya/rehber/05-bicim.md` | How-To | DIL-2 + canlı biçim üreticisi | belge-yüzü üreticisi / tam üretilen | IKD-EDT-A03 | — | DOĞDU · `YUZ-R05` yüzünün İngilizcesi |
+| `YUZ-R12` | `urun/eklenti/medya/rehber/06-gezinme.md` | How-To | YUZ-3.2 + canlı gezinme komutu | belge-yüzü üreticisi / tam üretilen | IKD-EDT-A03 | — | DOĞDU · `YUZ-R06` yüzünün İngilizcesi |
 | `YUZ-F01` | `felsefe/ai-drift-kalkani.md` | Explanation | STR-3.2 + YAS-3.4 | bugün elle; A02 kanonik atıf temizliği | GOC-BELGE-A02 | `486133b2a789` | BAYAT · satır 35 eski kod ve marka/model dizisi |
 | `YUZ-F02` | `felsefe/fel-4-makine-hakem.md` | Explanation | YAS-2 · YAS-3 · YAS-4 | bugün elle; A02 kanonik atıf temizliği | GOC-BELGE-A02 | `80c7ce13c266` | BAYAT · satır 18 ve 28 eski kod |
 | `YUZ-F03` | `felsefe/katman-haritasi.md` | Explanation | MIM-1 + TIP-1.4 + ORK-2.1 | bugün elle; A02 kanonik atıf temizliği | GOC-BELGE-A02 | `912ad16ef1a2` | BAYAT · yedi eski kod atfı ve eski omurga |
@@ -90,13 +96,15 @@ Veri( kod: VR-GOC-BELGE-KALICI-YUZLER,
 | `YUZ-F05` | `felsefe/neden-dil-bagimsiz.md` | Explanation | DIL-4 + STR-3.2 | bugün elle; A02 kanonik atıf temizliği | GOC-BELGE-A02 | `8d9f2bc465e0` | BAYAT · satır 22 ve 80 eski kod, satır 80 ölü KARARLAR hedefi |
 | `YUZ-F06` | `felsefe/prizma-dort-yuz.md` | Explanation | YUZ-1 · YUZ-1.1 | bugün elle; A02 kanonik atıf temizliği | GOC-BELGE-A02 | `b13bd27e2c3a` | BAYAT · satır 108 eski kod ve ölü KARARLAR hedefi |
 
-Rehberlerin altısı da Diátaxis sınıfını dosya içinde tek bir makine işaretiyle
-taşıyacaktır. Explanation yüzlerine çalıştırılabilir kod çiti eklenmeyecek;
+Rehberlerin hepsi Diátaxis sınıfını dosya içinde tek bir makine işaretiyle
+taşıyacaktır. 2026-12-26 yol değişikliği: VS Code düz adlı sayfayı İngilizceye,
+`.nls.tr.md` ile biten sayfayı Türkçeye açar; Türkçe rehberler bu ada taşındı,
+düz adlarda İngilizceleri doğdu. Explanation yüzlerine çalıştırılabilir kod çiti eklenmeyecek;
 eski karar eşlemesi kalıcı açıklamaya aktarılmayacaktır.
 |<--
 
 Veri( kod: VR-GOC-BELGE-REHBERLER,
-      ne: "Altı eklenti rehberi ile altı kavramsal açıklamanın tekil Diátaxis amacı, kanonik kaynağı, üretim sınırı, kabul sahibi ve başlangıç durumu." )
+      ne: "Altı eklenti rehberinin iki dildeki sayfaları ile altı kavramsal açıklamanın tekil Diátaxis amacı, kanonik kaynağı, üretim sınırı, kabul sahibi ve başlangıç durumu." )
 
 -->|
 ## C · Başvuru indeksleri ve öğretim kaynakları

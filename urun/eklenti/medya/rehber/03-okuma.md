@@ -1,18 +1,18 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
-# Okuma yüzü
+# Reading a plan
 
-Bu rehber girişi elle korunur; görev belge üreticisinin sözleşmesinden üretilir.
+A plan can be read like a book. This page turns a source file into a page anyone can read.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
-<!-- SARMAL:URETILEN:REHBER-OKUMA:BAS -->
+<!-- SARMAL:URETILEN:REHBER-OKUMA-EN:BAS -->
 <!-- SARMAL:DIATAXIS How-To -->
 <!-- SARMAL:GOREV:TAM -->
-## Görev: bir kaynağın insan yüzünü üretmek
+## Task: turn a source file into a page for people
 
-1. Geçerli bir `.sar` kaynak dosyası seçin.
-2. `sarmal belge kaynak.sar --yaz cikti.md` komutunu çalıştırın.
-3. Çıktının kaynak düğümlerini ve belge bloklarını taşıdığını okuyun.
-4. Kaynağı değiştirmeden komutu yeniden çalıştırıp çıktının aynı kaldığını doğrulayın.
+1. Choose a valid `.sar` source file.
+2. Run `sarmal belge source.sar --yaz output.md`.
+3. Read the output: it carries the nodes and the document blocks of the source.
+4. Run the command again without changing the source and see that the output stays the same.
 
-Markdown türevi hüküm kaynağı değildir. Kanonik hükmün tek adresi `yasa/kanon/`; genel belge üreticisinin girdisi ise seçilen `.sar` dosyasıdır.
-<!-- SARMAL:URETILEN:REHBER-OKUMA:SON -->
+The Markdown page is derived; it never decides anything. The rules of Sarmal itself live only in `yasa/kanon/`, and the generator reads the `.sar` file you choose.
+<!-- SARMAL:URETILEN:REHBER-OKUMA-EN:SON -->

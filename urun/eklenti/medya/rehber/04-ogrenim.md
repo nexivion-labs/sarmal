@@ -1,18 +1,18 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
-# Öğrenim
+# Learning
 
-Bu rehber girişi elle korunur; çalışan zincir karşılama kartına bağlanır.
+Sarmal teaches itself: every example on the card can be run and checked.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
-<!-- SARMAL:URETILEN:REHBER-OGRENIM:BAS -->
+<!-- SARMAL:URETILEN:REHBER-OGRENIM-EN:BAS -->
 <!-- SARMAL:DIATAXIS Tutorial -->
 <!-- SARMAL:ADIM-ZINCIRI:CALISTIRILABILIR -->
-## Öğretim zincirini çalıştırmak
+## Run the learning chain
 
-1. Terminalde `sarmal ogret` çalıştırın.
-2. Karttaki iki dosyayı belirtilen konumlara kopyalayın.
-3. `sarmal denetle .` ile örneği doğrulayın.
-4. Bir tanının `bkz` işaretçisi varsa `ogreti/ogrenme/` rafındaki ilgili Beceri kaynağını okuyun ve yeniden denetleyin.
+1. Run `sarmal ogret` in the terminal.
+2. Copy the two files on the card to the places it names.
+3. Check the example with `sarmal denetle .`.
+4. If a diagnostic points to a Skill, read that Skill on the learning shelf and check again.
 
-Karşılama kartı sınıflama, koni alanları ve zorunlu kenarlardan üretilir; Türkçe ve İngilizce aynı yapı kaynağını kullanır.
-<!-- SARMAL:URETILEN:REHBER-OGRENIM:SON -->
+The welcome card is built from the taxonomy, the cone fields and the required edges; Turkish and English use the same source.
+<!-- SARMAL:URETILEN:REHBER-OGRENIM-EN:SON -->

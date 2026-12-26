@@ -1,18 +1,18 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
-# Dil — ilk çalışan zincir
+# The language: your first working chain
 
-Bu rehber girişi elle korunur; adım zinciri karşılama kartına bağlanır.
+Write a small plan, run the check and see Sarmal answer. It takes a few minutes.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
-<!-- SARMAL:URETILEN:REHBER-DIL:BAS -->
+<!-- SARMAL:URETILEN:REHBER-DIL-EN:BAS -->
 <!-- SARMAL:DIATAXIS Tutorial -->
 <!-- SARMAL:ADIM-ZINCIRI:CALISTIRILABILIR -->
-## Çalışan ilk zincir
+## Your first working chain
 
-1. `ilk_proje_anadizin.sar` dosyasını oluşturun ve `sarmal ogret` kartındaki anadizin örneğini kopyalayın.
-2. `is/plan/faz/1_ilk_surum.sar` dosyasını oluşturup aynı karttaki katı zinciri kopyalayın; her Faz faz klasöründe sıra önekli kendi dosyasında yaşar.
-3. Kökten `sarmal denetle .` komutunu çalıştırın.
-4. Tanı varsa öneriyi kaynağa uygulayın ve aynı komutu yeniden çalıştırın.
+1. Create the file `my_project_main.sar` and copy the root file example from the `sarmal ogret` card into it.
+2. Create `work/plan/phase/1_first_release.sar` and copy the strict chain from the same card; every Phase lives in its own numbered file in the phase folder.
+3. Run `sarmal denetle .` from the root.
+4. If there is a diagnostic, apply its suggestion to the source and run the same command again.
 
-`sarmal ogret` örneği, Faz → Blok → Katman → AltKatman → Adım zincirinin ayrıştırılıp denetlendiği tek kaynaklı çalıştırılabilir karttır. Katı rejimde hiçbir kademe atlanmaz.
-<!-- SARMAL:URETILEN:REHBER-DIL:SON -->
+The `sarmal ogret` example is a card you can run: the chain Phase → Block → Layer → Sublayer → Step in it is parsed and checked. In strict mode no level is skipped.
+<!-- SARMAL:URETILEN:REHBER-DIL-EN:SON -->

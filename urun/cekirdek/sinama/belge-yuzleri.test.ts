@@ -23,8 +23,9 @@ test("belge yüzü envanteri Diátaxis sınıflarını tekil ve ölçülebilir t
     README: 3,
     indeks: 2,
     Reference: 1,
-    Tutorial: 2,
-    "How-To": 6,
+    // Rehber sayfaları iki dildedir (IKD-EDT-A03). / The walkthrough pages exist in both languages.
+    Tutorial: 4,
+    "How-To": 10,
     Explanation: 2,
   };
   const sayim = Object.fromEntries(Object.keys(beklenen).map((amac) => [amac, 0])) as Record<BelgeAmaci, number>;
