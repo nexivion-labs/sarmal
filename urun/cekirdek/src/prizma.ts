@@ -16,6 +16,7 @@
 import { belirtecle } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import type { Program, Dugum, Deger } from "./sozdizim.ts";
+import { writtenForm } from "./vocabulary.ts";
 
 // ── Nötr ara-temsil ("beyaz ışık") ──────────────────────────────────────────
 //    Parse ağacından süzülen, formata-bağımsız yalın JS. Her yüz bunu kodlar.
@@ -34,7 +35,8 @@ export interface YalınDüğüm {
 function değerYalın(d: Deger): YalınDeğer {
   switch (d.tur) {
     case "metin":
-      return d.metin ?? "";
+      // Tırnaklı değer yazarın kendi metnidir: `rol: "founder"` yansımada da `founder` kalır. / A quoted value is the author's own text.
+      return writtenForm(d);
     case "sayı":
       return Number(d.metin);
     case "kod":

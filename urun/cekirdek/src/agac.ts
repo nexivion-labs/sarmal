@@ -11,7 +11,7 @@
 import { belirtecle } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import { yalınla, type YalınDüğüm, type YalınDeğer } from "./prizma.ts";
-import { wordFor } from "./vocabulary.ts";
+import { canonicalOf, wordFor } from "./vocabulary.ts";
 import type { Lang } from "./vocabulary.ts";
 
 export interface AgacSecenek {
@@ -58,7 +58,7 @@ function yorumBul(n: YalınDüğüm, sec: AgacSecenek): string {
   // gövdeden geçtiği için onarım üç yüze birden iner.
   let y = typeof ne === "string" ? ne.replace(/\s*[⏎\r\n]\s*/g, " ").trim() : "";
   const kar = n.alanlar["kararlılık"];
-  if (typeof kar === "string" && kar === "değişmez") y += (y ? "  " : "") + `[${wordFor("değişmez", "value", sec.lang ?? "tr", "kararlılık")}]`;
+  if (typeof kar === "string" && canonicalOf(kar, "value", "kararlılık") === "değişmez") y += (y ? "  " : "") + `[${wordFor("değişmez", "value", sec.lang ?? "tr", "kararlılık")}]`;
   return y;
 }
 

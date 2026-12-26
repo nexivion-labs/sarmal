@@ -404,6 +404,60 @@ export function kuralImzasi(k: KuralBilgi): string {
   ].join(" | ");
 }
 
+// ── mühür ve iki dil / seals and the two languages ───────────────────────────
+//   İngilizce sözcükler dile girmeden atılmış bir mühür, dosyada `message` yazıyorsa `message` taşır; bugünkü asıl ad
+//   ise `mesaj`dır. Kimsenin dokunmadığı kural bu yüzden değişmiş sayılmaz: iki yazım da aynı sözcüktür.
+//   A seal made before English words joined the language holds `message` when the file says `message`; the canonical
+//   name today is `mesaj`. A rule nobody touched is not altered for that reason: both spellings are the same word.
+
+/** Dosyadaki yazım; emoji eskiden de asıl adıyla okunurdu. / The word in the file; emoji was read with its canonical name before, too. */
+const spelledWord = (x: { ad?: string; metin?: string; written?: string }): string | undefined =>
+  x.written !== undefined && /^\p{L}/u.test(x.written) ? x.written : x.ad ?? x.metin;
+
+/** Değerdeki her sözcüğü `word` ile yazar. / Writes every word of a value with `word`. */
+function respell(v: Deger, word: typeof spelledWord): Deger {
+  const inside = (x: Deger): Deger => respell(x, word);
+  return {
+    ...v,
+    ...(v.metin !== undefined && { metin: word(v)! }),
+    ...(v.sol && { sol: inside(v.sol) }), ...(v.sag && { sag: inside(v.sag) }),
+    ...(v.ogeler && { ogeler: v.ogeler.map(inside) }),
+    ...(v.ciftler && { ciftler: v.ciftler.map((c) => ({ ...c, ad: word(c)!, deger: inside(c.deger) })) }),
+    ...(v.dugum && { dugum: respellNode(v.dugum, word, word) }),
+  };
+}
+
+function respellNode(d: Dugum, word: typeof spelledWord, fieldName: typeof spelledWord): Dugum {
+  const field = (p: Dugum["parametreler"][number]): typeof p => ({ ...p, ad: fieldName(p)!, deger: respell(p.deger, word) });
+  return { ...d, ad: word(d)!, parametreler: d.parametreler.map(field), ozellikler: d.ozellikler.map(field), cocuklar: d.cocuklar.map((c) => respellNode(c, word, fieldName)) };
+}
+
+/** Düğümün, dili yalnız Türkçe bilen motorun okuduğu hâli. / The node as an engine without the English words read it. */
+const asWritten = (d: Dugum): Dugum => respellNode(d, spelledWord, spelledWord);
+
+/** Kilitteki imza, bu kuralın iki dildeki yazımlarından biri mi? / Is the locked signature one of the spellings of this rule? */
+function signatureMatches(k: KuralBilgi, seal: string): boolean {
+  const old = kuralOku(asWritten(k.d), k.language);
+  if (kuralImzasi({ ...old, kapsam: old.kapsam ?? k.kapsam }) === seal) return true;
+  // Kural sonradan çevrildiyse mühürdeki her sözcük ya asıl addır ya da dosyadaki yazım. Yerleri işaretlenir, gerisi harfi harfine aynı kalır.
+  // After a translation each word of the seal is either the canonical name or the one in the file. Only those places may vary.
+  const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  const choices: string[] = [];
+  const marked = respellNode(k.d, (x) => {
+    const canonical = x.ad ?? x.metin, written = spelledWord(x);
+    if (canonical === undefined || written === undefined || written === canonical) return canonical;
+    const other = written.split(".");
+    choices.push(canonical.split(".").map((part, i) => `(?:${escape(part)}|${escape(other[i] ?? part)})`).join("\\."));
+    return `\u0000${choices.length - 1}\u0000`;
+  }, (x) => x.ad);
+  if (choices.length === 0) return false;
+  const text = (name: string): string | undefined => paramVeyaOzellik(marked, name)?.metin;
+  const pattern = kuralImzasi({ ...k, d: marked, kosul: paramVeyaOzellik(marked, "koşul"),
+    otorite: text("otorite"), katman: text("katman"), kapsam: text("kapsam") ?? k.kapsam })
+    .split("\u0000").map((part, i) => (i % 2 ? choices[Number(part)]! : escape(part))).join("");
+  return new RegExp(`^${pattern}$`, "u").test(seal);
+}
+
 // ── aralık analizi: koşul → sayısal kısıt kümesi ────────────────────────────
 
 interface Aralik { lo: number; loKapali: boolean; hi: number; hiKapali: boolean; }
@@ -838,12 +892,12 @@ export const EBEDI_KILIT_ADI = "ebedi.kilit.json";
 /** Dosyalar-arası ebedi envanteri: kod → {imza, dosya, satır}. */
 export function ebediEnvanter(
   programlar: Map<string, Program>,
-): Map<string, { imza: string; dosya: string; satir: number; sutun: number }> {
-  const env = new Map<string, { imza: string; dosya: string; satir: number; sutun: number }>();
+): Map<string, { imza: string; dosya: string; satir: number; sutun: number; matches?: (seal: string) => boolean }> {
+  const env: ReturnType<typeof ebediEnvanter> = new Map();
   for (const [dosya, p] of programlar) {
     for (const k of kurallariCikar(p)) {
       if (!k.ebedi) continue;
-      env.set(k.kod, { imza: kuralImzasi(k), dosya, satir: k.d.satir, sutun: k.d.sutun });
+      env.set(k.kod, { imza: kuralImzasi(k), dosya, satir: k.d.satir, sutun: k.d.sutun, matches: (seal) => signatureMatches(k, seal) });
     }
   }
   return env;
@@ -885,7 +939,7 @@ export function ebediTanilar(
         dosya: e.dosya,
         tani: eskiTani("mühürsüz-ebedi", "uyarı", { kod }, { satir: e.satir, sutun: e.sutun }),
       });
-    } else if (muhur !== e.imza) {
+    } else if (muhur !== e.imza && !e.matches?.(muhur)) {
       out.push({
         dosya: e.dosya,
         tani: eskiTani("ebedi-ihlal", "hata", { kod, kusur: "değişmiş" }, { satir: e.satir, sutun: e.sutun }),
@@ -948,7 +1002,7 @@ export function muhurTanilari(programlar: Map<string, Program>): Array<{ dosya: 
         const hedef = tanimlar.get(d.ad);
         if (hedef) {
           const guncel = dugumMuhru(hedef);
-          if (guncel !== pin) {
+          if (guncel !== pin && dugumMuhru(asWritten(hedef)) !== pin) {
             out.push({
               dosya,
               tani: eskiTani("mühür-kırık", "hata",

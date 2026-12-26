@@ -6,8 +6,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ayristir, parseWithWords } from "../src/ayristirici.ts";
 import { belirtecle, SozDizimHatasi } from "../src/belirtec.ts";
+import { agacYüz } from "../src/agac.ts";
 import { dogrula } from "../src/dogrulayici.ts";
-import { yalınla } from "../src/prizma.ts";
+import { dugumMuhru, ebediEnvanter, ebediTanilar, muhurTanilari } from "../src/kuralci.ts";
+import type { EbediKilit } from "../src/kuralci.ts";
+import { yalınla, yamlYüz } from "../src/prizma.ts";
 import { siniflamaYukle } from "../src/siniflama.ts";
 import { translateText } from "../src/translate-text.ts";
 import { KEYWORDS, writtenForm } from "../src/vocabulary.ts";
@@ -142,6 +145,13 @@ test("istek ve yanıt içinde alanın uzun yazımı da çevrilir / the long form
   twins(`Sözleşme( kod: S, istek: { tür: metin, adres: { tür: metin, sokak: metin } } )`, `Contract( id: S, request: { tür: text, adres: { tür: text, sokak: text } } )`);
 });
 
+test("tırnaklı değer yansımada yazarın metnidir / a quoted value is the author's text in the projection", () => {
+  const face = yamlYüz(`Profil( kod: P, rol: "founder", durum: "open", tür: "reference" )`);
+  assert.match(face, /rol: founder\n\s*durum: open\n\s*tür: reference/u);
+  // Karar ise anlamla verilir. / A decision still follows the meaning.
+  assert.match(agacYüz(`Project( id: P, name: "p" ) { Shelf( id: R, stability: "fixed" ) }`), /R .*\[/u);
+});
+
 test("çok uzun koşul zinciri yığını taşırmaz, iç içe ayraç yerini söyler / a very long chain does not overflow the stack", () => {
   const chain = Array.from({ length: 50_000 }, () => "adım.durum == bloklu").join(" ve ");
   assert.equal(parse(`Kural a( koşul: ${chain} )`).votes?.tr, 200_001);
@@ -269,4 +279,60 @@ test("adı yazılmamış kural ne eksik olduğunu söyler / a rule without its n
   const advice = (source: string): string | undefined => dogrula(parse(source), snf).find((t) => t.kod === "bilinmeyen-tip")?.oneri;
   assert.match(advice(`Rule( id: A, what: "x" )`)!, /"Rule name"/u);
   assert.equal(advice(`Tip Rule( ne: "x" ) Rule( kod: A, ne: "y" )`), undefined, "tanımlı tip geçerlidir / a defined type is valid");
+});
+
+// ── DİLDEN ÖNCE ATILMIŞ MÜHÜRLER / SEALS MADE BEFORE THE SECOND LANGUAGE ─────
+//   Kilit ve pinler e39462c sürümünün kendi çıktısıdır; o sürüm İngilizce sözcük bilmiyordu.
+//   The lock and the pins are the output of version e39462c, which knew no English word.
+
+const OLD_FILE = `Kural sıra( kod: KRL-1, otorite: anayasa, katman: niyet, kapsam: Adım, ebedi: evet, ne: "n", koşul: commit.message.length <= 72, ihlal: "x", düzey: hata )
+Kural açık( kod: KRL-2, otorite: anayasa, katman: niyet, kapsam: [ genel, Step ], ebedi: evet, ne: "n", koşul: test.passed ve screen.title == "open", ihlal: "x", severity: high )
+Kural eski( kod: KRL-3, otorite: anayasa, katman: niyet, kapsam: Step, ebedi: evet, ne: "n", koşul: adım.message != done, ihlal: "x", düzey: error )
+Kişi( kod: KSI-1, ad: "Awa", rol: founder, durum: "open", owner: next )
+`;
+const OLD_LOCK: EbediKilit = {
+  not: "", muhurlenme: "2026-12-26",
+  kurallar: {
+    "KRL-1": `anayasa | ebedi | niyet | Adım | "n" | (commit.message.length <= 72) | "x" | hata`,
+    "KRL-2": `anayasa | ebedi | niyet |  | "n" | (test.passed ve (screen.title == "open")) | "x" | `,
+    "KRL-3": `anayasa | ebedi | niyet | Step | "n" | (adım.message != done) | "x" | error`,
+  },
+};
+const OLD_PINS: Readonly<Record<string, string>> = { "KRL-1": "4b83620abc56", "KRL-2": "6179bff8b60c", "KRL-3": "1a4c0e8c1135", "KSI-1": "4e4ad3b10f00" };
+
+const altered = (source: string, lock = OLD_LOCK): string[] =>
+  ebediTanilar(ebediEnvanter(new Map([["a.sar", parse(source)]])), lock).map((f) => `${f.tani.kod} ${/KRL-\d/u.exec(f.tani.mesaj)?.[0]}`);
+const broken = (source: string, pins = OLD_PINS): number =>
+  muhurTanilari(new Map([["a.sar", parse(source)], ["b.sar", parse(Object.entries(pins).map(([id, pin]) => `çağır ${id} @mühür:${pin}`).join("\n"))]])).length;
+
+test("dokunulmamış proje güncellemeden sonra temiz kalır / an untouched project stays clean after the update", () => {
+  assert.deepEqual(altered(OLD_FILE), []);
+  assert.equal(broken(OLD_FILE), 0);
+});
+
+test("eski mühür çevrilen dosyada da geçerlidir / an old seal also holds in the translated file", () => {
+  const file = OLD_FILE.replace(", severity: high", "");
+  const english = translateText(file, "en").text;
+  assert.match(english, /condition: step\.message != done/u);
+  assert.deepEqual(altered(english), []);
+});
+
+test("gerçek değişiklik iki dilde de yakalanır / a real change is caught in both languages", () => {
+  const edits: [string, string][] = [["<= 72", "<= 73"], ["commit.message", "commit.text"], ["message.length", "message.count"], ["düzey: hata", "düzey: uyarı"], [`ne: "n", koşul: commit`, `ne: "N", koşul: commit`]];
+  for (const [from, to] of edits) {
+    assert.ok(OLD_FILE.includes(from), from);
+    const changed = OLD_FILE.replace(from, to);
+    assert.deepEqual(altered(changed), ["ebedi-ihlal KRL-1"], to);
+    assert.deepEqual(altered(translateText(changed.replace(", severity: high", ""), "en").text), ["ebedi-ihlal KRL-1"], `en: ${to}`);
+    assert.equal(broken(changed), 1, to);
+  }
+});
+
+test("yeni mühür asıl adlarla atılır ve çeviriden etkilenmez / a new seal uses canonical names and survives a translation", () => {
+  const lock = (source: string): EbediKilit => ({ ...OLD_LOCK, kurallar: Object.fromEntries([...ebediEnvanter(new Map([["a.sar", parse(source)]]))].map(([id, e]) => [id, e.imza])) });
+  const english = translateText(OLD_FILE, "en").text;
+  assert.deepEqual(lock(english), lock(OLD_FILE));
+  assert.deepEqual(altered(english, lock(OLD_FILE)), []);
+  const pins = Object.fromEntries(parse(OLD_FILE).bildirimler.map((d) => [d.parametreler[0]!.deger.metin!, dugumMuhru(d)]));
+  assert.equal(broken(english, pins), 0);
 });
