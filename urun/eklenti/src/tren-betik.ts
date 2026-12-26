@@ -120,7 +120,9 @@ svg.tr-iplik{position:absolute;left:0;top:0;overflow:visible;pointer-events:none
 .aj-ust{display:flex;align-items:center;gap:6px;min-width:0}
 .aj-ad{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
 .aj-rz{flex:none;display:inline-flex;gap:3px}
-.aj-alt{display:flex;align-items:center;gap:6px;min-width:0;font-size:10px;color:var(--vscode-descriptionForeground)}
+/* Rozetler sığmayınca ikinci satıra iner; ajanın kodu ezilmez. / Badges wrap, the agent's code keeps its room. */
+.aj-alt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;font-size:10px;color:var(--vscode-descriptionForeground)}
+.aj-id{display:flex;flex:1 1 auto;align-items:center;gap:6px;min-width:0;max-width:100%}
 .aj-alt-m{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rz-l,.rz-n{display:inline-block;padding:0 4px;border-radius:7px;font-size:9.5px;line-height:13px;font-weight:600;
   background:var(--vscode-badge-background);color:var(--vscode-badge-foreground)}

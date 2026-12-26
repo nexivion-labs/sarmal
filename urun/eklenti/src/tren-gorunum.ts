@@ -257,7 +257,7 @@ function kutuHtml(g: SemaGrubu, ustKod: string): string {
     + `<span class="aj-ust"><span class="aj-ad">${kac(gorunenAd(e))}</span><span class="aj-rz">`
     + (n ? `<span class="rz-n" title="${kac(TREN_METINLERI.ekipSayisi(n))}">${n}</span>` : "")
     + yetkiRozeti(e)
-    + `</span></span><span class="aj-alt"><span class="aj-alt-m">${kac(ikinci)}</span>${sinirIsaretleri(e)}${makinisteBagliMi(e) ? makinistIsareti() : ""}`
+    + `</span></span><span class="aj-alt"><span class="aj-id"><span class="aj-alt-m">${kac(ikinci)}</span>${sinirIsaretleri(e)}</span>${makinisteBagliMi(e) ? makinistIsareti() : ""}`
     + (g.yoneticisiz && e.tur !== "apex"
       ? `<span class="rz-y" title="${kac(TREN_METINLERI.yoneticisizIpucu)}">${kac(TREN_METINLERI.yoneticisiYok)}</span>` : "")
     + `</span></button>`;

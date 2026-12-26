@@ -14,7 +14,7 @@ import type { Deger, Dugum, Program } from "../../cekirdek/src/sozdizim.ts";
 import { degerMetni } from "../../cekirdek/src/yolcoz.ts";
 import { adAlaniAyir } from "../../cekirdek/src/kimlik.ts";
 import { planAlani } from "./yolharitasi-cekirdek.ts";
-import { binaOku, katBul, type Bina } from "../../cekirdek/src/bina.ts";   // PNL-A31: ajanın katı binanın kat okumasından
+import { binaOku, katBul, yasaOku, type Bina } from "../../cekirdek/src/bina.ts";   // PNL-A31: ajanın katı binanın kat okumasından
 
 /** Etmenin bir alanı: değeri ve alanın kaynak satırı (kartın satırı oraya götürür). */
 export interface TrenAlan {
@@ -227,22 +227,14 @@ export function trenOzetiCikar(programlar: Iterable<readonly [string, Program]>)
   /** Etmeni fiziksel olarak saran en yakın Raf ya da Kitaplık (dosya yolundan önce gelir). */
   const sarilan = new Map<TrenEtmeni, TrenRaf>();
   const hamEtmen = new Map<TrenEtmeni, { uygular: string[]; yonetir: string[] }>();
-  /** PNL-A31: kat alanı taşıyan binalar ve kanonun dosya başına sayımı. */
+  /** PNL-A31: kat alanı taşıyan binalar. */
   const binalar: Bina[] = [];
-  const kanonSayimi = new Map<string, { yasa: number; karar: number }>();
-  const YASA_TIPLERI: ReadonlySet<string> = new Set(["Kural", "Anayasa", "GenelKural", "ÖzelKural"]);
   const enYakin = (tip: string): { d: Dugum; dosya: string } | undefined => {
     for (let i = atalar.length - 1; i >= 0; i--) if (atalar[i]!.ad === tip) return { d: atalar[i]!, dosya: ataDosyasi[i]! };
     return undefined;
   };
   const gez = (d: Dugum, dosya: string, taban: string): void => {
     const kodu = metin(d, "kod");
-    const yasaMi = d.tur === "kuralTanım" || (d.tur === "widget" && YASA_TIPLERI.has(d.ad));
-    if (yasaMi || (d.tur === "widget" && d.ad === "Karar")) {
-      const k = kanonSayimi.get(dosya) ?? { yasa: 0, karar: 0 };
-      if (yasaMi) k.yasa++; else k.karar++;
-      kanonSayimi.set(dosya, k);
-    }
     let altTaban = taban;
     if (d.ad === "Raf" || d.ad === "Kitaplık") {
       const yol = metin(d, "yol");
@@ -317,7 +309,9 @@ export function trenOzetiCikar(programlar: Iterable<readonly [string, Program]>)
     atalar.pop();
     ataDosyasi.pop();
   };
+  const okunanlar: Array<readonly [string, Program]> = [];
   for (const [dosya, program] of programlar) {
+    okunanlar.push([dosya, program]);
     const b = binaOku(program, dosya);
     if (b?.katlar.length) binalar.push(b);
     for (const d of program.bildirimler) gez(d, dosya, dizinAdi(dosya));
@@ -384,7 +378,11 @@ export function trenOzetiCikar(programlar: Iterable<readonly [string, Program]>)
   const sonuc: TrenOzeti = { etmenler: sirala(etmenler), adimlar: sirala(adimlar), sonMuhur };
   if (bina) {
     sonuc.bina = bina;
-    sonuc.kanon = [...kanonSayimi].map(([dosya, k]) => ({ dosya, ...k })).sort((a, b) => a.dosya.localeCompare(b.dosya));
+    // Sayım Ray sekmesinin yasa okumasındandır; iki sekme aynı sayıyı söyler. / The same count as the Rail tab.
+    sonuc.kanon = okunanlar.map(([dosya, p]) => {
+      const yasa = yasaOku([[dosya, p]]);
+      return { dosya, yasa: yasa.kuralSayisi, karar: yasa.karar.length };
+    }).filter((k) => k.yasa + k.karar > 0).sort((a, b) => a.dosya.localeCompare(b.dosya));
   }
   return sonuc;
 }

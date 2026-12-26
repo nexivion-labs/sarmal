@@ -24,6 +24,7 @@ import { gorunumHtml, GORUNUMLER } from "../src/minigraf-gorunum.ts";
 import { IkonDefteri, ayarlarGorunumHtml, rayBolumuHtml, satirlarHtml, satirlariUret, sekmeSeridiHtml, sinyallerBolumuHtml, trenBolumuHtml, type AgacKaynagi } from "../src/panel-cekirdek.ts";
 import { DURUM_CUBUGU_GIRDILERI, kayitGorunumu, panoKaydi } from "../src/yuzey-cekirdek.ts";
 import { trenSemaHtml, type KartVerisi } from "../src/tren-gorunum.ts";
+import { TREN_STILI } from "../src/tren-betik.ts";
 import { statusWord } from "../src/panel-words.ts";
 import { anadizinHaritasi } from "../src/yolharitasi-cekirdek.ts";
 import { ENGLISH_COMPANY, PLAN, ROOT, TURKISH_COMPANY, type Files } from "./panel-language-fixture.ts";
@@ -201,6 +202,21 @@ test("kapsayıcının ipucu Mini Graf'ın durumunu söyler / the hover of a cont
     }
     assert.ok(compared >= 4, `only ${compared} containers were compared`);
   }
+});
+
+test("Ray ve Tren aynı kural sayısını söyler / Rail and Train tell the same number of rules", () => {
+  const shown = faces(ENGLISH_COMPANY, "en");
+  const rail = /Management.*?(\d+) rules?/su.exec(readable(shown.get("roadmap")!))?.[1];
+  const train = /Canon.*?(\d+) rules?/su.exec(readable(shown.get("train")!))?.[1];
+  assert.ok(rail && train, "both numbers are on the page");
+  assert.equal(train, rail);
+});
+
+test("ajan kutusunda kod rozetlerin altında ezilmez / the code on an agent card is not squeezed by the badges", () => {
+  const page = faces(ENGLISH_COMPANY, "en").get("train")!;
+  assert.match(page, /<span class="aj-alt"><span class="aj-id"><span class="aj-alt-m">[^<]+<\/span>/u, "code and signs are one unit");
+  assert.match(TREN_STILI, /\.aj-alt\{[^}]*flex-wrap:wrap/u);
+  assert.match(TREN_STILI, /\.aj-id\{[^}]*flex:1 1 auto/u);
 });
 
 test("Türkçe panelde tür adları okunur yazılır / type names are readable in the Turkish panel", () => {
