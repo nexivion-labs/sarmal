@@ -226,13 +226,13 @@ function tekSatiraIndir(kayitlar: readonly YuzeyKaydi[]): YuzeyKaydi[] {
   const atesleyen = new Set<string>();
   for (const k of kayitlar) {
     if (k.tani.kod !== "ateşlemiş-hatırlatıcı") continue;
-    const id = dugumKodu(k.tani.mesaj);
+    const id = bulguKonusu(k.tani);
     if (id) atesleyen.add(`${k.dosya}::${id}`);
   }
   if (!atesleyen.size) return [...kayitlar];
   return kayitlar.filter((k) => {
     if (k.tani.kod !== "açık-hatırlatıcı") return true;
-    const id = dugumKodu(k.tani.mesaj);
+    const id = bulguKonusu(k.tani);
     // Kimliği okunamayan kaydı DÜŞÜRMEYİZ: ölçemediğimiz için silmek, sessizce
     // bilgi kaybetmektir ve bu hanenin bütün vaadi görünürlüktür.
     return id === undefined || !atesleyen.has(`${k.dosya}::${id}`);
@@ -476,10 +476,20 @@ export function dugumKodu(mesaj: string): string | undefined {
 /**
  * Satırın taşıyacağı kod. ASLA boş dönmez: düğüm kodu okunamazsa kaydın kanonik
  * tanı kimliği kullanılır. Kodsuz satır üretilemez olması yapısal bir güvencedir,
+/**
+ * Bulgunun KENDİ konusu: anlattığı düğümün kodu. Motorun asıl cümlesinden okunur, çünkü orada ilk kod daima
+ * konudur; İngilizce cümle hatırlatıcıdan önce beklediği Adımı anabilir ve ilk koda bakmak yanlış düğümü verir.
+ * The finding's OWN subject. It is read from the engine's canonical sentence, where the first code is always the
+ * subject; the English sentence may name the awaited Step before the reminder.
+ */
+export function bulguKonusu(tani: Pick<Tani, "mesaj" | "dilMetinleri">): string | undefined {
+  return dugumKodu(tani.dilMetinleri?.tr.mesaj ?? tani.mesaj);
+}
+
  * çünkü kullanıcı tıklamadan önce nereye gideceğini ancak koddan bilir.
  */
-export function satirKodu(tani: Pick<Tani, "kod" | "mesaj">): string {
-  return dugumKodu(tani.mesaj) ?? tani.kod;
+export function satirKodu(tani: Pick<Tani, "kod" | "mesaj" | "dilMetinleri">): string {
+  return bulguKonusu(tani) ?? tani.kod;
 }
 
 /**
