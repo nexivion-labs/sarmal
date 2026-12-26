@@ -547,6 +547,8 @@ test("EKL-F6-A09: derleme kanon kaydını ve rehberi pakete bayt özdeş kopyala
     "paketteki tip kaydı kaynaktan ayrışmış — kopya ikinci bir elle yazılmış kaynak gibi davranıyor");
   assert.equal(readFileSync(join(paketKanonKoku, "oz", "siniflama", "rehber.json"), "utf8"), readFileSync(GERCEK_REHBER, "utf8"),
     "paketteki rehber kaynaktan ayrışmış");
+  assert.equal(readFileSync(join(paketKanonKoku, "oz", "siniflama", "guide.en.json"), "utf8"),
+    readFileSync(yol("../../../oz/siniflama/guide.en.json"), "utf8"), "paketteki İngilizce rehber kaynaktan ayrışmış / the packaged English guide is stale");
 });
 
 test("EKL-F6-A09: kanonsuz kökte tam denetim paketin kopyasıyla koşar ve komut satırıyla aynı hata bulgularını verir", () => {

@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { siniflamaYukle, siniflamaOrtuMerge, siniflamaNormalize, canonicalOverlay, OVERLAY_FILES } from "../../cekirdek/src/siniflama.ts";
 import type { Siniflama, SiniflamaOrtu } from "../../cekirdek/src/siniflama.ts";
-import { GOMULU_KAYIT, GOMULU_REHBER } from "./gomulu-kanon.ts";
+import { EMBEDDED_GUIDE_EN, GOMULU_KAYIT, GOMULU_REHBER } from "./gomulu-kanon.ts";
 import { varlikDosyasiBul } from "./kanon-kesif.ts";
 import { tabanKanonaDusuldu, tabanKanonBulundu } from "./taban-kanon.ts";
 
@@ -152,6 +152,19 @@ export function rehberBul(doc: vscode.TextDocument): Record<string, RehberGiris>
   if (!yol) return (GOMULU_REHBER as { girisler?: Record<string, RehberGiris> }).girisler;  // U4/YUZ-3: gömülü rehber
   const veri = jsonYukle(yol) as { girisler?: Record<string, RehberGiris> } | undefined;
   return veri?.girisler;
+}
+
+/**
+ * Okuyanın dilindeki tip rehberi. İngilizce rehberi taşımayan eski bir kanon kökünde
+ * gömülü kopya konuşur; rehber hiçbir projede sessizce kısalmaz.
+ * The type guide in the reader's language. An older canon root has no English guide;
+ * the embedded copy answers there, so the guide never gets shorter without a word.
+ */
+export function typeGuide(doc: vscode.TextDocument, lang: "tr" | "en"): Record<string, RehberGiris> | undefined {
+  if (lang === "tr") return rehberBul(doc);
+  const file = yukariAra(doc, path.join("oz", "siniflama", "guide.en.json"));
+  const onDisk = file ? jsonYukle(file) as { girisler?: Record<string, RehberGiris> } | undefined : undefined;
+  return onDisk?.girisler ?? (EMBEDDED_GUIDE_EN as { girisler?: Record<string, RehberGiris> }).girisler;
 }
 
 /** Hover/tamamlama rozeti: SNF tip kanonu › aile simgesi (yalnız baloncukta —

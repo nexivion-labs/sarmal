@@ -1,0 +1,738 @@
+{
+  "kod": "SNF-GUIDE-EN",
+  "ne": "The type guide in English: the same entries and sections as rehber.json. A name of the language is a ⟦…⟧ token (cevir.ts), so the text shows the word that stands in the file.",
+  "ikiz": "oz/siniflama/rehber.json",
+  "girisler": {
+    "ÇalışmaAlanı": {
+      "tanim": "⟦A:ÇalışmaAlanı⟧ (garden 🏡) is the topmost container: on one foundation it grows many ⟦Uygulama|s⟧ (trees) in parallel. One sign-in, one shared law, shared ⟦Blok|s⟧ and ⟦Etmen|s⟧; each ⟦Uygulama⟧ is a tree of its own, but they stand in the same soil.",
+      "yeri": "At the very top. It holds ⟦Uygulama|s⟧ and ⟦Proje|s⟧: **⟦ÇalışmaAlanı⟧** › ⟦Uygulama⟧/⟦Proje⟧ › …",
+      "gorev": "Runs large work from one place — it joins many technologies, teams and apps under shared rules, and shares parts between them by id with `⟦çağır⟧`.",
+      "ajan": "Gives agents a **shared constitution and a shared pool**: every agent follows the same rules and connects its work to the others.",
+      "insan": "Gives people **one cockpit**: one garden instead of scattered repositories, and a view of what grows where at a glance."
+    },
+    "Uygulama": {
+      "tanim": "⟦A:Uygulama⟧ (tree 🌳) is a single app that lives inside ⟦a:ÇalışmaAlanı⟧. It has its own root, trunk and branches, but it obeys the shared law of the garden.",
+      "yeri": "Under ⟦a:ÇalışmaAlanı⟧, on the same level as ⟦a:Proje⟧: ⟦ÇalışmaAlanı⟧ › **⟦Uygulama⟧** › ⟦Blok⟧/⟦Teknoloji⟧/⟦Ekran⟧…",
+      "gorev": "Defines one product from end to end; it shares common parts with other ⟦Uygulama|s⟧ through `⟦çağır⟧` and keeps what is its own separate.",
+      "ajan": "Draws **the edge of this tree** for the agent: 'work on this app, not on the others'.",
+      "insan": "Lets people develop several apps **in parallel** — one does not break another."
+    },
+    "Proje": {
+      "tanim": "⟦A:Proje⟧ (root 🌱) is the productive root of a single tree — like Flutter's `main.dart`. It DECLARES the whole hierarchy and all rules in one main file; not a line of code is written before that declaration is recognized (structure first: the canonical root declares the physical structure before anyone builds it).",
+      "yeri": "At the bottom of the tree, the root that feeds everything: **⟦Proje⟧** › ⟦Faz⟧ › ⟦Blok⟧ › ⟦Katman⟧ › ⟦Adım⟧. In this canonical order a level may be skipped; a small piece of work can proceed without ⟦a:Faz⟧ or ⟦a:Katman⟧.",
+      "gorev": "Declares the folder hierarchy, the technologies in use and the shelves; a sound root means branches without drift.",
+      "ajan": "Gives the agent **one source of truth**: 'this is the structure, build by it' — no guessing.",
+      "insan": "Gives people **the one constitution file** of the project: where everything starts and where everything belongs is clear.",
+      "koken": [
+        "MIM-1",
+        "MIM-1.2",
+        "MIM-1.3",
+        "MIM-1.4"
+      ]
+    },
+    "Blok": {
+      "tanim": "⟦A:Blok⟧ (trunk 🪵) is the axis of WORK — a vertical slice of work that can be used again, like a class or a file of its own. Its most important property: **it brings the frontend and backend steps together under ONE roof**; a feature meets here with both of its sides. Its identity is UNIQUE; the SAME trunk grows through the seasons and continues in later phases with `⟦çağır⟧ BLK-X`.",
+      "yeri": "Under ⟦a:Proje⟧ or ⟦a:Uygulama⟧ (⟦a:Faz⟧ wraps it when time matters); it holds ⟦Katman|s⟧: ⟦Proje⟧ › ⟦Faz⟧ › **⟦Blok⟧** › ⟦Katman⟧ › ⟦Adım⟧.",
+      "gorev": "Gathers one feature (for example 'sign-in') from end to end; joins different technology layers (Flutter + FastAPI) at a single acceptance gate; carries the work across phases with `⟦çağır⟧`.",
+      "ajan": "Gives the agent **the meeting point**: 'the frontend follows A05, the backend follows A05' — connected by edges.",
+      "insan": "Shows people a feature **as one whole**: the parts do not scatter, they gather on one trunk.",
+      "koken": [
+        "MIM-1",
+        "MIM-1.2",
+        "MIM-1.3",
+        "MIM-1.4"
+      ]
+    },
+    "Faz": {
+      "tanim": "⟦A:Faz⟧ (season, year ring 🌀) is the axis of TIME — one period of growth of the project. Time is not a part of the tree, it is a PERIOD OF GROWTH; the ring covers the wood of every branch that grew in that season. Sibling phases are ORDERED: the engine derives the order, because the steps of a phase implicitly depend on the gate of the phase before it.",
+      "yeri": "Under ⟦a:Proje⟧, around ⟦Blok|s⟧: ⟦Proje⟧ › **⟦Faz⟧** › ⟦Blok⟧ › ⟦Katman⟧ › ⟦Adım⟧. Small work needs no ⟦Faz⟧ (levels may be skipped); the SAME ⟦Blok⟧ continues in the next phase with `⟦çağır⟧`.",
+      "gorev": "Divides the project into periods of time. It separates the TIME of the work, not its size; the phase-order check of the engine derives the order between sibling phases.",
+      "ajan": "Tells the agent **which period** it is working in: 'you are in the MVP phase' — it limits the context to that period and keeps the work of the next period from leaking in (drift) before the previous phase is closed.",
+      "insan": "Shows people the **roadmap** of the project at a glance: which period is finished and which one is growing — read season by season.",
+      "koken": [
+        "MIM-1",
+        "MIM-1.2",
+        "MIM-1.3",
+        "MIM-1.4"
+      ]
+    },
+    "Katman": {
+      "tanim": "⟦A:Katman⟧ (branch 🌿) is the axis of TECHNOLOGY — a slice of technology inside ⟦a:Blok⟧: **frontend · backend · security · review**. It expects a binding to ⟦a:Takım⟧ or ⟦a:Teknoloji⟧: the ⟦Katman⟧ declares the language and the stack, and if it does not, the check for layers without technology warns.",
+      "yeri": "Under ⟦a:Blok⟧; it carries ⟦Adım|s⟧ (leaves) and ⟦AltKatman|s⟧ (small branches): ⟦Blok⟧ › **⟦Katman⟧** › (⟦AltKatman⟧) › ⟦Adım⟧. One ⟦Blok⟧ holds several ⟦Katman|s⟧, because every slice of technology is a branch of its own. Recommended: wrap ⟦AltKatman⟧ modules by topic instead of holding ⟦Adım|s⟧ directly. Holding them directly is valid too; the engine only measures it and does not punish it. The meeting rule: modules of different ⟦Katman|s⟧ do not touch each other directly, they meet through ⟦a:Sözleşme⟧ — a vertical slice is a pair of modules that depend on the same contract.",
+      "gorev": "Divides the ⟦Blok⟧ into slices of technology and gathers related ⟦Adım|s⟧ on one branch (a 'frontend' layer holds all screen steps). **One ⟦Katman⟧ → many ⟦Adım|s⟧.** The team binding is given here — the steps inherit the technology of the branch.",
+      "ajan": "Gives the agent **a narrow context cone**: 'work only on the steps of this slice of technology'. It narrows the focus and prevents leaking into the neighboring layer (drift).",
+      "insan": "Gives people **a map they can digest**: not the whole block at once but one slice of technology at a time; the breadcrumb shows at a glance where they are.",
+      "koken": [
+        "MIM-1.3",
+        "ORK-2.3"
+      ]
+    },
+    "AltKatman": {
+      "tanim": "⟦A:AltKatman⟧ (small branch 🌿) is the axis of DEPARTMENT (MIM-1.5): each one stands for exactly one of the five core departments — ⟦departman=planlama⟧ · ⟦departman=kodlama⟧ · ⟦departman=sınama⟧ · ⟦departman=inceleme⟧ · ⟦departman=güvenlik⟧ — in its `⟦departman⟧:` field. A new department is added only through an additive extension in the overlay of the ⟦ÇalışmaAlanı⟧; the base set cannot be changed in place. There is one field name: `⟦rol⟧:` is reserved for RBAC and agent roles and is not used here.",
+      "yeri": "Under ⟦a:Katman⟧; it carries ⟦Adım|s⟧: ⟦Katman⟧ › **⟦AltKatman⟧** › ⟦Adım⟧. In the strict mode every path from ⟦Katman⟧ to ⟦Adım⟧ passes through at least one ⟦AltKatman⟧ (YAS-1.1); when the chain gets deep, an info diagnostic asks about it (a brake: a question, not a penalty).",
+      "gorev": "Divides the work of the ⟦Katman⟧ into visible departments; it INHERITS the technology binding from the root ⟦Katman⟧ and declares NONE of its own.",
+      "ajan": "Gives the agent **an even narrower cone**: 'work only on the steps of this department' — the owner of the acceptance is read from the department, and the technology comes from the root ⟦Katman⟧ without asking again.",
+      "insan": "Gives people **a map of departments**: it says by name which responsibility a piece of work in the same ⟦Katman⟧ belongs to — planning, coding or testing."
+    },
+    "Adım": {
+      "tanim": "⟦A:Adım⟧ (leaf 🍃) is the axis of FLOW — the smallest unit of work in the tree, a single task that cannot be divided. But it is not a simple line, it is **a rich node**: it carries a context cone (⟦görev⟧ · ⟦referans⟧ · ⟦kabul⟧ · ⟦dokunulmaz⟧ · ⟦bağımlı⟧ · ⟦sınır⟧).",
+      "yeri": "Under ⟦a:Katman⟧, at the tip of the tree: ⟦Katman⟧ › **⟦Adım⟧**. It holds no children (a leaf); it connects through edges (`⟦bağımlı⟧`, `⟦üretir⟧`, `⟦besler⟧`, `⟦referans⟧`).",
+      "gorev": "Defines one piece of work completely: what to do (⟦görev⟧), with which sources (⟦referans⟧), when it counts as right (⟦kabul⟧), what must not be touched, what it depends on and where it stops.",
+      "ajan": "Is the **direct source of the prompt**: the orchestrator reads this cone, forces the references to load and builds a prompt with XML tags → the agent works with the full context instead of guessing. The fruit (`⟦üretir⟧`) is born here.",
+      "insan": "Gives people the **full recipe** of every piece of work: 'what exactly is this step and how is it accepted' — no vagueness, no drift.",
+      "koken": [
+        "MIM-1",
+        "MIM-1.2",
+        "MIM-1.3",
+        "MIM-1.4"
+      ]
+    },
+    "Teknoloji": {
+      "tanim": "⟦A:Teknoloji⟧ is the node that stands for a stack (Flutter, FastAPI, PostgreSQL…). It is brought in with `⟦çağır⟧ ID`; when ⟦a:Adım⟧ depends on it, that means 'the fruit of this step will be written in this language'.",
+      "yeri": "Declared under ⟦a:Proje⟧ or ⟦a:Uygulama⟧; ⟦Adım|s⟧ connect to it with edges such as `⟦bağımlı⟧: FLUTTER`.",
+      "gorev": "Makes Sarmal independent of any language: the same intent is translated to a different technology depending on `⟦bağımlı⟧` (Flutter → Dart, FastAPI → Python).",
+      "ajan": "Tells the agent **which language to write in**: the ⟦Teknoloji⟧ carries the translation table.",
+      "insan": "Keeps the choice of technology **in one place**: when the stack changes, the intent stays and only the connected ⟦Teknoloji⟧ changes."
+    },
+    "Etmen": {
+      "tanim": "⟦A:Etmen⟧ is an AI worker with an identity, skills, an isolated memory and a constitution (F-1). `⟦tür⟧`: ⟦tür=apex⟧ (the single conductor) · ⟦tür=yönetici⟧ (manages the flow, does NOT produce) · ⟦tür=uzman⟧ (produces, stays inside its field). `⟦yetki⟧`: L1–L6 (default L3; L5 only for auditors; L6 cannot be given permanently). The ⟦Beceri|s⟧ live UNDER the agent.",
+      "yeri": "Under ⟦a:Orkestrasyon⟧; it holds ⟦Beceri⟧, ⟦Bellek⟧, ⟦Anayasa⟧, ⟦Kanca⟧ and ⟦Tetikleyici⟧.",
+      "gorev": "Defines the specialist who does certain work; the apex orchestrator picks ⟦a:Etmen⟧ from the pool and hands out the task.",
+      "ajan": "Gives the agent **its identity and its limits**: which tools it reaches, which rules it obeys, what it remembers.",
+      "insan": "Makes the team of agents something people can **build and audit**: what each agent does and what it answers to is known."
+    },
+    "Beceri": {
+      "tanim": "⟦A:Beceri⟧ is the application of ⟦a:Yetenek⟧ on one stack (F-2): `⟦sağlar⟧: CAP-…` + `⟦yığın⟧: flutter`. Its anatomy is required and proven: ⟦neZaman⟧ · ⟦kurallar⟧ · ⟦örnek⟧ · ⟦antiDesen⟧ (plus `⟦neden⟧` for security). It must inherit the constitution (`⟦uygular⟧:`). At most 300 lines. A lesson that keeps coming back in ⟦Bellek⟧ is promoted to ⟦a:Beceri⟧.",
+      "yeri": "Under ⟦a:Etmen⟧; ⟦a:Tetikleyici⟧ ties 'when to use it' to a condition.",
+      "gorev": "Carries the expertise of the agent and lives UNDER it. The consumer declares the binding: the ⟦Adım⟧ says `⟦kullanır⟧: SKL-…` and the cone brings the ⟦Beceri⟧ by itself; no list of tasks is kept on the ⟦Beceri⟧ (never two sources).",
+      "ajan": "Gives the agent **ready expertise**: it works from a distilled recipe instead of starting from zero every time.",
+      "insan": "Makes it **visible that the system learns**: which lesson turned into a skill is known."
+    },
+    "Karar": {
+      "tanim": "⟦A:Karar⟧ is the record of a decision about design or direction (for example 'sessions use a JWT and a refresh token'). It is more than a note: through the `⟦besler⟧` and `⟦referans⟧` edges it enters the context cone of the ⟦Adım|s⟧ it concerns.",
+      "yeri": "Usually on an upper level; edges connect it to ⟦Adım|s⟧: `⟦Karar⟧ ──⟦besler⟧──▶ ⟦Adım⟧`.",
+      "gorev": "Keeps a decision in one place and carries it to the steps it concerns by itself — decisions neither scatter nor repeat.",
+      "ajan": "Shows the agent **the decision without being asked**: while it works on that step the related ⟦Karar⟧ is loaded into its context.",
+      "insan": "Keeps the 'why was it done this way' **from getting lost**: the history of decisions can be followed."
+    },
+    "Şablon": {
+      "tanim": "⟦A:Şablon⟧ is the FORMAT of the context (the prompt) given to an agent. It turns the cone of ⟦a:Adım⟧ into a deterministic prompt with XML tags — prompt engineering is no longer ad hoc but a first-class artifact with versions and drift checks.",
+      "yeri": "On the orchestration side; the orchestrator: ⟦Şablon⟧ (format) + ⟦Adım⟧ (cone) + resolved edges → final prompt.",
+      "gorev": "Gives every agent a context of **the same shape**: XML tags such as `<task>…</task> <acceptance>…</acceptance>`, easy to read for Claude and other models.",
+      "ajan": "Gives the agent a context that is **consistent and easy to parse**: the same format every time → fewer mistakes.",
+      "insan": "Makes the quality of prompts something people can **control**: the format is in one place and everyone follows it."
+    },
+    "Anayasa": {
+      "tanim": "The ⟦Anayasa⟧ is the single set of rules that ALL agents obey. It belongs to no vendor (not claude.md or gemini.md): one ⟦Anayasa⟧ → Claude, Gemini, GPT and Cursor all follow the same rules (independent of the model).",
+      "yeri": "In the law family; ⟦Etmen|s⟧ are bound to it by the `⟦anayasa⟧` edge: `⟦Etmen⟧ ──⟦anayasa⟧──▶ ⟦Anayasa⟧`.",
+      "gorev": "Keeps agents consistent with each other: different tools and models show the same behavior and do not drift apart.",
+      "ajan": "Gives the agent **the rule that never changes**: whatever the model is, it works inside the same frame.",
+      "insan": "Gives people **one file of rules**: no more writing separate rules for every tool."
+    },
+    "Kod": {
+      "tanim": "⟦Kod⟧ is produced source code — the FRUIT 🍎 of the tree. It is the target of the `⟦üretir⟧` edge of ⟦a:Adım⟧; a real `.py/.dart/.ts` file. Sarmal does not copy it into `.sar`, it only connects it to the intent; the code stays in its own language, in the real file.",
+      "yeri": "In the product family; `⟦Adım⟧ ──⟦üretir⟧──▶ ⟦Kod⟧`. The real file is in the working directory.",
+      "gorev": "Stands for the concrete result of the intent; the auditor checks 'does this fruit exist and does it match the spec'.",
+      "ajan": "Is **what the agent produces**: it writes this from the context of the cone, and ⟦a:Sınama⟧ checks it against the acceptance.",
+      "insan": "Makes 'did the intent really become code' something people can **follow**: the link between spec and code does not break."
+    },
+    "Kapı": {
+      "tanim": "⟦A:Kapı⟧ (acceptance gate ✅) is the checkpoint that asks whether ⟦a:Faz⟧ or ⟦a:Blok⟧ is 'really finished' and then lets the work pass. No one moves on until the acceptance criteria are green — 'it feels finished' is no longer possible.",
+      "yeri": "Attached to the end of ⟦a:Faz⟧ or ⟦a:Blok⟧, it locks the work behind it: `⟦Faz⟧ ─passes─▶ ⟦Kapı⟧ ─opens─▶ next ⟦Faz⟧`.",
+      "gorev": "Measures the output of a stage against criteria and stops the progress when it fails. It is the concrete node of phase-gated execution, which keeps the work from falling back.",
+      "ajan": "Gives the agent **a clear definition of 'done'**: 'when these criteria are green, your task is finished' — no vague endings and no approving yourself.",
+      "insan": "Gives people **confidence**: every stage passes a gate, so progress is real and half-done work is never mistaken for finished."
+    },
+    "Gereksinim": {
+      "tanim": "⟦A:Gereksinim⟧ is the record of something asked of the system, a feature or a user story ('a user can sign in with a token'). It defines WHAT will be done, not how.",
+      "yeri": "On the upper side of the plan; edges such as `⟦referans⟧` connect it to the ⟦Blok|s⟧ and ⟦Adım|s⟧ that fulfil it.",
+      "gorev": "Fixes the requested behavior in one place and makes it traceable which step meets which requirement (coverage).",
+      "ajan": "Tells the agent **the goal**: 'this step must meet this requirement' — it knows what to build at the level of intent.",
+      "insan": "Gives people **a contract about scope**: promised features do not get lost, each one is tied to a step."
+    },
+    "Formül": {
+      "tanim": "⟦A:Formül⟧ is a knowledge node that holds a scientific or technical foundation (an equation, a capacity calculation, the core of an algorithm). It is not a decision but **what a decision rests on**.",
+      "yeri": "On the knowledge shelf; it informs the related ⟦Adım|s⟧ and enters their context cone.",
+      "gorev": "Keeps the correct basis of a calculation or a rule in one place; steps refer to it and nobody has to derive it again.",
+      "ajan": "Gives the agent **solid ground**: it sees the proven formula in its context and works from it instead of making something up.",
+      "insan": "Keeps the answer to 'what is this based on' **from getting lost** — knowledge is not discovered twice."
+    },
+    "Sözlük": {
+      "tanim": "⟦A:Sözlük⟧ is a knowledge node that defines the terms of the field in one shared language (what do 'session', 'token' and 'meeting point' mean). It ends confusion about words.",
+      "yeri": "On the knowledge shelf; many nodes look at it — it is the shared vocabulary of the project.",
+      "gorev": "Fixes one meaning for every term and prevents the same word from being understood differently in different places (drift of concepts).",
+      "ajan": "Gives the agent **a common language**: it understands the terms as the project defines them and does not impose its own assumption.",
+      "insan": "Gives people **ground to agree on**: the team and the agents mean the same thing by the same word."
+    },
+    "Fikir": {
+      "tanim": "⟦A:Fikir⟧ is a raw thought without a commitment ('maybe we use WebSocket'). It is not a decision; when it matures it is **promoted** to ⟦a:Karar⟧.",
+      "yeri": "On the knowledge shelf, loose and without edges; when it gains value it turns into ⟦a:Karar⟧ (and its origin is kept).",
+      "gorev": "Parks raw ideas without losing them; it makes room to think without forcing an early decision.",
+      "ajan": "Gives the agent **room to explore**: it sees open options without taking them for decisions, so it does not commit to the wrong thing.",
+      "insan": "Lets people keep the **drafts** in their mind somewhere and decide when they are ripe."
+    },
+    "Deney": {
+      "tanim": "⟦A:Deney⟧ is a small investigation that tests a hypothesis ('is this library fast enough?') — hypothesis + result. It feeds ⟦a:Karar⟧.",
+      "yeri": "On the knowledge shelf; the `⟦besler⟧` edge connects it to the related ⟦Karar⟧: `⟦Deney⟧ ─⟦besler⟧─▶ ⟦Karar⟧`.",
+      "gorev": "Removes uncertainty by measuring; it makes a decision rest on evidence instead of a guess.",
+      "ajan": "Gives the agent **evidence**: 'this was tried, this is the result' — it moves on from results, not from assumptions.",
+      "insan": "Keeps **the experimental reason** behind 'why did we choose this way'."
+    },
+    "Orkestrasyon": {
+      "tanim": "⟦A:Orkestrasyon⟧ is the node that runs a pool of agents at run time: from the context cone of ⟦a:Adım⟧ it **builds the prompt**, picks the right agent, hands out the work and collects the result. It is the working unit of the apex orchestrator.",
+      "yeri": "On the management level; edges connect it to ⟦Adım|s⟧ and ⟦Etmen|s⟧. It is not a node that only describes something but a component that runs, on the command line and on the MCP side.",
+      "gorev": "Builds the bridge from the graph to execution: which agent works with which cone and in which order — it manages all of it.",
+      "ajan": "Hands the agent **its task and its limits**: it is started with the right cone, the right authority and at the right moment.",
+      "insan": "Gives people **a conductor**: the system hands out the work, so nobody has to herd dozens of agents one by one."
+    },
+    "Politika": {
+      "tanim": "⟦A:Politika⟧ is a bundle of rules for one area: learning, cost, security, speed or content. It holds ⟦Kural|s⟧ and its authority is that of a policy: in a conflict an article of the constitution overrides it. The engine that evaluates it is the same as for ⟦a:Kural⟧.",
+      "yeri": "On the management level; it is connected to the constitution of the ⟦Etmen|s⟧ and to ⟦Kanca|s⟧.",
+      "gorev": "Fixes what is allowed and what is forbidden; it keeps orchestration inside safe limits.",
+      "ajan": "Gives the agent **red lines**: it knows from the start what it may not do, and crossing a line is prevented.",
+      "insan": "Gives people **control**: the limits of the system are written down and enforced — no surprising behavior.",
+      "koken": [
+        "F-5",
+        "YAS-2.3",
+        "YAS-2.4",
+        "YAS-3.4"
+      ]
+    },
+    "İşAkışı": {
+      "tanim": "⟦A:İşAkışı⟧ defines a process with stages: which step comes in which order, under which condition, and who gets it next. It is the recipe of the orchestration.",
+      "yeri": "On the management level; it puts ⟦Adım|s⟧ and ⟦Kapı|s⟧ in order.",
+      "gorev": "Gathers work with many steps that keeps repeating (such as 'open a PR → test → review → merge') in one definition.",
+      "ajan": "Gives the agent **a route**: it knows what the next step is and what it depends on — it does not get lost.",
+      "insan": "Gives people **a process they can repeat**: the same work flows with the same discipline every time."
+    },
+    "Kanca": {
+      "tanim": "⟦A:Kanca⟧ is an automatic trigger attached before an event, after it or on its error (`⟦önce⟧`/`⟦sonra⟧`/`⟦hataDa⟧`). It is the hand of the enforcement engine: when something happens, it applies a rule.",
+      "yeri": "On the management level; it is attached to the life cycle of ⟦a:Adım⟧ or ⟦a:Etmen⟧.",
+      "gorev": "Automates 'when this happens, do that' (run the tests when a step ends, roll back on an error).",
+      "ajan": "Gives the agent **a reflex**: the right behavior is triggered with the event, nobody has to remember it.",
+      "insan": "Gives people **the guarantee that nothing is forgotten**: the checks are built into the process and cannot be skipped."
+    },
+    "Bellek": {
+      "tanim": "⟦Bellek⟧ is the typed memory of an agent; its kind is ⟦tür=ders⟧, ⟦tür=referans⟧, ⟦tür=proje⟧ or ⟦tür=kullanıcı⟧. A lesson must have `⟦neden⟧`, `⟦nasılUygula⟧` and `⟦aşama⟧`; the auditor counts the lessons that wait on the five-stage promotion path. It holds a POINTER to the content (`⟦bkz⟧:`), not the content itself. A lesson that keeps coming back is promoted to ⟦a:Beceri⟧.",
+      "yeri": "It belongs to the ⟦Etmen⟧ (not to a layer or a step); on the learning shelf, private to the agent and isolated.",
+      "gorev": "Makes the experience of the agent last; it prevents making the same mistake twice and makes the system wiser as it lives.",
+      "ajan": "Gives the agent **its past**: it remembers what happened before and does not start from zero; it does not leak into the memory of another agent (isolation).",
+      "insan": "Gives people **a system that learns**: mistakes do not get lost, they turn into lessons.",
+      "koken": [
+        "F-3",
+        "OGR-4",
+        "YAS-4.2"
+      ]
+    },
+    "Tetikleyici": {
+      "tanim": "⟦A:Tetikleyici⟧ is the condition that says 'when to use' ⟦a:Beceri⟧. When it matches, the ⟦Beceri⟧ **fires by itself**: `⟦Beceri⟧ ◀─⟦tetikler⟧─ ⟦Tetikleyici⟧`.",
+      "yeri": "On the agent level; the `⟦tetikler⟧` edge connects it to the ⟦Beceri⟧.",
+      "gorev": "Ties an ability to a context: it brings in the right skill in the right situation, without anyone calling it.",
+      "ajan": "Gives the agent **the threshold of its reflex**: 'if this condition holds, use this skill' — it knows when to use it.",
+      "insan": "Gives people **the right tool by itself**: the fitting ability arrives at the fitting moment."
+    },
+    "Ekran": {
+      "tanim": "⟦A:Ekran⟧ is the root of a user interface (Flutter's Scaffold, the skeleton). It is declarative intent: it says 'there is a sign-in screen here', and the agent writes how it is drawn.",
+      "yeri": "At the top of the surface subtree; it holds layout nodes such as ⟦Sütun⟧, ⟦Satır⟧ and ⟦Kart⟧.",
+      "gorev": "Sets up the frame of a screen; it declares the skeleton of title, body and actions.",
+      "ajan": "Gives the agent **the intent of the surface to draw**: which screen, with which parts — it writes the code in the target technology.",
+      "insan": "Lets people describe a screen **without drowning in code**: they say the 'what' and leave the 'how' to the system."
+    },
+    "Sütun": {
+      "tanim": "⟦A:Sütun⟧ is the layout node that arranges its children **vertically** (Flutter Column). The declarative way to say 'these go below one another'.",
+      "yeri": "In the surface tree, inside ⟦a:Ekran⟧ or ⟦a:Kapsayıcı⟧; it holds other nodes.",
+      "gorev": "Puts elements in order from top to bottom; it states a vertical layout at the level of intent.",
+      "ajan": "Gives the agent **the intent of a vertical layout**: it knows the order and produces the counterpart in the target framework.",
+      "insan": "Lets people describe a layout **without counting pixels**."
+    },
+    "Satır": {
+      "tanim": "⟦A:Satır⟧ is the layout node that arranges its children **horizontally** (Flutter Row). The declarative way to say 'these go side by side'.",
+      "yeri": "In the surface tree, inside ⟦a:Ekran⟧ or ⟦a:Kapsayıcı⟧; it holds other nodes.",
+      "gorev": "Puts elements in order from left to right; it states a horizontal layout at the level of intent.",
+      "ajan": "Gives the agent **the intent of a horizontal layout**: it knows the order and produces the counterpart in the target framework.",
+      "insan": "Lets people express a line of elements **with one word**."
+    },
+    "Yığın": {
+      "tanim": "⟦A:Yığın⟧ is the layout node that places its children **on top of one another** (on the z axis; Flutter Stack). It is for layered interfaces (a background with content above it).",
+      "yeri": "In the surface tree; it holds nodes that overlap.",
+      "gorev": "Lays elements over each other layer by layer; it states the intent of depth and overlap.",
+      "ajan": "Gives the agent **the intent of a layered layout**: it knows what lies above what.",
+      "insan": "Lets people describe an overlapping design **without going into complicated code**."
+    },
+    "Kapsayıcı": {
+      "tanim": "⟦A:Kapsayıcı⟧ is the box that wraps a single child with size, color and spacing (Flutter Container). It carries the settings of appearance.",
+      "yeri": "In the surface tree; it takes one node inside and shapes it.",
+      "gorev": "Frames an element: size, padding, background — it declares the visual shell.",
+      "ajan": "Gives the agent **the intent of the shape**: which element is wrapped in a box of which measures.",
+      "insan": "Lets people set the frame of an element **without diving into style code**."
+    },
+    "Kart": {
+      "tanim": "⟦A:Kart⟧ is a content container with a shadow and rounded corners (Flutter Card). It groups related information into one visual piece.",
+      "yeri": "In the surface tree; it gathers elements such as ⟦Sütun⟧, ⟦Metin⟧ and ⟦Düğme⟧.",
+      "gorev": "Bundles related content as a 'card'; it gives the feel of material design.",
+      "ajan": "Gives the agent **the intent of the grouping**: which elements are gathered in one card.",
+      "insan": "Lets people show content in **tidy pieces**."
+    },
+    "Liste": {
+      "tanim": "⟦A:Liste⟧ is a scrollable sequence of elements (Flutter ListView). It shows many similar elements (rows) efficiently.",
+      "yeri": "In the surface tree; it holds elements that repeat (⟦Kart⟧, ⟦Satır⟧, ⟦Metin⟧).",
+      "gorev": "Presents long content with scrolling; it declares dynamic and repeating lists.",
+      "ajan": "Gives the agent **the intent of the list**: it knows what is repeated and scrolled.",
+      "insan": "Lets people list long content **without writing the scrolling logic**."
+    },
+    "Metin": {
+      "tanim": "⟦Metin⟧ is what is written on the screen (Flutter Text) — a **leaf** 🍂 (it holds nothing below it). The smallest part of an interface that carries meaning.",
+      "yeri": "At the tip of the surface tree; a leaf — it takes no other node inside.",
+      "gorev": "Declares a piece of text and its style: a heading, a label, a description.",
+      "ajan": "Gives the agent **the intent of the text to show**: which text, where, with which emphasis.",
+      "insan": "Lets people place text **directly**."
+    },
+    "Düğme": {
+      "tanim": "⟦A:Düğme⟧ is a clickable action (Flutter Button) — a **leaf** 🍂. The point where the user interacts with the system.",
+      "yeri": "At the tip of the surface tree; a leaf — it can be connected to an action (a step).",
+      "gorev": "Declares the clickable element that starts an action (sign in, save).",
+      "ajan": "Gives the agent **the intent of the action**: what this button starts and which work it is connected to.",
+      "insan": "Lets people define an interaction **without diving into event code**."
+    },
+    "Görsel": {
+      "tanim": "⟦A:Görsel⟧ is a picture on the screen (Flutter Image) — a **leaf** 🍂. It carries visual content.",
+      "yeri": "At the tip of the surface tree; a leaf — it takes no other node inside.",
+      "gorev": "Declares a picture with its source and size.",
+      "ajan": "Gives the agent **the intent of the picture to show**: which picture, in which size.",
+      "insan": "Lets people place a picture **directly**."
+    },
+    "İkon": {
+      "tanim": "⟦A:İkon⟧ is a small symbol (Flutter Icon) — a **leaf** 🍂. A visual sign that carries meaning quickly.",
+      "yeri": "At the tip of the surface tree; usually a leaf next to ⟦a:Düğme⟧ or ⟦a:Metin⟧.",
+      "gorev": "Declares a symbol and its meaning (search, delete, settings).",
+      "ajan": "Gives the agent **the intent of the symbol**: which icon carries which meaning.",
+      "insan": "Lets people convey a meaning **with a single symbol**."
+    },
+    "Sayfa": {
+      "tanim": "⟦A:Sayfa⟧ is a page of a design builder: a canvas on which several ⟦Ekran|s⟧ and ⟦Bileşen|s⟧ are designed together.",
+      "yeri": "In the surface family, on an upper level; it gathers ⟦Ekran|s⟧ and ⟦Bileşen|s⟧.",
+      "gorev": "Gathers design work page by page; it declares the unity between screens.",
+      "ajan": "Gives the agent **the context of the page**: which screens and components are designed together.",
+      "insan": "Lets people organize a design **page by page**."
+    },
+    "Bileşen": {
+      "tanim": "⟦A:Bileşen⟧ is a reusable part of an interface: a group of nodes defined once and used in many places.",
+      "yeri": "In the surface family; it is used again inside ⟦a:Ekran⟧ or ⟦a:Sayfa⟧ with `⟦çağır⟧` (shared by id).",
+      "gorev": "Reduces a repeated part of the interface to one definition; it prevents the drift of copy and paste.",
+      "ajan": "Gives the agent **the intent to reuse**: it calls the component instead of copying the same part.",
+      "insan": "Gives people **a consistent interface**: what is corrected in one place is corrected everywhere."
+    },
+    "Tema": {
+      "tanim": "⟦A:Tema⟧ is the whole of colors, fonts and tokens of an interface: the single source of the design language.",
+      "yeri": "In the surface family, on an upper level; every ⟦Ekran⟧ and ⟦Bileşen⟧ looks at it.",
+      "gorev": "Fixes visual consistency: colors and typography are defined in one place and inherited everywhere.",
+      "ajan": "Gives the agent **the design language**: it knows which color and font to use without inventing one.",
+      "insan": "Gives people **a consistent brand**: when the theme changes, the whole interface changes with it."
+    },
+    "Yasa": {
+      "tanim": "⟦Yasa⟧ is the shelf that holds the **rules of the project that do not change** (the root of the rule set). The general rules live here, grouped by category: format, language, syntax and structure. A sound root = orderly branches = plenty of fruit.",
+      "yeri": "On the root level, a shelf for the law; it binds the whole tree. It is divided into general rules (for every file) and custom rules (for a category or a situation).",
+      "gorev": "Fixes what is right and wrong; the engine measures drift against these rules. A project that grows without rules slides into drift.",
+      "ajan": "Gives the agent **the constitution**: it knows the laws it must follow from the start, and a violation is caught as drift.",
+      "insan": "Gives people **safe ground**: the rules are written and enforced; people and agents live under the same law."
+    },
+    "GenelKural": {
+      "tanim": "⟦A:GenelKural⟧ is a **built-in** rule of the framework — a law that comes with Sarmal (for example 'the first field must be the id'). It is fundamental and cannot be changed.",
+      "yeri": "On the shelf of general rules; it applies to every file, whatever its category.",
+      "gorev": "Imposes the core discipline of Sarmal; the same firm base in all projects.",
+      "ajan": "Gives the agent **its universal ground**: the basic rules are known, whatever the project is.",
+      "insan": "Gives people **consistency**: the core of the framework behaves the same everywhere."
+    },
+    "ÖzelKural": {
+      "tanim": "⟦A:ÖzelKural⟧ is a rule **the user defines**, and it looks like a function: `⟦Kural⟧ name(...) { ... }`. A developer writes the law of their own project and the machine enforces it.",
+      "yeri": "On the shelf of custom rules; it applies to a certain category or situation.",
+      "gorev": "Defines the discipline of this project (for example 'only FastAPI in this block'). It comes into play where the general rules are not enough.",
+      "ajan": "Gives the agent **the limits of this project**: it knows what holds here.",
+      "insan": "Gives people the power to **set their own rules**: Sarmal does not dictate the architecture, the developer defines it and the system protects it.",
+      "koken": [
+        "DIL-3",
+        "YAS-2.3"
+      ]
+    },
+    "MCP": {
+      "tanim": "⟦MCP⟧ is the node of an MCP server: the **controlled gate through which agents reach tools**. An agent does not touch a tool directly but through this gate, and the contract of the gate is enforced at run time.",
+      "yeri": "In the technology family; `⟦bağımlı⟧` edges connect ⟦Adım|s⟧ to it.",
+      "gorev": "Opens outside abilities (files, databases, APIs) to the agent **under control**: which tool may be reached with which permission.",
+      "ajan": "Gives the agent **safe hands**: it reaches only the tools it may use, only in the permitted way — no unlimited access.",
+      "insan": "Gives people **oversight**: what an agent can touch is managed at a single gate."
+    },
+    "Araç": {
+      "tanim": "⟦A:Araç⟧ is a program outside MCP (a command line program or an API): an external ability an agent uses (for example `git` or a REST service).",
+      "yeri": "In the technology family; `⟦bağımlı⟧` edges connect ⟦Adım|s⟧ and ⟦Etmen|s⟧ to it.",
+      "gorev": "Introduces an outside ability to the tree and makes it visible which steps depend on it.",
+      "ajan": "Introduces **the instrument the agent may use**: it knows which outside tools exist.",
+      "insan": "Gives people **a map of dependencies**: which step rests on which outside tool is known."
+    },
+    "Model": {
+      "tanim": "⟦A:Model⟧ is an entry in the registry of AI models: it defines which model runs for which work.",
+      "yeri": "In the technology family; it is connected to ⟦a:Etmen⟧ or ⟦a:Orkestrasyon⟧ — 'this agent works with this model'.",
+      "gorev": "Fixes and routes the choice of the model: heavy reasoning to the strong model, mechanical work to the fast one.",
+      "ajan": "Assigns the agent **its brain**: which tier of model it works on (the right model for the right work).",
+      "insan": "Gives people **a balance of cost and quality**: the distribution of models is deliberate and written down."
+    },
+    "Ortam": {
+      "tanim": "⟦A:Ortam⟧ is a place where code runs (dev/staging/prod): it defines under which conditions the code runs.",
+      "yeri": "In the technology family; it is connected to ⟦Ayar⟧, ⟦Altyapı⟧ and steps.",
+      "gorev": "Separates behavior that belongs to one environment (a different secret in prod, for example) and prevents mixing them up.",
+      "ajan": "Tells the agent **where it is running**: dev or prod — it adapts its behavior.",
+      "insan": "Gives people **a safe separation**: development and production do not mix."
+    },
+    "Ayar": {
+      "tanim": "⟦Ayar⟧ is a fruit 🍎 that holds settings (config/env/build): the parameters the system runs with (born from a `⟦üretir⟧` edge).",
+      "yeri": "In the product family; the concrete output of the `⟦üretir⟧` edge of ⟦a:Adım⟧.",
+      "gorev": "Keeps the run-time settings in one place; it declares the values of environments, keys and flags.",
+      "ajan": "Gives the agent **the intent of the configuration to produce**: which setting with which value.",
+      "insan": "Shows people **a concrete result**: the settings file that is the fruit of the step can be followed."
+    },
+    "Sözleşme": {
+      "tanim": "⟦A:Sözleşme⟧ is the bridge from which frontend, backend and database are produced with the SAME schema, independent of the stack (F-6). It has two faces: the endpoint contract `⟦istek⟧:/⟦yanıt⟧:(+⟦hatalar⟧:)` and the data contract `⟦alanlar⟧:`. A field is described in one line: `email: \"text · required · email\"`. `⟦sürüm⟧:` is required — a breaking change without a new version is a broken contract, and the auditor reports it.",
+      "yeri": "In the product family; it is usually born with `⟦üretir⟧` at the meeting point of ⟦a:Blok⟧.",
+      "gorev": "Fixes the parties: the ⟦Uç⟧ is bound by `⟦istek⟧:/⟦yanıt⟧:`, the ⟦Tablo⟧ by `⟦şema⟧:` and the ⟦Form⟧ by `⟦sözleşme⟧:`. A party that does not match and a contract nobody uses are both reported. When the schema changes, all three parties are warned at once; drift dies here.",
+      "ajan": "Gives the agent **the interface to follow**: the code it produces must match this contract — no free invention.",
+      "insan": "Gives people **the guarantee that the parts fit**: frontend and backend look at the same contract."
+    },
+    "Altyapı": {
+      "tanim": "⟦Altyapı⟧ is a deployment and operations fruit 🍎 (Docker/K8s/Terraform/CI-CD): it defines where and how the code will run.",
+      "yeri": "In the product family; the operational output born from the `⟦üretir⟧` edge of ⟦a:Adım⟧.",
+      "gorev": "Declares hosting, scaling and the deployment pipeline; it ends 'it worked on my machine'.",
+      "ajan": "Gives the agent **the intent of the place to run**: which infrastructure is produced and in which form.",
+      "insan": "Gives people **a deployment they can repeat**: infrastructure is tracked as code."
+    },
+    "Veri": {
+      "tanim": "⟦Veri⟧ is a fruit 🍎 made of records (dataset/seed/fixture): the starting data for running and testing the system.",
+      "yeri": "In the product family; it is born from the `⟦üretir⟧` edge of ⟦a:Adım⟧, and ⟦Sınama|s⟧ use it.",
+      "gorev": "Keeps sample and starting data in one place; it makes testing and development predictable.",
+      "ajan": "Introduces **the data the agent works with**: it knows which seed or fixture exists and builds on it.",
+      "insan": "Gives people **predictable ground**: the same data gives the same result."
+    },
+    "Göç": {
+      "tanim": "⟦A:Göç⟧ is a script that changes a database schema 🍎: a step that carries the database from one version to the next, **in order**.",
+      "yeri": "In the product family; it is ordered (one follows the other) and born from `⟦üretir⟧`.",
+      "gorev": "Applies a schema change in order and in a way that can be undone; it ends the chaos of changing schemas by hand.",
+      "ajan": "Gives the agent **the order of the change**: it knows which steps lead from the current schema to the target.",
+      "insan": "Gives people **a safe evolution of data**: every change is recorded, ordered and reversible."
+    },
+    "Meyve": {
+      "tanim": "⟦A:Meyve⟧ 🍎 is a traceable delivery that ⟦a:Adım⟧ brings to life with its `⟦üretir⟧` edge (MIM-2). It carries its kind; the kinds ⟦tür=Kod⟧, ⟦tür=Ekran⟧, ⟦tür=Uç⟧ and ⟦tür=Sözleşme⟧ declare a `⟦dosya⟧` inside the project (MIM-2.1), while ⟦tür=Karar⟧, ⟦tür=Onay⟧ and ⟦tür=dış-çıktı⟧ are in the catalog of kinds that need no file (MIM-2.2).",
+      "yeri": "Written right next to the `⟦üretir⟧` field of the ⟦Adım⟧ that produces it; ⟦a:Meyve⟧ without a clear producer is not accepted.",
+      "gorev": "Connects a result to the work that produced it with a single edge: the owner of a change, the evidence of acceptance and the chain of effects can be read from the graph.",
+      "ajan": "Gives the agent the contract of the delivery: which kind, into which file, from which step.",
+      "insan": "Gives people the graph of the product: what came out when the plan is finished, at a glance."
+    },
+    "Görev": {
+      "tanim": "⟦A:Görev⟧ is a unit of work with a status that is assigned to an agent: assigned → running → finished. The basic building block of orchestration.",
+      "yeri": "In the process family; it is born from ⟦a:Adım⟧, assigned to ⟦a:Etmen⟧ and carried out in ⟦a:Koşum⟧.",
+      "gorev": "Turns the work to do into a unit that can be followed; it shows who is doing what and in which state.",
+      "ajan": "Gives the agent **a clear package of work**: it knows what to do and where it stands; no work gets lost.",
+      "insan": "Makes **progress visible**: which task is where is clear at a glance."
+    },
+    "Koşum": {
+      "tanim": "⟦A:Koşum⟧ is the live record of one execution: the radio log of an agent while it does the work.",
+      "yeri": "In the process family; it is born when ⟦a:Görev⟧ is carried out, and it flows live.",
+      "gorev": "Records the execution as it happens; it makes 'what is going on right now' visible.",
+      "ajan": "Gives the agent **live feedback**: the state of its execution is watched and someone can step in.",
+      "insan": "Gives people **transparency**: the work is not a black box, it can be watched live."
+    },
+    "İz": {
+      "tanim": "⟦A:İz⟧ is the record of an agent's reasoning: step by step, how it reached its decisions. It answers up the chain.",
+      "yeri": "In the process family; it comes out of ⟦a:Koşum⟧ and goes to the orchestrator above.",
+      "gorev": "Keeps the chain of thoughts and actions of the agent, so that it can be audited later (the producer is never its own auditor).",
+      "ajan": "Makes the agent **accountable**: what it did and why is recorded and can be audited.",
+      "insan": "Gives people **a check on trust**: the reasons of the agent can be seen and blind spots are caught."
+    },
+    "Komut": {
+      "tanim": "⟦A:Komut⟧ is the instruction given to an agent, a prompt kept as a record: the orchestrator builds it from the context cone of ⟦a:Adım⟧.",
+      "yeri": "In the process family; the orchestration produces it and passes it to ⟦a:Görev⟧ or ⟦a:Etmen⟧.",
+      "gorev": "Turns the intent (⟦görev⟧ · ⟦referans⟧ · ⟦kabul⟧ · ⟦sınır⟧) into a concrete instruction; it fixes the context the agent enters.",
+      "ajan": "Gives the agent **the full instruction**: what to do, what to look at and where to stop, in one package.",
+      "insan": "Makes **the prompt that was produced** visible: what the agent was told can be followed."
+    },
+    "Git": {
+      "tanim": "⟦Git⟧ is a version-control record (commit/PR/branch/release): one node in the history of changes of the code.",
+      "yeri": "In the process family; it is usually connected to the change that ⟦a:Görev⟧ or ⟦a:Koşum⟧ produced.",
+      "gorev": "Turns a change of code into an event that can be followed; it connects which work belongs to which commit.",
+      "ajan": "Gives the agent **the context of the change**: which commit or PR changed what is visible.",
+      "insan": "Gives people **a history they can follow**: the match between work and code changes does not get lost."
+    },
+    "Sorun": {
+      "tanim": "⟦A:Sorun⟧ is a tracked bug, request or feature: an open end that has to be fixed or met.",
+      "yeri": "In the process family; it is connected to ⟦a:Adım⟧ or ⟦a:Gereksinim⟧ and solved by ⟦a:Görev⟧.",
+      "gorev": "Keeps open work (bugs and features) traceable; it connects which problem was solved by which work.",
+      "ajan": "Introduces **the problem to solve**: the agent knows what is missing or broken, and its context.",
+      "insan": "Gives people **a book of open ends**: no problem disappears silently."
+    },
+    "Sınama": {
+      "tanim": "⟦A:Sınama⟧ is one check of the result: it measures the output of ⟦a:Adım⟧ or ⟦a:Blok⟧ against its **acceptance criteria**. The evidence at the gate of 'does it work?'.",
+      "yeri": "In the quality family; it is connected to the `⟦kabul⟧` of ⟦a:Adım⟧ or ⟦a:Blok⟧, which it verifies.",
+      "gorev": "Measures the fruit against the acceptance; it proves 'finished' by running, not by words.",
+      "ajan": "Gives the agent **a measure of success**: the test shows whether what it produced is right.",
+      "insan": "Gives people **a real ending**: a passed test means finished, a claim does not."
+    },
+    "Değerlendirme": {
+      "tanim": "⟦A:Değerlendirme⟧ is a quality rubric (F-10): a target, dimensions (their weights add up to 1.0, and the auditor checks it) and thresholds (accept, accept with notes, monitor, revise; anything lower is rejected and escalated). An auditing agent with an isolated memory gives the score.",
+      "yeri": "In the quality family; it is connected to the outputs of ⟦Etmen|s⟧ and ⟦Komut|s⟧.",
+      "gorev": "Makes the quality of a model or a prompt measurable and catches a regression when it happens.",
+      "ajan": "Gives the agent **feedback on quality**: whether its output is good enough is measured.",
+      "insan": "Gives people **assurance of AI quality**: the question 'did it get better' is answered by measuring."
+    },
+    "Metrik": {
+      "tanim": "⟦A:Metrik⟧ is a measurement of telemetry or performance (OTel): a number that shows the health of the system (latency, error rate).",
+      "yeri": "In the quality family; it is connected to ⟦a:Koşum⟧ or ⟦Altyapı⟧.",
+      "gorev": "Puts the behavior of the system into numbers and makes problems visible early.",
+      "ajan": "Gives the agent **the state in numbers**: it knows the health of the system from a measurement, not from a guess.",
+      "insan": "Gives people **an early warning**: the numbers show the decay before it hurts."
+    },
+    "Log": {
+      "tanim": "⟦A:Log⟧ is a structured record of events: the trace of what happened in the system, with timestamps.",
+      "yeri": "In the quality family; it flows from ⟦a:Koşum⟧ or ⟦Altyapı⟧.",
+      "gorev": "Records events; it keeps the past for debugging and auditing.",
+      "ajan": "Gives the agent **the record of what happened**: it finds the problem by following the logs.",
+      "insan": "Lets people **follow the trail**: a problem can be solved later from the record."
+    },
+    "Güvenlik": {
+      "tanim": "⟦Güvenlik⟧ is a finding (SAST/pentest/CVE): the node of a weakness or risk that was found. In Sarmal security is about **defense**.",
+      "yeri": "In the quality family; it is connected to the step, product or infrastructure it concerns.",
+      "gorev": "Makes weaknesses visible and traceable; it connects them to defensive measures.",
+      "ajan": "Gives the agent **the context of the risk**: it knows which finding is where and how to fix it.",
+      "insan": "Makes **the defense visible**: risks are recorded, have an owner and are followed."
+    },
+    "Kapsama": {
+      "tanim": "⟦Kapsama⟧ is a measure of test coverage or mutation score: it shows how much of the code and the requirements is tested.",
+      "yeri": "In the quality family; it is connected to ⟦Sınama|s⟧ and ⟦Gereksinim|s⟧.",
+      "gorev": "Makes untested gaps visible; it measures 'did we test enough'.",
+      "ajan": "Shows the agent **where tests are missing**: it knows what it has not verified yet.",
+      "insan": "Gives people **a level of confidence**: the coverage number shows whether the tests are sufficient."
+    },
+    "Sınıflama": {
+      "tanim": "⟦Sınıflama⟧ is **the type system itself** (SNF-0): which types, which fields and which families are valid — all of it is read from here. The 'dictionary' of Sarmal.",
+      "yeri": "On the taxonomy shelf; its machine twin is `kayit.json` and its human twin is `kayit.md`. The engine checks validity against it.",
+      "gorev": "Keeps in one source what counts as a valid type; unknown types and forbidden nesting are caught by it. A new type is added in one place (a registry).",
+      "ajan": "Gives the agent **the valid vocabulary**: it knows which node it can put where and does not write invented types.",
+      "insan": "Gives people **a living catalog**: they see in one source what exists and what belongs where."
+    },
+    "Hatırlatıcı": {
+      "tanim": "⟦A:Hatırlatıcı⟧ is a link to the future that fires mechanically: its status is ⟦durum=açık⟧, ⟦durum=tamamlandı⟧ or ⟦durum=gereksiz⟧; it carries an anchor and is tied to its target by the `⟦hatırlat⟧:` edge. The anchors in order of weight: ⟦çapa=mimari⟧ comes clearly before ⟦çapa=adım⟧, ⟦çapa=adım⟧ before ⟦çapa=yasa⟧ and ⟦çapa=nitelik⟧, and those before ⟦çapa=gelecek⟧. When the target becomes active, the reminder arrives BY ITSELF with the cone; closing the target while the reminder is open is an ERROR. The lesson behind it: a trigger cannot be free text.",
+      "yeri": "On the meta level; it marks references that are not resolved yet.",
+      "gorev": "Parks links that will be completed later and reminds to connect them when the target is born (it prevents orphans and broken links).",
+      "ajan": "Reminds the agent of **waiting work**: 'when that node arrives, connect this' — nothing missing is forgotten.",
+      "insan": "Lets people keep **open ends** without losing them: what is left to do stays inside the system.",
+      "koken": [
+        "F-8",
+        "TIP-1.12",
+        "ORK-2.1",
+        "YAS-2.2",
+        "OGR-4"
+      ]
+    },
+    "DurumKaydı": {
+      "tanim": "⟦A:DurumKaydı⟧ is a snapshot of the work: the one file that answers 'where did we stop' (DRM). When the context is full, work continues from here.",
+      "yeri": "In the meta family; it lives on the status shelf of the project and does not mix with the branches that produce.",
+      "gorev": "Builds a bridge between sessions: it shows what is finished, the next step and the open decisions at a glance.",
+      "ajan": "Gives the agent **a source to wake up from**: a new session loads its context from this record, with no need to discover everything again.",
+      "insan": "Reminds people **where they stopped**: after weeks away, reading one file is enough."
+    },
+    "ÜstÇubuk": {
+      "tanim": "⟦A:ÜstÇubuk⟧ is the bar with the title and actions at the top of a screen (Flutter's AppBar). It carries the title, the back arrow and quick actions.",
+      "yeri": "At the very top, as the first child of ⟦a:Ekran⟧; it can take ⟦Metin⟧, ⟦İkon⟧ and ⟦Düğme⟧.",
+      "gorev": "Declares the identity of the screen and its main actions: what the title is and which icons are on the right.",
+      "ajan": "Gives the agent **the intent of the bar**: title and list of actions — it turns them into an AppBar or a header in the target technology.",
+      "insan": "Lets people define the title of a screen **in one line**; alignment and height are left to the system."
+    },
+    "Gövde": {
+      "tanim": "⟦Gövde⟧ is the main content area of a screen (the body of Flutter's Scaffold). Scrolling and the protection of the safe area (the notch) are declared here.",
+      "yeri": "Inside ⟦a:Ekran⟧, below the ⟦ÜstÇubuk⟧; it holds layout nodes (⟦Sütun⟧, ⟦Satır⟧, ⟦Kart⟧).",
+      "gorev": "Decides how the content flows: does it scroll vertically, does it stay in the safe area.",
+      "ajan": "Gives the agent **the shell of the content**: it translates scrolling and safe area to the platform.",
+      "insan": "Gives people the simplest way to say 'the content goes here' — overflow and notch are the system's job."
+    },
+    "Form": {
+      "tanim": "⟦A:Form⟧ gathers input fields under one roof of validation. The ⟦Form⟧ says when they are validated (on leaving a field or on submit).",
+      "yeri": "Inside the ⟦Gövde⟧; it holds ⟦MetinAlanı⟧, ⟦OnayKutusu⟧, ⟦AçılırListe⟧ and the ⟦Düğme⟧ that submits.",
+      "gorev": "Manages the moment of validation and the completeness of the submission: submit when everything is valid.",
+      "ajan": "Gives the agent **the contract of the form**: fields, rules and the target of the submission — the agent writes the validator code.",
+      "insan": "Gathers the rules of a form **in a readable list**: which field is required is seen at a glance."
+    },
+    "MetinAlanı": {
+      "tanim": "⟦A:MetinAlanı⟧ is an input box that takes text from the user (Flutter TextField). It carries its kind (email, password) and its validation rules.",
+      "yeri": "A leaf inside ⟦a:Form⟧; it holds no children.",
+      "gorev": "Declares the intent of a single input: its label, its kind and what makes it valid.",
+      "ajan": "Gives the agent **the spec of the field**: kind and list of checks — the agent produces the keyboard type, the masking and the error messages.",
+      "insan": "Makes it enough to say 'email field, required' — regular expressions and focus handling stay out of sight."
+    },
+    "OnayKutusu": {
+      "tanim": "⟦A:OnayKutusu⟧ is a box that can be checked, also for choosing several things (Flutter Checkbox). Its value is usually bound to a field of ⟦a:Durum⟧.",
+      "yeri": "A leaf inside a form or a layout; it holds no children.",
+      "gorev": "Declares the intent of a yes/no choice and the state field it is bound to.",
+      "ajan": "Gives the agent **the target of the binding**: which state field — the agent builds the two-way binding.",
+      "insan": "Lets people define a choice in one line: 'remember me → session.remember'."
+    },
+    "AçılırListe": {
+      "tanim": "⟦A:AçılırListe⟧ is a menu that opens and lets the user choose one of several options (Dropdown/Select). It declares its values and the selected one.",
+      "yeri": "A leaf inside a form or a layout; it holds no children.",
+      "gorev": "Defines the set of options and the default; it offers a closed list instead of free text.",
+      "ajan": "Gives the agent **the inventory of options** — it turns them into the select or picker of the platform.",
+      "insan": "Lets people write options **like data**: [member, admin] — the mechanics of the menu belong to the system."
+    },
+    "AnlıkBildirim": {
+      "tanim": "⟦A:AnlıkBildirim⟧ is a message that appears at the bottom of the screen for a short time (SnackBar/Toast). It declares its source and its duration.",
+      "yeri": "A child of ⟦a:Ekran⟧ that does not take part in the layout; a leaf — it holds no children.",
+      "gorev": "Defines temporary feedback: which state it comes from and how many seconds it is visible.",
+      "ajan": "Gives the agent **the trigger of the message**: show it when the source field changes — the agent takes care of the queue and the animation.",
+      "insan": "Lets people write 'if there is an error, show it at the bottom for 4 seconds' without turning it into code."
+    },
+    "Canlandırma": {
+      "tanim": "⟦A:Canlandırma⟧ is the intent of a movement: kind (fade/slide/pulse/shimmer), duration, curve and repetition. It is intent and not code — the player calculates the frames.",
+      "yeri": "In the behavior family; it is either defined in advance with an id or used inline as a value (⟦canlandırma⟧: ⟦Canlandırma⟧(...)).",
+      "gorev": "Sets up the grammar of visual transitions: what moves, for how long and with which curve.",
+      "ajan": "Gives the agent **the spec of the animation**: the names of the curves in the dictionary (fastOutSlowIn) are matched to the target API.",
+      "insan": "Lets people describe an animation **in three words**: kind + duration + curve; no controller, no dispose."
+    },
+    "Durum": {
+      "tanim": "⟦A:Durum⟧ is the intent of the data that changes in an app or on a screen: which fields it has and where they come from.",
+      "yeri": "In the behavior family; it is declared at the root of a screen or an app, and interface elements bind to its fields with a dot.",
+      "gorev": "Defines the link between data and appearance: the source endpoint, the fields and the starting values.",
+      "ajan": "Gives the agent **the model of the state**: the agent chooses Provider, BLoC or Riverpod and builds the plumbing.",
+      "insan": "Makes it enough to say 'we have a flag signedIn, it is filled from that endpoint'."
+    },
+    "Servis": {
+      "tanim": "⟦A:Servis⟧ is a container for business logic on the backend: it has the base path, the version and the policy for logging and observability; it holds the API endpoints.",
+      "yeri": "The container of the backend family; under ⟦a:Uygulama⟧ or ⟦a:Proje⟧ or at the root, and it takes ⟦Uç|s⟧ inside.",
+      "gorev": "Gathers related endpoints under one roof and declares the shared operating rules (logs, metrics).",
+      "ajan": "Gives the agent **the border of the module**: it builds the router and controller skeleton from this container.",
+      "insan": "Maps the backend for people: 'the identity service has these three endpoints' — without browsing files."
+    },
+    "Uç": {
+      "tanim": "⟦A:Uç⟧ is a single address of an API: its path, method, request and response contract, access, rate limit and errors.",
+      "yeri": "Lives inside ⟦a:Servis⟧; it holds no children — its richness is in its fields.",
+      "gorev": "Gathers the full spec of a request in one place: what comes in, what goes out and who may call it.",
+      "ajan": "Gives the agent **the spec of the endpoint**: it finds the counterpart in FastAPI, Express or Gin and writes it.",
+      "insan": "Lets people read the API like a table: POST /login → returns a token, 5 attempts per minute."
+    },
+    "Tablo": {
+      "tanim": "⟦A:Tablo⟧ is the intent of a table in the database: its schema comes from ⟦a:Sözleşme⟧ (one truth), and it declares its indexes and relations.",
+      "yeri": "In the backend family; under ⟦a:Uygulama⟧ or ⟦a:Proje⟧ or at the root, with a technology binding (POSTGRES).",
+      "gorev": "Declares the shape of persistent data; it produces ⟦a:Göç⟧ as its fruit.",
+      "ajan": "Gives the agent **the source of the schema**: it derives the ORM model and the migration from the ⟦Sözleşme⟧ — no more drift from a double definition.",
+      "insan": "Lets people read the data model in one place: the fields are in the contract and the table points to it."
+    },
+    "KimlikPolitikası": {
+      "tanim": "⟦A:KimlikPolitikası⟧ is the authentication policy: lifetimes of tokens, the password algorithm and lockout rules. ⟦KimlikKökü⟧ stands for the border of the identity domain and ⟦KimlikSağlayıcısı⟧ for an outside provider; the policy must not be confused with these two.",
+      "yeri": "In the backend family; it is declared once at the root of the app, and endpoints rely on it with `⟦yetki⟧:`.",
+      "gorev": "Gathers the numbers of security in one place: 15 minutes of access, 5 attempts, argon2id.",
+      "ajan": "Gives the agent **the security spec**: it builds the JWT and session plumbing from this policy.",
+      "insan": "Makes security decisions something people can **audit**: the policy is in the file, not buried in code."
+    },
+    "KimlikKökü": {
+      "tanim": "⟦A:KimlikKökü⟧ is the border of an identity domain (MIM-1.1 · ORK-5): it gathers the user pool, the ⟦KimlikPolitikası⟧ in force and the connected providers in one container. ⟦Proje|s⟧ with a shared sign-in share the same root through the `⟦kullanır⟧` edge; the identities of the projects never merge.",
+      "yeri": "As a shared root under ⟦a:ÇalışmaAlanı⟧, or inside ⟦a:Proje⟧ that goes its own way; its children are ⟦KimlikPolitikası⟧ and ⟦KimlikSağlayıcısı⟧.",
+      "gorev": "Declares the border of identity in one place: which pool, which policy, which providers.",
+      "ajan": "Gives the agent the root of the sign-in architecture: the session plumbing is read from it and the list of providers is resolved from it.",
+      "insan": "Shows people the difference between a shared session and the ownership of a product: the root is shared, the identity of the project is not."
+    },
+    "KimlikSağlayıcısı": {
+      "tanim": "⟦A:KimlikSağlayıcısı⟧ is an outside service people sign in with, connected to the root (ORK-5.1). The base catalog is closed: google · github · linkedin · apple · microsoft · sso; a new provider is added only through an additive extension in the overlay of the ⟦ÇalışmaAlanı⟧.",
+      "yeri": "Only under ⟦a:KimlikKökü⟧; a provider without a root is a forbidden placement.",
+      "gorev": "Declares an outside sign-in door with its kind: `⟦tür⟧: google`, for example.",
+      "ajan": "Tells the agent for which provider to build the OAuth or SSO integration; it leaves no free text to guess from.",
+      "insan": "Gives people the inventory of sign-in options: through which doors one enters this product."
+    },
+    "Kuyruk": {
+      "tanim": "⟦A:Kuyruk⟧ is where asynchronous jobs wait in line: it has the provider (such as REDIS) and the retry policy.",
+      "yeri": "In the backend family; it is declared at the root, and ⟦ArkaGörev|s⟧ connect to it.",
+      "gorev": "Declares the rules of endurance: how many attempts and how long to wait between them.",
+      "ajan": "Lets the agent choose **the plumbing of the queue**: it sets up the counterpart in Celery or BullMQ and reads the retries from the policy.",
+      "insan": "Gives people the written assurance that 'email jobs are tried 3 times'."
+    },
+    "ArkaGörev": {
+      "tanim": "⟦A:ArkaGörev⟧ is work in the background that does not keep the user waiting: its trigger (⟦a:Olay⟧), its queue and its timeout.",
+      "yeri": "In the backend family; ids connect it to the ⟦Kuyruk⟧ and to the ⟦Olay⟧ that triggers it.",
+      "gorev": "Declares the intent of an asynchronous job: when it runs, where it waits and how long it may take.",
+      "ajan": "Gives the agent **the spec of the worker**: it writes the job code and the subscription to the queue.",
+      "insan": "Lets the system say the sentence 'a welcome email goes out after sign-up'."
+    },
+    "Zamanlayıcı": {
+      "tanim": "⟦A:Zamanlayıcı⟧ is a job started by the calendar (cron): its expression and its task.",
+      "yeri": "In the backend family; it is declared at the root.",
+      "gorev": "Makes periodic maintenance and cleaning visible: tokens are cleaned at 3 in the morning.",
+      "ajan": "Gives the agent **the cron spec**: it writes the scheduler entry and the job.",
+      "insan": "Brings hidden periodic jobs into **the inventory** — the answer to 'what runs in this system at night?' is here."
+    },
+    "Olay": {
+      "tanim": "⟦A:Olay⟧ announces what happens in the system (event/webhook): its name, its payload (⟦a:Sözleşme⟧) and the direction in which it is published.",
+      "yeri": "In the backend family; through ids it brings together the endpoint or job that publishes and the ⟦ArkaGörev⟧ that listens.",
+      "gorev": "Builds loose coupling: when you say 'a user signed up' you do not have to know who is listening.",
+      "ajan": "Gives the agent **the contract of the event**: it writes the publisher and subscriber plumbing.",
+      "insan": "Shows people the nerve endings of the system: which events exist and what they carry."
+    },
+    "Önbellek": {
+      "tanim": "⟦A:Önbellek⟧ is the intent to store an answer that keeps repeating: provider, lifetime (TTL) and key.",
+      "yeri": "In the backend family; it is declared at the root or attached to ⟦a:Uç⟧ as a value.",
+      "gorev": "Declares what is stored, for how long and under which key.",
+      "ajan": "Gives the agent **the cache strategy**: it writes the Redis get/set wrapper and the invalidation.",
+      "insan": "Makes a performance decision visible to people: '/me is cached for 5 minutes'."
+    },
+    "Gizli": {
+      "tanim": "⟦A:Gizli⟧ is the DECLARATION of something that must stay hidden (an API key, a signing key) — the value is never written into the file, only where it comes from.",
+      "yeri": "In the backend family; it is declared at the root, and whatever needs it refers to it by id.",
+      "gorev": "Declares the source of the secret (environment variable or vault) and its name; the value comes from the production environment.",
+      "ajan": "Gives the agent **the contract of the secret**: it writes the code that reads os.environ and never sees the value.",
+      "insan": "Gives people good security habits: no secret in the repository, only its address."
+    },
+    "Raf": {
+      "tanim": "A LEAF folder — only BOOKS stand on a shelf (content: ⟦Yasa⟧, ⟦Sınıflama⟧, ⟦Sözleşme⟧…); THERE IS NO SHELF ON A SHELF (the metaphor: ⟦Kitaplık⟧ › ⟦Raf⟧ › Book › Page). Its place comes from the `⟦yol⟧:` field.",
+      "yeri": "Directly under ⟦a:Kitaplık⟧ (or the root). If branching is needed, that container is not ⟦a:Raf⟧ but ⟦a:Kitaplık⟧. Sibling leaf shelves are written compactly with the `⟦raflar⟧:` map.",
+      "gorev": "Declares the structure once: the scaffolder builds the folders from this tree, and the auditor catches a missing shelf with its line number. The content of a shelf is free today; only its existence is checked.",
+      "ajan": "The agent learns from the shelf where to put a file and does not have to guess. Work written on the wrong shelf will be caught at once when the rules that tie file types to shelves arrive.",
+      "insan": "The library metaphor: shelf = place, book = content. Everyone who looks at the project reads the architecture from a single file (the root file) without walking through folders."
+    },
+    "Kitaplık": {
+      "tanim": "A folder that branches — the trunk of the library metaphor: ⟦Kitaplık⟧ › ⟦Raf⟧ › Book › Page. It declares its place with the `⟦yol⟧:` field; it holds ⟦Raf|s⟧ (and, as sections, smaller ⟦Kitaplık|s⟧).",
+      "yeri": "Under the root node (⟦Proje⟧, ⟦Uygulama⟧ or ⟦ÇalışmaAlanı⟧); deep structures branch with a library inside a library.",
+      "gorev": "Carries the part of the folder tree that BRANCHES. Leaf shelves are declared compactly with the map `⟦raflar⟧: { name: \"description\" }` instead of one node each.",
+      "ajan": "The agent reads a deep path from the chain of libraries and learns from the description of the shelf where to write.",
+      "insan": "Read it like a real library: sections in the building, shelves in a section, books on a shelf. You never look for a shelf on a shelf — a rule of the Founder (2026-07-02)."
+    },
+    "Yetenek": {
+      "tanim": "⟦A:Yetenek⟧ is the DECLARATION of an ability, independent of any stack (F-2): 'state management' is an ability; Flutter with Bloc and React with Zustand are separate ⟦Beceri|s⟧ that apply it. A light node of one line.",
+      "yeri": "In the agent family; ⟦Beceri|s⟧ connect to it with the `⟦sağlar⟧:` edge.",
+      "gorev": "Lets the graph answer the factory question: 'which stacks have an application of this ability?' An ability id that was never declared is a broken reference, because a name that is not declared cannot be used.",
+      "koken": [
+        "TIP-1",
+        "TIP-2",
+        "DIL-3"
+      ]
+    },
+    "Kural": {
+      "tanim": "⟦A:Kural⟧ is a single ruling that is either enforceable by the machine (structural or by threshold) or carries intent (goes into the prompt). It carries its authority (⟦otorite=anayasa⟧ › ⟦otorite=politika⟧ › ⟦otorite=tercih⟧), its immutability flag, the ⟦katman⟧ that says who enforces it, and the ⟦kapsam⟧ that selects what it covers.",
+      "yeri": "In the body of ⟦a:Anayasa⟧ or ⟦a:Politika⟧; `⟦kapsam⟧:` binds it to its targets by itself.",
+      "gorev": "Kills drift at its source: the auditor finds contradictions (⟦kural-çatışması⟧), the diff catches a change to something immutable (⟦ebedi-ihlal⟧), and an agent receives only the rules of its own cone (at most 20).",
+      "koken": [
+        "DIL-3",
+        "YAS-2.3",
+        "YAS-2.4",
+        "YAS-3.4"
+      ]
+    },
+    "Mevzuat": {
+      "tanim": "⟦A:Mevzuat⟧ is an OUTSIDE legal or regulatory norm the system must follow, such as KVKK, GDPR and SOC2. It is not the rule itself but its SOURCE; the application lives in ⟦Politika|s⟧ and ⟦Adım|s⟧. It is the first type that was officially promoted in the language: it was born in the gallery as a type declaration and then promoted to the canon.",
+      "yeri": "In the law family; the `⟦zorunluKılar⟧:` edge connects it to ⟦a:Adım⟧, ⟦a:Kapı⟧ or ⟦a:Politika⟧.",
+      "gorev": "Which regulation binds which step can be asked of the graph; ⟦a:Mevzuat⟧ without a connection gets an orphan warning.",
+      "koken": [
+        "F-7",
+        "TIP-1",
+        "TIP-2",
+        "DIL-3"
+      ]
+    },
+    "Çıkarım": {
+      "tanim": "⟦A:Çıkarım⟧ is a lesson distilled from an outside source (a book, an article, an experience): `⟦ne⟧` and `⟦kaynak⟧` are required, and an outgoing `-->` edge is strongly advised. It is the 'where it was applied' column of old Markdown tables, turned into a live arrow.",
+      "yeri": "In the knowledge family; an arrow connects it to the ⟦Kural⟧, ⟦Beceri⟧ or ⟦Etmen⟧ it feeds.",
+      "gorev": "Turns the question 'which parts of the system did this book touch?' into a query on the graph; an insight without an edge stays an orphan (the lesson learned when the very first formula record was left alone)."
+    }
+  }
+}

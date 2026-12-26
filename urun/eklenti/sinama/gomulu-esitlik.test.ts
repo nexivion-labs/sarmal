@@ -12,7 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { GOMULU_KAYIT, GOMULU_REHBER } from "../src/gomulu-kanon.ts";
+import { EMBEDDED_GUIDE_EN, GOMULU_KAYIT, GOMULU_REHBER } from "../src/gomulu-kanon.ts";
 
 const oku = (u: string): unknown =>
   JSON.parse(readFileSync(fileURLToPath(new URL(u, import.meta.url)), "utf8"));
@@ -22,6 +22,8 @@ test("ÖNKOŞUL: gömülü kanon kaynak sınıflama kayıtlarıyla birebir (elle
     "GOMULU_KAYIT kaynaktan sapmış — kaynak değişince üretici koşulmalı (npm run build); gömülü elle düzenlenemez");
   assert.deepEqual(GOMULU_REHBER, oku("../../../oz/siniflama/rehber.json"),
     "GOMULU_REHBER kaynaktan sapmış — üretici koşulmalı; gömülü elle düzenlenemez");
+  assert.deepEqual(EMBEDDED_GUIDE_EN, oku("../../../oz/siniflama/guide.en.json"),
+    "EMBEDDED_GUIDE_EN kaynaktan sapmış — üretici koşulmalı / the embedded English guide is stale, run the generator");
 });
 
 test("gömülü yüz yeni omurga sözleşmelerini taşır (dış proje kör kalmaz)", () => {

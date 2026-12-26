@@ -87,6 +87,9 @@ const KANON_KOPYASI = PAKET_KANON_DIZINI.split(sep).join("/");
 const ZORUNLU_KALEMLER: { ad: string; yol: string }[] = [
   { ad: "paketin kanon kopyasındaki tip kaydı", yol: `${KANON_KOPYASI}/oz/siniflama/kayit.json` },
   { ad: "paketin kanon kopyasındaki rehber", yol: `${KANON_KOPYASI}/oz/siniflama/rehber.json` },
+  { ad: "paketin kanon kopyasındaki İngilizce rehber", yol: `${KANON_KOPYASI}/oz/siniflama/guide.en.json` },
+  { ad: "tanıtımın İngilizce sayfası", yol: "medya/rehber/01-dil.md" },
+  { ad: "tanıtımın Türkçe sayfası", yol: "medya/rehber/01-dil.nls.tr.md" },
 ];
 
 for (const kalem of ZORUNLU_KALEMLER) {

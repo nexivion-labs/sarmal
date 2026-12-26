@@ -60,6 +60,8 @@ function ayarYolu() {
 export const VARSAYILAN = {
   KAYIT:  fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url)),
   REHBER: fileURLToPath(new URL("../../../oz/siniflama/rehber.json", import.meta.url)),
+  // İngilizce rehber: aynı girişler, ad jetonlarıyla. / The English guide: the same entries, with name tokens.
+  GUIDE_EN: fileURLToPath(new URL("../../../oz/siniflama/guide.en.json", import.meta.url)),
   PAKET:  fileURLToPath(new URL("../package.json", import.meta.url)),
   AYAR:   ayarYolu(),
   GOMULU: fileURLToPath(new URL("../src/gomulu-kanon.ts", import.meta.url)),
@@ -283,7 +285,7 @@ function temaUret(palet, acik) {
 /** Kanondan tüm renk yüzeylerini üretir — yollar geçersiz kılınabilir (nöbet testi
  *  geçici kopyalara koşturur; build varsayılan yollara yazar). */
 export function uret(yollar = {}) {
-  const { KAYIT, REHBER, PAKET, AYAR, GOMULU, KANON_KOPYA, TEMA_KOYU, TEMA_ACIK } = { ...VARSAYILAN, ...yollar };
+  const { KAYIT, REHBER, GUIDE_EN, PAKET, AYAR, GOMULU, KANON_KOPYA, TEMA_KOYU, TEMA_ACIK } = { ...VARSAYILAN, ...yollar };
 
   const palet = JSON.parse(readFileSync(KAYIT, "utf8")).renkPaleti;
   const paket = JSON.parse(readFileSync(PAKET, "utf8"));
@@ -400,7 +402,8 @@ export function uret(yollar = {}) {
     "// ⚙️ ÜRETİLDİ — arac/renk-uret.mjs · ELLE DÜZENLEME (kaynak: oz/siniflama/*.json · U4 · YUZ-3).\n" +
     "/* eslint-disable */\n" +
     "export const GOMULU_KAYIT: Record<string, unknown> = " + readFileSync(KAYIT, "utf8").trim() + ";\n" +
-    "export const GOMULU_REHBER: Record<string, unknown> = " + readFileSync(REHBER, "utf8").trim() + ";\n"
+    "export const GOMULU_REHBER: Record<string, unknown> = " + readFileSync(REHBER, "utf8").trim() + ";\n" +
+    "export const EMBEDDED_GUIDE_EN: Record<string, unknown> = " + readFileSync(GUIDE_EN, "utf8").trim() + ";\n"
   );
 
   // ── PAKETİN KANON KOPYASI (EKL-F6-A09): mağaza kullanıcısı tam denetimsiz kalmasın ──
@@ -416,6 +419,7 @@ export function uret(yollar = {}) {
   mkdirSync(kanonRafi, { recursive: true });
   copyFileSync(KAYIT, join(kanonRafi, "kayit.json"));
   copyFileSync(REHBER, join(kanonRafi, "rehber.json"));
+  copyFileSync(GUIDE_EN, join(kanonRafi, "guide.en.json"));
   return { PAKET, AYAR, GOMULU, KANON_KOPYA, TEMA_KOYU, TEMA_ACIK };
 }
 
