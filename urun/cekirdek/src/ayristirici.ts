@@ -58,6 +58,7 @@ class Okuyucu {
   }
   simdi(): Belirtec { return this.bel[this.p]; }
   sonraki(): Belirtec | undefined { return this.bel[this.p + 1]; }
+  peek(distance: number): Belirtec | undefined { return this.bel[this.p + distance]; }
   ilerle(): Belirtec { return this.bel[this.p++]; }
   bitti(): boolean { return this.simdi().tur === "dosyaSonu"; }
   /** Ardışık /// satırlarını tek belgeye toplar (DIL-2.2). */
@@ -123,10 +124,21 @@ export function parseWithWords(tokens: Belirtec[]): { program: Program; words: r
 /** Kırık dosyada hata yerine kadar sayılan oylar hatayla birlikte taşınır. / A broken file carries the votes counted before the error. */
 function parse(ok: Okuyucu): Program {
   try { return parseProgram(ok); }
-  catch (error) {
+  catch (thrown) {
+    const error = nestingError(ok, thrown);
     if (error instanceof SozDizimHatasi) error.votes = ok.votes;
     throw error;
   }
+}
+
+/**
+ * Yığını taşıran iç içelik de bir dosya hatasıdır; motor onunla düşmez, yerini söyler.
+ * Nesting that overflows the stack is an error of the file too; the engine names the place instead of crashing.
+ */
+function nestingError(ok: Okuyucu, error: unknown): unknown {
+  if (!(error instanceof RangeError)) return error;
+  const { satir, sutun } = ok.simdi();
+  return new SozDizimHatasi("Dosyadaki ayraçlar okunamayacak kadar iç içe.", satir, sutun, "The brackets of the file are nested too deeply to be read.");
 }
 
 function parseProgram(ok: Okuyucu): Program {
@@ -161,10 +173,16 @@ function ayristirBildirim(ok: Okuyucu): Dugum {
   }
   // `call (` bir anahtar sözcük değildir; `call` ancak bir KOD ile çağrı olur. / `call (` is not the keyword.
   if (t.deger === "çağır" || (t.deger === "call" && ok.sonraki()?.tur !== "parenAç")) return ayristirCagir(ok);
-  if (t.deger === "Tip" || t.deger === "Type") return ayristirTanim(ok, "tipTanım");
-  if (t.deger === "Kural" || t.deger === "Rule") return ayristirTanim(ok, "kuralTanım");
-  return ayristirWidget(ok);
+  // `Type (` ve `Rule (` de öyledir: bildirim yerinde bu ad kullanıcının kendi tipidir ve çevrilmez.
+  // The same for `Type (` and `Rule (`: in the place of a declaration the name is a type of the user and is never translated.
+  const ownType = ok.sonraki()?.tur === "parenAç" && OWN_TYPES.has(t.deger);
+  if (t.deger === "Tip" || (t.deger === "Type" && !ownType)) return ayristirTanim(ok, "tipTanım");
+  if (t.deger === "Kural" || (t.deger === "Rule" && !ownType)) return ayristirTanim(ok, "kuralTanım");
+  return ayristirWidget(ok, ownType);
 }
+
+/** Türkçesi bildirim başında anahtar sözcük olan İngilizce adlar. / English names whose Turkish twin is a keyword at the start of a declaration. */
+const OWN_TYPES: ReadonlySet<string> = new Set(["Type", "Rule"]);
 
 // çağır KOD [@mühür:<hash>]  (DIL-1.4 · doğuş-rehberi turu) — parametresiz, gövdesiz;
 // opsiyonel mühür pini `mühür` parametresi olarak taşınır (hedef içerik-hash'i).
@@ -201,7 +219,8 @@ function ayristirTanim(ok: Okuyucu, tur: DugumTuru): Dugum {
   const node = withKeyword(dugum(tur, ad.deger, parametreler, ozellikler, cocuklar, anahtar), anahtar, keyword);
   // Yerleşik bir tipi yeniden tanımlayan ad iki dilde aynı tiptir; başka her ad kullanıcınındır.
   // A name that redefines a built-in type is that type in both languages; every other name belongs to the user.
-  return tur === "tipTanım" ? ok.named(node, ad, TYPES, "type") : node;
+  // `Rule(` ve `Type(` düğümleri kullanıcınındır; tanımları da adını korur. / Nodes `Rule(` and `Type(` belong to the user, and so does their definition.
+  return tur === "tipTanım" && !OWN_TYPES.has(ad.deger) ? ok.named(node, ad, TYPES, "type") : node;
 }
 
 /** `Rule` ya da `📞` gibi başka bir yazımı düğüme ekler. / Adds another spelling of the keyword to the node. */
@@ -212,9 +231,10 @@ function withKeyword(node: Dugum, t: Belirtec, canonical: string): Dugum {
 }
 
 // Tip(...) {...}  (DIL-1.3) — widget bildirimi.
-function ayristirWidget(ok: Okuyucu): Dugum {
+function ayristirWidget(ok: Okuyucu, ownType = false): Dugum {
   const isim = ok.ilerle(); // tip adı
-  const node = ok.named(dugum("widget", isim.deger, [], [], [], isim), isim, isim.deger === "Type" ? KEYWORDS : TYPES, "type");
+  const node = dugum("widget", isim.deger, [], [], [], isim);
+  if (!ownType) ok.named(node, isim, isim.deger === "Type" ? KEYWORDS : TYPES, "type");
   node.parametreler = ayristirParamListesi(ok);
   const { ozellikler, cocuklar } = ayristirGovde(ok);
   node.ozellikler = ozellikler;
@@ -230,11 +250,13 @@ function ayristirWidget(ok: Okuyucu): Dugum {
 
 function settleValues(ok: Okuyucu, type: string, params: Param[], props: Param[]): void {
   for (const list of [params, props]) for (const p of list) {
-    // `koşul` ve `durunca` bir koşul dili taşır. / These two fields carry the condition language.
-    if (p.ad === "koşul" || p.ad === "durunca") settleCondition(ok, p.deger, params);
+    if (CONDITION_FIELDS.has(p.ad)) settleCondition(ok, p.deger, params);
     else settleValue(ok, type, p);
   }
 }
+
+/** Koşul dili taşıyan alanlar. / The fields that carry the condition language. */
+const CONDITION_FIELDS: ReadonlySet<string> = new Set(["koşul", "durunca", "açılmaKoşulu"]);
 
 /** Ağaçtaki değeri asıl adına çevirir. / Turns a value of the tree into its canonical name. */
 function settleWord(ok: Okuyucu, d: Deger, table: WordPair, role: WordRole, field?: string): void {
@@ -257,11 +279,12 @@ function settleValue(ok: Okuyucu, type: string, p: Param): void {
   const own = mapKeyTable(field);
   const contract = field === "alanlar" || field === "istek" || field === "yanıt";
   if (!table && !own && !contract) return;
-  walk(d, 0);
+  walk(d, 0, false);
 
-  function walk(v: Deger, depth: number): void {
+  /** `insideField`: uzun yazılmış bir alanın içi; anahtarları bir kez okunmuştur. / Inside the long form of a field; its keys are already read. */
+  function walk(v: Deger, depth: number, insideField: boolean): void {
     if (table && (v.tur === "kod" || (v.tur === "metin" && depth === 0))) settleWord(ok, v, table, "value", field);
-    for (const item of v.ogeler ?? []) walk(item, depth);
+    for (const item of v.ogeler ?? []) walk(item, depth, insideField);
     for (const c of v.ciftler ?? []) {
       // Harita anahtarı ancak dilin kendisininse çevrilir; `alanlar`, `terimler`, `raflar`,
       // `istek` ve `yanıt` anahtarları kullanıcınındır.
@@ -272,8 +295,9 @@ function settleValue(ok: Okuyucu, type: string, p: Param): void {
         const inner = c.deger.tur === "kod" || c.deger.tur === "metin" ? valueTable(c.ad, type) : undefined;
         if (inner) settleWord(ok, c.deger, inner, "value", c.ad);
       }
-      if (contract && (field !== "alanlar" || depth === 0)) settleContract(c.deger, field === "alanlar" && depth === 0);
-      walk(c.deger, depth + 1);
+      const detailed = contract && !insideField && (field === "alanlar" || isLongForm(c.deger));
+      if (contract && !insideField) settleContract(c.deger, detailed);
+      walk(c.deger, depth + 1, insideField || detailed);
     }
   }
   function rename(c: HaritaCifti, keys: WordPair, keyField: string): void {
@@ -294,37 +318,100 @@ function settleValue(ok: Okuyucu, type: string, p: Param): void {
 }
 
 /**
+ * `istek` ve `yanıt` iç içe nesne de taşır: `{ tür: metin, zorunlu: evet }` bir alanın uzun yazımıdır,
+ * `{ tür: metin, ad: metin }` ise `tür` adlı alanı olan bir nesnedir.
+ * `istek` and `yanıt` also hold nested objects: the first is the long form of one field, the second an object with a field `tür`.
+ */
+function isLongForm(v: Deger): boolean {
+  const pairs = v.ciftler ?? [], keys = mapKeyTable("alanlar.*")!;
+  const known = (table: WordPair, word: string): boolean => table.toEn.has(word) || table.toTr.has(word);
+  const contractWord = (c: HaritaCifti): boolean => c.deger.tur === "kod" && known(CONTRACT_WORDS, c.deger.metin!);
+  return pairs.some((c) => (keys.toTr.get(c.ad) ?? c.ad) === "tür" && contractWord(c))
+    && pairs.every((c) => known(keys, c.ad) || !contractWord(c));
+}
+
+/**
  * Koşul dili: `adım.durum == geliştirmede ve değil adım.görev`. Kök bir tipin küçük yazımı, parçalar alan
  * adıdır; karşı taraf alanın değer çizelgesini kullanır. Kuralın kendi parametresi bir alan gibi okunur.
  * Condition language: the root is a type in lower case, the segments are fields and the other side uses the
  * values of that field. A parameter of the rule itself reads like a field.
  */
-function settleCondition(ok: Okuyucu, d: Deger, params: readonly Param[]): void {
-  if (d.tur === "erişim") { settlePath(ok, d); return; }
-  if (d.tur === "kod") { settleWord(ok, d, FIELDS, "field"); return; }
-  if (d.tur !== "ifade") return;
-  const { sol: left, sag: right } = d;
-  if (!left || !right || !KARSILASTIRMA.has(d.islem!)) {
-    if (left) settleCondition(ok, left, params);
-    if (right) settleCondition(ok, right, params);
-    return;
+function settleCondition(ok: Okuyucu, d: Deger, params: readonly Param[], seen: { compared?: Compared } = {}): void {
+  for (const part of operands(d)) {
+    if (part.tur === "erişim") settlePath(ok, part);
+    // `durum == beklemede veya geliştirmede`: çıplak ad önce son karşılaştırmanın değeridir, sonra bir alandır.
+    // A bare name is first a value of the last comparison, then a field.
+    else if (part.tur === "kod") settleBare(ok, part, seen.compared);
+    else if (part.tur !== "ifade") continue;
+    else if (part.sol && part.sag && KARSILASTIRMA.has(part.islem!)) seen.compared = settleComparison(ok, part.sol, part.sag, params);
+    // Sağdaki ayraçlı zincir ya da `değil` / a chain on the right side, or `değil`
+    else if (part.sag) settleCondition(ok, part.sol ? part : part.sag, params, seen);
   }
-  for (const side of [left, right]) if (side.tur === "erişim" || side.tur === "ifade") settleCondition(ok, side, params);
-  // Çıplak ad düğümün kendi alanıdır: `güven >= 0.7`. / A bare name on the left is a field of the node itself.
-  const bareField = left.tur === "kod" && right.tur !== "erişim";
-  if (bareField) settleWord(ok, left, FIELDS, "field");
-  settleOperand(right, left);
-  if (!bareField) settleOperand(left, right);
+}
 
-  function settleOperand(value: Deger, other: Deger): void {
-    if (value.tur !== "kod" && value.tur !== "metin") return;
-    if (other.tur !== "erişim" && other.tur !== "kod") return;
-    const path = other.metin!.split("."), field = path.at(-1)!;
+/** Son karşılaştırmanın alanı ve kapalı değerleri. / The field of the last comparison and its closed values. */
+interface Compared { field: string; table: WordPair }
+
+/**
+ * `a ve b ve c` zincirinin işlenenleri, soldan sağa. Zincir sola yaslanır ve binlerce parça taşıyabilir; bu yüzden özyineleme yoktur.
+ * The operands of a chain, left to right. It leans to the left and may be thousands of parts long, so there is no recursion.
+ */
+function operands(d: Deger): Deger[] {
+  const parts: Deger[] = [];
+  let at = d;
+  while (at.tur === "ifade" && at.sol && at.sag && !KARSILASTIRMA.has(at.islem!)) { parts.push(at.sag); at = at.sol; }
+  return [...parts, at].reverse();
+}
+
+/** `değil adım.durum` içindeki `adım.durum`. / The operand below any `değil`. */
+function withoutNot(d: Deger): Deger {
+  let at = d;
+  while (at.tur === "ifade" && at.islem === "değil" && at.sag) at = at.sag;
+  return at;
+}
+
+const inTable = (table: WordPair | undefined, word: string): table is WordPair => table !== undefined && (table.toEn.has(word) || table.toTr.has(word));
+
+function settleBare(ok: Okuyucu, d: Deger, compared: Compared | undefined): void {
+  if (inTable(compared?.table, d.metin!)) settleWord(ok, d, compared!.table, "value", compared!.field);
+  else if (inTable(CONDITION_WORDS, d.metin!)) settleWord(ok, d, CONDITION_WORDS, "keyword");
+  else settleWord(ok, d, FIELDS, "field");
+}
+
+/** Bir karşılaştırmanın iki yanı: biri alanı, öteki değeri söyler. / One side of a comparison names the field, the other the value. */
+function settleComparison(ok: Okuyucu, left: Deger, right: Deger, params: readonly Param[]): Compared | undefined {
+  const l = withoutNot(left), r = withoutNot(right);
+  // Çıplak ad düğümün kendi alanıdır: `güven >= 0.7`. / A bare name is a field of the node itself.
+  const subject = [l, r].find((side) => side.tur === "erişim") ?? [l, r].find((side) => side.tur === "kod");
+  let compared: Compared | undefined;
+  if (subject) {
+    if (subject.tur === "erişim") settlePath(ok, subject); else settleWord(ok, subject, FIELDS, "field");
+    const path = subject.metin!.split("."), field = path.at(-1)!;
     const type = path.length > 1 ? path[0]!.charAt(0).toLocaleUpperCase("tr") + path[0]!.slice(1) : undefined;
     const table = (type === undefined ? undefined : valueTable(field, type)) ?? valueTable(field);
-    if (table && (table.toEn.has(value.metin!) || table.toTr.has(value.metin!))) settleWord(ok, value, table, "value", field);
-    else if (value.tur === "kod" && params.some((p) => p.ad === (FIELDS.toTr.get(value.metin!) ?? value.metin))) settleWord(ok, value, FIELDS, "field");
-    else if (value.tur === "kod") settleWord(ok, value, CONDITION_WORDS, "keyword");
+    if (table) compared = { field, table };
+  }
+  if (l !== subject) settleOperand(l);
+  if (r !== subject) settleOperand(r);
+  return compared;
+
+  function settleOperand(value: Deger): void {
+    if (value.tur === "erişim") { settlePath(ok, value); return; }
+    if (value.tur === "liste") { value.ogeler?.forEach(settleOperand); return; }
+    if (value.tur === "ifade") {
+      // `durum == (beklemede veya bloklu)` değer taşır; `a * 2` ve iç içe karşılaştırma koşul gibi okunur.
+      // The group holds values; arithmetic and a nested comparison are read like a condition.
+      if (value.islem === "ve" || value.islem === "veya") operands(value).forEach(settleOperand);
+      else if (value.islem === "değil") settleOperand(withoutNot(value));
+      else settleCondition(ok, value, params);
+      return;
+    }
+    if (value.tur !== "kod" && value.tur !== "metin") return;
+    const word = value.metin!;
+    if (inTable(compared?.table, word)) settleWord(ok, value, compared!.table, "value", compared!.field);
+    else if (value.tur !== "kod") return;
+    else if (params.some((p) => p.ad === (FIELDS.toTr.get(word) ?? word))) settleWord(ok, value, FIELDS, "field");
+    else settleWord(ok, value, CONDITION_WORDS, "keyword");
   }
 }
 
@@ -337,6 +424,8 @@ function settlePath(ok: Okuyucu, d: Deger): void {
   const names = tokens.map((t, i) => {
     if (i === last && isLength(t)) return ok.canonical(t, KEYWORDS, "keyword");
     // `kod.uzunluk` alanın kendisidir; `adım.durum` içindeki `adım` köktür. / `id.length` names a field, `step.status` a root.
+    // `düğüm.durum` kapsamdaki her düğümdür. / `node.status` is any node of the scope.
+    if (i === 0 && (t.deger === "düğüm" || t.deger === "node")) return ok.canonical(t, KEYWORDS, "keyword");
     if (i === 0 && !(last === 1 && isLength(tokens[1]!) && known(t, FIELDS)) && known(t, ROOTS)) return ok.canonical(t, ROOTS, "root");
     return ok.canonical(t, FIELDS, "field");
   });
@@ -419,17 +508,33 @@ function ikili(sol: Deger, islem: string, sag: Deger): Deger {
 }
 
 /**
- * İmleç bu mantık işlecinde mi? İngilizce yazım ardından bir işlenen isterse işleçtir; `not: "…"` bir alandır
- * ve `x: not,` bir değerdir. Türkçe yazım bugünkü gibi her zaman işleçtir.
- * Is the cursor on this logical operator? The English spelling counts only when an operand follows; the Turkish
- * spelling is always the operator, as before.
+ * İmleç bu mantık işlecinde mi? İngilizce yazım ardından bir işlenen isterse işleçtir; `not: "…"` bir alandır,
+ * `x: not,` bir değerdir ve virgülsüz gövdede `or( kod: B )` bir çocuk düğümdür. Türkçe yazım her zaman işleçtir.
+ * Is the cursor on this logical operator? The English spelling counts only when an operand follows: `not: "…"` is a
+ * field, `x: not,` a value, and in a body without commas `or( id: B )` is a child node. Turkish is always the operator.
  */
 function atOperator(ok: Okuyucu, turkish: string, english: string): boolean {
   const t = ok.simdi();
   if (t.tur !== "ad") return false;
   if (t.deger === turkish) return true;
-  return t.deger === english && OPERAND_START.has(ok.sonraki()?.tur ?? "dosyaSonu");
+  const next = ok.sonraki();
+  if (t.deger !== english || !next || !OPERAND_START.has(next.tur)) return false;
+  if (next.tur === "parenAç") return holdsExpression(ok, 1);
+  if (english !== "not" || next.tur !== "ad") return true;
+  // `etiket: not` satırından sonra gelen alan ya da düğüm işlenen değildir. / A field or a node after the line `label: not` is no operand.
+  const after = ok.peek(2);
+  if (after?.tur === "ikiNokta") return false;
+  if (next.satir === t.satir) return true;
+  return after?.tur === "parenAç" ? (next.deger === "not" || next.deger === "değil") && holdsExpression(ok, 2)
+    : !(after?.tur === "ad" && DECLARATION_WORDS.has(next.deger));
 }
+
+/** Açılan ayraçta ifade mi var, yoksa bir düğümün parametreleri mi? / Does the bracket hold an expression, or the parameters of a node? */
+function holdsExpression(ok: Okuyucu, distance: number): boolean {
+  const first = ok.peek(distance + 1);
+  return first?.tur !== "parenKapa" && !(first?.tur === "ad" && ok.peek(distance + 2)?.tur === "ikiNokta");
+}
+const DECLARATION_WORDS: ReadonlySet<string> = new Set(["çağır", "call", "Tip", "Type", "Kural", "Rule"]);
 const OPERAND_START: ReadonlySet<BelirtecTuru> = new Set<BelirtecTuru>(["ad", "metin", "sayı", "anahtar", "parenAç", "köşeAç", "süsAç"]);
 
 function ayristirVeya(ok: Okuyucu): Deger {

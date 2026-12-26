@@ -1168,6 +1168,8 @@ function mesruEbeveynler(c: string, snf: Siniflama): { ebeveynler: string[]; yuz
  * The nearest valid type in the language of the file; the answer is the canonical name and the text spells it for the file.
  */
 function nearestType(name: string, b: Baglam): string | undefined {
+  // `Rule( … )` bir ad ister; adı yazılmamış kural tanımsız bir tip gibi okunur. / A rule without its name reads like an unknown type.
+  if (name === "Rule" || name === "Type") return `${name} name`;
   const spelled = [...b.gecerli].map((type) => (b.kullanici.has(type) ? type : wordFor(type, "type", b.language)));
   const near = enYakin(name, spelled, b.language);
   return near === undefined ? undefined : canonicalOf(near, "type") ?? near;

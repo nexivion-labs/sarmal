@@ -6,8 +6,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ayristir, parseWithWords } from "../src/ayristirici.ts";
 import { belirtecle, SozDizimHatasi } from "../src/belirtec.ts";
+import { dogrula } from "../src/dogrulayici.ts";
 import { yalınla } from "../src/prizma.ts";
-import { writtenForm } from "../src/vocabulary.ts";
+import { siniflamaYukle } from "../src/siniflama.ts";
+import { translateText } from "../src/translate-text.ts";
+import { KEYWORDS, writtenForm } from "../src/vocabulary.ts";
 import type { Deger, Dugum, Program } from "../src/sozdizim.ts";
 import { everyWord, meaning } from "./bilingual-fixture.ts";
 
@@ -87,11 +90,63 @@ test("koşul dili iki dilde aynıdır / the condition language is the same", () 
   same(`Kural a( koşul: görev )`, `Rule a( condition: task )`);
   same(`Kural a( süre: 5, koşul: çıktı.güven >= süre )`, `Rule a( duration: 5, condition: output.güven >= duration )`);
   same(`Kural a( koşul: tamamlandı == adım.durum )`, `Rule a( condition: done == step.status )`);
-  same(`Kural a( koşul: adım.durum == "tamamlandı" )`, `Rule a( condition: step.status == "done" )`);
+  assert.equal(meaning(parse(`Rule a( condition: step.status == "done" )`)), meaning(parse(`Kural a( koşul: adım.durum == "tamamlandı" )`)));
   same(`Kural a( koşul: uç.yetki == herkese )`, `Rule a( condition: endpoint.access == public )`);
   const path = first(`Rule a( condition: step.status == done )`).parametreler[0]!.deger.sol!;
   assert.equal(path.metin, "adım.durum");
   assert.equal(writtenForm(path), "step.status");
+});
+
+/** İki yazım aynı ağacı verir ve biri ötekine çevrilir. / Both spellings give the same tree and one translates into the other. */
+const twins = (turkish: string, english: string): void => {
+  same(turkish, english);
+  assert.equal(translateText(turkish, "en").text, english);
+  assert.equal(translateText(english, "tr").text, turkish);
+};
+
+test("koşulun her biçimi bütünüyle çevrilir / every form of a condition is translated completely", () => {
+  const condition = (tr: string, en: string): void => twins(`Kural a( süre: 5, koşul: ${tr} )`, `Rule a( duration: 5, condition: ${en} )`);
+  condition("değil adım.durum == tamamlandı", "not step.status == done");
+  condition("değil fikir.tür != Kod", "not idea.kind != Code");
+  condition("adım.durum == beklemede veya geliştirmede", "step.status == pending or in-progress");
+  condition("adım.durum == beklemede veya geliştirmede veya değil tamamlandı ve görev", "step.status == pending or in-progress or not done and task");
+  condition("adım.durum == (beklemede veya bloklu)", "step.status == (pending or blocked)");
+  condition("(adım.durum == beklemede veya bloklu) ve değil (görev)", "(step.status == pending or blocked) and not (task)");
+  condition("adım.durum == [ beklemede, bloklu ]", "step.status == [ pending, blocked ]");
+  condition("[ beklemede, bloklu ] == durum", "[ pending, blocked ] == status");
+  condition("adım.durum == tamamlandı ve evet", "step.status == done and yes");
+  condition("boş", "empty");
+  condition("görev.uzunluk * 2 <= süre", "task.length * 2 <= duration");
+  twins(`Ekran( kod: E, açılmaKoşulu: adım.durum == tamamlandı )`, `Screen( id: E, opensWhen: step.status == done )`);
+});
+
+test("düğüm.alan, kapsamdaki her düğümü anlatır / node.field names any node of the scope", (t) => {
+  // Çift sözlüktedir; sözlük onu taşımıyorsa ad olduğu gibi kalır. / The pair lives in the dictionary; without it the name stays as written.
+  if (!KEYWORDS.toEn.has("düğüm")) { t.skip("sözlükte düğüm ↔ node yok / the dictionary has no such pair"); return; }
+  twins(`Kural a( koşul: düğüm.durum == tamamlandı )`, `Rule a( condition: node.status == done )`);
+});
+
+test("Rule( ve Type( kullanıcının kendi tipidir / Rule( and Type( are types of the user", () => {
+  const own = `Tip Rule( ne: "x" ) Rule( kod: A ) Faz( kod: F ) { Type( kod: B ) Rule( kod: C ) }`;
+  const [definition, rule, phase] = parse(own).bildirimler;
+  assert.deepEqual([definition!.tur, definition!.ad, rule!.tur, rule!.ad], ["tipTanım", "Rule", "widget", "Rule"]);
+  assert.deepEqual(phase!.cocuklar.map((c) => [c.tur, c.ad]), [["widget", "Type"], ["widget", "Rule"]]);
+  twins(own, `Type Rule( what: "x" ) Rule( id: A ) Phase( id: F ) { Type( id: B ) Rule( id: C ) }`);
+  assert.throws(() => parse(`Kural( kod: A )`), SozDizimHatasi, "Türkçe anahtar sözcük eskisi gibidir / the Turkish keyword is as before");
+});
+
+test("istek ve yanıt içinde alanın uzun yazımı da çevrilir / the long form of a field in request and response", () => {
+  twins(`Sözleşme( kod: S, istek: { eposta: { tür: metin, zorunlu: evet, enÇok: 80, name: "x" } }, yanıt: { iç: { ad: { tür: sayı } } } )`,
+    `Contract( id: S, request: { eposta: { type: text, required: yes, max: 80, name: "x" } }, response: { iç: { ad: { type: number } } } )`);
+  // `tür` burada kullanıcının alanıdır. / Here `tür` is a field of the user.
+  twins(`Sözleşme( kod: S, istek: { tür: metin, adres: { tür: metin, sokak: metin } } )`, `Contract( id: S, request: { tür: text, adres: { tür: text, sokak: text } } )`);
+});
+
+test("çok uzun koşul zinciri yığını taşırmaz, iç içe ayraç yerini söyler / a very long chain does not overflow the stack", () => {
+  const chain = Array.from({ length: 50_000 }, () => "adım.durum == bloklu").join(" ve ");
+  assert.equal(parse(`Kural a( koşul: ${chain} )`).votes?.tr, 200_001);
+  const deep = `Kural a( koşul: ${"(".repeat(100_000)}görev`;
+  assert.throws(() => parse(deep), (e: unknown) => e instanceof SozDizimHatasi && e.sutun > 100 && e.votes?.tr === 1);
 });
 
 test("not, and, or işleç değilken ad kalır / not, and, or stay names when they are not operators", () => {
@@ -100,6 +155,20 @@ test("not, and, or işleç değilken ad kalır / not, and, or stay names when th
   assert.equal(step.parametreler[2]!.deger.metin, "not");
   assert.deepEqual(step.parametreler[3]!.deger.ogeler!.map((o) => o.metin), ["or", "and"]);
   assert.equal(step.ozellikler[0]!.ad, "not");
+});
+
+test("virgülsüz gövdede not bir değer, or( ve and( bir çocuktur / in a body without commas", () => {
+  const body = (text: string): [string[], string[]] => {
+    const step = first(`Adım( kod: A ) { ${text} }`);
+    return [step.ozellikler.map((p) => `${p.ad}=${p.deger.metin ?? p.deger.tur}`), step.cocuklar.map((c) => c.ad)];
+  };
+  assert.deepEqual(body(`etiket: not\n ad: "x"`), [["etiket=not", "ad=x"], []]);
+  assert.deepEqual(body(`etiket: not\n Adım( kod: B )`), [["etiket=not"], ["Adım"]]);
+  assert.deepEqual(body(`etiket: not\n çağır B`), [["etiket=not"], ["B"]]);
+  assert.deepEqual(body(`etiket: not\n --> B`), [["etiket=not", "besler=B"], []]);
+  assert.deepEqual(body(`besler: X\n or( kod: B )\n and()`), [["besler=X"], ["or", "and"]]);
+  assert.deepEqual(body(`besler: X\n not( kod: B )`), [["besler=X"], ["not"]]);
+  same(`Kural a( koşul: ad veya (görev) ve değil (kod) ve değil\n görev ve değil değil (kod) )`, `Rule a( condition: name or (task) and not (id) and not\n task and not not (id) )`);
 });
 
 test("@seal ve @mühür aynı pini taşır / @seal and @mühür carry the same pin", () => {
@@ -193,4 +262,11 @@ test("deponun Türkçe dosyalarının ağacı bugünkü ağaçtır / Turkish fil
     assert.doesNotMatch(JSON.stringify(program), /"written/u, file);
   }
   assert.ok(read > 100, `yalnız ${read} dosya okundu`);
+});
+
+test("adı yazılmamış kural ne eksik olduğunu söyler / a rule without its name says what is missing", () => {
+  const snf = siniflamaYukle(fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url)));
+  const advice = (source: string): string | undefined => dogrula(parse(source), snf).find((t) => t.kod === "bilinmeyen-tip")?.oneri;
+  assert.match(advice(`Rule( id: A, what: "x" )`)!, /"Rule name"/u);
+  assert.equal(advice(`Tip Rule( ne: "x" ) Rule( kod: A, ne: "y" )`), undefined, "tanımlı tip geçerlidir / a defined type is valid");
 });
