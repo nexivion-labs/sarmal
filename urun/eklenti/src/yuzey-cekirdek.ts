@@ -26,6 +26,7 @@ import {
 } from "./yuzey-metinleri.ts";
 import { bildirimTuru, type BildirimTuru } from "./yol-dekor.ts";
 import { diagnosticWord, valueWord } from "./panel-words.ts";
+import { plainText } from "../../cekirdek/src/message-names.ts";
 import { sourceLanguage } from "../../cekirdek/src/file-language.ts";
 import { canonicalOf, wordFor, writtenForm } from "../../cekirdek/src/vocabulary.ts";
 // YALNIZ TİP alınır; çalışma zamanında hiçbir bağ kurulmaz ve modül SAF kalır
@@ -621,7 +622,7 @@ export function taniHedefi(
 /** Kaydı panel satırına çevirir — metin katalogdan, olgu tanıdan gelir. */
 export function kayitGorunumu(kayit: YuzeyKaydi): KayitGorunumu {
   const t = kayit.tani;
-  const etiket = kayitEtiketi(t.mesaj);
+  const etiket = kayitEtiketi(plainText(t.mesaj));
   const kod = satirKodu(t);
   // Hedef mesajdan SONRA çözülür: tanı taşımayan yabancı bir kayıt (Fikir) buraya
   // sızarsa ilk erişim yine `mesaj` olur ve ⑭b nöbetinin ölçtüğü kapı gerekçesi korunur.
@@ -673,8 +674,8 @@ export function panoKaydi(kayit: YuzeyKaydi): string {
   const g = kayitGorunumu(kayit);
   return panoKaydiMetni({
     etiket: g.kodluEtiket, aciklama: g.aciklama, kod: diagnosticWord(g.kod), duzey: valueWord("düzey", g.duzey),
-    mesaj: kayit.tani.mesaj, dosya: g.dosya, satir: g.satir, sutun: g.sutun,
-    oneri: kayit.tani.oneri,
+    mesaj: plainText(kayit.tani.mesaj), dosya: g.dosya, satir: g.satir, sutun: g.sutun,
+    oneri: kayit.tani.oneri && plainText(kayit.tani.oneri),
   });
 }
 

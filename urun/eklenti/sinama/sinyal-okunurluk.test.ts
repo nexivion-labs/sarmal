@@ -168,6 +168,25 @@ test("PNL-A33 · tümünü kopyala: bütün bantların kayıtları şerit sıras
   assert.ok(tum.metin.startsWith(`${SINYAL_METINLERI.bantAdi("dur")} · ornek-dur · `), "kayıt başlığı düzeyi ve tanı kimliğini taşımıyor");
 });
 
+test("düz metinde kod imi görünmez, biçimli balonda söz kod olarak kalır / no code signs in plain text, code in the Markdown hover", async () => {
+  const { sinyalHoverMetni } = await import("../src/editor-sinyalleri.ts");
+  const k = kayit("dikkat", 1, ALFA, "Set its *status* to `done`.");
+  k.tani.mesaj = "The Step `STP-1` is open";
+  const a = new SinyallerAgaci(undefined);
+  a.yerlestir([k], undefined);
+  const texts: string[] = [];
+  const walk = (o: unknown): void => {
+    const item = a.getTreeItem(o as never);
+    texts.push(...[item.label, item.description, item.tooltip].filter((t): t is string => typeof t === "string"));
+    for (const child of a.getChildren(o as never)) walk(child);
+  };
+  bantDugumleri(a).forEach(walk);
+  texts.push(a.tumPanoMetni()!.metin);
+  assert.ok(texts.some((t) => t.includes("Set its *status* to done.")), texts.join("\n"));
+  assert.deepEqual(texts.filter((t) => t.includes("`")), []);
+  assert.ok(sinyalHoverMetni(k.tani).includes("Set its \\*status\\* to `done`\\."), sinyalHoverMetni(k.tani));
+});
+
 test("PNL-A33 · tümünü kopyala: sinyal yokken metin de yoktur; yalnız bir bant doluyken yalnız o bant gelir", () => {
   assert.equal(agac({}).tumPanoMetni(), undefined);
   const yalnizBilgi = agac({ bilgi: 2 }).tumPanoMetni();

@@ -33,6 +33,7 @@
 
 import * as vscode from "vscode";
 import { kimlikIndeksi } from "../../cekirdek/src/kimlik.ts";
+import { plainText } from "../../cekirdek/src/message-names.ts";
 import { sonTurGoruntusu } from "./tur-goruntusu.ts";
 import {
   BALON_SINYAL_SAYISI, SINYAL_BANTLARI, ilkKayitlar, kanonMaddeleri, kanonTaniHaritasi, sinyalModeli,
@@ -157,8 +158,8 @@ export class SinyallerAgaci {
     const t = s.kayit.tani;
     return [
       `${SINYAL_METINLERI.bantAdi(s.bant)} · ${diagnosticWord(t.kod)} · ${s.kayit.dosya}:${t.satir}`,
-      t.mesaj,
-      ...(t.oneri ? [`${SINYAL_METINLERI.oneri}: ${t.oneri}`] : []),
+      plainText(t.mesaj),
+      ...(t.oneri ? [`${SINYAL_METINLERI.oneri}: ${plainText(t.oneri)}`] : []),
       ...(s.maddeler.length ? [`${SINYAL_METINLERI.kanonMaddesi}: ${s.maddeler.join(", ")}`] : []),
     ].join("\n");
   }
@@ -227,8 +228,7 @@ export class SinyallerAgaci {
       case "sinyal-ortak-oneri": {
         const item = new vscode.TreeItem(SINYAL_METINLERI.ortakOneri, vscode.TreeItemCollapsibleState.None);
         item.id = "ortak-oneri";
-        item.description = o.metin;
-        item.tooltip = o.metin;
+        item.description = item.tooltip = plainText(o.metin);
         item.iconPath = satirIkonu(this.kok, "yama", "duz");
         return item;
       }
@@ -236,8 +236,7 @@ export class SinyallerAgaci {
       case "sinyal-oneri": {
         const item = new vscode.TreeItem(SINYAL_METINLERI.oneri, vscode.TreeItemCollapsibleState.None);
         item.id = "oneri";
-        item.description = o.satir.kayit.tani.oneri;
-        item.tooltip = o.satir.kayit.tani.oneri;
+        item.description = item.tooltip = plainText(o.satir.kayit.tani.oneri ?? "");
         item.iconPath = satirIkonu(this.kok, "yama", "duz");
         return item;
       }
@@ -276,13 +275,13 @@ export class SinyallerAgaci {
   private turSatiri(bant: SinyalBandi, t: SinyalTuru): vscode.TreeItem {
     const item = new vscode.TreeItem(diagnosticWord(t.kod).replace(/-/g, " "), vscode.TreeItemCollapsibleState.Collapsed);
     item.id = `tur.${t.kod}`;
-    const anlam = taniAnlami(t.kod) ?? t.ortakAnlam;
+    const anlam = plainText(taniAnlami(t.kod) ?? t.ortakAnlam ?? "");
     item.description = [String(t.satirlar.length), anlam].filter(Boolean).join(" · ");
     const maddeler = t.satirlar[0]?.maddeler ?? [];
     item.tooltip = [
       ...(anlam ? [anlam] : []),
       SINYAL_METINLERI.turSayisi(diagnosticWord(t.kod), t.satirlar.length),
-      ...(t.ortakOneri ? [`${SINYAL_METINLERI.ortakOneri}: ${t.ortakOneri}`] : []),
+      ...(t.ortakOneri ? [`${SINYAL_METINLERI.ortakOneri}: ${plainText(t.ortakOneri)}`] : []),
       ...(maddeler.length ? [`${SINYAL_METINLERI.kanonMaddesi}: ${maddeler.join(", ")}`] : []),
     ].join("\n");
     item.iconPath = satirIkonu(this.kok, "katmanlar", BANT_RENGI[bant]);
@@ -293,7 +292,8 @@ export class SinyallerAgaci {
   private sinyalSatiri(s: SinyalSatiri, turIcinde: boolean): vscode.TreeItem {
     const t = s.kayit.tani;
     const cocuklu = Boolean(t.oneri) || s.maddeler.length > 0;
-    const item = new vscode.TreeItem(t.mesaj,
+    const mesaj = plainText(t.mesaj);
+    const item = new vscode.TreeItem(mesaj,
       cocuklu ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None);
     // Kimlik tanının yerini taşır; yol ayırıcısı satır kimliklerinin kademe ayırıcısı olduğu için
     // yalnız dosya adı yazılır (aynı adlı iki dosya panelin #n ekiyle ayrışır).
@@ -302,13 +302,13 @@ export class SinyallerAgaci {
     // altındaki kayıtta kod üst satırda yazılıdır ve tekrarlanmaz; dar panelde dosya ve satır görünür kalır (PNL-A28).
     item.description = [...(turIcinde ? [] : [diagnosticWord(t.kod)]), `${yuzeyDosyaAdiniAl(s.kayit.dosya)}:${t.satir}`, ...s.maddeler].join(" · ");
     item.tooltip = [
-      t.mesaj, `${diagnosticWord(t.kod)} · ${s.kayit.dosya}:${t.satir}:${t.sutun}`,
-      ...(t.oneri ? [`${SINYAL_METINLERI.oneri}: ${t.oneri}`] : []),
+      mesaj, `${diagnosticWord(t.kod)} · ${s.kayit.dosya}:${t.satir}:${t.sutun}`,
+      ...(t.oneri ? [`${SINYAL_METINLERI.oneri}: ${plainText(t.oneri)}`] : []),
       ...(s.maddeler.length ? [`${SINYAL_METINLERI.kanonMaddesi}: ${s.maddeler.join(", ")}`] : []),
     ].join("\n");
     item.iconPath = satirIkonu(this.kok, "nokta", BANT_RENGI[s.bant]);
     item.contextValue = "sarmalSinyal";
-    item.command = { command: "sarmal.dosyaAc", title: t.mesaj, arguments: [s.kayit.dosya, t.satir] };
+    item.command = { command: "sarmal.dosyaAc", title: mesaj, arguments: [s.kayit.dosya, t.satir] };
     return item;
   }
 

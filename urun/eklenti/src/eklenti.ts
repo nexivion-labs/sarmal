@@ -109,6 +109,7 @@ import { languageOnSave } from "./language-on-save.ts";
 import { translationIsRunning } from "./project-translation.ts";
 import { readSwitch, settingChanged } from "./settings.ts";
 import { attachToFile, sozDizimTanisi, taniDilineCevir } from "../../cekirdek/src/tani-metinleri.ts";
+import { plainText } from "../../cekirdek/src/message-names.ts";
 import { fileLanguage, sourceLanguage } from "../../cekirdek/src/file-language.ts";
 import {
   EKLENTI_KABUK_METINLERI,
@@ -1784,7 +1785,8 @@ async function kimlikIndeksiniTara(): Promise<void> {
  *  çevirir — TEK yer (proje taraması ve tek-dosya çapraz-önbellek aynı eşlemeyi
  *  kullanır, düzey/renk tutarsızlığı yapısal olarak imkânsız · SRN-PANEL-DALGA). */
 function taniYapTani(doc: BelgeYuzu, t: Tani): vscode.Diagnostic {
-  const tani = taniYap(doc, t.satir, t.sutun, t.oneri ? `${t.mesaj}\n↳ ${t.oneri}` : t.mesaj,
+  // Sorunlar paneli, satır sonu ve VS Code'un kendi balonu düz metin gösterir. / The Problems panel, the row end and the hover of VS Code show plain text.
+  const tani = taniYap(doc, t.satir, t.sutun, plainText(t.oneri ? `${t.mesaj}\n↳ ${t.oneri}` : t.mesaj),
     t.duzey === "hata" ? vscode.DiagnosticSeverity.Error
       : t.duzey === "uyarı" ? vscode.DiagnosticSeverity.Warning
         : vscode.DiagnosticSeverity.Information, t.kod);

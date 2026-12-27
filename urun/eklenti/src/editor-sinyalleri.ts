@@ -149,7 +149,8 @@ export class EditorSinyalleri implements vscode.HoverProvider, vscode.FileDecora
 /** Hover metni: bant adı, kod, ileti, öneri ve kanon maddesi (madde tanımını açan bağla). */
 export function sinyalHoverMetni(t: Tani): string {
   const bant = duzeyBandi(t.duzey);
-  const kacir = (s: string): string => s.replace(/([\\`*_{}[\]()#+\-.!|<>])/g, "\\$1");
+  // Ters tırnak arasındaki söz balonda kod olarak kalır, gerisi olduğu gibi okunur. / Words between backticks stay code in the hover, the rest reads as written.
+  const kacir = (s: string): string => s.split(/(`[^`\n]*`)/u).map((part, i) => i % 2 ? part : part.replace(/([\\`*_{}[\]()#+\-.!|<>])/g, "\\$1")).join("");
   const satirlar = [`**${bant ? SINYAL_METINLERI.bantAdi(bant) : t.duzey}** · \`${diagnosticWord(t.kod)}\``, kacir(t.mesaj)];
   if (t.oneri) satirlar.push(`**${SINYAL_METINLERI.oneri}:** ${kacir(t.oneri)}`);
   const maddeler = turKanonMaddeleri(t.kod);
