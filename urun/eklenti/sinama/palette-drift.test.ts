@@ -35,9 +35,9 @@ const AGAC: Record<string, string> = {
 };
 const AILE = ["bilgi", "orkestrasyon", "etmen", "yuzey", "yasa", "teknoloji", "surec", "nitelik", "oz"];
 const ONEK: Record<string, string> = {
-  "ETM|ORK|ANY": "sarmalKodEtmen", "BCR|YTN": "sarmalKodBeceri", "BLK|TTK|KNC": "sarmalKodBellek",
-  "HTR": "sarmalKodHatir", "K|SD|GK|FEL": "sarmalKodYasa", "EKR|TEM|KRT": "sarmalKodYuzey",
-  "PLN|ADM|FZ|KTM|EKL": "sarmalKodPlan", "SNF|DRM|RAY": "sarmalKodOz",
+  "ETM|ORK|ANY|AGT|ORC|CON": "sarmalKodEtmen", "BCR|YTN|SKL|CAP": "sarmalKodBeceri", "BLK|TTK|KNC|MEM|TRG|HOK": "sarmalKodBellek",
+  "HTR|REM": "sarmalKodHatir", "K|SD|GK|FEL|DEC": "sarmalKodYasa", "EKR|TEM|KRT|SCR|THM|CRD": "sarmalKodYuzey",
+  "PLN|ADM|FZ|KTM|EKL|STP": "sarmalKodPlan", "SNF|DRM|RAY|TAX|STA": "sarmalKodOz",
 };
 
 test("palette_drift: ağaç omurgası yüzeyde kanonla birebir", () => {
@@ -82,6 +82,25 @@ test("palette_drift: renk.ts önek eşlemesi üreticiyle birebir (çift-kayıt n
   for (const [grup, token] of Object.entries(ONEK))
     assert.ok(kaynak.includes(`"${grup}": "${token}"`),
       `renk.ts eşlemesi sapmış: "${grup}" → ${token} bekleniyor — iki dosya BİREBİR tutulmalı`);
+});
+
+/** Aynı tipe Sarmal'ın iki dilde öğrettiği önekler. / The prefixes Sarmal teaches for the same type in the two languages. */
+const SAME_TYPE = [["ETM", "AGT"], ["ORK", "ORC"], ["ANY", "CON"], ["BCR", "SKL"], ["YTN", "CAP"], ["BLK", "MEM"], ["TTK", "TRG"], ["KNC", "HOK"],
+  ["HTR", "REM"], ["K", "DEC"], ["EKR", "SCR"], ["TEM", "THM"], ["KRT", "CRD"], ["ADM", "STP"], ["DRM", "STA"], ["SNF", "TAX"],
+  ["FAZ", "PHS"], ["KAT", "LYR"], ["ALT", "SUB"], ["KRL", "RUL"], ["PRJ", "PRJ"], ["TEK", "TEC"]] as const;
+
+test("an id has the same colour with the English prefix as with the Turkish one", () => {
+  const names = JSON.parse(oku("../package.nls.json")), adlar = JSON.parse(oku("../package.nls.tr.json"));
+  const described = (texts: Record<string, string>, prefix: string): string | undefined =>
+    Object.keys(texts).find((k) => /^semantic\.code[A-Z]/.test(k) && texts[k]!.replace(/^.*\(|\)$/g, "").split("·").includes(prefix));
+  for (const [tr, en] of SAME_TYPE) {
+    const group = (prefix: string): string | undefined => Object.keys(ONEK).find((g) => g.split("|").includes(prefix));
+    assert.equal(group(en), group(tr), `${en} is not in the group of ${tr}`);
+    for (const texts of [names, adlar]) {
+      assert.equal(described(texts, en), described(texts, tr), `the settings page describes ${en} and ${tr} differently`);
+      assert.equal(described(texts, en) !== undefined, group(en) !== undefined, `the settings page and the colours disagree on ${en}`);
+    }
+  }
 });
 
 // ── F9-A04 · enum tek-kaynak nöbetçisi: tamamlama kanondan okur, elle çift-kayıt yok ──

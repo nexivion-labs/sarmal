@@ -24,10 +24,10 @@ interface RenkPaleti {
 
 // K2 önek → token (renk.ts / renk-uret.mjs ile BİREBİR — nöbet: palette-drift).
 const ONEK_TOKEN: Record<string, string> = {
-  "ETM|ORK|ANY": "sarmalKodEtmen",  "BCR|YTN": "sarmalKodBeceri",
-  "BLK|TTK|KNC": "sarmalKodBellek", "HTR": "sarmalKodHatir",
-  "K|SD|GK|FEL": "sarmalKodYasa",   "EKR|TEM|KRT": "sarmalKodYuzey",
-  "PLN|ADM|FZ|KTM|EKL": "sarmalKodPlan", "SNF|DRM|RAY": "sarmalKodOz",
+  "ETM|ORK|ANY|AGT|ORC|CON": "sarmalKodEtmen",  "BCR|YTN|SKL|CAP": "sarmalKodBeceri",
+  "BLK|TTK|KNC|MEM|TRG|HOK": "sarmalKodBellek", "HTR|REM": "sarmalKodHatir",
+  "K|SD|GK|FEL|DEC": "sarmalKodYasa",           "EKR|TEM|KRT|SCR|THM|CRD": "sarmalKodYuzey",
+  "PLN|ADM|FZ|KTM|EKL|STP": "sarmalKodPlan",    "SNF|DRM|RAY|TAX|STA": "sarmalKodOz",
 };
 
 /**

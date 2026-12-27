@@ -48,15 +48,16 @@ const AILE_TOKEN: Record<string, string> = {
 
 // K2 imza renkleri (EKL-F3-A03): SNF renkPaleti.kodOnekleri anahtarı → token adı.
 // Bu eşleme renk-uret.mjs ile BİREBİR aynı sırada tutulur (renk oradan üretilir).
+// Her grup iki dilin öneklerini taşır: `AGT-LEAD`, `ETM-LEAD` ile aynı renktir. / Every group holds the prefixes of both languages.
 const ONEK_TOKEN: Record<string, string> = {
-  "ETM|ORK|ANY": "sarmalKodEtmen",
-  "BCR|YTN": "sarmalKodBeceri",
-  "BLK|TTK|KNC": "sarmalKodBellek",
-  "HTR": "sarmalKodHatir",
-  "K|SD|GK|FEL": "sarmalKodYasa",
-  "EKR|TEM|KRT": "sarmalKodYuzey",
-  "PLN|ADM|FZ|KTM|EKL": "sarmalKodPlan",
-  "SNF|DRM|RAY": "sarmalKodOz",
+  "ETM|ORK|ANY|AGT|ORC|CON": "sarmalKodEtmen",
+  "BCR|YTN|SKL|CAP": "sarmalKodBeceri",
+  "BLK|TTK|KNC|MEM|TRG|HOK": "sarmalKodBellek",
+  "HTR|REM": "sarmalKodHatir",
+  "K|SD|GK|FEL|DEC": "sarmalKodYasa",
+  "EKR|TEM|KRT|SCR|THM|CRD": "sarmalKodYuzey",
+  "PLN|ADM|FZ|KTM|EKL|STP": "sarmalKodPlan",
+  "SNF|DRM|RAY|TAX|STA": "sarmalKodOz",
 };
 
 const TOKEN_LISTE = [

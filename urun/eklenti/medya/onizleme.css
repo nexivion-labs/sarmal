@@ -108,7 +108,7 @@ a.ks-no:hover { text-decoration: underline; }
 .sr-simge { vertical-align: -0.14em; margin-right: .35em; }
 
 /* ── .sar belirteçleri — editörün anlamsal ve TextMate rolleriyle AYNI palet ─ */
-.sk-yorum  { color: var(--sr-onek-snf-drm-ray); font-style: italic; }
+.sk-yorum  { color: var(--sr-onek-snf-drm-ray-tax-sta); font-style: italic; }
 .sk-dizgi  { color: var(--sr-sade-dizgi); }
 .sk-sayi   { color: var(--sr-sade-sayi); }
 .sk-ok     { color: var(--sr-sade-kenar); font-weight: 700; }
@@ -122,13 +122,13 @@ a.ks-no:hover { text-decoration: underline; }
 
 /* ── Yabancı dil kod çitleri — renk-uret.mjs temaRolleri ile aynı eşleme ──── */
 .hljs-keyword, .hljs-selector-tag, .hljs-tag { color: var(--sr-sade-anahtar); }
-.hljs-string, .hljs-regexp, .hljs-addition { color: var(--sr-onek-ekr-tem-krt); }
+.hljs-string, .hljs-regexp, .hljs-addition { color: var(--sr-onek-ekr-tem-krt-scr-thm-crd); }
 .hljs-number, .hljs-literal { color: var(--sr-sade-sayi); }
-.hljs-comment, .hljs-quote { color: var(--sr-onek-snf-drm-ray); font-style: italic; }
+.hljs-comment, .hljs-quote { color: var(--sr-onek-snf-drm-ray-tax-sta); font-style: italic; }
 .hljs-title, .hljs-name, .hljs-section { color: var(--sr-sade-kuralad); }
-.hljs-type, .hljs-class .hljs-title, .hljs-built_in { color: var(--sr-onek-bcr-ytn); }
+.hljs-type, .hljs-class .hljs-title, .hljs-built_in { color: var(--sr-onek-bcr-ytn-skl-cap); }
 .hljs-variable, .hljs-attr, .hljs-attribute, .hljs-template-variable { color: var(--sr-sade-parametre); }
-.hljs-symbol, .hljs-bullet, .hljs-link, .hljs-meta { color: var(--sr-onek-htr); }
+.hljs-symbol, .hljs-bullet, .hljs-link, .hljs-meta { color: var(--sr-onek-htr-rem); }
 .hljs-emphasis { font-style: italic; }
 .hljs-strong { font-weight: 700; }
 

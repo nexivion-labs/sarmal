@@ -1103,14 +1103,14 @@
     },
     "kodOnekleri": {
       "not": "İmza rengi katmanı: her KOD öneki bir imza rengine eşlenir ve düğümün niyeti bu imzadan okunur",
-      "ETM|ORK|ANY": "#D886D3",
-      "BCR|YTN": "#4EC9B0",
-      "BLK|TTK|KNC": "#DCDCAA",
-      "HTR": "#569CD6",
-      "K|SD|GK|FEL": "#F14C4C",
-      "EKR|TEM|KRT": "#CE9178",
-      "PLN|ADM|FZ|KTM|EKL": "#D0A878",
-      "SNF|DRM|RAY": "#8A9BA8"
+      "ETM|ORK|ANY|AGT|ORC|CON": "#D886D3",
+      "BCR|YTN|SKL|CAP": "#4EC9B0",
+      "BLK|TTK|KNC|MEM|TRG|HOK": "#DCDCAA",
+      "HTR|REM": "#569CD6",
+      "K|SD|GK|FEL|DEC": "#F14C4C",
+      "EKR|TEM|KRT|SCR|THM|CRD": "#CE9178",
+      "PLN|ADM|FZ|KTM|EKL|STP": "#D0A878",
+      "SNF|DRM|RAY|TAX|STA": "#8A9BA8"
     },
     "sadeRenklerAcik": {
       "not": "AÇIK tema eşleri: niyet beyazının açık tema karşılığı mürekkeptir; koyu eşiyle AYNI anlamı taşır, yalnız zemin terstir. Bütün textMate anahtarlarının eşi vardır.",
@@ -1127,14 +1127,14 @@
       "kenar": "#C2185B"
     },
     "kodOnekleriAcik": {
-      "ETM|ORK|ANY": "#A626A4",
-      "BCR|YTN": "#0E7C6B",
-      "BLK|TTK|KNC": "#8F7A00",
-      "HTR": "#0B62B8",
-      "K|SD|GK|FEL": "#C41E1E",
-      "EKR|TEM|KRT": "#A0522D",
-      "PLN|ADM|FZ|KTM|EKL": "#8B6A3D",
-      "SNF|DRM|RAY": "#5A6B78"
+      "ETM|ORK|ANY|AGT|ORC|CON": "#A626A4",
+      "BCR|YTN|SKL|CAP": "#0E7C6B",
+      "BLK|TTK|KNC|MEM|TRG|HOK": "#8F7A00",
+      "HTR|REM": "#0B62B8",
+      "K|SD|GK|FEL|DEC": "#C41E1E",
+      "EKR|TEM|KRT|SCR|THM|CRD": "#A0522D",
+      "PLN|ADM|FZ|KTM|EKL|STP": "#8B6A3D",
+      "SNF|DRM|RAY|TAX|STA": "#5A6B78"
     }
   },
   "aileSimgeleri": {

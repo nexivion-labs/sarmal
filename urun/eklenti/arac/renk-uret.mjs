@@ -74,10 +74,10 @@ export const VARSAYILAN = {
 
 // K2 imza renkleri (EKL-F3-A03): kodOnekleri anahtarı → token (renk.ts ile BİREBİR)
 const ONEK_TOKEN = {
-  "ETM|ORK|ANY": "sarmalKodEtmen",  "BCR|YTN": "sarmalKodBeceri",
-  "BLK|TTK|KNC": "sarmalKodBellek", "HTR": "sarmalKodHatir",
-  "K|SD|GK|FEL": "sarmalKodYasa",   "EKR|TEM|KRT": "sarmalKodYuzey",
-  "PLN|ADM|FZ|KTM|EKL": "sarmalKodPlan", "SNF|DRM|RAY": "sarmalKodOz",
+  "ETM|ORK|ANY|AGT|ORC|CON": "sarmalKodEtmen",  "BCR|YTN|SKL|CAP": "sarmalKodBeceri",
+  "BLK|TTK|KNC|MEM|TRG|HOK": "sarmalKodBellek", "HTR|REM": "sarmalKodHatir",
+  "K|SD|GK|FEL|DEC": "sarmalKodYasa",           "EKR|TEM|KRT|SCR|THM|CRD": "sarmalKodYuzey",
+  "PLN|ADM|FZ|KTM|EKL|STP": "sarmalKodPlan",    "SNF|DRM|RAY|TAX|STA": "sarmalKodOz",
 };
 
 // ── VIT-KIMLIK-A04 · ANLAMSAL SİMGE → TEXTMATE KAPSAMI ─────────────────────
@@ -243,12 +243,14 @@ const AMPUL_KOYU = {
 function temaRolleri(palet, acik) {
   const sade = acik ? { ...palet.sadeRenkler, ...(palet.sadeRenklerAcik ?? {}) } : palet.sadeRenkler;
   const onek = acik ? { ...palet.kodOnekleri, ...(palet.kodOnekleriAcik ?? {}) } : palet.kodOnekleri;
+  // Grup adıyla değil önekle bulunur; gruba yeni yazım eklenince temalar aynı kalır. / Found by prefix, not by the name of the group.
+  const imza = (kod) => onek[Object.keys(onek).find((grup) => grup.split("|").includes(kod))];
   return {
     sade,
-    sessiz:     onek["SNF|DRM|RAY"],   // omurga imzası: kanonun en sessiz rengi → yorum satırı
-    dizgiGenel: onek["EKR|TEM|KRT"],   // yüzey imzası → genel dillerde dizgi
-    tipRengi:   onek["BCR|YTN"],       // beceri imzası → genel dillerde tip ve sınıf adı
-    dilMavisi:  onek["HTR"],           // hatırlatıcı mavisi → dil sabiti, saklama sözcüğü, etiket
+    sessiz:     imza("SNF"),   // omurga imzası: kanonun en sessiz rengi → yorum satırı
+    dizgiGenel: imza("EKR"),   // yüzey imzası → genel dillerde dizgi
+    tipRengi:   imza("BCR"),   // beceri imzası → genel dillerde tip ve sınıf adı
+    dilMavisi:  imza("HTR"),   // hatırlatıcı mavisi → dil sabiti, saklama sözcüğü, etiket
     hata:       (palet.driftRozetleri ?? {}).hata,
   };
 }
