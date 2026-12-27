@@ -3172,16 +3172,18 @@ export const SOZ_DIZIM_KODU: string = SOZ_DIZIM_KIMLIGI.kod;
 const wordInsteadOfEnd = (message: string): string | undefined =>
   /^"[)\]}]" \((?:parametre listesi|liste|harita) sonu\) bekleniyordu, "([\p{L}\p{N}_][^"\n]*)" bulundu\.$/u.exec(message)?.[1];
 
+const shortened = (word: string): string => (word.length > 30 ? `${word.slice(0, 30)}…` : word);
+
 /**
  * En sık iki yazım hatasının önerisi: unutulan virgül ve tırnaksız metin. Dosyanın bittiği yerde öneri yoktur.
  * Advice for the two most frequent writing mistakes: a forgotten comma and a text without quotation marks.
  */
 function syntaxAdvice(found: string | undefined, english: string): Readonly<Record<CiktiDili, string>> | undefined {
   if (found === undefined || found === "dosya sonu") return undefined;
-  const short = (word: string): string => (word.length > 30 ? `${word.slice(0, 30)}…` : word), word = short(found);
+  const word = shortened(found);
   return {
     tr: `"${word}" yeni bir alan ya da ögeyse önüne virgül koy; bir metnin devamıysa metnin tamamını tırnak içine al. Örnek: \`Adım( kod: ADM-ORNEK, ne: "iki sözcük" )\`.`,
-    en: `If "${short(english)}" starts a new field or item, put a comma before it; if it continues a text, put the whole text in quotation marks. Example: \`Adım( kod: ADM-EXAMPLE, ne: "two words" )\`.`,
+    en: `If "${shortened(english)}" starts a new field or item, put a comma before it; if it continues a text, put the whole text in quotation marks. Example: \`Adım( kod: ADM-EXAMPLE, ne: "two words" )\`.`,
   };
 }
 
@@ -3191,12 +3193,14 @@ function syntaxAdvice(found: string | undefined, english: string): Readonly<Reco
  * Ties the sentence of the parser to both languages. The words read before the error tell the language of a broken file.
  */
 export function sozDizimTanisi(hata: SozDizimHatasi): Tani {
-  const found = wordInsteadOfEnd(hata.message), advice = syntaxAdvice(found, /was expected, "(.*)" was found\.$/u.exec(hata.ingilizceMesaj)?.[1] ?? found ?? "");
+  const instead = wordInsteadOfEnd(hata.message), advice = syntaxAdvice(instead, /was expected, "(.*)" was found\.$/u.exec(hata.ingilizceMesaj)?.[1] ?? instead ?? "");
   const tani: Tani = {
     duzey: "hata",
     kod: SOZ_DIZIM_KODU,
     mesaj: hata.message,
-    ...(advice ? { oneri: advice.tr, fileNames: [[`"${found}"`, `"${found}"`]] } : {}),
+    ...(advice ? { oneri: advice.tr } : {}),
+    // Bulunan söz kullanıcınındır; önerideki kısası da. / The word that was found belongs to the user, and so does its short form in the advice.
+    ...(hata.found === undefined ? {} : { fileNames: [hata.found, shortened(hata.found)].map((word) => [`"${word}"`, `"${word}"`] as const) }),
     satir: hata.satir,
     sutun: hata.sutun,
     dilMetinleri: {

@@ -49,15 +49,18 @@ export class SozDizimHatasi extends Error {
   satir: number;
   sutun: number;
   ingilizceMesaj: string;
+  /** Cümlede tırnak içinde anılan, kullanıcının yazdığı söz; dosyanın diline çevrilmez. / The word of the user quoted in the sentence; it is never translated. */
+  found?: string;
   /** Hatadan önce okunan belirteçler ve sayılan dil oyları (file-language.ts). / Tokens read and language votes counted before the error. */
   tokens?: Belirtec[];
   votes?: { tr: number; en: number };
-  constructor(mesaj: string, satir: number, sutun: number, ingilizceMesaj: string) {
+  constructor(mesaj: string, satir: number, sutun: number, ingilizceMesaj: string, found?: string) {
     super(mesaj);
     this.name = "SözDizimHatası";
     this.satir = satir;
     this.sutun = sutun;
     this.ingilizceMesaj = ingilizceMesaj;
+    if (found) this.found = found;
   }
 }
 
@@ -335,6 +338,7 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
           `"@" sonrası yalnız "mühür" gelir (örn. @mühür:3f2a…), "${ad}" bulundu; mühür bir referansı içeriğine sabitler.`,
           bsSatir, bsSutun,
           `Only "mühür" may follow "@" (for example @mühür:3f2a…); "${ad}" was found. A mühür pins a reference to its content.`,
+          ad,
         );
       }
       if (kaynak[i] !== ":") {

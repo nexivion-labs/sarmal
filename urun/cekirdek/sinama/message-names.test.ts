@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { ayristir } from "../src/ayristirici.ts";
 import { belirtecle, type SozDizimHatasi } from "../src/belirtec.ts";
+import { syntaxMessage } from "../src/command-texts.ts";
 import { denetimKos } from "../src/denetim.ts";
 import { dogrula } from "../src/dogrulayici.ts";
 import { canonicalDiagnostic, diagnosticName, nameAsInFile, ownWords } from "../src/message-names.ts";
@@ -294,6 +295,28 @@ test("syntax: the two most frequent mistakes get advice, the end of the file doe
   // Sözcük dosyadaki yazımıyla anılır. / The word is quoted as the file spells it.
   assert.match(broken('Step( id: A, name: x ne: "x" )', "en").mesaj, /"ne" was found/u);
   assert.equal(broken("Adım( kod: A", "tr").oneri, undefined);
+});
+
+test("syntax: the word that was found stays as the user wrote it, in both languages", () => {
+  const broken = (source: string): SozDizimHatasi => {
+    try { ayristir(belirtecle(source)); } catch (error) { return error as SozDizimHatasi; }
+    throw new Error("the source parses");
+  };
+  for (const word of ["red", "park", "ad", "not", "Kural"]) for (const source of [
+    `Theme( id: THM-1, colors: { "${word}": "#d64545" } )`,        // JSON alışkanlığı / a habit from JSON
+    `Rule "${word}"( id: RUL-1 )`,
+    `Step( id: STP-1, what: "x" ) { "${word}" }`,
+    `Step( id: STP-1, "${word}": 1 )`,
+    `Step( id: STP-1, dependsOn: STP-2 @${word}:3f )`,
+  ]) for (const reader of ["en", "tr"] as const) {
+    const error = broken(source), shown = [taniDilineCevir(sozDizimTanisi(error), reader, "en").mesaj, syntaxMessage(error, reader, "en")];
+    for (const text of shown) assert.ok(text.includes(`"${word}"`), `${source} → ${text}`);
+  }
+  assert.equal(taniDilineCevir(sozDizimTanisi(broken('Theme( id: THM-1, colors: { "red": "x" } )')), "en", "en").mesaj, 'A map key was expected, "red" was found.');
+  // Uzun sözün önerideki kısası da çevrilmez; emoji ise dilin sözcüğüdür. / The short form of a long word stays too; an emoji is a word of the language.
+  const long = taniDilineCevir(sozDizimTanisi(broken('Step( id: STP-1, what: x "red · park · red · park · red · park" )')), "en", "en");
+  assert.ok(long.mesaj.includes('"red · park · red · park · red · park"') && long.oneri!.includes('"red · park · red · park · red …"'), `${long.mesaj} ${long.oneri}`);
+  assert.match(taniDilineCevir(sozDizimTanisi(broken("Step( id: STP-1, status: x ✅ )")), "en", "en").mesaj, /"acceptance" was found/u);
 });
 
 test("advice: no retired link, no status by hand, no root file by hand", () => {

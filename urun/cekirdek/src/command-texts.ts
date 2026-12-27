@@ -74,9 +74,9 @@ export function kindOf(input: string): string {
 export function diagnosticName(id: string, lang: Lang): string { return wordFor(id, "diagnostic", lang); }
 
 /** Söz dizimi hatasının cümlesi, okuyanın dilinde. / The sentence of a syntax error in the reader's language. */
-export function syntaxMessage(e: { message: string; ingilizceMesaj?: string }, lang: Lang, file: Lang = lang): string {
-  const sentence = lang === "en" ? e.ingilizceMesaj ?? e.message : e.message, found = /"[^"\n]*"(?= (?:was found|bulundu)\.$)/u.exec(sentence);
-  return nameAsInFile(sentence, lang, file, found ? [found[0]] : []);   // bulunan söz kullanıcınındır / the word that was found belongs to the user
+export function syntaxMessage(e: { message: string; ingilizceMesaj?: string; found?: string }, lang: Lang, file: Lang = lang): string {
+  const found = e.found === undefined ? [] : [`"${e.found}"`];   // bulunan söz kullanıcınındır / the word that was found belongs to the user
+  return nameAsInFile(lang === "en" ? e.ingilizceMesaj ?? e.message : e.message, lang, file, found);
 }
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;

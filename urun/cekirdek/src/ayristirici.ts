@@ -100,7 +100,8 @@ class Okuyucu {
       throw new SozDizimHatasi(
         `${ne} bekleniyordu, "${bulunan}" bulundu.`,
         this.simdi().satir, this.simdi().sutun,
-        `${ingilizceNe} was expected, "${ingilizceBulunan}" was found.`,
+        `${ingilizceNe.charAt(0).toUpperCase()}${ingilizceNe.slice(1)} was expected, "${ingilizceBulunan}" was found.`,
+        usersWord(this.simdi()),
       );
     }
     return this.ilerle();
@@ -138,6 +139,9 @@ function shown(t: Belirtec, lang: "tr" | "en"): string {
   const line = t.deger.trimStart().split("\n", 1)[0]!.trimEnd(), start = line.length > 60 ? line.slice(0, 57).trimEnd() : line;
   return start.length < t.deger.trim().length ? `${start} …` : t.deger;
 }
+
+/** Belirteç kullanıcının yazdığı bir sözse gösterilen hâli; adsız belirteç ve emoji dilindir. / The shown form of a word the user wrote; a token without text and an emoji belong to the language. */
+const usersWord = (t: Belirtec): string | undefined => (t.deger === "" || (t.tur === "ad" && t.written !== undefined) ? undefined : shown(t, "tr"));
 
 /** .sar belirteçlerini söz dizim ağacına ayrıştırır. */
 export function ayristir(belirtecler: Belirtec[], project?: ProjectWords): Program {
@@ -209,6 +213,7 @@ function ayristirBildirim(ok: Okuyucu): Dugum {
       `Bildirim başında bir ad bekleniyordu (widget tipi · çağır · Tip · Kural), "${bulunan}" bulundu.`,
       t.satir, t.sutun,
       `A name was expected at the start of the declaration (a type · çağır · Tip · Kural); "${found}" was found.`,
+      usersWord(t),
     );
   }
   // `call (` bir anahtar sözcük değildir; `call` ancak bir KOD ile çağrı olur. / `call (` is not the keyword.
@@ -728,6 +733,7 @@ function ayristirAtom(ok: Okuyucu): Deger {
     `Değer bekleniyordu (metin · KOD · sayı · liste · widget · harita · #anahtar · ifade), "${bulunan}" bulundu.`,
     t.satir, t.sutun,
     `A value was expected (text · CODE · number · list · widget · map · #key · expression); "${found}" was found.`,
+    usersWord(t),
   );
 }
 
