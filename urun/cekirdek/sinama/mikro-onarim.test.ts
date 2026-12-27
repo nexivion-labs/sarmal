@@ -332,6 +332,7 @@ test("PRF-MK-A07 · ön denetimden sonra olumlu sızıntı fikstürlerinin tamam
 // ── ⑧ İKİ DİLİN BEDELİ / THE COST OF TWO LANGUAGES ──────────────────────────
 //   Süre değil iş sayılır; makinenin yükü sonucu değiştirmez. / Work is counted, not time; the load of the machine changes nothing.
 
+import { spawnSync } from "node:child_process";
 import { parseCounter, resetParseCounter } from "../src/ayristirici.ts";
 import { bicimle } from "../src/bicimle.ts";
 import { nameAsInFile, namesOfOneRun } from "../src/message-names.ts";
@@ -369,4 +370,22 @@ test("adlar ancak okunan metinde çevrilir, aynı cümle bir turda bir kez / nam
   assert.deepEqual({ ...first }, { ...plain });
   assert.equal(JSON.stringify(second), JSON.stringify(plain));
   assert.equal(turned, 4, "iki dilin ileti ve önerisi birer kez / message and advice of both languages, once each");
+});
+
+test("denetim başka komutların modüllerini yüklemez ve kök dosyayı fazladan okumaz / the check loads no module of another command and reads the root file no extra time", () => {
+  const kok = mikroProjeKur();
+  const watch = `import fs from "node:fs"; import { registerHooks, syncBuiltinESMExports } from "node:module";
+    const say = (line) => fs.writeSync(2, line + "\\n"), read = fs.readFileSync;
+    fs.readFileSync = (path, ...rest) => { if (String(path).endsWith("_anadizin.sar")) say("read root"); return read(path, ...rest); };
+    syncBuiltinESMExports(); registerHooks({ load(url, context, next) { say("load " + url.split("/").at(-1)); return next(url, context); } });`;
+  try {
+    const { SARMAL_DIL: _reader, ...env } = process.env;
+    const run = spawnSync(process.execPath, ["--import", `data:text/javascript,${encodeURIComponent(watch)}`, fileURLToPath(new URL("../src/sarmal.ts", import.meta.url)), "denetle", kok],
+      { encoding: "utf8", env: { ...env, HOME: kok, VSCODE_NLS_CONFIG: "" } });
+    const lines = run.stderr.split("\n");
+    assert.ok(lines.includes("load denetim.ts"), run.stderr.slice(0, 400));
+    for (const module of ["translate-project.ts", "belge-yuzleri.ts", "kanon-tutarlilik.ts", "mcp-metinleri.ts"]) assert.ok(!lines.includes(`load ${module}`), `denetim ${module} yükledi / the check loaded ${module}`);
+    // Dil için bir kez, yükleyici, kimlik indeksi ve mühür kümesi için birer kez. / Once for the language, once each for the loader, the id index and the seal names.
+    assert.equal(lines.filter((line) => line === "read root").length, 4);
+  } finally { rmSync(kok, { recursive: true, force: true }); }
 });

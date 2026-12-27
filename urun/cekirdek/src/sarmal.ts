@@ -40,13 +40,9 @@ import { ligKomutu, LIG_MODELLER } from "./kopru/lig.ts";
 import { dagKur, dagTanilari, motorSirala, topolojikSira, blokRayi, secilebilirAdimlar, dugumYokMetni } from "./dag.ts";
 import { denetimKos } from "./denetim.ts";   // saf denetim çekirdeği — bu kabuk yalnız sunum yapar
 import { icindekilerBloku } from "./icindekiler.ts";   // MD içindekiler çekirdeği (eski defter üreticisinden devralındı)
-import { belgeYuzleriniUret } from "./belge-yuzleri.ts";
-import { kanonTutarlilikUret } from "./kanon-tutarlilik.ts";
-// CLI kapısı turu (Şart 2 kapanışı): MCP-yalnız araç listesi ARTIK elle yazılmış
-// ikinci bir kopya DEĞİL — tek kaynak mcp-metinleri.ts'teki MCP_ARAC_ADI'dan
-// TÜRETİLİR (bu dosya yalnız OKUNUR, asla değiştirilmez · YUZ-1.2). Kaynak
-// büyüdükçe (yeni bir MCP aracı eklendikçe) bu liste kendiliğinden büyür.
-import { MCP_ARAC_ADI } from "./mcp-metinleri.ts";
+// ⚡ Tek komutun kullandığı büyük modüller (belge-yuzleri, kanon-tutarlilik, translate-project, mcp-metinleri) o komutun
+// kendi dalında yüklenir; denetim onları okumadan başlar.
+// ⚡ Large modules that serve a single command are loaded in the branch of that command, so the check starts without them.
 
 // `--gercek` bayrağı → demo-stub yerine GERÇEK NVIDIA etmeni enjekte (STR-3 köprü).
 // `--iz` bayrağı → EtmenÇağır izleme-sarmalayıcıyla sarılır (HALKA-IZLE-A01):
@@ -133,7 +129,6 @@ import { readerLanguage } from "./reader-language.ts";
 import { SentenceError } from "./sentence-error.ts";
 import { findProjectLanguage, projectLanguage } from "./project-language.ts";
 import { sourceLanguage } from "./file-language.ts";
-import { lineRanges, translateProject } from "./translate-project.ts";
 
 /**
  * MGZ-A03 · Sözdizimi hatasının satırı. Ayrıştırılamayan dosya öteki tanılarla
@@ -244,16 +239,19 @@ const BILINEN_KOMUTLAR: readonly string[] = [
 // (BILINEN_KOMUTLAR'da aynı adla geçen sef/ogret/karne/basla/dogus/graf/gezin/
 // denetle/etki) burada TEKRAR anılmaz — yalnız komut satırında karşılığı
 // olmayan, GERÇEKTEN MCP-yalnız araçlar kalır (ör. kurallar, siniflama, kavram).
-const MCP_ARACLARI: readonly string[] = Object.values(MCP_ARAC_ADI).filter(
+// Kaynak büyüdükçe (yeni bir MCP aracı eklendikçe) bu liste kendiliğinden büyür.
+const mcpOnlyTools = async (): Promise<readonly string[]> => Object.values((await import("./mcp-metinleri.ts")).MCP_ARAC_ADI).filter(
   (ad) => !BILINEN_KOMUTLAR.includes(ad),
 );
 
 const KNOWN_COMMANDS: ReadonlySet<string> = new Set(BILINEN_KOMUTLAR);
 
-const LANG: Lang = readerLanguage({ argument: isTranslate ? undefined : langArgument, project: () => findProjectLanguage(commandFolder()) });
+// Projenin dili bir kez okunur; okuyanın dili de ona bakabilir. / The language of the project is read once; the reader's language may ask for it too.
+const projectLang = findProjectLanguage(commandFolder());
+const LANG: Lang = readerLanguage({ argument: isTranslate ? undefined : langArgument, project: () => projectLang });
 process.env[CIKTI_DILI_ORTAM_DEGISKENI] = LANG;
 /** Kullanıcının dosyasına yazacağı sözcüklerin dili. / The language of the words a user writes into a file. */
-const PROJECT_LANG: Lang = projectLanguage(commandFolder(), "tr");
+const PROJECT_LANG: Lang = projectLang ?? "tr";
 const T = commandTexts(LANG, PROJECT_LANG);
 /** Söz dizimi iletisi dosyanın sözcüklerini anar; bozuk dosyanın dili okunabilen sözcüklerinden gelir. / A syntax message names the words of the file. */
 const syntaxOf = (e: SozDizimHatasi, file: string): string => syntaxMessage(e, LANG, sourceLanguage(readFileSync(file, "utf8"), PROJECT_LANG));
@@ -264,7 +262,7 @@ if (langIdx >= 0 && langArgument !== "tr" && langArgument !== "en") {
 }
 
 if (yol === "--help" || yol === "-h" || yol === "help") {
-  console.log(T.help(MCP_ARACLARI));
+  console.log(T.help(await mcpOnlyTools()));
   process.exit(0);
 }
 
@@ -638,6 +636,7 @@ if (yol === "belge") {
 if (yol === "belge-yuzleri-uret") {
   const dizin = args[1] && !args[1].startsWith("--") ? args[1] : "..";
   requireSarmalRepository(dizin);
+  const { belgeYuzleriniUret } = await import("./belge-yuzleri.ts");
   const sonuc = belgeYuzleriniUret(dizin);
   console.log(T.pagesGenerated(sonuc.degisen.length, sonuc.degismeyen.length, sonuc.kanonMaddesi, sonuc.aracSayisi));
   // HST-MTR-A02: sayı ayrışması üretimi durdurmaz; bulgu yüzü tazeleyen kişiye söylenir.
@@ -655,6 +654,7 @@ if (yol === "belge-yuzleri-uret") {
 if (yol === "kanon-tutarlilik-uret") {
   const dizin = args[1] && !args[1].startsWith("--") ? args[1] : "..";
   requireSarmalRepository(dizin);
+  const { kanonTutarlilikUret } = await import("./kanon-tutarlilik.ts");
   const sonuc = kanonTutarlilikUret(dizin);
   console.log(T.canonReport(sonuc.degisti, sonuc.madde, sonuc.yeni, sonuc.onceki, sonuc.emekli, sonuc.emeklilikBorcu));
   // HST-MTR-A01: taşıyıcısı belge metninden ayrışan madde, yüzü tazeleyen kişiye adıyla söylenir.
@@ -997,7 +997,7 @@ if (yol === "cevir-proje" || yol === "çevir-proje") {
     console.error(T.needs.cevirProje);
     process.exit(1);
   }
-  process.exit(translateCommand(target, langArgument as Lang, args.includes("--plain"), args.includes("--dry-run")));
+  process.exit(await translateCommand(target, langArgument as Lang, args.includes("--plain"), args.includes("--dry-run")));
 }
 
 // ── `kilitle <dizin>` alt komutu (M-2 · PLN-6): EBEDİ kuralları mühürler ─────
@@ -1023,7 +1023,7 @@ if (yol === "kilitle") {
 // (ör. "siniflama") bulunduğunda existsSync(yol) true döner ve aşağıdaki
 // var-olan-ama-dosya-değil bekçisi MCP yönlendirmesini gölgelerdi (Şart 1/Şart 2
 // birbirini örterdi — ölçülmüş kusurun üçüncü somut hâli).
-if (MCP_ARACLARI.includes(yol)) {
+if ((await mcpOnlyTools()).includes(yol)) {
   console.error(T.mcpOnly(yol));
   process.exit(1);
 }
@@ -1459,7 +1459,8 @@ function omurgaKomutu(dizin: string): number {
 }
 
 /** Çeviri komutunun sunumu. / The presentation of the translate command. */
-function translateCommand(target: string, lang: Lang, plain: boolean, dryRun: boolean): number {
+async function translateCommand(target: string, lang: Lang, plain: boolean, dryRun: boolean): Promise<number> {
+  const { lineRanges, translateProject } = await import("./translate-project.ts");
   const M = T.translate;
   const result = translateProject(target, lang, { mode: plain ? "plain" : "default", dryRun });
   if (result === undefined) {
