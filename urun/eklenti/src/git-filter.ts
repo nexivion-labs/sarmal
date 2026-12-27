@@ -45,7 +45,7 @@ import { launcherScript } from "./git-filter-launcher.ts";
 import { decode, Knowledge, objectName, ObjectReader, parseIndex, storedForm, writeAtomically } from "./git-filter-program.ts";
 import type { IndexEntry } from "./git-filter-program.ts";
 import { GitError, gitFailure, GitMissing } from "./language-project.ts";
-import { filterIsNeeded, LOCK_FILE, needsFilter, processLives, RECORD_FILE, removeEmpty, settingsOf, writeSettings } from "./working-tree-record.ts";
+import { diskPath, filterIsNeeded, LOCK_FILE, needsFilter, processLives, RECORD_FILE, removeEmpty, settingsOf, writeFileAtomic, writeSettings } from "./working-tree-record.ts";
 import type { RecordPlace } from "./working-tree-record.ts";
 
 export type { FilterProject } from "./git-filter-core.ts";
@@ -293,8 +293,7 @@ export async function repositoryLanguage(repoRoot: string, options: FilterOption
 /** Mutlak ya da göreli klasörü deponun içindeki yola çevirir. / Turns a folder into its path inside the repository. */
 function insidePath(git: Git, folder: string | undefined): string | undefined {
   if (folder === undefined) return undefined;
-  const real = (path: string): string => { try { return pathKey(realpathSync(path)); } catch { return pathKey(path); } };
-  const path = isAbsolute(folder) ? relative(real(git.root), real(folder)) : pathKey(folder);
+  const path = isAbsolute(folder) ? relative(diskPath(git.root), diskPath(folder)) : pathKey(folder);
   const clean = path.replaceAll("\\", "/").replace(/^\.\/|\/+$/gu, "");
   if (clean === ".." || clean.startsWith("../") || isAbsolute(clean)) throw new Error(`The folder is outside of the repository: ${folder}`);
   return clean === "." ? "" : clean;
@@ -660,8 +659,8 @@ async function turnBack(git: Git, settings: FilterSettings, known: Knowledge, co
       const project = projectOf(settings, path);
       if (!covered(path) || project.view === "stored") continue;
       const file = join(git.root, path);
-      let bytes: Buffer, mode: number;
-      try { if (!lstatSync(file).isFile()) continue; bytes = readFileSync(file); mode = statSync(file).mode; } catch { continue; }
+      let bytes: Buffer;
+      try { if (!lstatSync(file).isFile()) continue; bytes = readFileSync(file); } catch { continue; }
       const text = decode(bytes);
       if (text === undefined) continue;
       const stored: string[] = [];
@@ -671,7 +670,7 @@ async function turnBack(git: Git, settings: FilterSettings, known: Knowledge, co
       if (next === undefined) { left.push(path); continue; }
       // Bu sırada başka bir program yazdıysa onun metni kalır. / If another program wrote it meanwhile, its text stays.
       if (!readFileSync(file).equals(bytes)) { left.push(path); continue; }
-      writeAtomically(file, next, mode);
+      writeFileAtomic(file, Buffer.from(next), undefined, undefined, true);
       converted.push(path);
     }
   } finally { objects.close(); }

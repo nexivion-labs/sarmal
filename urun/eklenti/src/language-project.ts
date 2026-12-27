@@ -8,16 +8,16 @@
 //   Knows nothing of VS Code.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { execFile, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { findSourceLanguage } from "../../cekirdek/src/file-language.ts";
 import { canliGirisSec, girisVarlikAdi, okunmazMuhurlu } from "../../cekirdek/src/kimlik.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
 import { covers, isSkippedFolder, pathKey, type Answer, type FilterProject } from "./git-filter-core.ts";
-import { isAbandonedWrite, LOCK_FILE, processLives, removeEmpty, settingsOf, writeFileAtomic, writeSettings, type RecordPlace } from "./working-tree-record.ts";
+import { diskPath, isAbandonedWrite, LOCK_FILE, processLives, removeEmpty, settingsOf, writeFileAtomic, writeSettings, type RecordPlace } from "./working-tree-record.ts";
 
 export { otherLanguage, pathKey, type Answer } from "./git-filter-core.ts";
 export { writeFileAtomic } from "./working-tree-record.ts";
@@ -41,7 +41,12 @@ export const isInside = (folder: string, path: string): boolean => {
   return r === "" || (r !== ".." && !r.startsWith(`..${sep}`) && !isAbsolute(r));
 };
 /** Klasörün çalışma ağacına göreli yolu, git'in yazdığı gibi. / The path of a folder inside its working tree, written as git does. */
-export const inTree = (project: LanguageProject, path: string): string => pathKey(relative(project.git?.worktree ?? project.root, path)).replaceAll("\\", "/");
+export const inTree = (project: LanguageProject, path: string): string => relative(diskPath(project.git?.worktree ?? project.root), diskPath(path)).replaceAll("\\", "/");
+
+/** Dosya gerçekten bu projede mi duruyor? Başka bir yere giden bağ o yerin dosyasıdır. / Does the file really stand in this project? A link to another place is a file of that place. */
+export function standsInProject(project: LanguageProject, path: string): boolean {
+  try { return !lstatSync(path).isSymbolicLink() && isInside(diskPath(project.root), diskPath(path)); } catch { return true; }   // henüz diskte olmayan dosya / a file that is not on the disk yet
+}
 
 /** Klasörü taşıyan git deposu; git süreci çağrılmaz. / The git repository of a folder, found without starting git. */
 export function gitPlace(folder: string): GitPlace | undefined {
@@ -61,9 +66,23 @@ export function gitPlace(folder: string): GitPlace | undefined {
   }
 }
 
-/** Bitmemiş birleştirme, taban değiştirme ya da seçme. / An unfinished merge, rebase, cherry-pick or revert. */
-export function gitIsBusy(git: GitPlace | undefined): boolean {
-  return git !== undefined && ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"].some((n) => existsSync(join(git.directory, n)));
+/** Bitmemiş birleştirme, taban değiştirme ya da seçme; çözülmemiş bir `.sar` çakışması da öyle. / An unfinished merge, rebase, cherry-pick or revert, and an unresolved conflict in a `.sar` file. */
+export function gitIsBusy(git: GitPlace | undefined, program?: string): boolean {
+  return git !== undefined && (["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"].some((n) => existsSync(join(git.directory, n))) || hasConflicts(git, program));
+}
+
+const conflicts = new Map<string, { stamp: string; found: boolean }>();
+/** `git stash pop` ve `git merge --squash` çakışması yalnız sahnede iz bırakır. Sahne değişmedikçe git'e yeniden sorulmaz. / A conflict of `git stash pop` and `git merge --squash` leaves its trace only in the index. Git is asked again only when the index has changed. */
+function hasConflicts(git: GitPlace, program = "git"): boolean {
+  let stamp: string;
+  try { const s = statSync(join(git.directory, "index"), { bigint: true }); stamp = `${s.ino}:${s.size}:${s.mtimeNs}`; } catch { return false; }
+  const last = conflicts.get(git.directory);
+  if (last?.stamp === stamp) return last.found;
+  try {
+    const found = execFileSync(program, ["-C", git.worktree, "ls-files", "-u", "-z", "--", ":(top)*.sar"], { env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" }, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 28 }).length > 0;
+    conflicts.set(git.directory, { stamp, found });
+    return found;
+  } catch { return false; }                                      // git yok ya da reddediyor; bunu işin kendisi söyler / git is missing or refuses; the work itself tells that
 }
 
 function projectAt(root: string, git: GitPlace | undefined): LanguageProject {
@@ -153,7 +172,7 @@ export class LanguageChoices {
 
   /** Önce bu çalışma ağacının, sonra kopyanın adı; yeni bir ağaç kopyanın son cevabıyla başlar. / The name of this working tree first, then that of the clone; a new tree starts with the last answer of the clone. */
   private keys(project: LanguageProject): string[] {
-    return project.git ? [project.git.worktree, project.git.common].map((folder) => `${pathKey(folder)}|${inTree(project, project.root)}`) : [pathKey(project.root)];
+    return project.git ? [project.git.worktree, project.git.common].map((folder) => `${diskPath(folder)}|${inTree(project, project.root)}`) : [diskPath(project.root)];
   }
   private file(key: string): string { return join(this.storage, "project-languages", `${digest(key)}.json`); }
   key(project: LanguageProject): string { return this.keys(project)[0]!; }
@@ -180,7 +199,7 @@ export class LanguageChoices {
 
   private place(project: LanguageProject): RecordPlace {
     if (project.git) return { own: join(project.git.directory, "sarmal"), main: join(project.git.common, "sarmal") };
-    const folder = join(this.storage, "places", digest(pathKey(project.root)));
+    const folder = join(this.storage, "places", digest(diskPath(project.root)));
     return { own: folder, main: folder };
   }
   /** Proje evindeyse tanımsız. / Undefined while the project is at home. */
@@ -222,7 +241,7 @@ export class LanguageChoices {
 const BEAT_MS = 2_000, SILENT_LOOKS = 30;
 
 const lockFile = (project: LanguageProject, storage: string): string =>
-  project.git ? join(project.git.common, "sarmal", LOCK_FILE) : join(storage, "locks", `${digest(pathKey(project.root))}.lock`);
+  project.git ? join(project.git.common, "sarmal", LOCK_FILE) : join(storage, "locks", `${digest(diskPath(project.root))}.lock`);
 
 /** Bakılan kilitler ve değişmeden kaç kez görüldükleri; uyuyan bir bilgisayarın süresi sayılmaz. / Locks we looked at and how often they were seen unchanged; the time a computer sleeps does not count. */
 const seen = new Map<string, { mark: string; looks: number; at: number }>();
@@ -335,7 +354,7 @@ export class Originals {
 
   constructor(storage: string, project: LanguageProject) {
     this.project = project;
-    this.folder = join(storage, "originals", digest(pathKey(project.root)));
+    this.folder = join(storage, "originals", digest(diskPath(project.root)));
   }
   private place(path: string, after: string): string { return `${pathKey(relative(this.project.root, path))}\n${after}`; }
 

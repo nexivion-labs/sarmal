@@ -13,9 +13,10 @@
 //     git'siz klasör / no git    <eklentinin deposu / storage>/places/<özet>/settings.json
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, closeSync, existsSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, utimesSync, writeSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import type { FilterProject, FilterSettings } from "./git-filter-core.ts";
+import { pathKey, type FilterProject, type FilterSettings } from "./git-filter-core.ts";
 
 /** `own` bu ağacın, `main` ana ağacın kayıt klasörüdür; ana ağaçta ikisi birdir. / `own` is the folder of this tree, `main` that of the main tree. */
 export interface RecordPlace { own: string; main: string }
@@ -23,22 +24,30 @@ export interface RecordPlace { own: string; main: string }
 export const RECORD_FILE = "settings.json", LOCK_FILE = "translate.lock";
 const TEMPORARY = ".sarmal-tmp";
 
+/** Yolun diskteki gerçek hâli: bağlar çözülür, harfler diskteki büyük ve küçük yazımını alır. Henüz olmayan parça yazıldığı gibi kalır. / The path as it stands on the disk: links are resolved and letters get the case of the disk. A part that does not exist yet stays as it is written. */
+export function diskPath(path: string): string {
+  try { return pathKey(realpathSync.native(path)); }
+  catch { return dirname(path) === path ? pathKey(path) : join(diskPath(dirname(path)), pathKey(basename(path))); }
+}
+
 // ── YAZMA / WRITING ──────────────────────────────────────────────────────────
 
 /**
  * Dosyayı bütün hâlde değiştirir: geçici ada yazar, diske indirir, sonra adını verir. Yarıda kesilen iş eski dosyayı bırakır.
  * Geçici ad sürece özgüdür, çünkü iki pencere aynı dosyayı aynı anda yazabilir. `still` ad verilmeden hemen önce sorulur.
  * `folder` geçici dosyanın yeridir: git'in klasöründe durursa kesilen işin kalıntısı kullanıcının işlemesine giremez.
+ * `belongings` kullanıcının dosyası içindir: yerine kendi kopyası yazılır; etiketleri, erişim kuralları ve doğum tarihi böyle korunur.
  * Replaces a file as a whole: writes to a temporary name, flushes, then renames. An interrupted run leaves the old file. The
  * temporary name belongs to the process, because two windows may write one file at the same time. `still` is asked just before
  * the rename. `folder` is the place of the temporary file: in the folder of git the rest of a cut run cannot get into a commit.
+ * `belongings` is for a file of the user: it is replaced by a copy of itself, which keeps its tags, access rules and creation date.
  */
-export function writeFileAtomic(path: string, bytes: Uint8Array, still: () => boolean = () => true, folder = dirname(path)): boolean {
+export function writeFileAtomic(path: string, bytes: Uint8Array, still: () => boolean = () => true, folder = dirname(path), belongings = false): boolean {
   const temporary = join(folder, `${basename(path)}.${process.pid}-${Math.random().toString(36).slice(2, 8)}${TEMPORARY}`);
   let mode: number | undefined;
   try { mode = statSync(path).mode & 0o7777; } catch { /* yeni dosya / a new file */ }
   try {
-    const handle = openSync(temporary, "wx", mode ?? 0o644);
+    const handle = (belongings && openCopy(path, temporary)) || openSync(temporary, "wx", mode ?? 0o644);
     try { for (let at = 0; at < bytes.length;) at += writeSync(handle, bytes, at); fsyncSync(handle); } finally { closeSync(handle); }
     if (mode !== undefined) chmodSync(temporary, mode);
     if (!still()) { rmSync(temporary, { force: true }); return false; }
@@ -47,9 +56,28 @@ export function writeFileAtomic(path: string, bytes: Uint8Array, still: () => bo
   } catch (error) {
     rmSync(temporary, { force: true });
     // Git klasörü başka bir birimdeyse geçici dosya yanına yazılır. / When the folder of git is on another volume the temporary file goes beside the file.
-    if ((error as NodeJS.ErrnoException).code === "EXDEV" && folder !== dirname(path)) return writeFileAtomic(path, bytes, still);
+    if ((error as NodeJS.ErrnoException).code === "EXDEV" && folder !== dirname(path)) return writeFileAtomic(path, bytes, still, undefined, belongings);
     throw error;
   }
+}
+
+/**
+ * Dosyanın her özelliğiyle kopyası, boşaltılmış ve yazmaya açık; kopyalanamıyorsa tanımsız. Node etiketleri ve erişim
+ * kurallarını kopyalamaz, `cp` kopyalar.
+ * A copy of the file with everything it carries, emptied and open for writing; undefined when it cannot be copied. Node
+ * does not copy tags and access rules, `cp` does.
+ */
+function openCopy(path: string, copy: string): number | undefined {
+  if (process.platform === "win32") return undefined;
+  try {
+    if (spawnSync("cp", ["-a", path, copy], { stdio: "ignore" }).status !== 0) throw new Error("not copied");
+    const { mode, birthtime } = statSync(path);
+    chmodSync(copy, (mode & 0o7777) | 0o200);
+    utimesSync(copy, birthtime, birthtime);                      // macOS doğum tarihini de geri çeker / macOS moves the creation date back too
+    const handle = openSync(copy, "r+");
+    ftruncateSync(handle);
+    return handle;
+  } catch { rmSync(copy, { force: true }); return undefined; }
 }
 
 /** Ölmüş bir sürecin yarım bıraktığı yazma mı? / Is this a write a dead process left unfinished? */

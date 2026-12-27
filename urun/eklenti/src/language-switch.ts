@@ -27,7 +27,7 @@ import { bicimAskisi } from "./bicimlendir.ts";
 import { documentLanguage } from "./document-language.ts";
 import { clearDeadIndexWork } from "./git-filter.ts";
 import {
-  dropDeadLock, gitIsBusy, isInside, LanguageChoices, lockIsHeld, lockProject, otherLanguage, pathKey, projectsAround, pruneOriginals, rootLanguage,
+  dropDeadLock, gitIsBusy, isInside, LanguageChoices, lockIsHeld, lockProject, otherLanguage, pathKey, projectsAround, pruneOriginals, rootLanguage, standsInProject,
   type Answer, type LanguageChoice, type LanguageProject, type SwitchRecord,
 } from "./language-project.ts";
 import { gitProgram, Refusal } from "./language-switch-git.ts";
@@ -193,7 +193,9 @@ export class LanguageSwitch implements vscode.Disposable {
    */
   async languageFor(path: string, own: Lang, onlyFollowed = false): Promise<Lang | undefined> {
     const decision = this.closed || okunmazMuhurlu(path) ? undefined : this.decisionFor(path);
-    if (!decision || gitIsBusy(decision.project.git) || (onlyFollowed && !decision.language)) return undefined;
+    if (!decision || gitIsBusy(decision.project.git, gitProgram()) || (onlyFollowed && !decision.language)) return undefined;
+    // Başka bir projenin dosyası orada geçerli olan dilde kalır. / A file of another project stays in the language that counts there.
+    if (!standsInProject(decision.project, path)) return onlyFollowed ? undefined : own;
     const home = this.broughtHome.get(pathKey(path)), language = decision.language ?? home ?? own;
     return language === own || language === home || await isStray(decision.project, path, own, this.options.storage, gitProgram()) ? language : own;
   }
@@ -224,7 +226,7 @@ export class LanguageSwitch implements vscode.Disposable {
       // Kapanan bir pencerenin yarım bıraktığı iş, aynı yöne gidiyorsa burada sürer. / Work a closed window left behind goes on here when it has the same direction.
       if (record?.open) { if (record.open.language === (await this.goalOf(project))?.language && !this.waiting.has(project.root) && !this.isBlocked(project)) await this.goOn(project); continue; }
       const key = `${this.choices.key(project)}|${language}`;
-      if (choice || this.settled.has(key) || gitIsBusy(project.git)) continue;
+      if (choice || this.settled.has(key) || gitIsBusy(project.git, gitProgram())) continue;
       this.settled.add(key);
       const survey = await this.foreign(project, language);
       if (survey && !this.closed) await this.ask(project, survey, dialog);
@@ -289,7 +291,7 @@ export class LanguageSwitch implements vscode.Disposable {
   private async ask(project: LanguageProject, survey: Survey, dialog: boolean): Promise<void> {
     const language = this.options.language(), t = this.texts, before = this.choices.answer(project), others: LanguageProject[] = [];
     for (const p of await this.workspaceProjects()) {
-      if (p.root !== project.root && !this.hasOwnAnswer(p) && !gitIsBusy(p.git) && await this.foreign(p, language)) others.push(p);
+      if (p.root !== project.root && !this.hasOwnAnswer(p) && !gitIsBusy(p.git, gitProgram()) && await this.foreign(p, language)) others.push(p);
     }
     const storage = !project.git ? t.detailNoGit : !survey.stored ? t.detailNotStored : survey.home !== language ? t.detailGit : "";
     const detail = [t.detail(survey.files), storage].filter(Boolean);
@@ -422,7 +424,7 @@ export class LanguageSwitch implements vscode.Disposable {
   private isBlocked(project: LanguageProject): boolean {
     const { git } = project, indexIsLocked = (): boolean => git !== undefined && existsSync(join(git.directory, "index.lock"));
     if (git && indexIsLocked()) clearDeadIndexWork(git.directory);
-    return indexIsLocked() || gitIsBusy(git) || lockIsHeld(project, this.options.storage);
+    return indexIsLocked() || gitIsBusy(git, gitProgram()) || lockIsHeld(project, this.options.storage);
   }
   private isDue({ project, wish, files, next }: Waiting): boolean {
     if (this.isBlocked(project)) return false;
@@ -491,7 +493,7 @@ export class LanguageSwitch implements vscode.Disposable {
 
   private async checkGit(project: LanguageProject, told: Set<string>): Promise<void> {
     const { git } = project, record = this.choices.record(project), answer = this.choices.answer(project);
-    if (!git || gitIsBusy(git) || answer === undefined && (!record || projectsAround(project.root, workspaceFolders()).some((p) => p.root !== project.root && this.choices.record(p)))) return;
+    if (!git || gitIsBusy(git, gitProgram()) || answer === undefined && (!record || projectsAround(project.root, workspaceFolders()).some((p) => p.root !== project.root && this.choices.record(p)))) return;
     let state: GitHealth;
     try { state = await this.options.filter.check(project); } catch (error) { this.log(error, project.root); return; }
     if (state === "lost" || (answer === "follow" && await this.lostHome(project) !== undefined)) {
@@ -640,7 +642,7 @@ export class LanguageSwitch implements vscode.Disposable {
   }
   private async translateByHand(project: LanguageProject): Promise<void> {
     const language = this.options.language(), t = this.texts, again = (): Promise<void> => this.translateByHand(project);
-    if (gitIsBusy(project.git)) { this.explain(project, { state: "git-busy" }, "translate", again); return; }
+    if (gitIsBusy(project.git, gitProgram())) { this.explain(project, { state: "git-busy" }, "translate", again); return; }
     const survey = await this.survey(project, language), record = this.choices.record(project);
     if (survey.trouble) { this.log(survey.trouble, project.root); this.explain(project, { state: "filter-failed", error: survey.trouble }, "translate", again); return; }
     if (survey.files === 0 && !record?.open) { this.offer("info", survey.others > 0 ? t.asStored(project.name, survey.others) : t.already(project.name)); return; }

@@ -2,7 +2,7 @@
 //   Saving, typing and files changed by other programs.
 import { after, afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { kabuk, kabukSifirla, Uri } from "./kabuk-kur.ts";
@@ -109,6 +109,22 @@ test("a file that is not on the screen is not rewritten until it is opened", asy
   showDocument(doc);
   await quiet(QUIET_MS);
   assert.equal(readFileSync(path, "utf8"), EN_FILE);
+});
+
+test("a link into another project: opening and saving it leaves the language of that project alone", { skip: process.platform === "win32" }, async () => {
+  const other = join(temporary, "other"), turkish = translateText(EN_FILE, "tr").text;
+  mkdirSync(other);
+  writeFileSync(join(other, "x.sar"), turkish);
+  const { root } = open(ROOT_EN, EN_FILE, "en"), link = join(root, "work/link.sar");
+  symlinkSync(join(other, "x.sar"), link);
+  const doc = openDocument(link, { show: true });
+  showDocument(doc);
+  await quiet(QUIET_MS + 1_000);
+  assert.equal(readFileSync(join(other, "x.sar"), "utf8"), turkish);
+  doc.change([{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } } as never, newText: "// x\n" }]);
+  await doc.save();
+  assert.equal(readFileSync(join(other, "x.sar"), "utf8"), `// x\n${turkish}`);
+  assert.ok(lstatSync(link).isSymbolicLink());
 });
 
 test("in a git repository git measures a file again whose words a save translated, and only such a file", async () => {

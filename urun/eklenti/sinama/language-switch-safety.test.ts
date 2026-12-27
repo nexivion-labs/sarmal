@@ -10,7 +10,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { after, afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, watch, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { appendFileSync, chmodSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   agree, answers, changedFiles, closeWindows, editor, EN, FILES, filterIsThere, freshEditor, gitFilterWith, isEnglish, missingButtons, openWindow, PLAN,
@@ -333,6 +334,29 @@ test("a language change during a merge is carried out by itself when the merge i
   assertAtHome(repo);
 });
 
+test("a conflict of 'git stash pop' or 'git merge --squash' waits like a merge: nothing changes, and no English reaches the history", async () => {
+  for (const conflict of ["stash", "squash"] as const) for (const how of ["stop", "language"] as const) {
+    freshEditor();
+    const repo = Repo.create(FILES), s = await agree(repo.root), edit = (name: string): void => { repo.edit(PLAN, `"Faz P1"`, `"Faz ${name}"`); };
+    if (conflict === "stash") { edit("A"); repo.git("stash"); edit("B"); repo.git("commit", "-qam", "b"); repo.try(["stash", "pop"]); }
+    else { repo.git("checkout", "-qb", "x"); edit("A"); repo.git("commit", "-qam", "a"); repo.git("checkout", "-q", "main"); edit("B"); repo.git("commit", "-qam", "b"); repo.try(["merge", "--squash", "x"]); }
+    assert.equal(repo.dirty(), `UU ${PLAN}\n`);
+    const before = repo.read(PLAN), message = `${conflict} ${how}`;
+    if (how === "stop") await s.stopCommand(); else await switchTo(s, "tr");
+    await until(() => shown.length > 2);
+    assert.equal(texts().at(-1), how === "stop" ? EN.gitBusyStop : TR.gitBusyLater, message);
+    assert.deepEqual([repo.read(PLAN), changedFiles(repo).length, filterIsThere(repo)], [before, 3, true], message);
+
+    repo.write({ [PLAN]: before.replace(/<{7}[^\n]*\n[^\n]*\n={7}\n([^\n]*\n)>{7}[^\n]*\n/u, "$1") });
+    repo.git("add", "-A");
+    if (how === "stop") { show(repo.root, PLAN); await s.stopCommand(); }
+    await until(() => !filterIsThere(repo));
+    repo.git("commit", "-qm", "resolved");
+    assertAtHome(repo, { ...FILES, [PLAN]: FILES[PLAN]!.replace(`"Faz P1"`, `"Faz A"`) });
+    assertTurkishHistory(repo);
+  }
+});
+
 test("an index that another git holds: the user is told, and git shows nothing as soon as it is free, now or at the next start", async () => {
   for (const later of ["same window", "next start"] as const) {
     freshEditor();
@@ -536,7 +560,43 @@ test("folder names in decomposed letters: git, the filter and the open editor al
   assert.deepEqual([doc.getText(), third.read(`${inner}/plan.sar`)], [english(typed), plan("P1")]);
 });
 
+test("a folder opened in other letter case is the same project: asked, translated, found again by the next window and brought home", { skip: process.platform !== "darwin" }, async () => {
+  const inner = { "readme.txt": "x", ...Object.fromEntries(Object.entries(FILES).map(([name, text]) => [`Proje/${name}`, text])) };
+  for (const [files, name, typed] of [[FILES, "", ""], [inner, "Proje/", "pROJE"]] as const) {
+    freshEditor();
+    const repo = Repo.create(files), upper = join(repo.root.replace(/repo-(?=\d+$)/u, "REPO-"), typed), s = await agree(upper);
+    assert.deepEqual([repo.dirty(), isEnglish(repo.read(`${name}${PLAN}`)), texts().length], ["", true, 2], texts().join("\n"));
+    rmSync(join(repo.root, name, PLAN));
+    repo.git("checkout", "--", ".");
+    assert.ok(isEnglish(repo.read(`${name}${PLAN}`)), "the filter knows the folder of the project");
+    s.dispose();
+    const next = openWindow([join(repo.root, name)]);
+    show(join(repo.root, name), PLAN);
+    await next.start();
+    assert.equal(texts().length, 2, "the answer counts for both spellings");
+    await switchTo(openWindow([upper]), "tr");
+    assert.equal(texts().at(-1), TR.result(3));
+    assertAtHome(repo, files);
+  }
+});
+
 // ── DOSYA İZİNLERİ / FILE PERMISSIONS ────────────────────────────────────────
+
+test("a closed file keeps its tags, its access rules and its creation date, there and back", { skip: process.platform !== "darwin" }, async () => {
+  const run = (command: string, ...args: string[]): string => execFileSync(command, args, { encoding: "utf8" });
+  const repo = Repo.create(FILES), file = join(repo.root, "is/crooked.sar"), born = new Date("2020-01-01T10:00:00Z");
+  run("xattr", "-w", "com.apple.metadata:_kMDItemUserTags", "red", file);
+  run("chmod", "+a", "everyone allow read", file);
+  utimesSync(file, born, born);
+  const carried = (): unknown[] => [run("xattr", "-p", "com.apple.metadata:_kMDItemUserTags", file).trim(), /everyone allow read/u.test(run("ls", "-le", file)), statSync(file).birthtime.toISOString(), statSync(file).mode & 0o777];
+  const before = carried(), s = await agree(repo.root);
+  assert.deepEqual(before.slice(0, 3), ["red", true, born.toISOString()]);
+  assert.ok(changedFiles(repo).includes("is/crooked.sar"));
+  assert.deepEqual(carried(), before);
+  await switchTo(s, "tr");
+  assert.deepEqual(carried(), before);
+  assertAtHome(repo);
+});
 
 test("a read-only file and a file with a second name on the disk stay as they are and are named", { skip: process.platform === "win32" }, async () => {
   const files = { ...FILES, "kilit.sar": plan("KL"), "sert.sar": plan("HL") }, repo = Repo.create(files), partner = join(LAB, "partner.sar");

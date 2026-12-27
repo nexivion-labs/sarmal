@@ -340,7 +340,7 @@ function breather(): () => Promise<void> {
 }
 
 export async function translateProject(request: TranslationRequest): Promise<TranslationResult> {
-  if (gitIsBusy(request.project.git)) return { state: "git-busy" };
+  if (gitIsBusy(request.project.git, request.git)) return { state: "git-busy" };
   const unlock = await lockProject(request.project, request.storage);
   if (!unlock) return { state: "locked" };
   running++;
@@ -507,8 +507,8 @@ async function carryOut(request: TranslationRequest): Promise<TranslationResult>
  * Brings only these files back to their originals. When the language of the project did not change there is no switch to take
  * back: the record and the filter stay as they are. The caller holds the lock.
  */
-export async function restoreFiles({ project, language, host, storage, filter }: TranslationRequest, paths: readonly string[]): Promise<TranslationResult> {
-  if (gitIsBusy(project.git)) return { state: "git-busy" };
+export async function restoreFiles({ project, language, host, storage, filter, git }: TranslationRequest, paths: readonly string[]): Promise<TranslationResult> {
+  if (gitIsBusy(project.git, git)) return { state: "git-busy" };
   running++;
   try {
     const copies = new Originals(storage, project), record = new LanguageChoices(storage).record(project), changed: ChangedFile[] = [], left: LeftFile[] = [];
@@ -552,7 +552,7 @@ interface NewText { path: string; before: string; after: string; mark: string; u
 async function put(host: TranslationHost, { git }: LanguageProject, file: NewText, bytes: Buffer, edits: readonly TextEdit[]): Promise<"done" | "changed" | "failed"> {
   const open = host.openFile(file.path), next = Buffer.from(file.mark + file.after);
   // Kilit bu klasörde durduğu için klasör iş boyunca vardır. / The lock lives in this folder, so it exists during the work.
-  const write = (still: () => boolean): boolean => writeFileAtomic(file.path, next, still, git && join(git.common, "sarmal"));
+  const write = (still: () => boolean): boolean => writeFileAtomic(file.path, next, still, git && join(git.common, "sarmal"), true);
   if ((open?.isDirty() ?? false) !== file.unsaved) return "changed";                // kullanıcı bu arada yazdı ya da kaydetti / the user typed or saved meanwhile
   if (open && open.text() === file.before) {
     if (!await open.edit(edits)) return "failed";
