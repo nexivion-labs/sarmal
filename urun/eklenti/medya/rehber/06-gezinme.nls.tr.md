@@ -1,7 +1,7 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Gezinme ve etki
 
-Bu rehber girişi elle korunur; görev canlı kimlik grafına bağlanır.
+Her düğümün bir kimliği vardır. Onunla herhangi bir tanıma atlar, bir değişikliğin nelere dokunacağını görürsünüz.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
 <!-- SARMAL:URETILEN:REHBER-GEZINME:BAS -->

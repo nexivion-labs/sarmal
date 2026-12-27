@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   IkonDefteri, SEKMELER, bosSekmeHtml, grafKomutu, grafParcasi, kacir, komsuSekme, makinistBolumuHtml, panelHtml, rayBolumuHtml, satirEylemleri,
-  gorunurSatirlar, satirHtml, satirKur, satirlarHtml, satirlariUret, sekmeNormalle, sekmeSeridiHtml, sekmeSirasiNormalle, trenBolumuHtml,
+  gorunurSatirlar, plainTooltip, satirHtml, satirKur, satirlarHtml, satirlariUret, sekmeNormalle, sekmeSeridiHtml, sekmeSirasiNormalle, trenBolumuHtml,
   sinyallerBolumuHtml,
   type AgacKaynagi, type AgacOgesi, type SekmeBolumu, type SekmeKimligi, type SekmeSimgeleri, type UretimSecenekleri,
 } from "../src/panel-cekirdek.ts";
@@ -27,7 +27,7 @@ import { seciciHtml } from "../src/minigraf-gorunum.ts";
 import { CIZGI_ALFA, DAR_SERIT_PX, GENIS_PANEL_PX, PANEL_BETIGI, PANEL_STILI } from "../src/panel-betik.ts";
 import { TUL_MORU, tulRengi } from "../src/tul-rengi.ts";
 import { readdirSync } from "node:fs";
-import { PANEL_METINLERI, yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
+import { PANEL_METINLERI, kayitIpucu, yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
 
 const KOK = fileURLToPath(new URL("..", import.meta.url));
 const oku = (g: string): string => readFileSync(`${KOK}${g}`, "utf8");
@@ -303,7 +303,7 @@ test("satır: etiket, açıklama, ipucu, kutucuk, komut, simge ve yazı rengi sa
   const u = satirKur(kaynak, {}, "ray/x", 2, sec);
   assert.equal(u.satir.etiket, "ADM-1");
   assert.equal(u.satir.aciklama, "[1/2]");
-  assert.equal(u.satir.ipucu, "**ADM-1** ipucu");
+  assert.equal(u.satir.ipucu, "ADM-1 ipucu");
   assert.equal(u.satir.isaret, true);
   assert.equal(u.satir.komutlu, true);
   assert.equal(u.satir.durum, "kapali");
@@ -646,4 +646,22 @@ test("sekme adında g ve y harfinin altı kesilmez / the lower part of g and y i
   const rule = /\.sekme \.sk-ad\{([^}]*)\}/.exec(PANEL_STILI)![1]!, size = Number(/\.sekme\{[^}]*font-size:(\d+)px/.exec(PANEL_STILI)![1]);
   assert.match(rule, /overflow:hidden/);
   assert.ok(Number(/line-height:(\d+)px/.exec(rule)?.[1] ?? 0) >= size * 1.3, rule);
+});
+
+test("satır ipucu düz yazıdır: Markdown işareti title niteliğine çıkmaz (iki dil) / a row tooltip is plain text", () => {
+  const kayit = { kod: "açık-hatırlatıcı", duzey: "bilgi", mesaj: "`a/**/b` ve **önemli** söz", dosya: "a.sar", satir: 1, sutun: 1, oneri: "[Aç](command:x)" };
+  try {
+    for (const dil of ["tr", "en"] as const) {
+      yuzeyDiliniAyarla(dil);
+      const kaynak = { getTreeItem: () => ({ label: "x", tooltip: { value: kayitIpucu(kayit) } }), getChildren: () => [] };
+      const { satir } = satirKur(kaynak as never, {}, "k", 0, { acikMi: () => false, ikonCoz: () => undefined, dekor: () => undefined, eylemler: () => [], defter: new IkonDefteri(), onek: "o" });
+      const title = /title="([^"]*)"/u.exec(satirHtml(satir))?.[1] ?? "";
+      assert.match(title, dil === "tr" ? /^açık-hatırlatıcı · bilgi düzeyi/u : /^open-reminder · info severity/u);
+      assert.ok(title.includes("a/**/b ve önemli söz"), title);
+      assert.ok(!/`|\]\(|\*\*(?!\/)/u.test(title), title);
+    }
+  } finally { yuzeyDiliniAyarla("tr"); }
+  // Yol örüntüsü kalın yazı değildir. / A path pattern is not bold text.
+  assert.equal(plainTooltip("src/**/a ve docs/**/b"), "src/**/a ve docs/**/b");
+  assert.equal(plainTooltip("**Onay isteyen ölçüt:**\n> ölçüt"), "Onay isteyen ölçüt:\nölçüt");
 });

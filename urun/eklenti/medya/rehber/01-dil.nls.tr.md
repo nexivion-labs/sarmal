@@ -1,7 +1,7 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Dil — ilk çalışan zincir
 
-Bu rehber girişi elle korunur; adım zinciri karşılama kartına bağlanır.
+Küçük bir plan yazın, denetimi çalıştırın ve Sarmal'ın cevabını görün. Birkaç dakika sürer.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
 <!-- SARMAL:URETILEN:REHBER-DIL:BAS -->

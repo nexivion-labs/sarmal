@@ -254,7 +254,20 @@ export interface UretimSecenekleri {
 }
 
 const etiketMetni = (l: AgacOgesi["label"]): string => (typeof l === "string" ? l : l?.label ?? "");
-const ipucuMetni = (t: AgacOgesi["tooltip"]): string => (typeof t === "string" ? t : t?.value ?? "");
+/**
+ * Markdown ipucunun düz hâli: `title` niteliği biçim çizmez, yıldızı ve ters tırnağı olduğu gibi gösterir.
+ * Yol örüntüsündeki yıldızlar (`src/**` + `/x`) kalın yazı işareti değildir ve yerinde kalır.
+ * The plain form of a Markdown tooltip: a `title` attribute draws no formatting and shows stars and backticks as they are.
+ * The stars of a path pattern (`src/**` + `/x`) are not bold marks and stay.
+ */
+export function plainTooltip(markdown: string): string {
+  return markdown.split(/(`[^`\n]+`)/u).map((part, i) => i % 2 ? part.slice(1, -1) : part
+    .replace(/^> ?/gmu, "")
+    .replace(/\[([^\]\n]+)\]\((?:[a-z][a-z0-9+.-]*:)[^)\s]*\)/giu, "$1")
+    .replace(/(^|[^\w*/])\*\*(?=\S)([^\n]*?\S)\*\*(?![\w*/])/gmu, "$1$2")).join("");
+}
+
+const ipucuMetni = (t: AgacOgesi["tooltip"]): string => (typeof t === "string" ? t : plainTooltip(t?.value ?? ""));
 
 function durumunuBul(item: AgacOgesi, id: string, sec: UretimSecenekleri): "yaprak" | "kapali" | "acik" {
   const cs = item.collapsibleState ?? 0;

@@ -1,7 +1,7 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Öğrenim
 
-Bu rehber girişi elle korunur; çalışan zincir karşılama kartına bağlanır.
+Sarmal kendini öğretir: karttaki her örnek çalıştırılıp denetlenebilir.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
 <!-- SARMAL:URETILEN:REHBER-OGRENIM:BAS -->

@@ -429,6 +429,8 @@ test("IKD-EDT-A03 ④ her tanıtım sayfasının iki dili vardır ve düz adlıs
     const body = (f: string): string => readFileSync(join(dizin, f), "utf8").replace(/<!--[\s\S]*?-->/gu, "");
     assert.deepEqual(foreignWords(body(page), "en", []), [], `${page} İngilizce değil`);
     assert.match(body(turkish), /[ğışİ]/u, `${turkish} Türkçe değil`);
+    // Giriş okura seslenir, dosyanın nasıl üretildiğini anlatmaz. / The opening speaks to the reader, not about how the file is made.
+    assert.doesNotMatch(body(turkish), /elle korunur|üretilir\./u, `${turkish} iç not taşıyor`);
     assert.equal((body(page).match(/^\d\. /gmu) ?? []).length, (body(turkish).match(/^\d\. /gmu) ?? []).length, `${page} adım sayısı ayrıştı`);
   }
 });
@@ -533,7 +535,10 @@ test("IKD-EDT-A03 ④ tür, aile, durum ve alan adları sözlükten gelir / name
     assert.equal(yuzey.YOL_METINLERI.geriAlma("STP-1", "tamamlandı", "geliştirmede"), "STP-1: done → in-progress (rollback — an audit note will be recorded)");
     assert.equal(yuzey.TREN_METINLERI.zincirIpucu("STP-1", "a", "z", "d", "LYR-1", "SUB-1"), "Step: STP-1\nAgent: a\nTeam or technology: z (Layer LYR-1)\nDepartment: d (Sublayer SUB-1)");
     assert.equal(yuzey.kararBasarili("STP-1", "şerhle onaylandı — 2026-12-26"), "Decision applied and verified on disk — STP-1: approved with notes — 2026-12-26");
-    assert.equal(yuzey.taniKisaAdi("kırık-referans"), "broken-reference");
+    assert.equal(yuzey.taniKisaAdi("kırık-referans"), "broken reference");
+    // Proje satırı makine adı değil sözcük taşır ve sayıya uyar. / The project row carries words, not a machine name, and agrees with the number.
+    assert.equal(yuzey.projeSatiriEtiketi("web", [{ kod: "açık-hatırlatıcı", adet: 3 }, { kod: "ateşlemiş-hatırlatıcı", adet: 1 }]), "web — 3 × open reminders · 1 × fired reminder");
+    assert.equal(yuzey.countedDiagnostic({ kod: "katmansız-adım", adet: 2 }), "2 × steps without layer");
     assert.match(yuzey.kayitIpucu({ kod: "kırık-referans", duzey: "uyarı", mesaj: "m", dosya: "a.sar", satir: 1, sutun: 1 }), /^\*\*broken-reference\*\* · warning severity/u);
   } finally { yuzeyDiliniAyarla("tr"); }
   // Türkçe yüz aynı çağrılarda bugünkü metni basar. / The Turkish face prints today's text for the same calls.
@@ -541,6 +546,7 @@ test("IKD-EDT-A03 ④ tür, aile, durum ve alan adları sözlükten gelir / name
   assert.equal(yuzey.BINA_METINLERI.kararDagilimi(5, [["kilitli", 3], ["revize", 2]]), "5 · 3 kilitli · 2 revize");
   assert.equal(yuzey.YOL_METINLERI.alan("sınır"), "🚧 sınır");
   assert.equal(yuzey.taniKisaAdi("kırık-referans"), "kırık referans");
+  assert.equal(yuzey.projeSatiriEtiketi("web", [{ kod: "açık-hatırlatıcı", adet: 3 }]), "web — 3 × açık hatırlatıcı");
   assert.equal(yuzey.kararBasarili("ADM-1", "onaylandı — 2026-12-26"), "Karar işlendi ve diskte doğrulandı — ADM-1: onaylandı — 2026-12-26");
 });
 

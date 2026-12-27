@@ -1,7 +1,7 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Biçimlendirici
 
-Bu rehber girişi elle korunur; görev canlı biçim çekirdeğine bağlanır.
+Tek komut her dosyaya aynı düzeni verir; hiçbir şeyi elle hizalamanız gerekmez.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
 <!-- SARMAL:URETILEN:REHBER-BICIM:BAS -->

@@ -1,7 +1,7 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Okuma yüzü
 
-Bu rehber girişi elle korunur; görev belge üreticisinin sözleşmesinden üretilir.
+Bir plan kitap gibi okunabilir. Bu sayfa bir kaynak dosyayı herkesin okuyabileceği bir sayfaya çevirir.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
 <!-- SARMAL:URETILEN:REHBER-OKUMA:BAS -->

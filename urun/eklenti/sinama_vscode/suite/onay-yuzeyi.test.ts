@@ -517,7 +517,7 @@ describe("Sarmal onay yüzeyi — çift yüzey kusurunun canlı ölçümü (VIT-
     for (const d of dolgular) try { fs.unlinkSync(d.fsPath); } catch { /* zaten yok */ }
   });
 
-  it("KOD MERCEĞİ: kapıyı Onaylar panelinde açar, Comments nesnesi yaratmaz", async () => {
+  it("KOD MERCEĞİ: kapıyı Makinist sekmesinde açar, Comments nesnesi yaratmaz", async () => {
     const y = await yuz();
     const uri = geciciSar("_gecici-mercek.sar", KAPILI_KAYNAK);
     const doc = await vscode.workspace.openTextDocument(uri);
@@ -532,7 +532,7 @@ describe("Sarmal onay yüzeyi — çift yüzey kusurunun canlı ölçümü (VIT-
     // Başlık etkin dilde gelir (`sarmal.dil` · VS Code görüntü dili); sınama
     // kabuğu İngilizce açıldığı için iki dilin karşılığı da kabul edilir
     // (MGZ-A01 ölçümü). Sınanan söz aynıdır: mercek paneli açar.
-    assert.ok(/Onaylar panelinde aç|open in Approvals/.test(bizimki[0]!.command!.title),
+    assert.ok(/Makinist sekmesinde aç|open in the Driver tab/.test(bizimki[0]!.command!.title),
       `mercek hâlâ olmayan bir karar penceresi vaat ediyor: ${bizimki[0]!.command!.title}`);
 
     await vscode.commands.executeCommand("sarmal.onayKarar", bizimki[0]!.command!.arguments![0]);

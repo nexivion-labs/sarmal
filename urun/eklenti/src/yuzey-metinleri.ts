@@ -319,11 +319,24 @@ export function projeSatiriAciklamasi(adet: number, turSayisi?: number): string 
  * çözülür: ikinci bir ad çizelgesi kurulmaz, çünkü iki ad çizelgesi zamanla
  * ayrışır ve aynı tür iki satırda iki adla görünür. Kimlik kanoniktir ve
  * yüzeyler arasında değişmez (YUZ-3.1), dolayısıyla dile göre de çevrilmez.
- * İngilizce yüz kimliğin sözlükteki İngilizce adını basar; motor iki adı da kabul eder.
- * The English face prints the English id of the vocabulary; the engine accepts both.
+ * İngilizce yüz kimliğin sözlükteki İngilizce adını basar ve onun da tirelerini çözer.
+ * The English face prints the English id of the vocabulary, with its hyphens opened too.
  */
 export function taniKisaAdi(taniKodu: string): string {
-  return yuzeyMetni(taniKodu.replace(/-/g, " ").trim(), diagnosticName(taniKodu.trim()));
+  const kimlik = taniKodu.trim();
+  return yuzeyMetni(kimlik, diagnosticName(kimlik)).replace(/-/g, " ");
+}
+
+/** Adın sayılan sözcüğü; ardından gelen niteleme ("without layer") tekil kalır. / The counted word of the name; what follows it stays singular. */
+const COUNTED_NOUN = /\b(reminder|marker|step|block|layer|container|type|field|reference|seal|rule|file|link|season|skill|button|screen|condition|value)(?=$| (?:without|with|in|on|outside)\b)/u;
+
+/**
+ * Sayısıyla yazılan tür: Türkçede ad sayının ardında tekil kalır, İngilizcede birden çok kayıt çoğul yazılır.
+ * A type with its number: Turkish keeps the singular after a number, English writes the plural for more than one.
+ */
+export function countedDiagnostic(t: { kod: string; adet: number }): string {
+  const ad = taniKisaAdi(t.kod);
+  return `${t.adet} × ${yuzeyMetni(ad, t.adet === 1 ? ad : ad.replace(COUNTED_NOUN, "$1s"))}`;
 }
 
 /**
@@ -343,7 +356,7 @@ export function projeSatiriEtiketi(
   baskinlar: ReadonlyArray<{ kod: string; adet: number }>,
 ): string {
   if (!baskinlar.length) return projeAdi;
-  return `${projeAdi} — ${baskinlar.map((t) => `${t.adet} × ${taniKisaAdi(t.kod)}`).join(" · ")}`;
+  return `${projeAdi} — ${baskinlar.map(countedDiagnostic).join(" · ")}`;
 }
 
 /**
@@ -371,7 +384,7 @@ export function projeSatiriIpucu(
     `Tür dağılımının tamamı (${tumu.length === 1 ? "tek tür" : `${tumu.length} tür`}):`,
     `The complete type distribution (${tumu.length === 1 ? "one type" : `${tumu.length} types`}):`,
   );
-  const satirlar = tumu.map((t) => `- ${t.adet} × ${taniKisaAdi(t.kod)}`);
+  const satirlar = tumu.map((t) => `- ${countedDiagnostic(t)}`);
   return [bas, "", baslik, "", ...satirlar].join("\n");
 }
 
@@ -1778,7 +1791,7 @@ export function kararArgumaniGecersiz(kod: string): string {
 export function commentsEmekli(): string {
   return yuzeyMetni(
     "Karar artık Makinist sekmesindeki Onaylar grubunda veriliyor: kapı satırını aç ve altındaki karar satırlarından birini seç. Açıklamalar panelindeki eski karar yüzeyi emekliye ayrıldı.",
-    "Decisions are now made in Approvals: expand the gate row and choose a decision below it. The former decision surface in Comments has been retired.",
+    "Decisions are now made in the Approvals group of the Driver tab: expand the gate row and choose a decision below it. The former decision surface in Comments has been retired.",
   );
 }
 
@@ -1788,10 +1801,10 @@ export const ONAY_YUZEY_METINLERI = {
   get bekliyorSus(): string { return yuzeyMetni("Founder onayını bekliyor", "awaiting Founder approval"); },
   hover: (kod: string, olcut: string): string => yuzeyMetni(
     `**${kod}** Founder onayını bekliyor — üstündeki lense tıklayın, bu kapı Makinist sekmesindeki Onaylar grubunda seçili gelir; kararınızı orada Onayla, Şerhle onayla ya da Reddet satırlarından verirsiniz.\n\n**Onay isteyen ölçüt:**\n> ${olcut}`,
-    `**${kod}** is awaiting Founder approval. Select the lens above to reveal this gate in Approvals, then choose Approve, Approve with note, or Reject.\n\n**Criterion requiring approval:**\n> ${olcut}`,
+    `**${kod}** is awaiting Founder approval. Select the lens above to reveal this gate in the Approvals group of the Driver tab, then choose Approve, Approve with note, or Reject.\n\n**Criterion requiring approval:**\n> ${olcut}`,
   ),
-  lensBasligi: (kod: string): string => yuzeyMetni(`${kod} — Founder onayı bekliyor · Makinist sekmesinde aç`, `${kod} — awaiting Founder approval · open in Approvals`),
-  get lensIpucu(): string { return yuzeyMetni("Bu kapı Makinist sekmesindeki Onaylar grubunda seçili gelir ve satırı açılır; kararınızı orada verirsiniz (Onayla · Şerhle onayla · Reddet) ve kayıt Adım'a onay: olarak işlenir", "This gate is selected and expanded in Approvals. Decide there (Approve · Approve with note · Reject); the record is written to the Step in its approval field."); },
+  lensBasligi: (kod: string): string => yuzeyMetni(`${kod} — Founder onayı bekliyor · Makinist sekmesinde aç`, `${kod} — awaiting Founder approval · open in the Driver tab`),
+  get lensIpucu(): string { return yuzeyMetni("Bu kapı Makinist sekmesindeki Onaylar grubunda seçili gelir ve satırı açılır; kararınızı orada verirsiniz (Onayla · Şerhle onayla · Reddet) ve kayıt Adım'a onay: olarak işlenir", "This gate is selected and expanded in the Approvals group of the Driver tab. Decide there (Approve · Approve with note · Reject); the record is written to the Step in its approval field."); },
   paneldeBulunamadi: (kod: string): string => yuzeyMetni(`${kod} panelde bulunamadı — kuyruk henüz tazelenmemiş olabilir. Onaylar açıldı; kapı bir sonraki tazelemede görünür.`, `${kod} was not found in the panel; the queue may not have refreshed yet. Approvals was opened and the gate will appear on the next refresh.`),
   kararDosyasiOkunamiyor: (dosya: string): string => yuzeyMetni(`Karar işlenemedi — "${dosya}" okunamıyor. Dosya taşınmış ya da silinmiş olabilir.`, `The decision could not be applied because "${dosya}" cannot be read. The file may have been moved or deleted.`),
   kapiDosyasiOkunamiyor: (dosya: string): string => yuzeyMetni(`Kapı açılamadı — "${dosya}" okunamıyor. Dosya taşınmış ya da silinmiş olabilir; panel bir sonraki tazelemede düzelir.`, `The gate could not be opened because "${dosya}" cannot be read. The file may have been moved or deleted; the panel will correct itself on the next refresh.`),
@@ -1916,7 +1929,7 @@ export const IZ_METINLERI = {
   get onayKuruldu(): string { return yuzeyMetni("onay yüzeyi kuruldu · karar komutları kaydediliyor", "approval surface initialized · registering decision commands"); },
   kararSonucu: (kod: string, sonuc: string): string => yuzeyMetni(`karar sonucu · ${kod} · ${sonuc}`, `decision result · ${kod} · ${sonuc}`),
   get commentsEmekliYonlendirme(): string { return yuzeyMetni("emekli Comments karar komutu çağrıldı · Onaylar paneline yönlendiriliyor", "retired Comments decision command invoked · redirecting to Approvals"); },
-  mercek: (kod: string): string => yuzeyMetni(`mercek · ${kod} · Onaylar panelinde gösteriliyor`, `lens · ${kod} · revealing in Approvals`),
+  mercek: (kod: string): string => yuzeyMetni(`mercek · ${kod} · Makinist sekmesinde gösteriliyor`, `lens · ${kod} · revealing in the Driver tab`),
   panelKarari: (kod: string, damga: string): string => yuzeyMetni(`panelden karar · ${kod} · ${damga}`, `decision from panel · ${kod} · ${approvalText(damga)}`),
   kararYazilmadi: (kod: string, neden: string): string => yuzeyMetni(`karar YAZILMADI · ${kod} · ${neden}`, `decision NOT WRITTEN · ${kod} · ${neden}`),
   kararIptal: (kod: string): string => yuzeyMetni(`karar İPTAL · ${kod}`, `decision CANCELLED · ${kod}`),
