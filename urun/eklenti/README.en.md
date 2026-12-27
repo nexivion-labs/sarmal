@@ -27,7 +27,11 @@ The Sarmal panel makes the plan visible. The Rail tab holds the Roadmap, which l
 
 ## English and Turkish
 
-Sarmal is a language with Turkish roots and two equal spellings. You can write a `.sar` file in English or in Turkish; both build the same tree, and a file keeps the language it is written in. The words you see are the real text of the file: nothing is painted over it. The diagnostics and the hover tips quote the names the way your file writes them, so what the message says is what you can search for in the source. The sentences around them, and the panels, follow the display language of VS Code, and one setting fixes them to English or Turkish.
+Sarmal is a language with Turkish roots and two equal spellings. You can write a `.sar` file in English or in Turkish; both build the same tree. The words you see are the real text of the file: nothing is painted over it. The diagnostics and the hover tips quote the names the way your file writes them, so what the message says is what you can search for in the source. The sentences around them, and the panels, follow the display language of VS Code, and one setting fixes them to English or Turkish.
+
+When a project is written in the other language, the extension asks once whether to show its files in yours. If you agree, it rewrites Sarmal's own words in the `.sar` files of your working folder; your sentences, ids and comments stay. Git keeps storing the files in the language they were written in, so your history stays clean and people who use the other language see no change. For this Sarmal adds a small helper to the `.git` folder of your clone: a folder named `sarmal`, an entry in `config` and one in `info/attributes`. No tracked file, hook or remote is touched. In a folder without Git the files themselves change, and Sarmal keeps a copy of the originals for 30 days.
+
+To stop, run **Sarmal: Stop Translating This Project** from the Command Palette. It puts the files back in the language Git stores and removes the helper. Do this before you uninstall the extension, because uninstalling does neither: the files would stay translated and the helper would stay in `.git`.
 
 ## Colors, MCP and privacy
 

@@ -124,6 +124,16 @@ test("MGZ: mağaza beniokusu ayrı bir İngilizce dosyadır ve Türkçe benioku 
   assert.ok(!/orkestrasyon/i.test(en), "kapalı ürün adı beniokuda bulunamaz");
 });
 
+test("pakete İngilizce günlük girer, Türkçesi depoda kalır / the package carries the English changelog", () => {
+  const changelog = oku("CHANGELOG.md");
+  const own = [...changelog.matchAll(/`(?:[^`]*[ğĞşŞıİ][^`]*)`/gu)].map((m) => m[0]);
+  assert.deepEqual(own, ["`Adım`", "`sınır`"], "yalnız iki yazımı anlatan örnek Türkçe olabilir");
+  assert.doesNotMatch(changelog.replace(/`[^`]*`/gu, ""), /[ğĞşŞıİ]/u);
+  assert.match(oku(".vscodeignore"), /^CHANGELOG\.tr\.md$/mu);
+  // Kapatma yolu iki dilde de yazılıdır. / How to stop is written in both languages.
+  assert.ok(oku("README.en.md").includes(`Sarmal: ${TEXTS.en["command.stopTranslatingProject"]}`) && oku("README.md").includes(`Sarmal: ${TEXTS.tr["command.stopTranslatingProject"]}`));
+});
+
 test("MGZ: paketleme komutları mağaza beniokusunu açıkça seçer", () => {
   assert.match(paket.scripts["package"] ?? "", /--readme-path README\.en\.md/);
   assert.match(oku("arac/kur.mjs"), /"--readme-path", "README\.en\.md"/);

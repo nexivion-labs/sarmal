@@ -17,3 +17,5 @@ plan.sar
 medya/ekran/**
 # MGZ-A10: mağaza beniokusu README.en.md dosyasıdır (--readme-path); Türkçe benioku depoda kalır, pakete girmez
 README.md
+# Pakete İngilizce CHANGELOG.md girer; Türkçe günlük depoda kalır. / The package carries the English changelog; the Turkish one stays in the repository.
+CHANGELOG.tr.md

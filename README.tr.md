@@ -117,7 +117,7 @@ Beş yüz kişilik bir monorepo için yine değildir; orada olgun araçlar vard�
 
 ## Türkçe adların İngilizce karşılıkları
 
-Sarmal iki dilli bir dildir: bir `.sar` dosyası Türkçe ya da İngilizce yazılabilir, iki yazım aynı ağaca çıkar ve her dosya yazıldığı dilde kalır. Bu depo kendi dosyalarını Türkçe tutar: plan, kanon, klasör adları ve kod kimliklerinin çoğu Türkçedir. Türkçe bilmeyen bir okur onları aşağıdaki iki tabloyla okur; İngilizce tanıtımda aynı tablolar yer alır.
+Sarmal iki dilli bir dildir: bir `.sar` dosyası Türkçe ya da İngilizce yazılabilir, iki yazım aynı ağaca çıkar ve Git her dosyayı yazıldığı dilde saklar. VS Code eklentisi bir projenin dosyalarını sizin dilinizde de gösterebilir; önce sorar, nelerin değiştiğini ve nasıl kapatılacağını [kendi beniokusu](urun/eklenti/README.md) anlatır. Bu depo kendi dosyalarını Türkçe tutar: plan, kanon, klasör adları ve kod kimliklerinin çoğu Türkçedir. Türkçe bilmeyen bir okur onları aşağıdaki iki tabloyla okur; İngilizce tanıtımda aynı tablolar yer alır.
 
 | Türkçe | İngilizce | Anlamı |
 |---|---|---|

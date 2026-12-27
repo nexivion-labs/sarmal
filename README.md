@@ -9,7 +9,7 @@
 
 Sarmal is an open-source language that keeps the plan, the rules and the decisions of a software project in `.sar` files. People can read these files and a machine can check them: the engine compares the plan with the disk, the VS Code extension shows the result while you write, and the MCP server gives the same information to AI agents. Sarmal does not generate code. It makes sure that the why and the order of the code are never lost.
 
-You can write `.sar` files in English or in Turkish. Both spellings build the same tree, the engine answers in both languages, and this page uses the English one.
+You can write `.sar` files in English or in Turkish. Both spellings build the same tree, the engine answers in both languages, and this page uses the English one. The VS Code extension can also show the files of a project in your language while Git keeps them in theirs; it asks first, and [its README](urun/eklenti/README.en.md#english-and-turkish) tells what changes and how to stop.
 
 ## The problem it solves
 

@@ -374,9 +374,12 @@ test("fikir paneli: paket sürümü ilerlemiştir — aynı numara kullanıcın�
   // Ve sürüm sessiz ilerleyemez: değişiklik günlüğünün en üstteki girdisi bu
   // sürümü anlatır, dolayısıyla numarayı ilerleten kişi ne değiştiğini yazmak
   // zorunda kalır.
-  const ilkBaslik = /^## (\S+)/m.exec(oku("../CHANGELOG.md"))?.[1] ?? "";
-  assert.equal(ilkBaslik, PAKET.version,
-    `değişiklik günlüğünün en üstteki girdisi ${ilkBaslik}, paket ise ${PAKET.version} diyor`);
+  // Sayı taşımayan "yayımlanmadı" başlığı atlanır. / The "unreleased" heading has no number and is skipped.
+  for (const gunluk of ["CHANGELOG.md", "CHANGELOG.tr.md"]) {
+    const ilkBaslik = /^## (\d\S*)/m.exec(oku(`../${gunluk}`))?.[1] ?? "";
+    assert.equal(ilkBaslik, PAKET.version,
+      `${gunluk}: en üstteki girdi ${ilkBaslik}, paket ise ${PAKET.version} diyor`);
+  }
 });
 
 // ── ⑦ KOMŞU PANELLER BU TURDA KENDİ İŞLERİNİ SÜRDÜRÜR ───────────────────────
