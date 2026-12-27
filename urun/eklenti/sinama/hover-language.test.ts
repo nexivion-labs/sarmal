@@ -9,6 +9,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HEAD, SAMPLE, hover, names, open } from "./assist-fixture.ts";
 import { wordFor, wordTable } from "../../cekirdek/src/vocabulary.ts";
+import { KEYWORD_SUMMARY, VALUE_SUMMARY } from "../src/vocabulary-guide.ts";
+import { KEYWORD_SUMMARY_TR, VALUE_SUMMARY_TR } from "../src/vocabulary-guide-tr.ts";
 import { codeInLanguage, namesInLanguage } from "../src/file-words.ts";
 import { VOCABULARY_DATA as WORDS } from "../../cekirdek/src/vocabulary-data.ts";
 import { foreignWords } from "../../cekirdek/src/mixed-language.ts";
@@ -72,16 +74,42 @@ test("hover: kod kartı tipin adını önündeki dosyanın dilinde yazar", async
 
 test("hover: Türkçe okuyan İngilizce dosyada Türkçe cümle ve dosyadaki adı görür", async () => {
   const doc = open(HEAD);
-  assert.match(await hover(doc, 0, 20, "tr"), /^\*\*status\*\* — parametre\n\nTürkçesi: `durum`\n\nDeğerleri: `pending`/u);
-  assert.match(await hover(doc, 0, 28, "tr"), /^\*\*pending\*\* — `status` değeri\n\nTürkçesi: `beklemede`/u);
+  assert.match(await hover(doc, 0, 20, "tr"), /^\*\*status\*\* — parametre\n\nDüğümün şu anki durumu\.\n\nTürkçesi: `durum`\n\nDeğerleri: `pending`/u);
+  assert.match(await hover(doc, 0, 28, "tr"), /^\*\*pending\*\* — `status` değeri\n\nHenüz başlamadı\.\n\nTürkçesi: `beklemede`/u);
   assert.match(await hover(doc, 0, 1, "tr"), /\*\*Step\*\* — _plan_ ailesi/u);
 });
 
-test("hover: Türkçe okuyanın Türkçe dosyası eskisi gibidir", async () => {
+test("hover: Türkçe okuyan alanı, değeri ve listeyi İngilizce okuyan kadar açık görür / the Turkish hover explains as much as the English one", async () => {
   const doc = open('Adım( kod: ADM-BIR, durum: beklemede, görev: "x", yetki: L1 )');
-  assert.equal(await hover(doc, 0, 21, "tr"), "", "durum alanının Türkçe yüzde balonu yoktu");
-  assert.equal(await hover(doc, 0, 28, "tr"), "", "beklemede değerinin Türkçe yüzde balonu yoktu");
+  assert.match(await hover(doc, 0, 21, "tr"), /^\*\*durum\*\* — parametre\n\nDüğümün şu anki durumu\.\n\nDeğerleri: `beklemede` · `geliştirmede`/u);
+  assert.match(await hover(doc, 0, 28, "tr"), /^\*\*beklemede\*\* — `durum` değeri\n\nHenüz başlamadı\.\n\nDeğerler: `beklemede` · `geliştirmede`/u);
   assert.equal(await hover(doc, 0, 39, "tr"), "**görev** — parametre\n\nAdım'ın yapacağı iş — bağlam-konisi (orkestratör prompt üretir)\n\n🌍 Emoji eşdeğeri: `🛠️` — iki yazım aynı grafı üretir");
+});
+
+test("hover: iki dil aynı alanları ve değerleri açıklar / both languages explain the same fields and values", async () => {
+  const keys = (guide: Readonly<Record<string, Readonly<Record<string, string>>>>): string[] => Object.entries(guide).flatMap(([field, texts]) => Object.keys(texts).map((v) => `${field}=${v}`)).sort();
+  assert.deepEqual(keys(VALUE_SUMMARY_TR), keys(VALUE_SUMMARY));
+  assert.deepEqual(Object.keys(KEYWORD_SUMMARY_TR).sort(), Object.keys(KEYWORD_SUMMARY).sort());
+  const lower: string[] = [], silent: string[] = [];
+  for (const [tr, en] of wordTable("field")!.toEn) {
+    for (const [reader, word, line] of [["tr", tr, `Adım( kod: NOD-X, ${tr}: "x" )`], ["en", en, `${HEAD}Step( id: NOD-X, ${en}: "x" )`]] as const) {
+      const at = line.split("\n").at(-1)!.lastIndexOf(`${word}:`), text = (await hover(open(line), line.split("\n").length - 1, at, reader)).split("\n\n")[1] ?? "";
+      if (!text || text === "Projenin kendi alanı." || text === "A field of the project.") silent.push(`${reader} ${word}`);
+      if (/^\p{Ll}/u.test(text)) lower.push(`${reader} ${word}: ${text}`);
+    }
+  }
+  assert.deepEqual(silent, [], "bu alanlar anlatılmadan kaldı / fields without an explanation");
+  assert.deepEqual(lower, [], "balon metni küçük harfle başlıyor / a hover text begins with a small letter");
+});
+
+test("hover: kuralın kapsamı tip ya da aile olunca balon ne anlama geldiğini söyler", async () => {
+  const at = (line: string, word: string): [number, number] => [line.split("\n").length - 1, line.split("\n").at(-1)!.indexOf(word)];
+  const type = `${HEAD}Rule one( scope: Endpoint, layer: intent )`, family = `${HEAD}Rule one( scope: agent )`, tur = "Kural bir( kapsam: Uç )", aile = "Kural bir( kapsam: etmen )";
+  assert.equal(await hover(open(type), ...at(type, "Endpoint"), "en"), "**Endpoint** — value of `scope`\n\nThe rule applies to every `Endpoint`.");
+  assert.match(await hover(open(family), ...at(family, "agent"), "en"), /\n\nThe rule applies to every type of the agent family\.$/u);
+  assert.equal(await hover(open(tur), ...at(tur, "Uç"), "tr"), "**Uç** — `kapsam` değeri\n\nKural her `Uç` için geçerlidir.");
+  assert.match(await hover(open(aile), ...at(aile, "etmen"), "tr"), /\n\nKural etmen ailesindeki her tip için geçerlidir\.$/u);
+  assert.match(await hover(open(type), ...at(type, "layer"), "en"), /`intent` \(nobody can check it; its `what` goes into the prompt\)/u);
 });
 
 test("hover: İngilizce okuyanın Türkçe dosyasında kod aralıkları Türkçe kalır", async () => {
@@ -95,8 +123,8 @@ test("hover: İngilizce cümle Türkçe dosyada Türkçe, İngilizce dosyada İn
   const turkish = open('Adım( kod: ADM-BIR, durum: beklemede, boyutlar: "x", gerekçe: "y" )\n--> ADM-IKI'), english = open(`Step( id: STP-ONE, status: pending, dimensions: "x", rationale: "y" )\n--> STP-TWO`);
   assert.match(await hover(turkish, 0, 1, "en"), /\bAdım\b/u);
   assert.doesNotMatch(await hover(turkish, 0, 1, "en"), /\bStep\b/u);
-  assert.match(await hover(turkish, 0, 40, "en"), /weights of the Değerlendirme:/u);
-  assert.match(await hover(english, 0, 38, "en"), /weights of the Eval:/u);
+  assert.match(await hover(turkish, 0, 40, "en"), /Weights of the Değerlendirme:/u);
+  assert.match(await hover(english, 0, 38, "en"), /Weights of the Eval:/u);
   assert.match(await hover(turkish, 1, 1, "en"), /short for `besler: ID`/u);
   assert.match(await hover(english, 1, 1, "en"), /short for `feeds: ID`/u);
 });

@@ -322,8 +322,8 @@ test("IKD-EDT-A03 ③ Türkçe ipucu balonu değişmez", async () => {
   assert.equal(tr.get("alan:görev")?.md,
     "**görev** — parametre\n\nAdım'ın yapacağı iş — bağlam-konisi (orkestratör prompt üretir)\n\n🌍 Emoji eşdeğeri: `🛠️` — iki yazım aynı grafı üretir");
   assert.equal(tr.get("anahtar:çağır")?.md,
-    "**çağır**\n\nkod-tabanlı içe-aktarma: `çağır KOD` — yol değil, drift-bağışık\n\n🌍 Emoji eşdeğeri: `📞` — iki yazım aynı grafı üretir");
-  assert.equal(tr.get("işleç:==")?.md, "**`==`** — ifade işleci\n\neşitlik — tek `=` geçersizdir, ayrıştırıcı uyarır");
+    "**çağır**\n\nKod-tabanlı içe-aktarma: `çağır KOD` — yol değil, drift-bağışık\n\n🌍 Emoji eşdeğeri: `📞` — iki yazım aynı grafı üretir");
+  assert.equal(tr.get("işleç:==")?.md, "**`==`** — ifade işleci\n\nEşitlik — tek `=` geçersizdir, ayrıştırıcı uyarır");
   assert.match(tr.get("tip:Faz")?.md ?? "", /^🌀 \*\*Faz\*\* — _plan_ ailesi\n\nFaz \(mevsim\/yıl halkası 🌀\), ZAMAN eksenidir/u);
   assert.match(tr.get("kod:ORN-ICERIK")?.md ?? "", /\*\*ORN-ICERIK\*\* — Adım\n\nTürkçe içerik cümlesi/u);
 });
@@ -615,7 +615,7 @@ test("IKD-EDT-A03 ⑤ şema alanının İngilizce tarifi dosyanın adını taş�
   } finally { yuzeyDiliniAyarla("tr"); }
 });
 
-test("IKD-EDT-A03 ⑤ Türkçe tamamlama ve imza yardımı kanondaki dizgeyi aynen gösterir", async () => {
+test("IKD-EDT-A03 ⑤ Türkçe tamamlama kanondaki dizgeyi aynen gösterir, imza yalnız adları sayar", async () => {
   const { oneriler, imzalar } = await semaYuzu("tr");
   for (const o of oneriler) {
     assert.equal(o.etiket, alanAdi(o.ham), `${o.tip}.${alanAdi(o.ham)} önerisi Türkçe yüzde kayboldu`);
@@ -624,7 +624,7 @@ test("IKD-EDT-A03 ⑤ Türkçe tamamlama ve imza yardımı kanondaki dizgeyi ayn
   for (const [tip, [imza]] of imzalar) {
     const sema = SEMA.semalar![tip]!;
     const alanlar = [...sema.zorunlu, ...(sema.opsiyonel ?? [])];
-    assert.equal(imza, `${tip}( ${alanlar.map((a) => (sema.zorunlu.includes(a) ? a : `[${a}]`)).join(", ")} )`, `${tip} imza yardımı Türkçe yüzde değişti`);
+    assert.equal(imza, `${tip}( ${alanlar.map((a) => (sema.zorunlu.includes(a) ? alanAdi(a) : `[${alanAdi(a)}]`)).join(", ")} )`, `${tip} imza yardımı Türkçe yüzde değişti`);
   }
 });
 

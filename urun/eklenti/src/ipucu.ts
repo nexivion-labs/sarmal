@@ -41,7 +41,7 @@ import {
 } from "./yuzey-metinleri.ts";
 import { canonicalOf, wordFor, type Lang } from "../../cekirdek/src/vocabulary.ts";
 import type { Word } from "../../cekirdek/src/ayristirici.ts";
-import { fieldHover, valueHover, wordHover } from "./assist-texts.ts";
+import { fieldHover, upperFirst, valueHover, wordHover } from "./assist-texts.ts";
 import { canonicalTag, codeInLanguage, namesInLanguage } from "./file-words.ts";
 import { languageOf, wordAt, wordsOf } from "./open-document.ts";
 import { kapsamCoz } from "./tamamlama.ts";
@@ -252,7 +252,7 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
               : undefined;
             const rol = cozum.bolum === "kademe" ? "type" : cozum.bolum === "parametre" ? "field" : "value";
             return baloncuk(named(emojiYazimiIpucu(
-              doc.getText(emojiAralik), wordFor(cozum.ad, rol, ses.file, "durum"), bolumAd, aciklama,
+              doc.getText(emojiAralik), wordFor(cozum.ad, rol, ses.file, "durum"), bolumAd, aciklama && upperFirst(aciklama, etkinDil),
             ), ses, cozum.ad), emojiAralik);
           }
         }
@@ -302,23 +302,22 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
           if (yedek) return yedek;
         }
 
-        // ── ADIN ROLÜ: sözcüğün tip mi, alan mı, değer mi olduğunu ayrıştırıcı bilir. Türkçe
-        //    okuyanın Türkçe dosyasında eski arama aynen sürer; dizgi içindeki sözcük de öyle.
-        //    THE ROLE OF THE WORD comes from the parser. A Turkish reader of a Turkish file
-        //    keeps the old lookup, and so does a word inside a string.
+        // ── ADIN ROLÜ: sözcüğün tip mi, alan mı, değer mi olduğunu iki dilde de ayrıştırıcı bilir.
+        //    Dizgi içindeki sözcüğün rolü yoktur ve ada göre aranır.
+        //    THE ROLE OF THE WORD comes from the parser, in both languages. A word inside a
+        //    string has no role and is looked up by its name.
         const sozcuk = roleAt(doc, pos);
-        const rolBelli = sozcuk && (sozcuk.written !== sozcuk.canonical || !turkishOnly(ses));
-        if (sozcuk && rolBelli) {
+        if (sozcuk) {
           if (sozcuk.role === "value") {
             const degerler = closedValues(snf, doc, pos, sozcuk.field ?? "", sozcuk.canonical);
             return baloncuk(valueHover(kelime, sozcuk.canonical, sozcuk.field ?? "", degerler, etkinDil, ses.file), aralik);
           }
           if (sozcuk.role === "contract" || sozcuk.role === "mapKey") return baloncuk(wordHover(kelime, sozcuk.canonical, etkinDil), aralik);
         }
-        const asil = !rolBelli ? kelime
+        const asil = !sozcuk ? kelime
           : sozcuk.role === "root" ? sozcuk.canonical.charAt(0).toLocaleUpperCase("tr") + sozcuk.canonical.slice(1)
           : sozcuk.canonical;
-        const alanMi = rolBelli && sozcuk.role === "field";
+        const alanMi = sozcuk?.role === "field";
 
         const tip = alanMi ? undefined : snf.widgetTipleri.find((t) => t.ad === asil);
         if (tip) {
@@ -347,24 +346,24 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
         if (kenar) {
           const ne = sozlukDuzYazisi("kenarNe", kenar.ad, kenar.ne, etkinDil, adKipi);
           return baloncuk(named(kenarIpucu(
-            kelime, turkishOnly(ses) ? kenar.yon : codeInLanguage(kenar.yon, ses.file), ne, emojiSatiri(kenar.ad),
+            kelime, turkishOnly(ses) ? kenar.yon : codeInLanguage(kenar.yon, ses.file), upperFirst(ne, etkinDil), emojiSatiri(kenar.ad),
           ), ses, kenar.ad), aralik);
         }
 
         const anahtarMetni = alanMi ? undefined : ipucuAnahtarMetni(asil, ses.file);
-        if (anahtarMetni) return baloncuk(named(anahtarIpucu(kelime, anahtarMetni, emojiSatiri(asil)), ses), aralik);
-        if (rolBelli && sozcuk.role === "keyword") return baloncuk(wordHover(kelime, asil, etkinDil), aralik);
+        if (anahtarMetni) return baloncuk(named(anahtarIpucu(kelime, upperFirst(anahtarMetni, etkinDil), emojiSatiri(asil)), ses), aralik);
+        if (sozcuk?.role === "keyword") return baloncuk(wordHover(kelime, asil, etkinDil), aralik);
         // EKL-F9-A10: yetki hover'ı KANONDAN beslenir (yetkiSozlugu tek kaynak) —
         // tamamlama L1-L6 kademelerini, ipucu erişim ilanını gösteriyordu; ikisi
         // aynı sözlüğe bağlandı (tutarsızlık kapandı).
         if (asil === "yetki" && snf.yetkiSozlugu) {
           const kademeler = Object.entries(snf.yetkiSozlugu)
             .map(([k, v]) => `- \`${k}\` — ${sozlukDuzYazisi("yetkiNe", k, v, etkinDil, adKipi)}`).join("\n");
-          return baloncuk(named(yetkiIpucu(ipucuParamMetni("yetki", ses.file) ?? "", kademeler, kelime), ses, "yetki"), aralik);
+          return baloncuk(named(yetkiIpucu(upperFirst(ipucuParamMetni("yetki", ses.file) ?? "", etkinDil), kademeler, kelime), ses, "yetki"), aralik);
         }
         const parametreMetni = ipucuParamMetni(asil, ses.file);
         if (parametreMetni) return baloncuk(named(parametreIpucu(
-          kelime, parametreMetni, emojiSatiri(asil),
+          kelime, upperFirst(parametreMetni, etkinDil), emojiSatiri(asil),
         ), ses, asil), aralik);
         if (alanMi) return baloncuk(fieldHover(kelime, asil, closedValues(snf, doc, pos, asil), etkinDil, ses.file) + named(emojiSatiri(asil), ses), aralik);
       }
@@ -385,7 +384,7 @@ export function ipucuSaglayici(dil: () => CiktiDili): vscode.HoverProvider {
       if (islec) {
         const im = doc.getText(islec);
         const islecMetni = ipucuIslecMetni(im, ses.file);
-        if (islecMetni) return baloncuk(named(IPUCU_SOZCE_METINLERI.islec(im, islecMetni), ses), islec);
+        if (islecMetni) return baloncuk(named(IPUCU_SOZCE_METINLERI.islec(im, upperFirst(islecMetni, etkinDil)), ses), islec);
       }
 
       return undefined;

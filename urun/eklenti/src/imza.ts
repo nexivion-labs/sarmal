@@ -14,7 +14,7 @@ import * as vscode from "vscode";
 import { snfBul } from "./ortak.ts";
 import type { Sema } from "../../cekirdek/src/siniflama.ts";
 import { canonicalOf, wordFor, type Lang } from "../../cekirdek/src/vocabulary.ts";
-import { schemaFieldLabel } from "./assist-texts.ts";
+import { fieldDetail, upperFirst } from "./assist-texts.ts";
 import { enclosingType, languageOf } from "./open-document.ts";
 import { imzaAlanBelgesi, imzaBelgesi, surfaceLanguage } from "./yuzey-metinleri.ts";
 
@@ -75,12 +75,15 @@ export function imzaSaglayici(dil: () => Lang = surfaceLanguage): vscode.Signatu
       if (!alanlar.length) return undefined;
 
       const etiket = (a: string): string => {
-        const metin = schemaFieldLabel(a, fieldName(a), okur, dosya);
+        // İmza yalnız adları sayar; kanonun cümlesi altta okunur. / The signature lists names only, the sentence of the canon is read below it.
+        const metin = wordFor(fieldName(a), "field", dosya);
         return sema.zorunlu.includes(a) ? metin : `[${metin}]`;
       };
-      const belge = (a: string): string =>
-        imzaAlanBelgesi(sema.zorunlu.includes(a), sema.tür?.[a]?.split("|").map((t) => kindWord(t, okur)).join("|"),
-          sema.enum?.[a]?.map((d) => wordFor(d, "value", dosya, fieldName(a))));
+      const belge = (a: string): string => {
+        const cumle = fieldDetail(a, fieldName(a), okur, dosya);
+        return upperFirst(imzaAlanBelgesi(sema.zorunlu.includes(a), sema.tür?.[a]?.split("|").map((t) => kindWord(t, okur)).join("|"),
+          sema.enum?.[a]?.map((d) => wordFor(d, "value", dosya, fieldName(a)))), okur) + (cumle ? `\n${cumle}` : "");
+      };
 
       const imza = new vscode.SignatureInformation(
         `${wordFor(tip, "type", dosya)}( ${alanlar.map(etiket).join(", ")} )`,
@@ -93,7 +96,7 @@ export function imzaSaglayici(dil: () => Lang = surfaceLanguage): vscode.Signatu
       yardim.activeSignature = 0;
       const aktif = aktifAlan(doc, poz);
       const asil = aktif && (canonicalOf(aktif, "field") ?? aktif);
-      yardim.activeParameter = Math.max(0, alanlar.indexOf(asil ?? sema.zorunlu[0] ?? alanlar[0]));
+      yardim.activeParameter = Math.max(0, alanlar.map(fieldName).indexOf(asil ?? fieldName(alanlar[0]!)));
       return yardim;
     },
   };
