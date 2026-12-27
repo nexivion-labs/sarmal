@@ -20,6 +20,7 @@ import { sorunTanilari, sorunTanilariDegisince } from "./sorun-tanilari.ts";
 import { inlineMessages, moveMarks } from "./satirici.ts";
 import { nearScreen } from "./dallar.ts";
 import { satirSonuSecenekleri, type SatirSonuNotu, type NabizEvresi } from "./simge-cizelgesi.ts";   // VIT-KIMLIK-A07: satır sonu notunun aile simgesi
+import { canonicalOf } from "../../cekirdek/src/vocabulary.ts";
 
 function susYap(baglam: vscode.ExtensionContext, dosya: string): vscode.TextEditorDecorationType {
   return vscode.window.createTextEditorDecorationType({
@@ -150,12 +151,18 @@ export function kuzeyYildiziKaydi(baglam: vscode.ExtensionContext): void {
       marks.stars = [...diagnosticStars(doc)].filter(([row]) => row < doc.lineCount).map(star);
       for (const tani of sorunTanilari(doc.uri)) {
         const satir = tani.range.start.line;
-        const promotion = tani.code === "beceri-terfisi";
+        const promotion = canonicalOf(String(tani.code), "diagnostic") === "beceri-terfisi";
         if (satir >= doc.lineCount || gorulen.has(satir) || !(promotion || tani.severity === vscode.DiagnosticSeverity.Warning)) continue;
         gorulen.add(satir);
-        // Rozet satır sonundaki boş aralığa oturur; ipucu bütün satırda kalır.
-        hints.push({ range: doc.lineAt(satir).range, hoverMessage: new vscode.MarkdownString(tani.message) });
         const message = inline.get(satir);
+        // Rozetin ipucu satırın kalanındadır: tanının sözcüğü kendi balonunu açar, satır sonundaki ileti de kendini okutur; aynı cümle iki kez çıkmaz.
+        // The hint of the mark covers the rest of the row. The word of the diagnostic has its own hover and a message at the
+        // end of the row speaks for itself, so no sentence is shown twice.
+        if (!message) {
+          const row = doc.lineAt(satir).range, hoverMessage = new vscode.MarkdownString(tani.message);
+          for (const [from, to] of [[0, tani.range.start.character - 1], [tani.range.end.character + 1, row.end.character]] as const)
+            if (from <= to) hints.push({ range: new vscode.Range(satir, from, satir, to), hoverMessage });
+        }
         if (message?.severity === vscode.DiagnosticSeverity.Error) continue;   // hata iletisinin önünde uyarı imi durmaz / no warning mark before an error
         if (promotion) (message ? marks.quietPromotions : marks.promotions).push(at(satir));
         else (message ? marks.quietWarnings : marks.warnings).push(at(satir));

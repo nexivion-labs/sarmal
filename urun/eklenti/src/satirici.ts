@@ -57,17 +57,18 @@ function düzey(sev: vscode.DiagnosticSeverity): keyof typeof RENK {
 }
 
 // Tek taban tür; renk/fon/metin her satırda renderOptions ile verilir.
+// İpucu yalnız satır sonundaki metnindir; `isWholeLine` onu satırın her yerine yayar ve tanının kendi balonunu tekrar ederdi.
+// The hint belongs to the text at the end of the row; `isWholeLine` would spread it over the row and repeat the diagnostic's own hover.
 const tur = vscode.window.createTextEditorDecorationType({
-  isWholeLine: true,
   rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
 });
 // YUZ-3 ① (VIT-K78-A01): hata lensi NABIZ atar — iki tür dönüşümlü (parlak↔sönük).
 // Yalnız HATA düzeyi atar; uyarı/bilgi statik kalır (dikkat hiyerarşisi).
 const turHataParlak = vscode.window.createTextEditorDecorationType({
-  isWholeLine: true, rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
 });
 const turHataSonuk = vscode.window.createTextEditorDecorationType({
-  isWholeLine: true, rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
 });
 let hataParlakDekor: vscode.DecorationOptions[] = [];
 let hataSonukDekor: vscode.DecorationOptions[] = [];
@@ -109,6 +110,13 @@ export function moveMarks(marks: readonly vscode.DecorationOptions[], doc: vscod
   });
 }
 
+/** Düz metin ipucu. `appendText` boşlukları bölünmez yazar ve satır sözcüğün ortasından kırılır. / A plain hint; `appendText` writes spaces that cannot break, so a row would break inside a word. */
+function plainHint(text: string): vscode.MarkdownString {
+  const hint = new vscode.MarkdownString().appendText(text);
+  hint.value = hint.value.replaceAll("&nbsp;", " ");
+  return hint;
+}
+
 /** Etkin editöre satır-içi tanıları çizer (source: "Sarmal" olanlar). */
 export function satiriciCiz(editor: vscode.TextEditor | undefined): void {
   if (!editor || editor.document.languageId !== "sarmal") return;
@@ -121,11 +129,12 @@ export function satiriciCiz(editor: vscode.TextEditor | undefined): void {
     const satırUzunluk = editor.document.lineAt(satır).text.length;
     const tam = tekSatır(t.message);
     const kisa = kisalt(tam);
+    const kendiBalonu = t.range.end.line > satır || t.range.end.character >= satırUzunluk;   // sözcüğün balonu satır sonunu zaten kapsar / the word's own hover already covers the row end
     const secenek = (renk: string): vscode.DecorationOptions => ({
       range: new vscode.Range(satır, satırUzunluk, satır, satırUzunluk),
       // PNL-A33: kısaltılan metnin tamamı üzerine gelince okunur. Kısalmayan metne ipucu eklenmez, çünkü
       // tamamı zaten görünür ve aynı cümle iki kez okunmaz.
-      ...(kisa !== tam ? { hoverMessage: new vscode.MarkdownString().appendText(tam) } : {}),
+      ...(kisa !== tam && !kendiBalonu ? { hoverMessage: plainHint(tam) } : {}),
       renderOptions: {
         after: {
           contentText: "   " + kisa,
@@ -141,7 +150,7 @@ export function satiriciCiz(editor: vscode.TextEditor | undefined): void {
       dekor.push(secenek(RENK[d]));
     }
   }
-  // Fon: ayrı geçiş — isWholeLine tür tek olduğu için fonu after ile birleştiremeyiz;
+  // Fon: ayrı geçiş ister, çünkü tür tektir ve fon after ile birleşmez;
   // basitlik + performans için yalnız satır-içi metin (errorlens'in çekirdeği). Fon
   // istenirse düzey-başına ayrı tür eklenebilir; şimdilik metin yeterli.
   void ARKA;

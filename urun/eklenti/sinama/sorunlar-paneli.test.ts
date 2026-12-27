@@ -150,6 +150,40 @@ test("PNL-A22 · ayar kapalıyken hover tanının düzeyini, kodunu, iletisini, 
   assert.deepEqual(duzelt.edit?.islemler.map((x) => x.metin), ["Katman"], "hızlı düzeltme öneriyi uygulamıyor");
 });
 
+test("bir tanının sözcüğünde iletisi yalnız bir kez okunur / the word of a diagnostic shows its message only once", async () => {
+  for (const ayarlar of [{}, { satirIciTani: false }]) {
+    const a = alanKur();
+    writeFileSync(a.plan, `${KAYNAK}Etmen( kod: ETM-SNY, ne: "eksik alanlı etmen" )\n`, "utf8");
+    const e = await etkin(a, ayarlar);
+    await new Promise((r) => setTimeout(r, 500));   // rozetler 350 ms sonra hesaplanır / the marks are worked out after 350 ms
+    assert.ok(cizilen(e, RENK.hata).length > 0 && cizilen(e, RENK["uyarı"]).length > 0, "fikstürde Dur ya da Dikkat yok");
+    const rows = [RENK.hata, RENK["uyarı"]].flatMap((renk) => cizilen(e, renk));
+    // VS Code `isWholeLine` süsünün ipucunu satırın her sütununda gösterir. / VS Code shows the hint of an `isWholeLine` decoration in every column.
+    const hints = [...e.kayit.dekorlar].flatMap(([key, list]) => (list as Array<{ range?: Aralik; hoverMessage?: { value: string } }>)
+      .filter((d) => d.range && d.hoverMessage?.value).map((d) => ({ whole: Boolean((e.kayit.dekorTurleri.get(key) as { isWholeLine?: boolean } | undefined)?.isWholeLine), range: d.range!, text: d.hoverMessage!.value })));
+    const messages = kayitlar(e).map((k) => k.kod);
+    assert.ok(messages.includes("bilinmeyen-tip"));
+    for (const { start } of rows)
+      assert.deepEqual(hints.filter((h) => h.range.start.line === start.line && !/^\*\*|⭐|✦/u.test(h.text) && h.range.end.character > 0
+        && (h.whole || (h.range.start.character <= start.character && start.character <= h.range.end.character))).map((h) => h.text), [], "aynı ileti ikinci kez okunuyor");
+  }
+});
+
+test("İngilizce okuyan tanının adını balonda ve Sorunlar panelinde İngilizce görür / no Turkish diagnostic id for an English reader", async () => {
+  const { sinyalHoverMetni } = await import("../src/editor-sinyalleri.ts");
+  const { yuzeyDiliniAyarla } = await import("../src/yuzey-metinleri.ts");
+  const { wordTable, wordFor } = await import("../../cekirdek/src/vocabulary.ts");
+  yuzeyDiliniAyarla("en");
+  try {
+    for (const kod of wordTable("diagnostic")!.toEn.keys())
+      assert.match(sinyalHoverMetni({ kod, duzey: "hata", mesaj: "x", satir: 1, sutun: 1 } as never), new RegExp(`^\\*\\*Stop\\*\\* · \`${wordFor(kod, "diagnostic", "en")}\``, "u"));
+  } finally { yuzeyDiliniAyarla("tr"); }
+  const a = alanKur(), e = await etkin(a, { sorunlarPaneli: true, dil: "en" });
+  const codes = (e.kayit.tanilar.get(a.plan) ?? []).map((d) => String(d.code));
+  assert.ok(codes.includes("unknown-type"), codes.join(", "));
+  assert.deepEqual(codes.filter((c) => wordFor(c, "diagnostic", "en") !== c), []);
+});
+
 test("PNL-A22 · ayar kapalıyken dosya gezgininde Dur ve Dikkat taşıyan dosyaya düzeyin renginde rozet konur; temiz dosyaya konmaz", async () => {
   const a = alanKur();
   const e = await etkin(a);

@@ -70,6 +70,7 @@ import { sinyallerKaydi, type SinyallerAgaci } from "./sinyaller.ts";   // 🚦 
 import { KayitDefteri, sinyaldeGorunur } from "./sinyaller-cekirdek.ts";   // 🧑‍✈️ Makinist ağacı
 // 〰️ PNL-A22: Sorunlar paneli ayarı; kapalıyken editörün satır işareti, hover'ı ve gezgin rozeti
 import { SORUNLAR_PANELI_AYARI, sorunKaynaginiBagla, sorunlarPaneliAcik, sorunTanilariDegisti } from "./sorun-tanilari.ts";
+import { diagnosticWord } from "./panel-words.ts";
 import { EditorSinyalleri, type EditorSinyali, type EditorSinyalOlcumu } from "./editor-sinyalleri.ts";
 import { bolumYuvasiKaydi, type BolumSinamaKapisi, type BolumYuvasiV1, type BolumYuvasiYuzu } from "./bolum-yuvasi.ts";   // 🧩 VIT-K78-A10 tek simge ve bölüm yuvası
 import { trenYuvasiKaydi, type TrenYuvasi, type TrenYuvasiV1 } from "./tren-yuvasi.ts";   // 🔌 PNL-A13 kardeşin Canlı yuvası
@@ -1815,6 +1816,6 @@ function taniYap(
   const aralik = new vscode.Range(satirNo, basSutun, satirNo, basSutun + uzunluk);
   const tani = new vscode.Diagnostic(aralik, mesaj, duzey);
   tani.source = varlikEtiketi(doc.uri.fsPath);   // VIT-K78-A05: varlık-ayrımlı kaynak
-  tani.code = kod;
+  tani.code = diagnosticWord(kod);   // Sorunlar paneli de Sinyaller sekmesinin adını yazar / the Problems panel shows the name of the Signals tab
   return tani;
 }

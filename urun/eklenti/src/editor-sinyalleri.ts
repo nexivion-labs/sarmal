@@ -24,6 +24,7 @@ import * as vscode from "vscode";
 import type { Tani } from "../../cekirdek/src/tani.ts";
 import { SINYAL_BANTLARI, duzeyBandi, type SinyalBandi } from "./sinyaller-cekirdek.ts";
 import { BANT_RENGI, KANON_MADDESI_KOMUTU, turKanonMaddeleri } from "./sinyaller.ts";
+import { diagnosticWord } from "./panel-words.ts";
 import { SINYAL_METINLERI } from "./yuzey-metinleri.ts";
 import { sorunlarPaneliAcik } from "./sorun-tanilari.ts";
 import type { AnlamRengi } from "./simge-cizelgesi.ts";
@@ -149,7 +150,7 @@ export class EditorSinyalleri implements vscode.HoverProvider, vscode.FileDecora
 export function sinyalHoverMetni(t: Tani): string {
   const bant = duzeyBandi(t.duzey);
   const kacir = (s: string): string => s.replace(/([\\`*_{}[\]()#+\-.!|<>])/g, "\\$1");
-  const satirlar = [`**${bant ? SINYAL_METINLERI.bantAdi(bant) : t.duzey}** · \`${t.kod}\``, kacir(t.mesaj)];
+  const satirlar = [`**${bant ? SINYAL_METINLERI.bantAdi(bant) : t.duzey}** · \`${diagnosticWord(t.kod)}\``, kacir(t.mesaj)];
   if (t.oneri) satirlar.push(`**${SINYAL_METINLERI.oneri}:** ${kacir(t.oneri)}`);
   const maddeler = turKanonMaddeleri(t.kod);
   if (maddeler.length) {

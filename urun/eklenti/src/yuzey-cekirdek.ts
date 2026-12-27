@@ -27,7 +27,7 @@ import {
 import { bildirimTuru, type BildirimTuru } from "./yol-dekor.ts";
 import { diagnosticWord, valueWord } from "./panel-words.ts";
 import { sourceLanguage } from "../../cekirdek/src/file-language.ts";
-import { wordFor, writtenForm } from "../../cekirdek/src/vocabulary.ts";
+import { canonicalOf, wordFor, writtenForm } from "../../cekirdek/src/vocabulary.ts";
 // YALNIZ TİP alınır; çalışma zamanında hiçbir bağ kurulmaz ve modül SAF kalır
 // (yol-dekor.ts aynı deseni taşır). Simge çizelgesi vscode kabuğunu içeri alır,
 // bu yüzden ondan yalnız ad kümelerinin TİPİ ödünç alınabilir.
@@ -204,7 +204,7 @@ export function yuzeyeAyir(kayitlar: readonly YuzeyKaydi[]): YuzeyDagilimi {
  * yerinde kalır; öteki tanıların hiçbiri odağı aşmaz.
  */
 export function problemsYayini<T extends { readonly code?: unknown }>(tanilar: readonly T[], odakta: boolean): T[] {
-  return odakta ? [...tanilar] : tanilar.filter((t) => t.code === SOZ_DIZIM_KODU);
+  return odakta ? [...tanilar] : tanilar.filter((t) => canonicalOf(String(t.code), "diagnostic") === SOZ_DIZIM_KODU);
 }
 
 /**
