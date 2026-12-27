@@ -32,6 +32,7 @@ import { belirtecle } from "../../cekirdek/src/belirtec.ts";
 import { dogrula } from "../../cekirdek/src/dogrulayici.ts";
 import { siniflamaYukle } from "../../cekirdek/src/siniflama.ts";
 import type { Program } from "../../cekirdek/src/sozdizim.ts";
+import { ONCEKI_TANI_METINLERI_EN } from "../../cekirdek/src/tani-metinleri.ts";
 import type { Tani } from "../../cekirdek/src/tani.ts";
 import {
   BANT_DUZEYI, SINYAL_BANTLARI, KayitDefteri, duzeyBandi, kanonMaddeleri, kanonTaniHaritasi, ortakCumleler, sinyalModeli,
@@ -217,6 +218,17 @@ test("PNL-A28 · türe göre toplama: çoktan aza ve eşitlikte kimlik sırası;
   // Kayıtların yalnız bir kısmında geçen cümle ortak değildir.
   assert.deepEqual(ortakCumleler(["Sil. Kaydet.", "Sil.", "Taşı. Kaydet."]), []);
   assert.deepEqual(ortakCumleler(["Önce kapat. Örnek: `durum: tamamlandı` yap.", "Önce kapat. Örnek: `durum: beklemede` yap."]), ["Önce kapat."]);
+});
+
+test("English group heading of the references that cannot be checked: no sentence torn from its context, only the count", () => {
+  const text = ONCEKI_TANI_METINLERI_EN["kırık-referans"]!;
+  const girdi = ["X/ADM-A", "X/ADM-B", "Y/ADM-A"].map((hedef, i) => kayit({
+    kod: "kırık-referans", duzey: "uyarı", satir: i + 1, sutun: 1,
+    mesaj: text.mesaj({ kusur: "ad-alanı-ölçülemez", kenar: "bağımlı", hedef, adAlani: hedef[0] }),
+  } as Tani, "/p/a.sar"));
+  const [tur] = sinyalModeli(girdi, "P", bagsiz).bantlar.find((b) => b.bant === "dikkat")!.projeler[0]!.turler;
+  assert.equal(tur!.satirlar.length, 3);
+  assert.equal(tur!.ortakAnlam, undefined);
 });
 
 test("PNL-A09 · kanon maddesi: sicilin kural bağı ve kanonun tanı: kenarlarından okunur; bağı olmayan tanıda madde uydurulmaz", () => {

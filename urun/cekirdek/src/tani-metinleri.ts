@@ -1164,8 +1164,8 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
     mesaj: (p) => {
       const folder = a(p, "yer") === "klasör", what = `The ${folder ? "folder" : "file"} "${a(p, "yol")}"`;
       return a(p, "tür") === "eğitim"
-        ? `${what} is marked as training material (@${a(p, "etiket")}@_). Sarmal checks it, but does not count it as work of the project.`
-        : `${what} is archived (@${a(p, "etiket")}@_). Sarmal does not read it and does not count it anywhere.`;
+        ? `${what} is marked as training material (@${a(p, "etiket")}@_). Sarmal checks training material, but does not count it as work of the project.`
+        : `${what} is archived (@${a(p, "etiket")}@_). Sarmal does not read archived files and does not count them anywhere.`;
     },
     oneri: (p) => `To use the ${a(p, "yer") === "klasör" ? "folder" : "file"} again, remove the mark from its name. Do not use the mark to hide a finding. Example: \`git mv "${a(p, "yol")}" "${a(p, "canlı")}"\`.`,
   },
@@ -1176,7 +1176,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
         : kaynak === "dosya" ? ` since ${a(p, "tarih")}, the day the ${folder ? "folder" : "file"} was renamed` : "";
       return `The ${folder ? "folder" : "file"} "${a(p, "yol")}" was put off for later (@${a(p, "etiket")}@_). ` +
         (since ? `It has been waiting for ${count(s(p, "gün"), "day", "days")}${since}.` : "Its waiting time is not known, because neither Git nor the file system gives a date.") +
-        ` Sarmal does not read it until then.`;
+        ` Sarmal reads nothing that carries this mark.`;
     },
     oneri: (p) => `To continue the work, remove the mark from the name. If the work was dropped, use the archive mark instead. Example: \`git mv "${a(p, "yol")}" "${a(p, "canlı")}"\`.`,
   },
@@ -1188,7 +1188,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
         case "mühür-sonrası-büyük-harf": return `${what} has a valid mark, but capital letters after it. The rest of the name is written in lower case.`;
         default: return folder || a(p, "kusur") === "bozuk-biçim"
           ? `${what} looks like a mark but is not one. A mark stands at the start of the name: \`@TAG@_\`. Known marks: ${a(p, "küme")}. ${read}`
-          : `${what} has capital letters. In a file name they are kept for marks such as \`@TAG@_\`.`;
+          : `${what} has capital letters. In a file name, capital letters are kept for marks such as \`@TAG@_\`.`;
       }
     },
     oneri: (p) => a(p, "yer") === "klasör"
@@ -1201,7 +1201,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
     oneri: (p) => `Write the real value. If you do not know it yet, open a Hatırlatıcı for it. Example: \`Profil( kod: ${a(p, "kimlik")}, ad: "Sample Bakery", ne: "A neighborhood bakery.", sektör: "food", şehir: "Ankara" )\``,
   },
   "profil-kişisel-veri": {
-    mesaj: (p) => `Profil "${a(p, "kimlik")}": the field "${a(p, "alan")}" contains personal data (${d(p, "türler").join(", ")}). A Profil describes people only by how they are addressed, their role and their responsibility. The value is not repeated here.`,
+    mesaj: (p) => `Profil "${a(p, "kimlik")}": the field "${a(p, "alan")}" contains personal data (${d(p, "türler").join(", ")}). The value is not repeated here. A Profil describes people only by how they are addressed, their role and their responsibility.`,
     oneri: () => 'Remove the value. Keep contact details outside version control. Example: `kişiler: [ { hitap: "Ms", rol: "contact", sorumluluk: "approval" } ]`',
   },
   "profil-çift": {
@@ -1211,8 +1211,8 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   // ── Workspace floors and logo (MIM-3.2 · PNL-A31) ───────────────────────
   "geçersiz-kat": {
     mesaj: (p) => a(p, "neden") === "iç-içe"
-      ? `Kitaplık "${a(p, "kimlik")}" is on floor ${a(p, "kat")}, but it stands inside Kitaplık "${a(p, "üst")}", which is on floor ${a(p, "üstKat")}. The panel shows it on the floor of its parent.`
-      : `Kitaplık "${a(p, "kimlik")}" has the floor ${a(p, "kat")}. Floors start at 1; the panel shows this Kitaplık without a floor.`,
+      ? `Kitaplık "${a(p, "kimlik")}" is on floor ${a(p, "kat")}, but it stands inside Kitaplık "${a(p, "üst")}", which is on floor ${a(p, "üstKat")}. The panel shows a nested Kitaplık on the floor of its parent.`
+      : `Kitaplık "${a(p, "kimlik")}" has the floor ${a(p, "kat")}. Floors start at 1; with any other value the panel shows no floor.`,
     oneri: (p) => a(p, "neden") === "iç-içe"
       ? `Remove the \`kat:\` line of the inner Kitaplık. If it belongs on another floor, move it out of the outer one. Example: \`Kitaplık( kod: KTP-OFFICE, yol: "office/", kat: 2 ) { Kitaplık( kod: ${a(p, "kimlik")}, yol: "team/" ) }\``
       : `Write a whole number from 1, or remove the line. Example: \`Kitaplık( kod: ${a(p, "kimlik")}, yol: "management/", kat: 1 )\``,
@@ -1257,7 +1257,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   },
   // ── Phase order and Blok structure (MIM-1.2 · MIM-1.3 · MIM-1.6 · KPS-SIR-A01) ──
   "ters-faz-bağımlılığı": {
-    mesaj: (p) => `"${a(p, "kimlik")}" has the edge \`${a(p, "kenar")}: ${a(p, "hedef")}\`, but "${a(p, "oncul")}" is in the later Faz "${a(p, "onculFazi")}" and the work that needs it is in the earlier Faz "${a(p, "ardilFazi")}". Work cannot wait for a later Faz, so the order ignores this edge.${b(p, "tarihsel") ? " Both ends are finished; this is only a note about the past." : ""}`,
+    mesaj: (p) => `"${a(p, "kimlik")}" has the edge \`${a(p, "kenar")}: ${a(p, "hedef")}\`, but "${a(p, "oncul")}" is in the later Faz "${a(p, "onculFazi")}" and the work that needs it is in the earlier Faz "${a(p, "ardilFazi")}". Work cannot wait for a later Faz, so the order ignores this edge.${b(p, "tarihsel") ? " Both ends of the edge are finished; this is only a note about the past." : ""}`,
     oneri: (p) => `Move the waiting work into the later Faz, or remove the edge if it is not real. Example: move its Blok into \`Faz( kod: ${a(p, "onculFazi")} ) { … }\` and keep \`bağımlı: [ ${a(p, "oncul")} ]\`.`,
   },
   "erken-faz-işi": {
@@ -1265,7 +1265,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
     oneri: (p) => `Finish the earlier Faz first, or move the Blok into it if the work belongs there. Example: set the started Adım back to \`durum: beklemede\`, or move its Blok into \`Faz( kod: ${a(p, "onceki")} ) { … }\`.`,
   },
   "yabancı-faz-bağı": {
-    mesaj: (p) => `Blok "${a(p, "kimlik")}" is tied to a Faz of another Proje (\`mevsim: ${a(p, "mevsim")}\` in "${a(p, "proje")}")${a(p, "kendi") ? `, but it belongs to "${a(p, "kendi")}"` : ""}. ${a(p, "acik") === "0" ? "Its work is finished; this is only a note about the past." : `The order of that Proje cannot guide ${count(s(p, "acik"), "open Adım", "open Adım nodes")} of this Blok.`}`,
+    mesaj: (p) => `Blok "${a(p, "kimlik")}" is tied to a Faz of another Proje (\`mevsim: ${a(p, "mevsim")}\` in "${a(p, "proje")}")${a(p, "kendi") ? `, but it belongs to "${a(p, "kendi")}"` : ""}. ${a(p, "acik") === "0" ? "The work of the Blok is finished; this is only a note about the past." : `The order of that Proje cannot guide ${count(s(p, "acik"), "open Adım", "open Adım nodes")} of this Blok.`}`,
     oneri: (p) => `Move the Blok with its body into a Faz of its own Proje. Example: \`Faz( kod: FAZ-OWN ) { Blok( kod: ${a(p, "kimlik")} ) { … } }\`.`,
   },
   "katmansız-blok": {
@@ -1340,7 +1340,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
     oneri: () => `Put it into a Proje. Example: \`ÇalışmaAlanı( kod: CAL-MAIN ) { Proje( kod: PRJ-MAIN, rejim: katı ) { Faz( kod: FAZ-FIRST ) { … } } }\`.`,
   },
   "çok-teknolojili-katman": {
-    mesaj: (p) => `Katman "${a(p, "kimlik")}" uses more than one Teknoloji (${a(p, "hedefler")}). A Katman has exactly one.`,
+    mesaj: (p) => `Katman "${a(p, "kimlik")}" uses more than one Teknoloji (${a(p, "hedefler")}). A Katman has exactly one Teknoloji.`,
     oneri: (p) => `Make one Katman per Teknoloji. Example: \`Katman( kod: ${a(p, "kimlik")}-FRONTEND, ad: "Frontend", kullanır: <first> )\` and \`Katman( kod: ${a(p, "kimlik")}-BACKEND, ad: "Backend", kullanır: <second> )\`.`,
   },
   "adım-atomikliği": {
@@ -1408,11 +1408,11 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
     oneri: () => `Do not skip a level. Example: \`Blok( … ) { Katman( … ) { AltKatman( … ) { Adım( … ) } } }\`.`,
   },
   "yürütme-kenarı-sözleşmesi": {
-    mesaj: (p) => `"${a(p, "kimlik")}" has a wrong \`${a(p, "kenar")}\` edge: ${yc(p, "en")}. This edge connects an Adım with an Adım.`,
+    mesaj: (p) => `"${a(p, "kimlik")}" has a wrong \`${a(p, "kenar")}\` edge: ${yc(p, "en")}. An edge of the execution connects an Adım with an Adım.`,
     oneri: () => `Write it once, from one Adım to the other. Example: \`Adım( kod: ADM-NEXT, bağımlı: [ ADM-FIRST ] )\`; do not write the same pair again with \`besler\`.`,
   },
   "üretim-kökeni-ihlali": {
-    mesaj: (p) => `"${a(p, "kimlik")}" has a wrong \`üretir\` edge: ${yc(p, "en")}. This edge points from an Adım to its result.`,
+    mesaj: (p) => `"${a(p, "kimlik")}" has a wrong \`üretir\` edge: ${yc(p, "en")}. The edge \`üretir\` points from an Adım to its result.`,
     oneri: (p) => `Point it at a result. Example: \`Adım( kod: ${a(p, "kimlik")} ) { üretir: [ Meyve( kod: MYV-SOURCE, tür: Kod, dosya: "src/<file>" ) ] }\`. For the order of the work, use \`bağımlı:\`.`,
   },
   "kullanır-kenarı-ihlali": {
@@ -1436,7 +1436,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
     oneri: (p) => `Write what must be true and the test that shows it. Example: \`Kapı( kod: ${a(p, "kimlik")}, kabul: [ "The check reports 0 errors and 0 warnings." ], kanıt: <test ID> )\`.`,
   },
   "çapraz-proje-ad-alanı": {
-    mesaj: (p) => `"${a(p, "kimlik")}" has the edge \`${a(p, "kenar")}: ${a(p, "hedef")}\`, but that node is in another Proje. An ID without the name of its Proje is searched only in the own one.`,
+    mesaj: (p) => `"${a(p, "kimlik")}" has the edge \`${a(p, "kenar")}: ${a(p, "hedef")}\`, but that node is in another Proje. An ID without the name of its Proje is searched only in the Proje that uses it.`,
     oneri: (p) => `Write the ID of the Proje in front. Example: \`${a(p, "kenar")}: ${a(p, "onerilen", "PRJ-OTHER::" + a(p, "hedef"))}\`.`,
   },
   "auth-omurgası-ihlali": {
@@ -1523,7 +1523,7 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
     oneri: (p) => `Write \`katı\` for a real product, or \`esnek\` for a small or experimental one. Example: \`Proje( kod: ${a(p, "kimlik")}, rejim: katı )\`.`,
   },
   "katı-rejim-altkatman-eksik": {
-    mesaj: (p) => `Katman "${a(p, "kimlik")}" has an Adım directly inside it. With \`rejim: katı\` an AltKatman stands between them.`,
+    mesaj: (p) => `Katman "${a(p, "kimlik")}" has an Adım directly inside it. With \`rejim: katı\` an AltKatman stands between Katman and Adım.`,
     oneri: (p) => `Put the Adım into an AltKatman. Example: \`Katman( kod: ${a(p, "kimlik")} ) { AltKatman( kod: ALT-CODING, ad: "Coding", departman: kodlama ) { Adım( kod: <ID> ) } }\`.`,
   },
   "rejim-geçiş-uyumsuzluğu": {
@@ -2290,11 +2290,11 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: () => "Write `bellek: izole`.",
   },
   "rbac-l6-kalıcı": {
-    mesaj: (p) => `Etmen "${a(p, "etmen")}" has \`yetki: L6\`. This level acts for the owner and is only given for a short time, not to an Etmen permanently.`,
+    mesaj: (p) => `Etmen "${a(p, "etmen")}" has \`yetki: L6\`. The level L6 acts for the owner and is only given for a short time, not to an Etmen permanently.`,
     oneri: () => "Use L1 to L5.",
   },
   "rbac-apex-tekil": {
-    mesaj: (p) => `The project has ${count(s(p, "sayı"), "Etmen", "Etmen nodes")} at the top. There can be only one.`,
+    mesaj: (p) => `The project has ${count(s(p, "sayı"), "Etmen", "Etmen nodes")} at the top. A project can have only one Etmen there.`,
     oneri: () => "Keep one at the top and give the others `tür: yönetici` or `tür: uzman`.",
   },
   "gateway-izin-biçim": {
@@ -2310,7 +2310,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "katman-uyumsuz": {
     mesaj: (p) => {
-      if (a(p, "kusur") === "niyet-koşullu") return `Kural "${a(p, "kod")}" has \`katman: niyet\` and a \`koşul\`. Nothing checks a rule of this layer, so the condition has no effect.`;
+      if (a(p, "kusur") === "niyet-koşullu") return `Kural "${a(p, "kod")}" has \`katman: niyet\` and a \`koşul\`. Nothing checks a rule with \`katman: niyet\`, so its condition has no effect.`;
       if (a(p, "kusur") === "katmansız") return `Kural "${a(p, "kod")}" has a \`koşul\` but no \`katman\`, so nobody knows who checks it.`;
       return `Kural "${a(p, "kod")}" has an unknown layer: "${a(p, "katman")}".`;
     },
@@ -2330,7 +2330,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   "ebedi-ihlal": {
     mesaj: (p) => {
       if (a(p, "kusur") === "otorite") return `Kural "${a(p, "kod")}" has \`ebedi: evet\` and the authority "${a(p, "otorite")}". Only a rule of the constitution can be immutable.`;
-      if (a(p, "kusur") === "arşiv") return `The immutable rule "${a(p, "kod")}" is in the archived file "${a(p, "yol")}". Sarmal does not read archived files, so the rule would be gone.`;
+      if (a(p, "kusur") === "arşiv") return `The immutable rule "${a(p, "kod")}" is in the archived file "${a(p, "yol")}". Sarmal does not read archived files, so a rule in such a file would be gone.`;
       if (a(p, "kusur") === "silinmiş") return `The immutable rule "${a(p, "kod")}" was removed: it is in the lock file but in no .sar file.`;
       return `The immutable rule "${a(p, "kod")}" was changed: it is not the same as in the lock file.`;
     },
@@ -2426,12 +2426,12 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "çıplak-adımlı-katman": {
     mesaj: (p) => b(p, "özet")
-      ? `${count(s(p, "sayı"), "Katman has its", "Katman nodes have their")} Adım nodes directly inside. We recommend an AltKatman between them. Example: ${a(p, "örnekler")}${s(p, "sayı") > 3 ? " …" : ""}`
-      : "This Katman has its Adım nodes directly inside. We recommend an AltKatman between them.",
+      ? `${count(s(p, "sayı"), "Katman has its", "Katman nodes have their")} Adım nodes directly inside. We recommend an AltKatman between Katman and Adım. Example: ${a(p, "örnekler")}${s(p, "sayı") > 3 ? " …" : ""}`
+      : "This Katman has its Adım nodes directly inside. We recommend an AltKatman between Katman and Adım.",
     oneri: () => "Group the Adım nodes by department, each group in its own AltKatman.",
   },
   "mühür-kırık": {
-    mesaj: (p) => `"çağır ${a(p, "hedef")}" expects the seal ${a(p, "pin")}, but the target now has ${a(p, "güncel")}. The target was changed.`,
+    mesaj: (p) => `The target of "çağır ${a(p, "hedef")}" was changed: the seal written here is ${a(p, "pin")}, but the target now has ${a(p, "güncel")}.`,
     oneri: (p) => `If the change is right, write @mühür:${a(p, "güncel")}. If not, undo the change in the target.`,
   },
   "sahipsiz-belge": {
@@ -2447,7 +2447,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: () => "Start the ID with BLK-, for example BLK-LOGIN, and change it everywhere it is used.",
   },
   "yinelenen-parametre": {
-    mesaj: (p) => `The field "${a(p, "alan")}" is written twice. Sarmal reads the first one and ignores this one.`,
+    mesaj: (p) => `The field "${a(p, "alan")}" is written twice. Sarmal reads the first value of a field and ignores every later one.`,
     oneri: (p) => `Remove one of the two; the first is in line ${a(p, "ilkSatır")}.`,
   },
   "gayrimeşru-geçiş": {
@@ -2484,7 +2484,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: (p) => `Write "${a(p, "onerilen")}".`,
   },
   "kod-ilk-değil": {
-    mesaj: (p) => `In "${a(p, "ad")}" the field \`kod\` is in position ${a(p, "sıra")}. It always comes first.`,
+    mesaj: (p) => `In "${a(p, "ad")}" the field \`kod\` is in position ${a(p, "sıra")}. The field \`kod\` always comes first.`,
     oneri: () => "Move `kod:` to the start of the parentheses.",
   },
   "belge-yanlış-düğüm": {
@@ -2582,7 +2582,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
       const files = `${d(p, "örnekler").join(", ")}${s(p, "artan") > 0 ? ` and ${s(p, "artan")} more` : ""}`;
       return b(p, "kök")
         ? `${count(s(p, "sayı"), "source file lies", "source files lie")} directly in the main folder and ${ekEn(s(p, "sayı"), "is", "are")} not declared in ${a(p, "giriş")} (${files}).`
-        : `${count(s(p, "sayı"), "source file lies", "source files lie")} directly in '${a(p, "yer")}/' (${files}). That folder is a Kitaplık; files belong into a Raf inside it.`;
+        : `${count(s(p, "sayı"), "source file lies", "source files lie")} directly in '${a(p, "yer")}/' (${files}), the folder of a Kitaplık. The files of a Kitaplık belong into a Raf inside it.`;
     },
     oneri: (p) => b(p, "kök")
       ? `Declare a Kitaplık with a Raf in ${a(p, "giriş")} and move the files there, or take them out of the project. Example: \`Kitaplık( kod: KTP-…, yol: "…/", ne: "<what it holds>" ) { Raf( kod: RAF-…, yol: "…/", ne: "<what it holds>" ) }\`.`
@@ -2597,7 +2597,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: (p) => `Move the file to '${a(p, "beklenen")}', or correct the declaration.`,
   },
   "harf-farkı": {
-    mesaj: (p) => `'${a(p, "yol")}' is declared, but the ${diskEn(p, "tür")} on disk is spelled with other capital letters. It works on macOS and fails on Linux.`,
+    mesaj: (p) => `'${a(p, "yol")}' is declared, but the ${diskEn(p, "tür")} on disk is spelled with other capital letters. A path with other capital letters works on macOS and fails on Linux.`,
     oneri: () => "Rename it with `git mv` so that both are the same; macOS may need two steps for that.",
   },
   "kayıp-yapı": {
@@ -2629,7 +2629,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: (p) => `Rename it to ${a(p, "onerilen")} and correct the places that name it.`,
   },
   "kenar-metin": {
-    mesaj: (p) => `\`${a(p, "kenar")}\` needs an ID, but a text was found: "${a(p, "metin", "")}". No connection is made.`,
+    mesaj: (p) => `\`${a(p, "kenar")}\` needs an ID, but a text was found: "${a(p, "metin", "")}". Sarmal cannot connect a node to a text.`,
     oneri: (p) => a(p, "kusur") === "kapsayıcı-alan"
       ? `Write \`${a(p, "kenar")}: [ <ID> ]\`, and move an explanation to \`sınır\` or \`görev\`. If the target does not exist yet, declare it first, for example \`Kod( kod: KOD-X, dosya: "path/to/file.ts", ne: "🍎 …" )\`. More: \`sarmal teach uretir-kenari\`.`
       : `Write the ID without quotation marks (\`${a(p, "kenar")}: ${a(p, "onerilenHedef")}\`), and move an explanation to \`sınır\` or \`görev\`. For a file, declare it first: \`Kod( kod: KOD-X, dosya: "path/to/file.ts", ne: "🍎 …" )\`, then \`${a(p, "kenar")}: [ KOD-X ]\`. More: \`sarmal teach uretir-kenari\`.`,
@@ -2642,7 +2642,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
         case "ileri-bağlama": return `The target of 'hatırlat: ${a(p, "hedef")}' does not exist yet.`;
         case "çağır": return `'çağır ${a(p, "hedef")}' was not found: no .sar file defines this ID.`;
         case "ad-alanı-kırık": return `'${written}' was not found: '${a(p, "adAlani")}' was read, but it does not define this ID.`;
-        case "ad-alanı-ölçülemez": return `'${written}' could not be checked from here: '${a(p, "adAlani")}' is neither part of this check nor declared in the workspace. It does not count as broken.`;
+        case "ad-alanı-ölçülemez": return `'${written}' could not be checked from here: '${a(p, "adAlani")}' is neither part of this check nor declared in the workspace, so it is not counted as broken.`;
         default: return `'${a(p, "kenar")}: ${a(p, "hedef")}' was not found: no .sar file defines this ID.`;
       }
     },
@@ -2666,7 +2666,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: () => "Write the ID of the decision that replaced it, or remove `durum: revize`.",
   },
   "halef-döngü": {
-    mesaj: (p) => `The decisions replace each other in a circle, starting at Karar "${a(p, "kod")}": ${d(p, "zincir").join(", ")}. Nobody can tell which one is valid.`,
+    mesaj: (p) => `The decisions replace each other in a circle, starting at Karar "${a(p, "kod")}": ${d(p, "zincir").join(", ")}. In a circle of decisions nobody can tell which one is valid.`,
     oneri: () => "The last one must be valid: remove its `halef` and give it another status than `revize`.",
   },
   "yinelenen-kod": {
@@ -2699,8 +2699,8 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "tek-çocuk-kapsayıcı": {
     mesaj: (p) => a(p, "kusur") === "tek-katman"
-      ? "This Faz has a Katman directly inside. A Blok stands between them."
-      : "This Faz has only one Blok. That is allowed; it is only worth a look whether something is missing.",
+      ? "This Faz has a Katman directly inside. A Blok stands between Faz and Katman."
+      : "This Faz has only one Blok. One child is allowed; it is only worth a look whether something is missing.",
     oneri: (p) => a(p, "kusur") === "tek-katman"
       ? "Put the Katman into a Blok. Example: `Faz( kod: FAZ-… ) { Blok( kod: BLK-… ) { Katman( kod: KAT-… ) { … } } }`."
       : "If there is more work in this period, add it as another Blok. If not, leave it as it is.",
@@ -2754,7 +2754,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: () => `If the work has started, remove \`planlanmamış\`. If not, set the Adım back to \`beklemede\`. ${STATUS_GATE.en}`,
   },
   "katmansız-adım": {
-    mesaj: (p) => `Adım "${a(p, "adım")}" stands directly in the Blok "${a(p, "blok")}". A Katman stands between them.`,
+    mesaj: (p) => `Adım "${a(p, "adım")}" stands directly in the Blok "${a(p, "blok")}". A Katman stands between Blok and Adım.`,
     oneri: () => "Put the Adım into a Katman: `Blok( … ) { Katman( … ) { Adım( … ) } }`.",
   },
   "yetim-meyve": {
@@ -2782,11 +2782,11 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: (p) => `Write \`referans: [ ${a(p, "kod")} ]\` on the Adım or Blok that does it. If it has to wait, write \`uygulama: ertelendi\` and \`ertelemeGerekçesi: "<reason>"\`.`,
   },
   "diakritik-kayıp": {
-    mesaj: (p) => `The field '${a(p, "ad")}' is missing a Turkish letter; it is spelled '${a(p, "dogru")}'. Sarmal does not read its value like this.`,
+    mesaj: (p) => `The field '${a(p, "ad")}' is missing a Turkish letter; it is spelled '${a(p, "dogru")}'. Sarmal does not read the value of a field with a misspelled name.`,
     oneri: (p) => `Write '${a(p, "dogru")}:'.`,
   },
   "normalizasyon-uyumsuz": {
-    mesaj: () => "This file stores accented letters in two parts (Unicode NFD). Sarmal reads it, but a search in other tools does not find these words.",
+    mesaj: () => "This file stores accented letters in two parts (Unicode NFD). Sarmal reads such letters, but a search in other tools does not find the words that contain them.",
     oneri: () => "Save the file as Unicode NFC. The other form often comes from copying text on macOS.",
   },
   "beceri-drift": {
@@ -2809,7 +2809,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     },
   },
   "günsüz-tarih": {
-    mesaj: (p) => `🗓️ \`hedefTarih\` of "${a(p, "kod")}" is a month: "${a(p, "ayTarihi")}". Sarmal counts until the last day of it (${a(p, "vade")}).`,
+    mesaj: (p) => `🗓️ \`hedefTarih\` of "${a(p, "kod")}" is a month: "${a(p, "ayTarihi")}". Sarmal counts until the last day of the month (${a(p, "vade")}).`,
     oneri: (p) => `You can add the day: \`hedefTarih: "${a(p, "ayTarihi")}-DD"\`. A month alone is also fine.`,
   },
 };

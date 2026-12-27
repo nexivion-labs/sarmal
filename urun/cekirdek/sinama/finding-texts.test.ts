@@ -15,7 +15,7 @@ const FLAGS = ["özet", "kök", "önyüz", "tarihsel", "klasor", "fazAltında"];
 const KINDS = new Set(Object.keys(M.KUSUR_YAN_CUMLELERI));
 
 /** Bütün İngilizce metinler, sayılar `n` iken. / All English texts with every number set to `n`. */
-function texts(n: number): Array<readonly [string, string]> {
+function texts(n: number, faces: ReadonlyArray<"mesaj" | "oneri"> = ["mesaj", "oneri"]): Array<readonly [string, string]> {
   const out: Array<readonly [string, string]> = [];
   const source = (branch: Record<string, unknown>) => new Proxy(branch, { get: (given, key) => {
     const name = String(key);
@@ -26,7 +26,7 @@ function texts(n: number): Array<readonly [string, string]> {
   const cases = [{}, ...FLAGS.map((flag) => ({ [flag]: true })), ...[...KINDS, "sıra", "ad", "çelişki", "daraltmıyor", "otorite", "arşiv", "silinmiş", "biçim", "mod", "kanıtsız", "tek-katman", "girişsiz-dizin"].map((kusur) => ({ kusur }))];
   const catalogues = { new: M.TANI_METINLERI_EN, old: M.ONCEKI_TANI_METINLERI_EN, root: M.KOK_YUZEYI_METINLERI_EN };
   for (const [name, catalogue] of Object.entries(catalogues)) for (const [id, text] of Object.entries(catalogue)) for (const branch of cases) {
-    for (const face of [text.mesaj, text.oneri]) { const said = face?.(source(branch)); if (said) out.push([`${name}:${id}`, nameAsInFile(said, "en", "en")]); }
+    for (const face of faces) { const said = text[face]?.(source(branch)); if (said) out.push([`${name}:${id}`, nameAsInFile(said, "en", "en")]); }
   }
   for (const [id, text] of Object.entries(M.ORTAK_TANI_METINLERI_EN)) out.push([id, nameAsInFile(text(source({ toplam: n + 3, sınır: 3 })), "en", "en")]);
   return out;
@@ -55,4 +55,15 @@ test("English findings: no inner history, no word-for-word translation, American
   const BANNED = /\b(?:MIM|DIL|TIP|ORK|FEL|YUZ|HZL|OGR)-[\dB][\w.]*\)|K-nn|K-XX|HZL-|\bchef\b|\bcone\b|ownerless|fall silent|on track|\bETERNAL\b|\b[Ee]ternal\b|enforcement regime|\bregime\b|bottom|catalogue|neighbourhood|judgement|[Ss]ynchronise|\baudit(?:s|ing)?\b(?! ID)|<directory>|[Ff]ront-?[ ]?[Ee]nd\b(?<!Frontend|frontend|FRONTEND)|[Bb]ack[- ][Ee]nd|must be UNIQUE|cannot lie|\bborn\b|The old system|YOU SPECIFIED|tani-sicili/u;
   const found = [...new Set(texts(2).filter(([id]) => id !== "new:ilgili-önek-geçersiz").flatMap(([id, text]) => { const hit = BANNED.exec(text); return hit ? [`${id}: ${hit[0]} — ${text.slice(Math.max(0, hit.index - 40), hit.index + 40)}`] : []; }))];
   assert.deepEqual(found, []);
+});
+
+test("the last sentence of a message has a meaning alone, because the Signals tab lifts it into the heading of the group", () => {
+  const torn = texts(2, ["mesaj"]).flatMap(([id, text]) => {
+    const sentences = text.split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}`"'(])/u), last = sentences.at(-1)!;
+    return sentences.length > 1 && /^(?:It|Its|They|Their|That|This|These|Those|There)\b|\b(?:between them|until then|the own one)\b|\bexactly one\./u.test(last) ? [`${id}: ${last}`] : [];
+  });
+  assert.deepEqual([...new Set(torn)], []);
+  const unmeasured = M.ONCEKI_TANI_METINLERI_EN["kırık-referans"]!.mesaj({ kusur: "ad-alanı-ölçülemez", kenar: "bağımlı", hedef: "X/ADM-A", adAlani: "X" });
+  assert.match(unmeasured, /, so it is not counted as broken\.$/u);
+  assert.doesNotMatch(unmeasured, /[.!?]\s/u);
 });
