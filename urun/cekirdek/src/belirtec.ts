@@ -14,7 +14,7 @@
 //   içerik olarak korunur (o yollar bu daldan önce yutar).
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { emojiEsle } from "./emoji-yazim.ts";
+import { EMOJI_FIRST_CODE, emojiEsle } from "./emoji-yazim.ts";
 
 /** Bir belirtecin türü (söz dizimindeki en küçük anlamlı parça). */
 export type BelirtecTuru =
@@ -66,6 +66,46 @@ export class SozDizimHatasi extends Error {
 const AD_BAS = /[\p{L}_]/u;
 const AD_IC = /[\p{L}\p{N}_]/u;
 const RAKAM = /[0-9]/;
+
+// ⚡ Bir harfin ad içindeki yeri hiç değişmez; her kod birimi düzenli ifadeye bir kez sorulur.
+// ⚡ What a letter may be in a name never changes; every code unit asks the regular expression once.
+const STARTS_NAME = 1, INSIDE_NAME = 2, NOT_IN_NAME = 3;
+const NAME_PLACE = new Uint8Array(0x10000);   // 0: henüz sorulmadı / not asked yet
+function namePlace(code: number): number {
+  const known = NAME_PLACE[code];
+  if (known !== 0) return known;
+  const c = String.fromCharCode(code);
+  return NAME_PLACE[code] = AD_BAS.test(c) ? STARTS_NAME : AD_IC.test(c) ? INSIDE_NAME : NOT_IN_NAME;
+}
+
+/** `start` konumunda başlayan adın bittiği yer. / Where the name that starts at `start` ends. */
+function nameEnd(source: string, start: number): number {
+  const length = source.length, isDigit = (at: number): boolean => { const code = source.charCodeAt(at); return code >= 48 && code <= 57; };
+  let i = start + 1;
+  let dots = 0;
+  let namespaceRead = false;
+  while (i < length) {
+    const code = source.charCodeAt(i);
+    if (namePlace(code) !== NOT_IN_NAME) { i++; continue; }
+    // tire yalnızca iki sözcük-parçası arasında yutulur (KOD birleşimi)
+    if (code === 45 && i + 1 < length && namePlace(source.charCodeAt(i + 1)) !== NOT_IN_NAME) { i++; continue; }
+    // ORK-4 çapraz-proje ad alanı (KPS-ADA-A01): `::` iki kimlik parçası
+    // ARASINDA bir kez yutulur ve `PRJ-A::KOD-X` TEK ad belirteci olur;
+    // ayrıştırıcı onu bedelsiz olarak tek bir KOD değeri sayar ve liste
+    // içindeki ad alanlı kodlar hata üretmez. Ayraç yalnız iki yanı da
+    // kimlik olan yerde yutulur, dolayısıyla `ad: değer` yazımının tek
+    // iki noktası bu daldan etkilenmez. İkinci bir ayraç yutulmaz: ORK-4
+    // tek kademeli ad alanı tanımlar ve `A::B::C` bugün geçersizdir.
+    if (code === 58 && !namespaceRead && source.charCodeAt(i + 1) === 58
+        && i + 2 < length && namePlace(source.charCodeAt(i + 2)) === STARTS_NAME) {
+      namespaceRead = true; i += 2; continue;
+    }
+    // nokta yalnızca ardından rakam gelirse yutulur (Karar D — madde kodu hiyerarşisi)
+    if (code === 46 && dots < 2 && isDigit(i + 1)) { dots++; i++; continue; }
+    break;
+  }
+  return i;
+}
 
 // Tek karakterli imler.
 const TEKLI: Record<string, BelirtecTuru> = {
@@ -131,85 +171,93 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
   // NFD "Sözleşme" ≠ NFC "Sözleşme" string-eşitlikte → sahte bilinmeyen-tip.
   // Tüm boru hattı tek biçimde (NFC) çalışsın diye giriş sınırında düzeltilir.
   kaynak = kaynak.normalize("NFC");
+  const length = kaynak.length;
   let i = 0;
   let satir = 1;
-  let sutun = 1;
 
-  const ilerle = (n = 1): void => {
-    for (let k = 0; k < n; k++) {
-      if (kaynak[i] === "\n") { satir++; sutun = 1; }
-      else { sutun++; }
+  // ⚡ PRF-MK-A04 · dilimleme: konum karakter karakter sayılmaz. Sütun satır başına uzaklıktır; sıradaki satır sonu ve
+  // sıradaki kaçış birer kez aranır, bu yüzden tek satırlık büyük dosyada da süre dosyanın boyuyla artar.
+  // ⚡ The position is not counted character by character. The column is the distance to the start of the line; the next
+  // line end and the next escape are searched once each, so the time grows with the size of a one-line file too.
+  const find = (mark: string, from: number): number => { const k = kaynak.indexOf(mark, from); return k < 0 ? length : k; };
+  let lineStart = 0;
+  let lineEnd = find("\n", 0);
+  let nextEscape = find("\\", 0);
+  const moveTo = (target: number): void => {
+    while (lineEnd < target) { satir++; lineStart = lineEnd + 1; lineEnd = find("\n", lineStart); }
+    i = target;
+  };
+  const ilerle = (n = 1): void => moveTo(Math.min(i + n, length));
+
+  // ⚡ Belirteçlerin çoğu ad, im ya da kaçışsız dizgidir; onları bu küçük döngü okur ve başka her şeyde durur.
+  // ⚡ Most tokens are a name, a sign or a text without an escape; this small loop reads them and stops at anything else.
+  const readCommon = (): void => {
+    while (i < length) {
+      const code = kaynak.charCodeAt(i);
+      if (code === 32 || code === 9 || code === 13) { i++; continue; }
+      if (code === 10) { moveTo(i + 1); continue; }
+      const sutun = i - lineStart + 1;
+      if (code < EMOJI_FIRST_CODE && namePlace(code) === STARTS_NAME) {
+        const end = nameEnd(kaynak, i);
+        belirtecler.push({ tur: "ad", deger: kaynak.slice(i, end), satir, sutun });
+        i = end;   // ad satır sonu taşımaz / a name holds no line end
+        continue;
+      }
+      if (code === 34) {
+        const kapanis = kaynak.indexOf('"', i + 1);
+        if (nextEscape <= i) nextEscape = find("\\", i + 1);
+        if (kapanis < 0 || nextEscape < kapanis || (kapanis === i + 1 && kaynak.charCodeAt(i + 2) === 34)) return;
+        belirtecler.push({ tur: "metin", deger: kaynak.slice(i + 1, kapanis), satir, sutun });
+        moveTo(kapanis + 1);
+        continue;
+      }
+      const im = TEKLI[kaynak[i]];
+      if (!im) return;
+      belirtecler.push({ tur: im, deger: kaynak[i], satir, sutun });
       i++;
     }
   };
-  // ⚡ PRF-MK-A04 · toplu ilerleme: `ilerle(n)` ile birebir aynı satır ve sütun
-  // sonucunu verir, fakat karakter döngüsü yerine dilimdeki yeni satırları sayar.
-  // Yalnız dilimleme yolunda kullanılır; tek karakterlik adımlar `ilerle` ile kalır.
-  const atla = (n: number): void => {
-    if (n <= 0) return;
-    const dilim = kaynak.slice(i, i + n);
-    const sonYeniSatir = dilim.lastIndexOf("\n");
-    if (sonYeniSatir < 0) { sutun += n; }
-    else {
-      let yeniSatir = 0;
-      for (let k = dilim.indexOf("\n"); k >= 0; k = dilim.indexOf("\n", k + 1)) yeniSatir++;
-      satir += yeniSatir;
-      sutun = 1 + (n - sonYeniSatir - 1);
-    }
-    i += n;
-  };
 
-  while (i < kaynak.length) {
+  for (readCommon(); i < length; readCommon()) {
     const c = kaynak[i];
-
-    // boşluk / satır sonu
-    if (c === " " || c === "\t" || c === "\r" || c === "\n") { ilerle(); continue; }
+    const bsSatir = satir;
+    const bsSutun = i - lineStart + 1;
 
     // /// belge-yorumu (DIL-2.2): satırın kalanı BELGE içeriğidir — yorum gibi
     // atılmaz; ayrıştırıcı altındaki widget'ın `belge` alanına bağlar.
     if (c === "/" && kaynak[i + 1] === "/" && kaynak[i + 2] === "/") {
-      const bsS = satir, bsSu = sutun;
       ilerle(3);
       if (kaynak[i] === " ") ilerle(); // tek baş boşluk düşer ("/// metin")
-      // ⚡ PRF-MK-A04 · dilimleme: satır sonu indeksle bulunur, içerik tek dilimde alınır.
-      const satirSonu = kaynak.indexOf("\n", i);
-      const icerik = kaynak.slice(i, satirSonu < 0 ? kaynak.length : satirSonu);
-      atla(icerik.length);
-      belirtecler.push({ tur: "belge", deger: icerik.replace(/[ \t]+$/, ""), satir: bsS, sutun: bsSu });
+      const icerik = kaynak.slice(i, lineEnd);
+      i = lineEnd;
+      belirtecler.push({ tur: "belge", deger: icerik.replace(/[ \t]+$/, ""), satir: bsSatir, sutun: bsSutun });
       continue;
     }
 
     // satır yorumu: // ... satır sonuna kadar (DIL-1.4)
     if (c === "/" && kaynak[i + 1] === "/") {
-      while (i < kaynak.length && kaynak[i] !== "\n") ilerle();
+      i = lineEnd;
       continue;
     }
 
     // blok yorumu: /* ... */ (DIL-1.4; satır-içi ve çok-satırlı; iç içe değil)
     if (c === "/" && kaynak[i + 1] === "*") {
-      const yorumSatir = satir;
-      const yorumSutun = sutun;
-      ilerle(2); // /*
-      while (i < kaynak.length && !(kaynak[i] === "*" && kaynak[i + 1] === "/")) ilerle();
-      if (i >= kaynak.length) {
+      const kapanis = kaynak.indexOf("*/", i + 2);
+      if (kapanis < 0) {
         throw new SozDizimHatasi(
-          "Kapanmamış blok yorum — */ eksik.", yorumSatir, yorumSutun,
+          "Kapanmamış blok yorum — */ eksik.", bsSatir, bsSutun,
           "Unclosed block comment — missing */.",
         );
       }
-      ilerle(2); // */
+      moveTo(kapanis + 2);
       continue;
     }
-
-    const bsSatir = satir;
-    const bsSutun = sutun;
 
     // -->| belge bloğu (DIL-2) — |<-- görülene dek HAM yutulur: markdown,
     // XML bölüm tag'leri, ASCII şekiller (içlerindeki | ve ] serbest — DIL-2.2
     // şekil-muhafazası bu yüzden tek | ile kapanmaz, ayna |<-- ile kapanır).
     // /// ile aynı "belge" belirtecini üretir → ayrıştırıcı bedava bağlar.
     if (c === "-" && kaynak[i + 1] === "-" && kaynak[i + 2] === ">" && kaynak[i + 3] === "|") {
-      const bsS = satir, bsSu = sutun;
       ilerle(4); // -->|
       // ⚡ PRF-MK-A04 · dilimleme: kapanış İLK geçtiği yerde aranır (eski döngüyle aynı
       // sözleşme), içerik tek dilimde alınır, konum toplu ilerlemeyle taşınır. Kapanış
@@ -217,14 +265,13 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
       const kapanis = kaynak.indexOf("|<--", i);
       if (kapanis < 0) {
         throw new SozDizimHatasi(
-          "Kapanmamış belge bloğu — kapanış |<-- eksik.", bsS, bsSu,
+          "Kapanmamış belge bloğu — kapanış |<-- eksik.", bsSatir, bsSutun,
           "Unclosed document block — missing closing |<--.",
         );
       }
       const ham = kaynak.slice(i, kapanis);
-      atla(ham.length);
-      ilerle(4); // |<--
-      belirtecler.push({ tur: "belge", deger: blokKirp(ham), satir: bsS, sutun: bsSu });
+      moveTo(kapanis + 4); // |<--
+      belirtecler.push({ tur: "belge", deger: blokKirp(ham), satir: bsSatir, sutun: bsSutun });
       continue;
     }
 
@@ -309,14 +356,6 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
       continue;
     }
 
-    // tek karakterli imler
-    const im = TEKLI[c];
-    if (im) {
-      belirtecler.push({ tur: im, deger: c, satir: bsSatir, sutun: bsSutun });
-      ilerle();
-      continue;
-    }
-
     // """çok-satırlı değer""" (DIL-2.2) — girinti ilk içerik satırına göre kırpılır.
     if (c === '"' && kaynak[i + 1] === '"' && kaynak[i + 2] === '"') {
       ilerle(3);
@@ -329,33 +368,31 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
         );
       }
       const ham = kaynak.slice(i, kapanis);
-      atla(ham.length);
-      ilerle(3);
+      moveTo(kapanis + 3);
       belirtecler.push({ tur: "metin", deger: ucluKirp(ham), satir: bsSatir, sutun: bsSutun });
       continue;
     }
 
-    // dizgi "..."
+    // kaçış taşıyan ya da kapanmamış dizgi "..." (ötekileri `readCommon` okur): metin iki kaçış arasındaki dilimlerden kurulur
     if (c === '"') {
-      ilerle(); // açılış tırnağı
+      let start = i + 1;
+      let kapanis = kaynak.indexOf('"', start);
       let deger = "";
-      while (i < kaynak.length && kaynak[i] !== '"') {
-        if (kaynak[i] === "\\" && i + 1 < kaynak.length) {
-          const s = kaynak[i + 1];
-          deger += s === "n" ? "\n" : s;   // basit kaçış: \" \\ \n
-          ilerle(2);
-        } else {
-          deger += kaynak[i];
-          ilerle();
-        }
+      while (nextEscape < kapanis) {
+        const s = kaynak[nextEscape + 1];
+        deger += kaynak.slice(start, nextEscape) + (s === "n" ? "\n" : s);   // basit kaçış: \" \\ \n
+        start = nextEscape + 2;
+        if (kapanis < start) kapanis = kaynak.indexOf('"', start);
+        nextEscape = find("\\", start);
       }
-      if (i >= kaynak.length) {
+      if (kapanis < 0) {
         throw new SozDizimHatasi(
           'Kapanmamış dizgi — " eksik.', bsSatir, bsSutun,
           'Unclosed string — missing ".',
         );
       }
-      ilerle(); // kapanış tırnağı
+      deger += kaynak.slice(start, kapanis);
+      moveTo(kapanis + 1);
       belirtecler.push({ tur: "metin", deger, satir: bsSatir, sutun: bsSutun });
       continue;
     }
@@ -389,34 +426,9 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
     // gelirse ve en çok iki derinlik yutulur; alan erişimi (düğüm.alan) noktadan
     // sonra harf, cümle sonu boşluk aldığı için ayrık kalır.
     if (AD_BAS.test(c)) {
-      let ham = "";
-      let noktaDerinligi = 0;
-      let adAlaniYutuldu = false;
-      while (i < kaynak.length) {
-        const ch = kaynak[i];
-        if (AD_IC.test(ch)) { ham += ch; ilerle(); continue; }
-        // tire yalnızca iki sözcük-parçası arasında yutulur (KOD birleşimi)
-        if (ch === "-" && i + 1 < kaynak.length && AD_IC.test(kaynak[i + 1])) {
-          ham += ch; ilerle(); continue;
-        }
-        // ORK-4 çapraz-proje ad alanı (KPS-ADA-A01): `::` iki kimlik parçası
-        // ARASINDA bir kez yutulur ve `PRJ-A::KOD-X` TEK ad belirteci olur;
-        // ayrıştırıcı onu bedelsiz olarak tek bir KOD değeri sayar ve liste
-        // içindeki ad alanlı kodlar hata üretmez. Ayraç yalnız iki yanı da
-        // kimlik olan yerde yutulur, dolayısıyla `ad: değer` yazımının tek
-        // iki noktası bu daldan etkilenmez. İkinci bir ayraç yutulmaz: ORK-4
-        // tek kademeli ad alanı tanımlar ve `A::B::C` bugün geçersizdir.
-        if (ch === ":" && !adAlaniYutuldu && kaynak[i + 1] === ":"
-            && i + 2 < kaynak.length && AD_BAS.test(kaynak[i + 2])) {
-          ham += "::"; adAlaniYutuldu = true; ilerle(2); continue;
-        }
-        // nokta yalnızca ardından rakam gelirse yutulur (Karar D — madde kodu hiyerarşisi)
-        if (ch === "." && noktaDerinligi < 2 && i + 1 < kaynak.length && RAKAM.test(kaynak[i + 1])) {
-          ham += ch; noktaDerinligi += 1; ilerle(); continue;
-        }
-        break;
-      }
-      belirtecler.push({ tur: "ad", deger: ham, satir: bsSatir, sutun: bsSutun });
+      const end = nameEnd(kaynak, i);
+      belirtecler.push({ tur: "ad", deger: kaynak.slice(i, end), satir: bsSatir, sutun: bsSutun });
+      i = end;
       continue;
     }
 
@@ -428,7 +440,7 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
     );
   }
 
-  belirtecler.push({ tur: "dosyaSonu", deger: "", satir, sutun });
+  belirtecler.push({ tur: "dosyaSonu", deger: "", satir, sutun: i - lineStart + 1 });
   return belirtecler;
 }
 
@@ -445,10 +457,9 @@ function belirtecOku(kaynak: string, belirtecler: Belirtec[]): Belirtec[] {
  *   • girinti KIRPILMAZ — şekiller/şemalar karakteri karakterine korunur (DIL-2.2)
  */
 function blokKirp(ham: string): string {
-  let satirlar = ham.split("\n");
-  if (satirlar.length > 1 && satirlar[0].trim() === "") satirlar = satirlar.slice(1);
-  if (satirlar.length > 0 && satirlar[satirlar.length - 1].trim() === "") satirlar = satirlar.slice(0, -1);
-  return satirlar.join("\n");
+  const firstEnd = ham.indexOf("\n"), start = firstEnd >= 0 && ham.slice(0, firstEnd).trim() === "" ? firstEnd + 1 : 0;
+  const lastLine = Math.max(ham.lastIndexOf("\n") + 1, start);
+  return ham.slice(lastLine).trim() !== "" ? ham.slice(start) : ham.slice(start, Math.max(lastLine - 1, start));
 }
 
 function ucluKirp(ham: string): string {

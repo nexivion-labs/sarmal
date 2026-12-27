@@ -42,6 +42,29 @@ export interface Word {
 const BOOLEANS: WordPair = { toTr: new Map([["yes", "evet"], ["no", "hayır"]]), toEn: new Map([["evet", "yes"], ["hayır", "no"]]) };
 const CONDITION_WORDS: WordPair = { toTr: new Map([...BOOLEANS.toTr, ["empty", "boş"]]), toEn: new Map([...BOOLEANS.toEn, ["boş", "empty"]]) };
 
+/** Bir sözcüğün çizelgedeki karşılığı: asıl adı ve oy verdiği dil. / What a table says about a word: its canonical name and the language it votes for. */
+interface Known { readonly canonical: string; readonly vote?: "tr" | "en" }
+
+/**
+ * İki yön tek aramada birleşir. Asıl ad çizelgenin KENDİ dizgisidir: motor adları sonra binlerce kez karşılaştırır ve
+ * aynı dizgiyi karşılaştırmak, dosyadan kesilmiş eşit bir dizgiyi karşılaştırmaktan çok daha ucuzdur.
+ * Both directions in one lookup. The canonical name is the table's OWN string: the engine compares names thousands of
+ * times later, and comparing the same string is much cheaper than comparing an equal one cut from the file.
+ */
+function indexed(table: WordPair): ReadonlyMap<string, Known> {
+  const words = new Map<string, Known>();
+  for (const [english, canonical] of table.toTr) words.set(english, english === canonical ? { canonical } : { canonical, vote: "en" });
+  for (const [canonical, english] of table.toEn) if (!words.has(canonical)) words.set(canonical, english === canonical ? { canonical } : { canonical, vote: "tr" });
+  return words;
+}
+const INDEXES = new WeakMap<WordPair, ReadonlyMap<string, Known>>();
+function indexOf(table: WordPair): ReadonlyMap<string, Known> {
+  let index = INDEXES.get(table);
+  if (!index) INDEXES.set(table, index = indexed(table));
+  return index;
+}
+const FIELD_INDEX = indexOf(FIELDS);
+
 /** Belirteç dizisi üzerinde konumlu okuyucu. */
 class Okuyucu {
   private bel: Belirtec[];
@@ -87,19 +110,16 @@ class Okuyucu {
    * The canonical name of a token. It votes when the two languages spell it differently; emoji never votes.
    */
   canonical(t: Belirtec, table: WordPair, role: WordRole, field?: string): string {
-    if (t.written !== undefined) return t.deger;
-    let name = table.toTr.get(t.deger);
-    if (name !== undefined) {
-      if (name === t.deger) return name;
-      this.votes.en++;
-    } else {
-      const english = table.toEn.get(t.deger);
-      if (english === undefined || english === t.deger) return t.deger;
-      this.votes.tr++;
-      name = t.deger;
-    }
-    this.words?.push({ line: t.satir, column: t.sutun, written: t.deger, canonical: name, role, ...(field !== undefined ? { field } : {}) });
-    return name;
+    return t.written !== undefined ? t.deger : this.resolve(t.deger, t, table, role, field);
+  }
+  /** `canonical` gibi; sözcük ağaçtaki bir değerden de gelebilir. / Like `canonical`; the word may also come from a value of the tree. */
+  resolve(word: string, at: { satir: number; sutun: number }, table: WordPair, role: WordRole, field?: string): string {
+    const known = (table === FIELDS ? FIELD_INDEX : indexOf(table)).get(word);
+    if (known === undefined) return word;
+    if (known.vote === undefined) return known.canonical;
+    this.votes[known.vote]++;
+    this.words?.push({ line: at.satir, column: at.sutun, written: word, canonical: known.canonical, role, ...(field !== undefined ? { field } : {}) });
+    return known.canonical;
   }
   /** Adı çözer ve gerekirse yazımı taşır. / Resolves the name and carries the spelling when needed. */
   named<T extends { ad: string; written?: string }>(target: T, t: Belirtec, table: WordPair, role: WordRole, field?: string): T {
@@ -154,7 +174,14 @@ function nestingError(ok: Okuyucu, error: unknown): unknown {
   return new SozDizimHatasi("Dosyadaki ayraçlar okunamayacak kadar iç içe.", satir, sutun, "The brackets of the file are nested too deeply to be read.");
 }
 
+/** Nöbet için: kaç ağaç kuruldu, kaçında sözcükler de toplandı? / For the guard: how many trees were built, and how many collected the words too? */
+const counted = { trees: 0, withWords: 0 };
+export function parseCounter(): { trees: number; withWords: number } { return { ...counted }; }
+export function resetParseCounter(): void { counted.trees = 0; counted.withWords = 0; }
+
 function parseProgram(ok: Okuyucu): Program {
+  counted.trees++;
+  if (ok.words) counted.withWords++;
   const bildirimler: Dugum[] = [];
   while (!ok.bitti()) {
     const belge = ok.belgeTopla();                    // /// bloğu (DIL-2.2)
@@ -262,10 +289,13 @@ function ayristirWidget(ok: Okuyucu, ownType = false): Dugum {
 //   the node has been read.
 
 function settleValues(ok: Okuyucu, type: string, params: Param[], props: Param[]): void {
-  for (const list of [params, props]) for (const p of list) {
-    if (CONDITION_FIELDS.has(p.ad)) settleCondition(ok, p.deger, params);
-    else settleValue(ok, type, p);
-  }
+  for (const p of params) settleField(ok, type, p, params);
+  for (const p of props) settleField(ok, type, p, params);
+}
+
+function settleField(ok: Okuyucu, type: string, p: Param, params: readonly Param[]): void {
+  if (CONDITION_FIELDS.has(p.ad)) settleCondition(ok, p.deger, params);
+  else settleValue(ok, type, p);
 }
 
 /** Koşul dili taşıyan alanlar. / The fields that carry the condition language. */
@@ -278,7 +308,7 @@ function settleWord(ok: Okuyucu, d: Deger, table: WordPair, role: WordRole, fiel
   // Tırnaklı değer de tanınır; fakat metindir: oy vermez ve dönüştürücü ona dokunmaz.
   // A quoted value is understood too, but it is text: no vote, and the converter leaves it alone.
   const name = d.tur === "metin" ? table.toTr.get(word) ?? word
-    : ok.canonical({ tur: "ad", deger: word, satir: d.satir, sutun: d.sutun }, table, role, field);
+    : ok.resolve(word, d, table, role, field);
   if (name !== word) { d.metin = name; d.written = word; }
 }
 
@@ -287,13 +317,20 @@ function settleValue(ok: Okuyucu, type: string, p: Param): void {
   const words = valueTable(field, type);
   // İki çizelgenin ortak sözcüğü yoktur (projectWords). / The two tables share no word.
   const table = words && added ? { toTr: new Map([...words.toTr, ...added.toTr]), toEn: new Map([...words.toEn, ...added.toEn]) } : words ?? added;
-  if (d.tur === "kod" && !table?.toTr.has(d.metin!) && !table?.toEn.has(d.metin!)) {
-    if (FIELDS.toEn.has(field)) settleWord(ok, d, BOOLEANS, "keyword");      // dayanaksız: evet
+  // Alanların çoğu tek bir metin ya da kod taşır; onlar için aşağıdaki gezinti kurulmaz.
+  // Most fields hold a single text or code; the walk below is not set up for them.
+  if (d.tur === "kod" || d.tur === "metin") {
+    if (inTable(table, d.metin!)) settleWord(ok, d, table, "value", field);
+    else if (d.tur === "kod" && FIELDS.toEn.has(field)) settleWord(ok, d, BOOLEANS, "keyword");      // dayanaksız: evet
     return;
   }
   const own = mapKeyTable(field);
   const contract = field === "alanlar" || field === "istek" || field === "yanıt";
-  if (!table && !own && !contract) return;
+  if (table || own || contract) settleNested(ok, type, field, d, table, own, contract);
+}
+
+/** Liste ya da harita taşıyan alan. / A field that holds a list or a map. */
+function settleNested(ok: Okuyucu, type: string, field: string, d: Deger, table: WordPair | undefined, own: WordPair | undefined, contract: boolean): void {
   walk(d, 0, false);
 
   /** `insideField`: uzun yazılmış bir alanın içi; anahtarları bir kez okunmuştur. / Inside the long form of a field; its keys are already read. */
@@ -515,8 +552,16 @@ function ayristirGovde(ok: Okuyucu): { ozellikler: Param[]; cocuklar: Dugum[] } 
 // Öncelik (gevşekten sıkıya): veya < ve < karşılaştırma < +- < */% < değil < atom.
 // Tek atomlu değer ESKİSİ GİBİ döner (geriye-uyum) — ifade yalnız işleç görülünce doğar.
 function ayristirDeger(ok: Okuyucu): Deger {
+  // Değerlerin çoğu tek belirteçtir; ardından virgül ya da kapanış geliyorsa işleç aranmaz.
+  // Most values are one token; with a comma or a closing bracket behind it there is no operator to look for.
+  const next = ok.sonraki();
+  if (next !== undefined && ENDS_VALUE.has(next.tur)) {
+    const t = ok.simdi();
+    if (t.tur === "metin" || t.tur === "sayı" || (t.tur === "ad" && t.deger !== "değil")) return ayristirAtom(ok);
+  }
   return ayristirVeya(ok);
 }
+const ENDS_VALUE: ReadonlySet<BelirtecTuru> = new Set<BelirtecTuru>(["virgül", "parenKapa", "köşeKapa", "süsKapa"]);
 
 function ikili(sol: Deger, islem: string, sag: Deger): Deger {
   return { tur: "ifade", islem, sol, sag, satir: sol.satir, sutun: sol.sutun };
@@ -639,7 +684,8 @@ function ayristirAtom(ok: Okuyucu): Deger {
       ok.segments.set(path, parts);
       return path;
     }
-    return { tur: "kod", metin: t.deger, ...(t.written !== undefined ? { written: t.written } : {}), satir: t.satir, sutun: t.sutun };
+    return t.written === undefined ? { tur: "kod", metin: t.deger, satir: t.satir, sutun: t.sutun }
+      : { tur: "kod", metin: t.deger, written: t.written, satir: t.satir, sutun: t.sutun };
   }
   if (t.tur === "köşeAç") {
     ok.ilerle(); // [
@@ -659,7 +705,8 @@ function ayristirAtom(ok: Okuyucu): Deger {
       const ad = ok.bekle("ad", "harita anahtarı", "a map key");
       ok.bekle("ikiNokta", '":" (harita değeri için)', '":" (before the map value)');
       const deger = ayristirDeger(ok);
-      ciftler.push({ ad: ad.deger, ...(ad.written !== undefined ? { written: ad.written } : {}), deger, satir: ad.satir, sutun: ad.sutun });
+      ciftler.push(ad.written === undefined ? { ad: ad.deger, deger, satir: ad.satir, sutun: ad.sutun }
+        : { ad: ad.deger, written: ad.written, deger, satir: ad.satir, sutun: ad.sutun });
       if (ok.simdi().tur === "virgül") ok.ilerle();
       else break;
     }

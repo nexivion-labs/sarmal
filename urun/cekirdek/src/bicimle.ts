@@ -30,6 +30,10 @@ const GIRINTI = "  ";
 /** Satır-sığdırma sınırı: bunu aşan parametre listeleri alt alta kırılır. */
 const SATIR_SINIRI = 100;
 
+/** Satırlara böler; `\r` taşımayan metne düzenli ifade gerekmez ve bölme çok daha ucuzdur.
+ *  Splits into lines; a text without `\r` needs no regular expression, and the split is much cheaper. */
+export const splitLines = (text: string): string[] => (text.includes("\r") ? text.split(/\r?\n/) : text.split("\n"));
+
 /** İskeletin BAŞINDAKİ kapatıcı sayısı (`) ] }`) — yalnız satır başı dedent eder.
  *  Satır ORTASINDAKİ `)` (ör. `ne: "..." ) {`) girintiyi bozmaz → params hizalı kalır. */
 function basKapaticiSay(isk: string): number {
@@ -46,7 +50,7 @@ function basKapaticiSay(isk: string): number {
  * Formats the source line by line. A caller that has read the words already hands them over, so the file is not read twice.
  */
 export function bicimle(kaynak: string, eol: string, words?: readonly Word[]): string {
-  const satirlar = kaynak.split(/\r?\n/);
+  const satirlar = splitLines(kaynak);
   const cikti: string[] = [];
   // KPS-SIR-A05: birinci geçişin DEĞER İÇİ bulduğu satırlar (belge bloğu, """ ve
   // çok satırlı "..." devamı) sonraki geçişlere bu dizi ile taşınır. Sığdırma ve
@@ -106,13 +110,13 @@ export function bicimle(kaynak: string, eol: string, words?: readonly Word[]): s
       ekle(ham, true);
       bosKosusu = 0;
       blokYorum = sonBlok;
-      const { net } = koseSay(iskelet);
+      const net = koseSay(iskelet);
       derinlik = Math.max(0, derinlik + net);
       continue;
     }
     // Satır açık bir "..." ile BİTİYORSA sağdaki boşluk değerin parçasıdır, kırpılmaz.
     const kirpik = sonDuz ? ham.trimStart() : ham.trim();
-    const { net } = koseSay(iskelet);
+    const net = koseSay(iskelet);
     const basKapatici = basKapaticiSay(iskelet);
 
     // Blok yorum İÇİNDE başlayan satır → DOKUNMA (yalnız sağ boşluk kırp).
@@ -146,7 +150,8 @@ export function bicimle(kaynak: string, eol: string, words?: readonly Word[]): s
   while (cikti.length && cikti[cikti.length - 1] === "" && !koru[koru.length - 1]) { cikti.pop(); koru.pop(); origin.pop(); }
 
   // 2. geçiş: SATIR_SINIRI'nı aşan parametre listelerini alt alta kır.
-  const extra = canonicalExtra(kaynak, words, satirlar, cikti, koru, origin);
+  //    Sözcükler ancak bölünebilen bir satır varsa okunur; dosyaların çoğunda yoktur. / The words are read only when some line can be broken; most files have none.
+  let extra: ((row: number) => number) | undefined;
   const sigdirilmis: string[] = [];
   const sigdirKoru: boolean[] = [];
   for (let i = 0; i < cikti.length; i++) {
@@ -155,7 +160,9 @@ export function bicimle(kaynak: string, eol: string, words?: readonly Word[]): s
     // aynı sınırı taşımak zorundadır; aksi hâlde uzun bir PromQL ya da tablo
     // satırı Sarmal parametresi sanılıp virgülden parçalanır.
     if (koru[i]) { sigdirilmis.push(satir); sigdirKoru.push(true); continue; }
-    for (const p of satiriSigdir(satir, extra(i))) { sigdirilmis.push(p); sigdirKoru.push(false); }
+    const parts = brokenLine(satir);
+    const fits = parts === undefined || satir.length + (extra ??= canonicalExtra(kaynak, words, satirlar, cikti, koru, origin))(i) <= SATIR_SINIRI;
+    for (const p of fits ? [satir] : parts) { sigdirilmis.push(p); sigdirKoru.push(false); }
   }
 
   // 3. geçiş (YUZ-3 · VIT-K77-A04): iki-nokta hizalama — aynı girintideki ardışık
@@ -187,7 +194,7 @@ function canonicalExtra(source: string, words: readonly Word[] | undefined, line
   if (line.size === 0) return () => 0;
   const spaces = new Map<number, number>();
   for (const group of valueColumnGroups(output, keep)) {
-    const cells = group.map((g) => ({ row: g.row, name: g.name, canonical: g.name + (name.get(origin[g.row]!) ?? 0), pad: PARAM_SATIRI.exec(output[g.row]!)![3]!.length }));
+    const cells = group.map((g) => ({ row: g.row, name: g.name, canonical: g.name + (name.get(origin[g.row]!) ?? 0), pad: g.pad.length }));
     if (!cells.every((c) => c.name + c.pad === cells[0]!.name + cells[0]!.pad)) continue;
     const widest = Math.max(...cells.map((c) => c.canonical)), gap = Math.min(...cells.map((c) => c.pad));
     for (const c of cells) spaces.set(c.row, widest - c.canonical + gap - c.pad);
@@ -220,7 +227,7 @@ export function girintiYapiFarklari(kaynak: string): GirintiFarki[] {
   let ucluDizgi = false;
   let duzDizgi = false;         // çok satırlı "..." (KPS-SIR-A05)
   let belgeBlok = false;
-  const satirlar = kaynak.split(/\r?\n/);
+  const satirlar = splitLines(kaynak);
   for (let i = 0; i < satirlar.length; i++) {
     const ham = satirlar[i];
     if (belgeBlok) { if (ham.includes("|<--")) belgeBlok = false; continue; }
@@ -260,29 +267,33 @@ export function girintiYapiFarklari(kaynak: string): GirintiFarki[] {
 //    (-->| |<--) ve // yorumlar DOKUNULMAZ. İdempotent: ikinci koşu aynı çıktı.
 const PARAM_SATIRI = /^(\s*)([\p{L}_][\p{L}\p{N}_]*):(\s+)(\S.*)$/u;
 
+/** Bir `ad: değer` satırı: girinti ve ad uzunluğu, iki noktadan sonraki boşluk. / A `name: value` line: indent and name length, the space after the colon. */
+export interface ColumnRow { row: number; indent: number; name: number; pad: string }
+
 /**
  * Değerleri tek sütunda başlaması gereken satır grupları (en az iki satır). Dönüştürücü de aynı kuralı
  * okur (translate-text.ts), böylece biçimli bir dosya çeviriden sonra da biçimli kalır.
  * Groups of lines whose values start in one column (two lines at least). The converter reads the same rule,
  * so a formatted file is still formatted after a translation.
  */
-export function valueColumnGroups(lines: readonly string[], keep: readonly boolean[]): { row: number; name: number }[][] {
-  const groups: { row: number; name: number }[][] = [];
-  let group: { row: number; name: number }[] = [];
+export function valueColumnGroups(lines: readonly string[], keep: readonly boolean[]): ColumnRow[][] {
+  const groups: ColumnRow[][] = [];
+  let group: ColumnRow[] = [];
   let indent = -1;
   const close = (): void => {
     if (group.length >= 2) groups.push(group);
     group = [];
     indent = -1;
   };
-  lines.forEach((s, row) => {
+  for (let row = 0; row < lines.length; row++) {
+    const s = lines[row];
     // Değer içi ya da belge satırı (birinci geçişin işareti) grubu keser.
-    const m = keep[row] ? null : s.match(PARAM_SATIRI);
-    if (!m || s.trimStart().startsWith("//") || s.includes('"""')) { close(); return; }
+    const m = keep[row] || !s.includes(":") ? null : PARAM_SATIRI.exec(s);
+    if (!m || s.includes('"""')) { close(); continue; }
     if (indent !== -1 && indent !== m[1].length) close();
     indent = m[1].length;
-    group.push({ row, name: m[2].length });
-  });
+    group.push({ row, indent, name: m[2].length, pad: m[3] });
+  }
   close();
   return groups;
 }
@@ -291,9 +302,9 @@ function ikiNoktaHizala(satirlar: string[], koru: boolean[]): string[] {
   const out = [...satirlar];
   for (const grup of valueColumnGroups(satirlar, koru)) {
     const enUzun = Math.max(...grup.map((g) => g.name));
-    for (const { row } of grup) {
-      const m = out[row].match(PARAM_SATIRI)!;
-      out[row] = m[1] + m[2] + ":" + " ".repeat(enUzun - m[2].length + 1) + m[4];
+    for (const { row, indent, name, pad } of grup) {
+      const space = " ".repeat(enUzun - name + 1), value = indent + name + 1;
+      if (pad !== space) out[row] = out[row].slice(0, value) + space + out[row].slice(value + pad.length);
     }
   }
   return out;
@@ -303,13 +314,13 @@ function ikiNoktaHizala(satirlar: string[], koru: boolean[]): string[] {
 // `Ad( a: x, b: y, … )` / `Ad( … ) {` kalıbındaki UZUN satırı parametre-başına-
 // satır biçimine açar. GÜVENLİ sınırlar: yorum içeren, tek parametreli ya da
 // kalıba uymayan satıra DOKUNULMAZ. String/parantez farkındalıklı tarama.
-// `extra`: satır asıl Türkçe sözcüklerle kaç sütun uzun olurdu. / How much longer the line is in canonical words.
-function satiriSigdir(satir: string, extra: number): string[] {
-  if (satir.length + extra <= SATIR_SINIRI) return [satir];
-  if (satir.includes('"""')) return [satir];   // çok-satırlı değer sınırı — dokunma (DIL-2.2)
+// Satırın bölünmüş biçimini verir; bölünemiyorsa tanımsız. Uzunluğu çağıran ölçer. / The broken form of a line, undefined when it cannot be broken. The caller measures the length.
+function brokenLine(satir: string): string[] | undefined {
+  if (!satir.includes("(")) return undefined;
+  if (satir.includes('"""')) return undefined;   // çok-satırlı değer sınırı — dokunma (DIL-2.2)
 
   const es = /^(\s*)((?:[\p{L}_][\p{L}\p{N}_]*:\s+)?(?:cagir\s+)?[\p{L}_][\p{L}\p{N}_-]*)\(\s?(.*)$/u.exec(satir);
-  if (!es) return [satir];
+  if (!es) return undefined;
   const [, girinti, bas, kalan] = es;
 
   // Kapanış parantezini string-farkındalıklı bul (en dış seviye).
@@ -320,14 +331,14 @@ function satiriSigdir(satir: string, extra: number): string[] {
     const c = kalan[i];
     if (dizgide) { if (c === "\\") i++; else if (c === '"') dizgide = false; continue; }
     if (c === '"') { dizgide = true; continue; }
-    if (c === "/" && kalan[i + 1] === "/") return [satir]; // yorumlu satır — dokunma
+    if (c === "/" && kalan[i + 1] === "/") return undefined; // yorumlu satır — dokunma
     if (c === "(" || c === "[" || c === "{") derinlik++;
     else if (c === ")" || c === "]" || c === "}") { derinlik--; if (derinlik === 0) break; }
   }
-  if (derinlik !== 0) return [satir];               // kapanış bu satırda değil — dokunma
+  if (derinlik !== 0) return undefined;               // kapanış bu satırda değil — dokunma
   const ic = kalan.slice(0, i).trim();
   const kuyruk = kalan.slice(i + 1).trimEnd();      // ")" sonrası: "" · " {" · ","
-  if (!/^( \{|,|)$/.test(kuyruk.trimStart() === "" ? kuyruk : " " + kuyruk.trim())) return [satir];
+  if (!/^( \{|,|)$/.test(kuyruk.trimStart() === "" ? kuyruk : " " + kuyruk.trim())) return undefined;
 
   // En dış virgüllerden parçala (string + iç parantez korumalı).
   const parcalar: string[] = [];
@@ -344,7 +355,7 @@ function satiriSigdir(satir: string, extra: number): string[] {
     parca += c;
   }
   if (parca.trim()) parcalar.push(parca.trim());
-  if (parcalar.length < 2) return [satir];          // tek parametre — kırmak fayda etmez
+  if (parcalar.length < 2) return undefined;          // tek parametre — kırmak fayda etmez
 
   const alt = girinti + GIRINTI;
   return [
@@ -370,56 +381,56 @@ function iskeleCikar(
   let blok = blokBasta;
   let uclu = ucluBasta;
   let duz = duzBasta;
+  const n = satir.length;
 
-  while (i < satir.length) {
-    const c = satir[i];
-    const n = satir[i + 1];
-
+  while (i < n) {
     // "..." düz dizgi (KPS-SIR-A05 · DIL-2.2): belirteç düz dizgiyi satır sonunda
     // KESMEZ, kapanış tırnağına kadar okur. Tırnak bu satırda kapanmazsa durum
     // alt satıra taşınır; aksi hâlde devam satırı yapısal sanılır, girintisi
     // yeniden yazılır ve içindeki { [ ( derinlik sayacını kaydırır.
-    if (duz) {
-      if (c === "\\") { i += 2; continue; }   // \" \\ \n ve satır sonu kaçışı
-      if (c === '"') duz = false;
-      i++;
-      continue;
-    }
-
     // """ çok-satırlı değer (DIL-2.2): içerik iskelete GİRMEZ (köşe saymaz).
-    if (uclu) {
-      if (c === '"' && n === '"' && satir[i + 2] === '"') { uclu = false; i += 3; continue; }
-      i++;
+    if (duz || uclu || blok) {
+      const kapanis = duz ? closingQuote(satir, i) : satir.indexOf(uclu ? '"""' : "*/", i);
+      if (kapanis < 0) break;
+      i = kapanis + (duz ? 1 : uclu ? 3 : 2);
+      duz = uclu = blok = false;
       continue;
     }
-    if (blok) {
-      if (c === "*" && n === "/") { blok = false; i += 2; continue; }
-      i++;
-      continue;
+    // yapısal parça bir dizgiye ya da yoruma kadar sürer / the structural part ends at a text or a comment
+    let son = i;
+    for (; son < n; son++) {
+      const kod = satir.charCodeAt(son);
+      if (kod === 34) break;                                                            // "
+      if (kod === 47 && (satir[son + 1] === "/" || satir[son + 1] === "*")) break;      // // ya da /*
     }
-    if (c === '"' && n === '"' && satir[i + 2] === '"') { uclu = true; i += 3; continue; }
-    // dizgi "..." açılışı — içerik yukarıdaki düz dizgi dalında tüketilir.
-    if (c === '"') { duz = true; i++; continue; }
-    // satır yorumu // → satır sonuna kadar yok say
-    if (c === "/" && n === "/") break;
-    // blok yorum aç /*
-    if (c === "/" && n === "*") { blok = true; i += 2; continue; }
-
-    out += c;
-    i++;
+    out += satir.slice(i, son);
+    if (satir[son] === '"') { uclu = satir.startsWith('"""', son); duz = !uclu; i = son + (uclu ? 3 : 1); continue; }
+    if (satir[son + 1] !== "*") break;   // satır sonu ya da satır yorumu // / the end of the line or a line comment
+    blok = true;
+    i = son + 2;
   }
 
   return { iskelet: out, sonBlok: blok, sonUclu: uclu, sonDuz: duz, bastaYorum: blokBasta };
 }
 
-/** İskeletteki parantezlerden {min: en düşük ön-toplam, net: toplam değişim}. */
-function koseSay(s: string): { min: number; net: number } {
-  let kosu = 0;
-  let min = 0;
-  for (const ch of s) {
-    if (ch === "(" || ch === "[" || ch === "{") kosu++;
-    else if (ch === ")" || ch === "]" || ch === "}") kosu--;
-    if (kosu < min) min = kosu;
+/** Kaçışla yazılmamış ilk tırnak (`\"` metindir), yoksa -1. / The first quotation mark that is not escaped, else -1. */
+function closingQuote(line: string, from: number): number {
+  let quote = line.indexOf('"', from);
+  for (; quote > from; quote = line.indexOf('"', quote + 1)) {
+    let escapes = quote;
+    while (escapes > from && line[escapes - 1] === "\\") escapes--;
+    if ((quote - escapes) % 2 === 0) break;
   }
-  return { min, net: kosu };
+  return quote;
+}
+
+/** İskeletteki parantezlerin toplam değişimi. / The net change of depth in the skeleton. */
+function koseSay(s: string): number {
+  let net = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "(" || ch === "[" || ch === "{") net++;
+    else if (ch === ")" || ch === "]" || ch === "}") net--;
+  }
+  return net;
 }

@@ -119,7 +119,7 @@ test("PRF-MK-A02 · ilk karakter memosu Türkçe eşlemeyi korur ve yalnız ilk 
 
 // ── ④ PRF-MK-A03 · TEK DİSK TARAMASI, HAM PAYLAŞIMI, TUR ÖMÜRLÜ BELİRTEÇ MEMOSU ──
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { denetimKos } from "../src/denetim.ts";
 import { diskTaraSayaci, diskTaraSayaciniSifirla, programlariYukle } from "../src/denetci.ts";
 import { belirtecle, belirtecMemosuyla, belirtecMemoBoyutu, belirtecSayaci, belirtecSayaciniSifirla } from "../src/belirtec.ts";
@@ -326,5 +326,31 @@ test("PRF-MK-A07 · ön denetimden sonra olumlu sızıntı fikstürlerinin tamam
     ]);
     const gizli = stratejiTanilari(bos, hamlar, kodIndeksle(bos), kok).filter((t) => t.tani.kod === "açık-gizli-sınır-ihlali" && t.dosya.endsWith(".sar"));
     assert.deepEqual(gizli.map((t) => t.dosya), ["yol.sar"], "gizli yol nöbeti ön denetimden sonra farklı davranıyor");
+  } finally { rmSync(kok, { recursive: true, force: true }); }
+});
+
+// ── ⑧ İKİ DİLİN BEDELİ / THE COST OF TWO LANGUAGES ──────────────────────────
+//   Süre değil iş sayılır; makinenin yükü sonucu değiştirmez. / Work is counted, not time; the load of the machine changes nothing.
+
+import { parseCounter, resetParseCounter } from "../src/ayristirici.ts";
+import { bicimle } from "../src/bicimle.ts";
+import { translateProject } from "../src/translate-project.ts";
+
+test("bir tur dosya başına iki ağaç kurar; biçimleyici sözcükleri yalnız bölünebilen satır için okur / a run builds two trees per file; the formatter reads words only for a line that can break", () => {
+  const kok = mikroProjeKur();
+  const count = (): { trees: number; withWords: number } => {
+    resetParseCounter();
+    denetimKos(kok, { snfYol: SNF_YOLU, bugun: "2026-08-30" });
+    return parseCounter();
+  };
+  try {
+    // Yükleyici ile kimlik indeksi birer ağaç kurar, kök dosyaya bir kez de dili sorulur. / The loader and the id index build one tree each, and the root file tells its language once.
+    assert.deepEqual(count(), { trees: 3 * 2 + 1, withWords: 0 }, "Türkçe dosya sözcükleri için yeniden okundu / a Turkish file was read again for its words");
+    assert.equal(translateProject(kok, "en")?.converted.length, 3);
+    assert.deepEqual(count(), { trees: 3 * 2 + 1, withWords: 0 }, "İngilizce dosya gereksiz yere yeniden okundu / an English file was read again without need");
+    // Biçimleyici tek başına koşunca: üç dosyanın ikisinde tek satıra yazılmış, bölünebilen bir düğüm var. / The formatter on its own: two of the three files hold a node on one line that can be broken.
+    resetParseCounter();
+    for (const file of readdirSync(kok, { recursive: true, encoding: "utf8" })) if (file.endsWith(".sar")) bicimle(readFileSync(join(kok, file), "utf8"), "\n");
+    assert.deepEqual(parseCounter(), { trees: 2, withWords: 2 });
   } finally { rmSync(kok, { recursive: true, force: true }); }
 });

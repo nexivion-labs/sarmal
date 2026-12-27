@@ -53,6 +53,10 @@ export const EMOJI_TAKMA: ReadonlyMap<string, string> = (() => {
 export const EMOJI_SOZCELER: readonly string[] =
   [...EMOJI_TAKMA.keys()].sort((a, b) => b.length - a.length);
 
+/** Hiçbir sözce bundan küçük bir kod birimiyle başlamaz; `ç` ile başlayan ad emojilere hiç sorulmaz.
+ *  No emoji starts with a smaller code unit, so a name that starts with `ç` never asks for one. */
+export const EMOJI_FIRST_CODE: number = Math.min(...EMOJI_SOZCELER.map((sozce) => sozce.charCodeAt(0)));
+
 /** Kaynakta i konumunda bir emoji takma-adı var mı? Varsa sözceyi ve kanonik adı döndürür. */
 export function emojiEsle(kaynak: string, i: number): { sozce: string; ad: string } | undefined {
   // ⚡ PRF-MK-A04 · ASCII kısa devresi: hiçbir sözce ASCII ile başlamaz (nöbet bunu

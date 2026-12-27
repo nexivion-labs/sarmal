@@ -17,7 +17,7 @@ import type { Tani } from "./tani.ts";
 import { kuralDenetle } from "./kuralci.ts";
 import { temaDenetle } from "./tema.ts";
 import { taniSicili, YENI_TANI_INDEKS } from "./tani-sicili.ts";   // RF-T6-A03: Kural.tanı iddia-doğrulama
-import { bicimle } from "./bicimle.ts";
+import { bicimle, splitLines } from "./bicimle.ts";
 import {
   ORTAK_TANI_METINLERI, ORTAK_TANI_METINLERI_EN,
   eskiTani, requiredEdgeFinding, yeniTani, taniDilineCevir,
@@ -463,16 +463,16 @@ const opensDocument = (line: string): boolean =>
   (line.trimStart().startsWith("///") ? line : line.replace(TEXT_ON_LINE, "")).includes("-->|");
 
 /** Kaynaktaki belge bloklarını (açılış imi ile ayna kapanış imi arası) çıkarır. */
-function belgeBolgeleri(kaynak: string): Array<{ satir: number; icerik: string[] }> {
+function belgeBolgeleri(satirlar: readonly string[]): Array<{ satir: number; icerik: string[] }> {
   const out: Array<{ satir: number; icerik: string[] }> = [];
-  const satirlar = kaynak.split(/\r?\n/);
   let acik: { satir: number; icerik: string[] } | undefined;
   for (let i = 0; i < satirlar.length; i++) {
     const s = satirlar[i];
     if (!acik) {
       // Tırnak ya da yorum içindeki im metindir ve blok açmaz; yoksa ardından gelen alanlar belge sanılırdı.
       // A mark inside quotes or a comment is text and opens nothing; the fields after it are not a document.
-      if (opensDocument(s)) acik = { satir: i + 1, icerik: [] };
+      // İmin son karakteri satırda yoksa satır ayrıntılı okunmaz. / Without the last character of the mark the line needs no closer look.
+      if (s.includes("|") && opensDocument(s)) acik = { satir: i + 1, icerik: [] };
       continue;
     }
     if (s.includes("|<--")) { out.push(acik); acik = undefined; continue; }
@@ -482,13 +482,12 @@ function belgeBolgeleri(kaynak: string): Array<{ satir: number; icerik: string[]
 }
 
 /** Kaynaktaki üç-tırnaklı çok satırlı değerleri çıkarır. */
-function cokSatirliBolgeler(kaynak: string): Array<{ satir: number; icerik: string[] }> {
+function cokSatirliBolgeler(satirlar: readonly string[]): Array<{ satir: number; icerik: string[] }> {
   const out: Array<{ satir: number; icerik: string[] }> = [];
-  const satirlar = kaynak.split(/\r?\n/);
   let acik: { satir: number; icerik: string[] } | undefined;
   for (let i = 0; i < satirlar.length; i++) {
     const s = satirlar[i];
-    const kac = (s.match(/"""/g) ?? []).length;
+    const kac = s.includes('"""') ? s.match(/"""/g)!.length : 0;
     if (!acik) {
       if (kac === 1) acik = { satir: i + 1, icerik: [] };
       continue;
@@ -516,6 +515,9 @@ function ilkFark(a: string[], c: string[]): number {
   for (let i = 0; i < n; i++) if (a[i] !== c[i]) return i + 1;
   return 0;
 }
+
+/** Girinti dışında ilk farklı satırın sırası; birebir aynı içerikte ölçülecek bir şey yoktur. / The first line that differs apart from indentation; equal contents need no measuring. */
+const contentDifference = (a: string[], c: string[]): number => (ilkFark(a, c) === 0 ? 0 : ilkFark(girintisiz(a), girintisiz(c)));
 
 /**
  * Şekil muhafazası nöbeti: kaynak ile ondan türetilen biçimli yüz arasında
@@ -545,8 +547,11 @@ function sekilDriftDenetle(program: Program, ham: string | undefined, b: Baglam)
  */
 export function sekilDriftTanilari(kaynak: string, yuz: string, dosyaYolu?: string): Tani[] {
   const out: Tani[] = [];
-  const kaynakBelge = belgeBolgeleri(kaynak);
-  const yuzBelge = belgeBolgeleri(yuz);
+  // Kapanış imi de üç tırnak da yoksa ölçülecek bir bölge yoktur. / Without a closing mark and without triple quotes there is no region to measure.
+  if (![kaynak, yuz].some((text) => text.includes("|<--") || text.includes('"""'))) return out;
+  const sourceLines = splitLines(kaynak), faceLines = splitLines(yuz);
+  const kaynakBelge = belgeBolgeleri(sourceLines);
+  const yuzBelge = belgeBolgeleri(faceLines);
   // KOD-INGILIZCE-YUZ: yolu bilinmeyen dosyanın iki dildeki adı ("bu dosya" · "this file")
   // tanı kataloğunda yaşar; üretici yalnız bildiği yolu geçer.
   if (kaynakBelge.length !== yuzBelge.length) {
@@ -555,7 +560,7 @@ export function sekilDriftTanilari(kaynak: string, yuz: string, dosyaYolu?: stri
       { satir: kaynakBelge[0]?.satir ?? 1, sutun: 1 }));
   } else {
     for (let i = 0; i < kaynakBelge.length; i++) {
-      const fark = ilkFark(girintisiz(kaynakBelge[i].icerik), girintisiz(yuzBelge[i].icerik));
+      const fark = contentDifference(kaynakBelge[i].icerik, yuzBelge[i].icerik);
       if (!fark) continue;
       out.push(yeniTani("belge-şekil-drift",
         { dosya: dosyaYolu, fark },
@@ -565,8 +570,8 @@ export function sekilDriftTanilari(kaynak: string, yuz: string, dosyaYolu?: stri
 
   // KOD-INGILIZCE-YUZ: bölgenin alan adı burada bilinmez; adsız değerin iki dildeki adı
   // tanı kataloğunda yaşar ve üretici bağlama düzyazı geçirmez.
-  const kaynakDeger = cokSatirliBolgeler(kaynak);
-  const yuzDeger = cokSatirliBolgeler(yuz);
+  const kaynakDeger = cokSatirliBolgeler(sourceLines);
+  const yuzDeger = cokSatirliBolgeler(faceLines);
   if (kaynakDeger.length !== yuzDeger.length) {
     out.push(yeniTani("çok-satırlı-değer-drift",
       { fark: 1 },
@@ -574,7 +579,7 @@ export function sekilDriftTanilari(kaynak: string, yuz: string, dosyaYolu?: stri
     return out;
   }
   for (let i = 0; i < kaynakDeger.length; i++) {
-    const fark = ilkFark(girintisiz(kaynakDeger[i].icerik), girintisiz(yuzDeger[i].icerik));
+    const fark = contentDifference(kaynakDeger[i].icerik, yuzDeger[i].icerik);
     if (!fark) continue;
     out.push(yeniTani("çok-satırlı-değer-drift",
       { fark },
