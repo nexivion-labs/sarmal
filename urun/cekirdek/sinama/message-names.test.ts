@@ -322,6 +322,13 @@ test("names: a word of the user stays, also when it looks like a Turkish name", 
     assert.ok(say(reader, "tarif-eksik", { ad: word }).includes(`"${word}"`));
     assert.ok(say(reader, "durunca-sözlüğü", { kimlik: "LOP-1", ham: word }).includes(`"${word}"`));
   }
+  // Klasör adı da kullanıcınındır: `kod/` diskte öyle durur. / A folder name belongs to the user too: `kod/` is its name on the disk.
+  for (const reader of ["en", "tr"] as const) for (const folder of ["kod", "plan", "kod/apps"]) {
+    const text = say(reader, "kayıp-yapı", { yol: folder });
+    assert.ok(text.includes(`'${folder}'`), text);
+    const moved = say(reader, "yer-uyuşmazlığı", { kod: "FIL-1", beklenen: folder, gerçek: "durum" });
+    assert.ok(moved.includes("'durum'") && moved.split(`'${folder}'`).length === 3, moved);
+  }
   // Kodun yanındaki durum dilindir, kod kullanıcının. / The status next to a code belongs to the language, the code to the user.
   for (const reader of ["en", "tr"] as const) for (const code of ["STP-2", "red", "stp_a"]) {
     const text = taniDilineCevir(yeniTani("seçilemez-adım-yürütümü", { kimlik: "STP-1", kusur: "acik-oncul", sayi: 1, oncul: [`"${code}" (beklemede)`], fazdan: 0 }, {}), reader, "en").mesaj;

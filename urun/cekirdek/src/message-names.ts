@@ -94,11 +94,17 @@ const USER_KEYS = new Set(["ad", "kimlik", "kod", "hedef", "kaynak", "ham", "mod
   "otoriteGecersiz", "katmanGecersiz", "atif", "halef", "meyve", "faz", "blok", "plan", "proje", "projeler", "takımlar", "hedefTakımları", "oncul", "öncül", "tip", "hedefTip", "kaynakTip", "çocuk", "ebeveyn", "alt", "üst"]);
 /** Bu alanlarda dilin kendi adı da kullanıcının yazdığı da durabilir; çizelgede olmayan kullanıcınındır. / Here a name of the language or a word of the user may stand; what the table lacks is the user's. */
 const MIXED_KEYS: Readonly<Record<string, Readonly<Record<string, string>>>> = { katman: DATA.values["katman"]!, alan: DATA.fields };
+/** Klasör ya da dosya adı: `kod/apps` zaten söz sayılır, tek başına `kod` ise bir ada benzer. / A folder or a file: `kod/apps` counts as words anyway, `kod` alone looks like a name. */
+const PATH_KEYS = new Set(["yol", "çıpaYol", "karşıYol", "dosya", "öncekiDosya", "dosyaAdi", "dizin", "kök", "giriş", "gerçek", "beklenen"]);
 const OPEN = "\uE010", CLOSE = "\uE011", MARKED = /\uE010([^\uE010\uE011]*)\uE011/gu;
 const withoutMarks = (text: string): string => text.replace(/[\uE010\uE011]/gu, "");
 
 /** `"…" (beklemede)`: kod kullanıcınındır, durum dilin. / The code belongs to the user, the status to the language. */
 const CODE_WITH_STATE = new RegExp(`^("?)([^"()]+)\\1 \\((${Object.keys(DATA.values["durum"]!).join("|")})\\)$`, "u");
+
+const isUsers = (key: string, value: unknown): boolean => USER_KEYS.has(key)
+  || Object.hasOwn(MIXED_KEYS, key) && !Object.hasOwn(MIXED_KEYS[key]!, String(value))
+  || PATH_KEYS.has(key) && typeof value === "string" && !/[./]/u.test(value);
 
 /** Kullanıcının sözleri işaretlenmiş bağlam; işaretlenecek söz yoksa tanımsız. / The context with the user's words marked; undefined without any. */
 export function markedContext<T extends Readonly<Record<string, unknown>>>(context: T): T | undefined {
@@ -112,7 +118,7 @@ export function markedContext<T extends Readonly<Record<string, unknown>>>(conte
     found = true;
     return OPEN + value + CLOSE;
   };
-  const marked = Object.fromEntries(Object.entries(context).map(([key, value]) => [key, !(USER_KEYS.has(key) || Object.hasOwn(MIXED_KEYS, key) && !Object.hasOwn(MIXED_KEYS[key]!, String(value))) ? value : Array.isArray(value) ? value.map(mark) : mark(value)]));
+  const marked = Object.fromEntries(Object.entries(context).map(([key, value]) => [key, !isUsers(key, value) ? value : Array.isArray(value) ? value.map(mark) : mark(value)]));
   return found ? marked as T : undefined;
 }
 
