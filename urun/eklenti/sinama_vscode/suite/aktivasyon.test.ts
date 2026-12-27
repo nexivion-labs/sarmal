@@ -12,6 +12,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import type { YuzeyDagilimi } from "../../src/yuzey-cekirdek.ts";
+import { canonicalOf } from "../../../cekirdek/src/vocabulary.ts";
+
+/** Tanının motordaki adı; editör onu okuyanın dilinde gösterir. / The engine's name of a diagnostic; the editor shows it in the reader's language. */
+const kodu = (t: vscode.Diagnostic): string => canonicalOf(String(t.code), "diagnostic") ?? String(t.code);
 
 const EKLENTI = "nexivion-labs.sarmal";
 
@@ -292,7 +296,7 @@ describe("Sarmal eklenti — gerçek VS Code entegrasyonu", () => {
 
     // Aynı kayıt Problems'a DÜŞMEZ: doğası düzeltilecek bir sapma değildir.
     const problemsta = vscode.languages.getDiagnostics(uri)
-      .filter((t) => String(t.code) === "açık-hatırlatıcı");
+      .filter((t) => kodu(t) === "açık-hatırlatıcı");
     assert.equal(problemsta.length, 0,
       `bilinçli hatırlatıcı Problems'a sızdı (${problemsta.length} kayıt); yüzey ayrımı bozulmuş`);
 
@@ -368,7 +372,7 @@ describe("Sarmal eklenti — gerçek VS Code entegrasyonu", () => {
     // 030bd86'da 428–518 ms, PNL-A14 sonrası 167–188 ms). 200 ms'lik yoklama
     // pencereyi ara sıra kaçırıyordu; ölçüt aynıdır, yalnız yoklama sıklaşır.
     const dustu = await bekle(
-      () => vscode.languages.getDiagnostics(uri).some((t) => String(t.code) === "döngüsel-bağımlılık"),
+      () => vscode.languages.getDiagnostics(uri).some((t) => kodu(t) === "döngüsel-bağımlılık"),
       15_000,
       10,
     );

@@ -20,6 +20,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { beklenenSunumYuzeyi } from "../../../cekirdek/src/denetim.ts";
+import { canonicalOf } from "../../../cekirdek/src/vocabulary.ts";
+
+/** Tanının motordaki adı; editör onu okuyanın dilinde gösterir. / The engine's name of a diagnostic; the editor shows it in the reader's language. */
+const kodu = (t: vscode.Diagnostic): string => canonicalOf(String(t.code), "diagnostic") ?? String(t.code);
 
 const EKLENTI = "nexivion-labs.sarmal";
 const AYAR = "problemsPanel";
@@ -102,7 +106,7 @@ describe("PNL-A22 — Sorunlar paneline gönderim ayara bağlı (gerçek VS Code
     const [satir, bas, son] = olcu()!.bantlar.dur.find(([s]) => s === 2)!;
     const hoverlar = (await vscode.commands.executeCommand<vscode.Hover[]>("vscode.executeHoverProvider", uri, new vscode.Position(satir, bas + 1))) ?? [];
     const metin = hoverlar.flatMap((h) => h.contents).map((c) => (typeof c === "string" ? c : (c as vscode.MarkdownString).value)).join("\n");
-    assert.match(metin, /\*\*(Dur|Stop)\*\* · `bilinmeyen-tip`/, `hover düzeyi ve kodu söylemiyor: ${metin.slice(0, 400)}`);
+    assert.match(metin, /\*\*(Dur|Stop)\*\* · `(bilinmeyen-tip|unknown-type)`/, `hover düzeyi ve kodu söylemiyor: ${metin.slice(0, 400)}`);
     assert.match(metin, /Katmanx/, "hover tanının iletisini taşımıyor");
     assert.match(metin, /\*\*(Öneri|Suggestion):\*\*/, "hover öneriyi taşımıyor");
     assert.match(metin, /Katman\b/, "hover önerinin kendisini taşımıyor");
@@ -123,7 +127,7 @@ describe("PNL-A22 — Sorunlar paneline gönderim ayara bağlı (gerçek VS Code
     await ayar().update(AYAR, true, vscode.ConfigurationTarget.Global);
     await bekle(() => sarmalTanilari(uri).length > 0, "ayar açılınca Sorunlar deposu dolmadı");
     await new Promise((r) => setTimeout(r, 500));
-    assert.deepStrictEqual(sarmalTanilari(uri).map((t) => `${String(t.code)}:${t.range.start.line + 1}`).sort(), beklenen,
+    assert.deepStrictEqual(sarmalTanilari(uri).map((t) => `${kodu(t)}:${t.range.start.line + 1}`).sort(), beklenen,
       "Sorunlar deposu turun hata ve uyarılarını kayıpsız taşımıyor");
     await bekle(() => olcu()?.etkin === false && Object.values(olcu()!.bantlar).every((b) => b.length === 0), "ayar açıkken editör katmanı da çiziyor");
     await ayar().update(AYAR, undefined, vscode.ConfigurationTarget.Global);
