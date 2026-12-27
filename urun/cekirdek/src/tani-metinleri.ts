@@ -3113,10 +3113,12 @@ function fileWordsOf(baglam: TaniBaglami, tamBaglam?: TaniBaglami, plain?: Faces
  * Tanıyı dosyasına bağlar: iki dilin cümlesinde de adlar dosyanın dilinde yazılır. Türkçe dosyada tanı AYNI nesnedir.
  * Attaches a finding to its file: the names in both sentences get the language of the file. For a Turkish file the
  * finding is the SAME object. Dosya yoksa (`undefined`: henüz kök dosyası olmayan klasör) adlar cümlenin dilini izler. /
- * Without a file, in a folder that has no root yet, the names follow the sentence. Denetim bunu tek yerde yapar (denetim.ts); ikinci çağrı bir şey değiştirmez.
+ * Without a file, in a folder that has no root yet, the names follow the sentence. Denetim bunu tek yerde yapar (denetim.ts).
+ * Bağlanan tanı bitmiştir: ikinci çağrı aynı nesneyi döner, yoksa kullanıcının sözü çevrilirdi. / An attached finding is
+ * finished: a second call returns the same object, because it would translate the word of the user.
  */
 export function attachToFile(tani: Tani, file: Lang | undefined, name: typeof nameAsInFile = nameAsInFile): Tani {
-  if (file === "tr") return tani;
+  if (file === "tr" || ATTACHED.has(tani)) return tani;
   const { fileWords, fileNames, ...rest } = tani;
   // Metin ancak okununca çevrilir: bir okuyan tek dil okur ve açık Adımların çoğunu hiç görmez.
   // A text is turned only when it is read: a reader reads one language and never sees most of the open steps.
@@ -3133,8 +3135,10 @@ export function attachToFile(tani: Tani, file: Lang | undefined, name: typeof na
     const { tr, en } = tani.dilMetinleri;
     bound.dilMetinleri = { tr: face({ ...tr }, tr, "tr"), en: face({ ...en }, en, "en") };
   }
+  if (file) ATTACHED.add(bound);
   return bound;
 }
+const ATTACHED = new WeakSet<Tani>();
 
 /** Değeri ilk okunuşta kurulan alan; yayma, JSON ve karşılaştırma onu her alan gibi okur. / A field whose value is made at the first read; spread, JSON and comparison read it like any field. */
 function onFirstRead(target: object, key: string, make: () => string): void {
@@ -3209,7 +3213,7 @@ export function sozDizimTanisi(hata: SozDizimHatasi): Tani {
     },
   };
   return (hata.votes?.en ?? 0) > (hata.votes?.tr ?? 0)
-    ? { ...attachToFile(tani, "en"), ...(tani.fileNames ? { fileNames: tani.fileNames } : {}) }   // yüzey ikinci kez bağlar / the surface attaches it again
+    ? attachToFile(tani, "en")
     : tani;
 }
 

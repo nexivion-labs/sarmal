@@ -5,6 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -77,6 +78,7 @@ test("names: the words of the user are never translated", () => {
   const english = attachToFile(finding, "en");
   if (finding.mesaj.includes(what)) assert.ok(english.dilMetinleri!.en.mesaj.includes(what), english.dilMetinleri!.en.mesaj);
   assert.equal("fileWords" in english, false, "an attached finding is finished");
+  assert.equal(attachToFile(english, "en"), english, "a second call changes nothing");
   const shelf = attachToFile(yeniTani("adımsız-kapsayıcı", { tip: "Blok", kimlik: "BLK-PLAN" }, {}), "en"), library = attachToFile(yeniTani("geçersiz-kat", { kimlik: "KTP-IS", kat: "0" }, {}), "en");
   assert.match(shelf.dilMetinleri!.en.mesaj, /^Block "BLK-PLAN"/u);
   assert.match(library.dilMetinleri!.en.mesaj, /^Library "KTP-IS"/u, "a code of the user is not an example code");
@@ -317,6 +319,27 @@ test("syntax: the word that was found stays as the user wrote it, in both langua
   const long = taniDilineCevir(sozDizimTanisi(broken('Step( id: STP-1, what: x "red · park · red · park · red · park" )')), "en", "en");
   assert.ok(long.mesaj.includes('"red · park · red · park · red · park"') && long.oneri!.includes('"red · park · red · park · red …"'), `${long.mesaj} ${long.oneri}`);
   assert.match(taniDilineCevir(sozDizimTanisi(broken("Step( id: STP-1, status: x ✅ )")), "en", "en").mesaj, /"acceptance" was found/u);
+});
+
+test("syntax: the check of a project quotes the word of the user too, on the command line and for agents", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "sarmal-quoted-key-")), engine = fileURLToPath(new URL("../src/sarmal.ts", import.meta.url)), server = fileURLToPath(new URL("../src/mcp.ts", import.meta.url));
+  try {
+    writeFileSync(join(folder, "shop_main.sar"), 'Project( id: PRJ-SHOP, name: "Shop", what: "a shop" )\n');
+    for (const word of ["red", "not", "park", "ad"]) {
+      writeFileSync(join(folder, "theme.sar"), `Theme( id: THM-A, what: "t", colors: { "${word}": "#d64545" } )\n`);
+      for (const reader of ["en", "tr"] as const) {
+        const expected = reader === "en" ? `A map key was expected, "${word}" was found.` : `harita anahtarı bekleniyordu, "${word}" bulundu.`;
+        const finding = denetimKos(folder, { snfYol: TYPE_CANON }).sozdizimHata!.tani;
+        assert.equal(taniDilineCevir(finding, reader, "en").mesaj, expected);
+        const options = { encoding: "utf8", env: { ...process.env, SARMAL_DIL: reader } } as const;
+        const shown = spawnSync(process.execPath, [engine, "check", folder], options);
+        assert.ok(shown.stderr.includes(expected), shown.stderr);
+        const call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "denetle-proje", arguments: { dizin: folder } } };
+        const answer = spawnSync(process.execPath, [server], { ...options, input: `${JSON.stringify(call)}\n` });
+        assert.ok(answer.stdout.includes(JSON.stringify(expected).slice(1, -1)), answer.stdout || answer.stderr);
+      }
+    }
+  } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
 test("advice: no retired link, no status by hand, no root file by hand", () => {
