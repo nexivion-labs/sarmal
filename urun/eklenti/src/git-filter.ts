@@ -41,7 +41,7 @@ import { canonicalOf, wordFor } from "../../cekirdek/src/vocabulary.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
 import { covers, otherLanguage, pathKey, projectOf } from "./git-filter-core.ts";
 import type { FilterProject, FilterSettings } from "./git-filter-core.ts";
-import { launcherScript } from "./git-filter-launcher.ts";
+import { DIFF, DIFF_SCRIPT, LAUNCHER, launcherScript } from "./git-filter-launcher.ts";
 import { decode, Knowledge, objectName, ObjectReader, parseIndex, storedForm, writeAtomically } from "./git-filter-program.ts";
 import type { IndexEntry } from "./git-filter-program.ts";
 import { GitError, gitFailure, GitMissing } from "./language-project.ts";
@@ -166,13 +166,13 @@ const BEGIN = "# sarmal: begin (written by the Sarmal extension, removed togethe
 // When the user's last line had no line end, `~` remembers it and the removal takes that byte back too.
 const BLOCK = /(?:\n(?=# sarmal: begin[^\n]* ~\n)|^|(?<=\n))# sarmal: begin[^\n]*\n(?:[^\n]*\n)*?# sarmal: end\r?(?:\n|$)/gu;
 // Yol git'e sorulur, böylece klasör taşınınca süzgeç bozulmaz. / The path is asked from git, so moving the folder does not break the filter.
-const COMMAND = 'sh "$(git rev-parse --git-common-dir)/sarmal/launch.sh"';
-// Git, bir sürümü `textconv` programına vermeden önce süzgeçten geçirir; metin kullanıcının dilindedir ve aynen basılır.
-// Git runs a stored version through the filter before it calls `textconv`; the text is in the user's language already.
+const COMMAND = `sh "$(git rev-parse --git-common-dir)/sarmal/${LAUNCHER}" "$PPID"`;
+// `textconv` her sürüm için koşar; ana ağaçta git'e sormadan bulunur. / `textconv` runs for every version; in the main tree it is found without asking git.
+const TEXTCONV = `[ -d .git/sarmal ] && git=.git || git=$(git rev-parse --git-common-dir); sh "$git/sarmal/${DIFF}" "$PPID"`;
 const CONFIG: readonly (readonly [string, string])[] = [
   ["filter.sarmal.process", COMMAND],
   ["filter.sarmal.required", "true"],
-  ["diff.sarmal.textconv", "cat"],
+  ["diff.sarmal.textconv", TEXTCONV],
 ];
 
 const readText = (file: string): string | undefined => { try { return readFileSync(file, "utf8"); } catch { return undefined; } };
@@ -357,7 +357,8 @@ async function writeProgram(folder: string, options: FilterOptions, language: La
   // Node reads the kind of a `.js` file from the first package.json above it; the one of the repository may say "module" or be unreadable at the moment.
   writeAtomically(join(folder, "package.json"), COMMONJS);
   writeAtomically(join(folder, "filter.js"), readFileSync(bundledProgram(options)));
-  writeAtomically(join(folder, "launch.sh"), launcherScript(runtimes, language), 0o755);
+  writeAtomically(join(folder, LAUNCHER), launcherScript(runtimes, language), 0o755);
+  writeAtomically(join(folder, DIFF), DIFF_SCRIPT, 0o755);
 }
 const COMMONJS = '{ "type": "commonjs" }\n';
 
@@ -457,8 +458,8 @@ export async function status(repoRoot: string, options: FilterOptions = {}): Pro
 
   const problems: FilterProblem[] = [];
   const program = readText(join(folder, "filter.js"));
-  if (!settings || program === undefined || !existsSync(join(folder, "launch.sh")) || readText(join(folder, "package.json")) !== COMMONJS) problems.push("program-missing");
-  else if (existsSync(bundledProgram(options)) && program !== readText(bundledProgram(options))) problems.push("program-outdated");
+  if (!settings || program === undefined || !existsSync(join(folder, LAUNCHER)) || !existsSync(join(folder, DIFF)) || readText(join(folder, "package.json")) !== COMMONJS) problems.push("program-missing");
+  else if (existsSync(bundledProgram(options)) && (program !== readText(bundledProgram(options)) || readText(join(folder, DIFF)) !== DIFF_SCRIPT)) problems.push("program-outdated");
   if (!line || values.includes(false)) problems.push("configuration-missing");
   const files = await git.sarFiles(), foreign = (await foreignAttributes(place, [...new Set(files.map((f) => f.path))])).filter;
   if (foreign !== undefined) problems.push("foreign-filter");

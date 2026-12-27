@@ -13,12 +13,45 @@
 //   does not reach a commit in silence.
 // ═══════════════════════════════════════════════════════════════════════════
 
+/** Git'in bir işi yaptıran süreci betiklere `$1` olarak verilir. / The git process that asks is given to the scripts as `$1`. */
+export const LAUNCHER = "launch.sh", DIFF = "diff.sh";
+
 const quote = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`;
 
 const MESSAGE = {
   en: "Sarmal: the Git helper of this repository cannot run, so changed .sar files are not stored. Open the folder in VS Code with the Sarmal extension, or install Node.js, and try again. Your files are unchanged.",
   tr: "Sarmal: bu deponun Git yardımcısı çalışamıyor; bu yüzden değişen .sar dosyaları saklanmadı. Klasörü Sarmal eklentisi kurulu VS Code ile açın ya da Node.js kurup yeniden deneyin. Dosyalarınız olduğu gibi duruyor.",
 } as const;
+
+/**
+ * Bir sürümü gösterirken git'in çağırdığı betik (`textconv`). Yamalar deponun metniyle yazılır; yoksa `git apply` onları
+ * uygulayamaz. Kullanıcının dili yalnız onu açıkça isteyene gösterilir: VS Code ve benzerleri eski sürümü
+ * `git show --textconv <sürüm>:<dosya>` ile okur.
+ * The script git calls to show a version (`textconv`). Patches are written with the text of the repository, otherwise `git apply`
+ * cannot apply them. The user's language is only for those who ask for it: VS Code and its like read an old version with
+ * `git show --textconv <revision>:<file>`.
+ */
+export const DIFF_SCRIPT = `#!/bin/sh
+# Written by the Sarmal extension for VS Code; removed together with the filter.
+caller=$1; file=$2; notes=\${0%/*}/shown/$caller
+case "$VSCODE_GIT_COMMAND" in show | cat-file) exec cat "$file" ;; esac
+[ -f "$notes.asked" ] && exec cat "$file"
+# The filter of this git command has just written down both texts: of a stored version (git gives it as a temporary file) or of a working file.
+case "$file" in /* | ?:*) kind=smudge ;; *) kind=clean; seen=; [ -f "$notes.path" ] && read -r seen <"$notes.path"; [ "$seen" = "$file" ] || kind= ;; esac
+[ -n "$kind" ] && [ -f "$notes.$kind" ] && cmp -s "$file" "$notes.$kind" && exec cat "$notes.$kind-stored"
+[ "$kind" = smudge ] && exec cat "$file"
+# A working file the filter has not seen in this command.
+if [ -r "/proc/$caller/cmdline" ]; then asked=$(tr '\\0' ' ' <"/proc/$caller/cmdline"); else asked=$(ps -ww -o args= -p "$caller" 2>/dev/null); fi
+case " $asked " in *" --textconv "*) exec cat "$file" ;; esac
+git --literal-pathspecs diff-files --quiet -- "$file" 2>/dev/null && git cat-file blob ":$file" 2>/dev/null && exit 0
+# What git would store for it, without leaving an object behind.
+work=$(mktemp -d "\${TMPDIR:-/tmp}/sarmal.XXXXXX") || exec cat "$file"
+trap 'rm -rf "$work"' EXIT
+GIT_ALTERNATE_OBJECT_DIRECTORIES=$(git rev-parse --git-path objects)\${GIT_ALTERNATE_OBJECT_DIRECTORIES:+:$GIT_ALTERNATE_OBJECT_DIRECTORIES}
+GIT_OBJECT_DIRECTORY=$work
+export GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_OBJECT_DIRECTORY
+if stored=$(git hash-object -w --path="$file" -- "$file" 2>/dev/null); then git cat-file blob "$stored"; else cat "$file"; fi
+`;
 
 export function launcherScript(runtimes: readonly string[], language: "tr" | "en"): string {
   return `#!/bin/sh
@@ -29,11 +62,11 @@ unset NODE_OPTIONS NODE_PATH
 ELECTRON_RUN_AS_NODE=1; export ELECTRON_RUN_AS_NODE
 if [ -f "$here/filter.js" ] && [ -f "$here/package.json" ] && [ -f "$here/settings.json" ]; then
   for node in ${runtimes.map(quote).join(" ") || "''"}; do # checked when the filter was installed
-    [ -n "$node" ] && [ -x "$node" ] && exec "$node" "$here/filter.js" "$tree"
+    [ -n "$node" ] && [ -x "$node" ] && exec "$node" "$here/filter.js" "$tree" "$1"
   done
   for node in "$(command -v node 2>/dev/null)" /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node; do
     if [ -n "$node" ] && [ -x "$node" ] && "$node" -e 'process.exit(parseInt(process.versions.node) >= 18 ? 0 : 1)' >/dev/null 2>&1 </dev/null; then
-      exec "$node" "$here/filter.js" "$tree"
+      exec "$node" "$here/filter.js" "$tree" "$1"
     fi
   done
 fi

@@ -14,7 +14,7 @@
 import { execFile, spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Readable } from "node:stream";
 import { belirtecMemosuyla } from "../../cekirdek/src/belirtec.ts";
@@ -22,7 +22,7 @@ import { findSourceLanguage } from "../../cekirdek/src/file-language.ts";
 import { translateText } from "../../cekirdek/src/translate-text.ts";
 import { filledTemplate, hasConflictMarkers, otherLanguage, parses, projectOf, sameExceptSpaces, toRepository, toWorking, withLineEndsOf, withoutCarriageReturns } from "./git-filter-core.ts";
 import type { Base, FilterProject } from "./git-filter-core.ts";
-import { needsFilter, settingsOf } from "./working-tree-record.ts";
+import { needsFilter, processLives, settingsOf } from "./working-tree-record.ts";
 
 // ── BAYTLAR / BYTES ──────────────────────────────────────────────────────────
 
@@ -318,13 +318,73 @@ export function storedForm(working: string, project: FilterProject, stored: read
 
 const PACKET = 65516;
 
-/** `folder` programın ve ana ağacın klasörü, `tree` komutun koştuğu ağacın git klasörüdür. / `folder` holds the program and the record of the main tree, `tree` is the git folder of the tree the command runs in. */
-async function serve(folder: string, tree: string): Promise<void> {
+/**
+ * Bu git komutunda iki yönün son metinleri: dosyadaki ve depodaki hâl. Git `textconv` betiğini hemen ardından çağırır;
+ * betik deponun metnini buradan bulur (git-filter-launcher.ts).
+ * The last texts of both directions in this git command: as in the file and as in the repository. Git calls the `textconv`
+ * script right afterwards; the script finds the text of the repository here (git-filter-launcher.ts).
+ */
+class LastTexts {
+  private readonly folder: string;
+  private readonly caller: string;
+  private readonly names = new Set<string>();
+  constructor(folder: string, caller: string) { this.folder = join(folder, "shown"); this.caller = caller; }
+
+  private write(kind: string, content: string | Uint8Array): void {
+    const file = join(this.folder, `${this.caller}.${kind}`);
+    try {
+      if (this.names.size === 0) { mkdirSync(this.folder, { recursive: true }); this.clearDead(); }
+      this.names.add(kind);
+      writeFileSync(file, content);
+    } catch { /* salt okunur klasör / read-only folder */ }
+  }
+  /** Kullanıcının dili açıkça istendi. / The user's language was asked for by name. */
+  asked(): void { this.write("asked", ""); }
+  set(kind: "clean" | "smudge", file: string | Uint8Array, stored: string | Uint8Array, path = ""): void {
+    // Saklanacak metnin satır sonlarını git sonra çevirir; o dosyayı betik git'e sorar. / Git converts the line ends of a text to be stored afterwards; the script asks git about that file.
+    if (kind === "clean" && Buffer.from(stored).includes(13)) { this.drop(kind); return; }
+    this.write(`${kind}-stored`, stored);
+    this.write(kind, file);
+    if (kind === "clean") this.write("path", `${path}\n`);
+  }
+  private drop(kind: string): void { try { unlinkSync(join(this.folder, `${this.caller}.${kind}`)); } catch { /* yok / gone */ } }
+  /** Yarıda kesilmiş komutların bıraktıkları. / What commands left that were cut off. */
+  private clearDead(): void {
+    for (const name of readdirSync(this.folder)) if (!processLives(Number.parseInt(name, 10))) try { unlinkSync(join(this.folder, name)); } catch { /* yok / gone */ }
+  }
+  close(): void {
+    if (this.names.size === 0) return;
+    for (const kind of this.names) this.drop(kind);
+    try { rmdirSync(this.folder); } catch { /* başka bir komut kullanıyor / another command uses it */ }
+  }
+}
+
+/** Bu komut satırı `git archive` mi? / Is this command line `git archive`? */
+export function isArchive([program = "", ...words]: readonly string[]): boolean {
+  if (/(?:^|[\\/])git-(?:upload-)?archive(?:\.exe)?$/u.test(program)) return true;
+  let at = 0;
+  while (words[at]?.startsWith("-")) at += TAKES_VALUE.test(words[at]!) ? 2 : 1;
+  // `ps` boşluklu bir klasör adını böler: "-C /my archive checkout" bir arşiv değildir. / `ps` splits a folder name with a space: "-C /my archive checkout" is no archive.
+  return /^(?:upload-)?archive(?:--writer)?$/u.test(words[at] ?? "") && !words.slice(at + 1).some((word) => WRITES_FILES.test(word));
+}
+const TAKES_VALUE = /^(?:-[Cc]|--(?:git-dir|work-tree|namespace|exec-path|super-prefix|config-env|attr-source))$/u;
+const WRITES_FILES = /^(?:am|apply|checkout|checkout-index|cherry-pick|clone|merge|pull|read-tree|rebase|reset|restore|revert|stash|submodule|switch|worktree)$/u;
+
+/** Git'in komut satırı; okunamıyorsa boş. / The command line of git; empty when it cannot be read. */
+async function commandLine(pid: string): Promise<string[]> {
+  if (!/^[1-9]\d*$/u.test(pid)) return [];
+  try { return readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").filter(Boolean); } catch { /* macOS ve Windows / macOS and Windows */ }
+  return new Promise((done) => { execFile("ps", ["-ww", "-o", "args=", "-p", pid], (error, out) => { done(error ? [] : out.trim().split(/\s+/u)); }); });
+}
+
+/** `folder` programın ve ana ağacın klasörü, `tree` komutun koştuğu ağacın git klasörü, `caller` git'in sürecidir. / `folder` holds the program and the record of the main tree, `tree` is the git folder of the tree the command runs in, `caller` the process of git. */
+async function serve(folder: string, tree: string, caller: string): Promise<void> {
   const settings = settingsOf({ own: resolve(tree, "sarmal"), main: folder });
   if (!settings) throw new Error("the record of this working tree is missing");
   // Hiçbir projesi çevrilmemiş ağaçta süzgeç yok gibidir. / In a tree without a translated project it is as if there were no filter.
   const idle = !settings.projects.some(needsFilter);
-  const input = new ByteReader(process.stdin), staged = new StagedFiles(), objects = new ObjectReader(), known = new Knowledge(folder);
+  const input = new ByteReader(process.stdin), staged = new StagedFiles(), objects = new ObjectReader(), known = new Knowledge(folder), last = new LastTexts(folder, caller), asking = idle ? undefined : commandLine(caller);
+  let archive: boolean | undefined;
 
   const packet = async (): Promise<Buffer | undefined | null> => {      // null: akış bitti / the stream ended · undefined: boşaltma / flush
     const head = await input.bytes(4);
@@ -352,11 +412,23 @@ async function serve(folder: string, tree: string): Promise<void> {
     return new Promise((resolve, reject) => { process.stdout.write(bytes, (error) => (error ? reject(error) : resolve())); });
   };
 
-  const answer = async (command: string, path: string, bytes: Buffer): Promise<Uint8Array> => {
+  const answer = async (command: string, path: string, bytes: Buffer, object: string | undefined): Promise<Uint8Array> => {
     const text = idle ? undefined : decode(bytes);
     if (text === undefined) return bytes;
+    if (archive === undefined) {
+      const words = await asking!;
+      archive = isArchive(words);
+      if (words.includes("--textconv")) last.asked();
+    }
     const shown = projectOf(settings, path);
-    if (command === "smudge") return Buffer.from(smudgeText(text, shown, known));
+    if (command === "smudge") {
+      // Yayın arşivi deponun metnini taşır; aynı komut başka bir bilgisayarda da onu verir. / An archive for a release holds the text of the repository, as the same command gives on another computer.
+      if (archive) return bytes;
+      const result = smudgeText(text, shown, known);
+      // Git satır sonlarını süzgeçten önce çevirir; asıl baytlar nesnenin kendisindedir. / Git converts line ends before the filter; the real bytes are in the object itself.
+      last.set("smudge", result, (bytes.includes(13) && object !== undefined && await objects.read(object)) || bytes);
+      return Buffer.from(result);
+    }
     // Değişim bitmediyse dosya iki dilden birinde olabilir; öteki dilin görünümü ikisini de tanır. / While a switch is open the file may be in either language; the view of the other one knows both.
     const project = shown.open ? { ...shown, view: otherLanguage(shown.repository) } : shown;
     const entries = await staged.of(path);
@@ -383,6 +455,7 @@ async function serve(folder: string, tree: string): Promise<void> {
         ? `sarmal: ${path}: syntax error, these lines could not be translated and are stored as typed: ${lines}\n`
         : `sarmal: ${path}: söz dizimi hatası, şu satırlar çevrilemedi ve yazıldığı gibi saklanır: ${lines}\n`);
     }
+    last.set("clean", bytes, result.text, path);
     return Buffer.from(result.text);
   };
 
@@ -399,7 +472,7 @@ async function serve(folder: string, tree: string): Promise<void> {
     const content = await group();
     if (!content) break;
     let result: Uint8Array;
-    try { result = await answer(values.get("command") ?? "", values.get("pathname") ?? "", Buffer.concat(content)); }
+    try { result = await answer(values.get("command") ?? "", values.get("pathname") ?? "", Buffer.concat(content), values.get("blob")); }
     catch (error) {
       process.stderr.write(`sarmal: ${values.get("pathname")}: ${error instanceof Error ? error.message : String(error)}\n`);
       await send("status=error\n", undefined);
@@ -410,13 +483,14 @@ async function serve(folder: string, tree: string): Promise<void> {
     await send("status=success\n", undefined, ...parts, undefined, undefined);
   }
   objects.close();
+  last.close();
 }
 
 // Yalnız paketlenmiş program kendini başlatır; sınamalar ve eklenti bu dosyayı kitaplık gibi okur.
 // Only the bundled program starts itself; tests and the extension read this file as a library.
 declare const SARMAL_FILTER_PROGRAM: boolean | undefined;
 if (typeof SARMAL_FILTER_PROGRAM !== "undefined" && SARMAL_FILTER_PROGRAM) {
-  serve(dirname(process.argv[1]!), process.argv[2] ?? join(dirname(process.argv[1]!), "..")).then(() => process.exit(0), (error: unknown) => {
+  serve(dirname(process.argv[1]!), process.argv[2] ?? join(dirname(process.argv[1]!), ".."), process.argv[3] ?? "0").then(() => process.exit(0), (error: unknown) => {
     process.stderr.write(`sarmal: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exit(1);
   });

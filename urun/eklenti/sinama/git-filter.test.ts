@@ -40,13 +40,13 @@ test("520 dosya çevrilince git status boş kalır; izlenen dosya, kanca ve uzak
   assert.equal(repo.dirty(), "");
 });
 
-test("tek sözcük değişince depoda tek Türkçe satır değişir; fark görünümünün iki yanı İngilizcedir", async () => {
+test("tek sözcük değişince depoda tek Türkçe satır değişir; istenince fark görünümünün iki yanı İngilizcedir", async () => {
   const repo = project();
   await repo.toEnglish();
   repo.edit(PLAN, "status: pending", "status: done");
   assert.deepEqual(repo.change().map((l) => l.trim().slice(0, 70)), [
     `-      Adım( kod: AAA-A01, ad: "Adım 1", durum: beklemede, öncelik: p1,`.slice(0, 70), `+      Adım( kod: AAA-A01, ad: "Adım 1", durum: tamamlandı, öncelik: p1,`.slice(0, 70)]);
-  const shown = repo.git("diff", "-U0").split("\n").filter((l) => /^[-+] /u.test(l));
+  const shown = repo.git("diff", "--textconv", "-U0").split("\n").filter((l) => /^[-+] /u.test(l));
   assert.equal(shown.length, 2);
   for (const line of shown) assert.match(line, /Step\( id: AAA-A01/u);
   repo.git("commit", "-qam", "edit");

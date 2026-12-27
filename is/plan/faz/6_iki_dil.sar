@@ -444,6 +444,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             Kod( kod: KOD-GIT-SUZGECI-BASLATICI, dosya: "urun/eklenti/src/git-filter-launcher.ts", ne: "🍎 Süzgeç programını bulan başlatıcı betik" ),
             Kod( kod: KOD-SNM-GIT-SUZGECI, dosya: "urun/eklenti/sinama/git-filter.test.ts", ne: "🍎 Süzgecin gerçek git ile sınaması" ),
             Kod( kod: KOD-SNM-GIT-SUZGECI-BAKIM, dosya: "urun/eklenti/sinama/git-filter-care.test.ts", ne: "🍎 Süzgecin kurulum, onarım ve kaldırma sınaması" ),
+            Kod( kod: KOD-SNM-GIT-SUZGECI-YAMA, dosya: "urun/eklenti/sinama/git-filter-patch.test.ts", ne: "🍎 Yamanın ve arşivin deponun metnini taşıdığının sınaması" ),
             Kod( kod: KOD-SNM-GIT-SUZGECI-CEKIRDEK, dosya: "urun/eklenti/sinama/git-filter-core.test.ts", ne: "🍎 Süzgeç çekirdeğinin birim sınaması" ),
             Kod( kod: KOD-SNM-GIT-SUZGECI-DUZENEK, dosya: "urun/eklenti/sinama/git-filter-lab.ts", ne: "🍎 Süzgeç sınamalarının geçici depo düzeneği" )
           ],
