@@ -54,7 +54,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       AltKatman( kod: ALT-IKD-DIL-KOD, departman: kodlama, ad: "Motor Kodu",
         ne: "☘️ Motorun iki dili tanıması, dosyanın dilini koruması, seçilen dilde konuşması ve kardeş projelerin karar bağını görmesi" ) {
 
-        Adım( kod: IKD-DIL-A01, ad: "İki Dilin Ortak Sözlüğü", durum: beklemede, öncelik: p0, bağımlı: [],
+        Adım( kod: IKD-DIL-A01, ad: "İki Dilin Ortak Sözlüğü", durum: tamamlandı, öncelik: p0, bağımlı: [],
+          koşu: Koşum( kod: KSM-IKD-DIL-A01, tarih: 2026-12-28, mühür: COMPLETED,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · vocabulary.test.ts: bire bir karşılık, silinen sözcüğün yakalanması, üretilen verinin sözlükle bayt bayt aynılığı ve beklemede = pending yeşil",
+            ne: "Dilin bütün tipleri, alanları, kenarları, değerleri, motor sözcükleri ve canlı tanı kimlikleri tek sözlükte iki dilde durur. Ayrıştırıcı, editör ve git süzgeci bu sözlükten üretilen veriyi okur. Beş kabul kaleminin beşi karşılanmıştır." ),
           referans: [ OZK-19 ],
           üretir: [
             Kod( kod: KOD-SOZCUK-VERISI, dosya: "urun/cekirdek/src/vocabulary-data.ts", ne: "🍎 Sözlükten üretilen veri: her sözcüğün rolü ve İngilizcesi; ayrıştırıcı diskten okumadan kullanır" ),
@@ -82,7 +85,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Bu Adımda ayrıştırıcının davranışı değişmez. Projelerin kendi eklediği değerler (örtü dosyasındaki departman adları gibi) sözlüğe yazılmaz; onların karşılığını proje kendisi verir."
         }
 
-        Adım( kod: IKD-DIL-A02, ad: "Ayrıştırıcının İki Dili Tanıması", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A01 ],
+        Adım( kod: IKD-DIL-A02, ad: "Ayrıştırıcının İki Dili Tanıması", durum: tamamlandı, öncelik: p0, bağımlı: [ IKD-DIL-A01 ],
+          koşu: Koşum( kod: KSM-IKD-DIL-A02, tarih: 2026-12-28, mühür: COMPLETED,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · 13 projelik 835 dosyanın ayrıştırılabilen 831'inde ağaç e39462c motorununkiyle aynı, kalan 4 dosya doğuş şablonudur ve iki motorda da aynı hatayı verir · deponun 153 dosyasını ayrıştırma turu 97,5 ms yerine 28,3 ms (30 eşli koşunun en iyisi)",
+            ne: "Motor Türkçe, İngilizce ve karışık yazılmış planı aynı ağaca çevirir, kullanıcının kendi anahtarlarına dokunmaz ve yinelenen kodu ikinci tanımın satırında ilk sebep olarak bildirir. Yedi kabul kaleminin yedisi karşılanmıştır; tur uzamamış, kısalmıştır." ),
           referans: [ OZK-19, HTR-YINELENEN-ALTKATMAN-KODU-YANLIS-TANI ],
           üretir: [
             Kod( kod: KOD-DOSYA-DILI, dosya: "urun/cekirdek/src/file-language.ts", ne: "🍎 Dosyanın dilini tanınan sözcüklerin çoğunluğundan bulur" ),
@@ -113,7 +119,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Hiçbir dosya çevrilmez ve hiçbir dosyaya yazılmaz. İki dili karışık kullanan dosya geçerlidir ve bulgu almaz. Tanınmayan sözcük yazıldığı gibi kalır."
         }
 
-        Adım( kod: IKD-DIL-A03, ad: "Kayıpsız Dil Dönüştürücüsü", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-DIL-A03, ad: "Kayıpsız Dil Dönüştürücüsü", durum: geliştirmede, onayBekler: founder, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
+          koşu: Koşum( kod: KSM-IKD-DIL-A03, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · düz kipte 831/831 dosya bayt bayt geri döner ve ağacı aynıdır · varsayılan kipte ağaç 831/831 aynı, fark yalnız boşluk ve her satır bildirilir · mühürsüz 741 dosyanın 17'si birebir dönmez; 2026-12-26 ön denemesinin listesinde aynı projelerden 14 dosya vardı · biçimlendirici 831/831",
+            ne: "Dönüştürücü ve sarmal translate komutu bitmiştir. Altı kabul kaleminden beşi karşılanmıştır; varsayılan kipte birebir dönmeyen dosya sayısının artmaması karşılanmamıştır. Sayı 14'ten 17'ye çıkmıştır, çünkü sonraki onarımlar değer sütunlarını İngilizcede de hizalı tutmak için boşluk ekler. Düz kip ve git süzgeci özgün baytları korur. Adım, Founder bu bedeli kabul edene ya da sayı düşene kadar açık kalır." ),
           referans: [ OZK-19, OZK-21 ],
           üretir: [
             Kod( kod: KOD-METIN-CEVIRI, dosya: "urun/cekirdek/src/translate-text.ts", ne: "🍎 Bir .sar metnini kayıpsız çeviren dönüştürücü" ),
@@ -141,7 +150,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Dönüştürücü biçimlendirme yapmaz ve niyet cümlelerini çevirmez. Mühürlü arşiv dosyaları çevrilmez. Dosyaları ne zaman çevireceğine editör karar verir (IKD-EDT-A04)."
         }
 
-        Adım( kod: IKD-DIL-A04, ad: "Yazan Araçların Dosyanın Dilini Koruması", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-DIL-A04, ad: "Yazan Araçların Dosyanın Dilini Koruması", durum: tamamlandı, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
+          koşu: Koşum( kod: KSM-IKD-DIL-A04, tarih: 2026-12-28, mühür: COMPLETED,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · bilingual-writers.test.ts ve bilingual-formatter.test.ts yeşil · eski yazma sınamalarının hepsi değişmeden yeşil, koniyaz.test.ts dosyasına yalnız yeni bir sınama eklenmiştir · biçimlendirici çıktısı 831 Türkçe dosyada e39462c ile aynı, İngilizce ikizde ağacı koruyor",
+            ne: "Durum, koşu kaydı ve tek değer yazan yollar dosyanın dilinde yazar ve yalnız değişen sözcüğe dokunur. Eksik durum koddan sonra eklenir. Beş kabul kaleminin beşi karşılanmıştır." ),
           referans: [ OZK-19 ],
           üretir: [
             Kod( kod: KOD-SNM-IKI-DIL-YAZICI, dosya: "urun/cekirdek/sinama/bilingual-writers.test.ts", ne: "🍎 Yazan yolların dosyanın dilini koruduğunu ölçer" ),
@@ -164,7 +176,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Eklentinin kendi yazma yolları bu Adımın dışındadır; onları IKD-EDT-A06 düzeltir. Yazma kilidi ve yazdıktan sonra yeniden okuma güvencesi olduğu gibi kalır."
         }
 
-        Adım( kod: IKD-DIL-A05, ad: "Tanı, Komut Satırı ve MCP Metinlerinin Seçilen Dilde Konuşması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-DIL-A05, ad: "Tanı, Komut Satırı ve MCP Metinlerinin Seçilen Dilde Konuşması", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+          koşu: Koşum( kod: KSM-IKD-DIL-A05, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · 924 çıktı kaydının Türkçe kipte 900'ü e39462c ile aynı, 24'ü farklı · dil sırası, dört okuyan ve dosya dili birleşimi, MCP'nin çağrı başına dil değişimi ve bütün tanı metinleri sınamada yeşil",
+            ne: "Motor okuyanın dilinde konuşur ve adları dosyada yazdığı gibi anar. Yedi kabul kaleminden ikisi harfiyle karşılanmamıştır: Türkçe metnin ve SARMAL_DIL=tr çıktılarının bugünküyle aynı kalması. Yirmi dört kayıt farklıdır; farklar uygulanamayan önerilerin düzeltilmesinden, yeni çeviri komutundan ve kardeş projeden gelen karar bağının görülmesinden doğar. Adım, Founder düzeltilmiş Türkçe metinleri kabul edene kadar açık kalır." ),
           referans: [ OZK-19, OZK-20 ],
           üretir: [
             Kod( kod: KOD-ILETI-ADLARI, dosya: "urun/cekirdek/src/message-names.ts", ne: "🍎 İletideki adları dosyanın diline, tanı kimliğini okuyanın diline çevirir" ),
@@ -211,7 +226,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Eklentinin panel ve editör metinleri bu Adımın dışındadır (IKD-EDT-A03). Kullanıcının niyet cümleleri hiçbir çıktıda çevrilmez."
         }
 
-        Adım( kod: IKD-DIL-A06, ad: "İngilizce Proje Doğuşu ve Şablonlar", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-DIL-A06, ad: "İngilizce Proje Doğuşu ve Şablonlar", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+          koşu: Koşum( kod: KSM-IKD-DIL-A06, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · İngilizce doğan proje ve çalışma alanı denetimden hatasız ve uyarısız geçer · INVOICE App adı invoice_app_main.sar verir · Türkçe doğuş e39462c ile karşılaştırıldı: AGENTS.md, CLAUDE.md ve doğan plan dosyasında metin farkı var",
+            ne: "İngilizce seçen kullanıcının projesi baştan sona İngilizce doğar. Beş kabul kaleminden dördü karşılanmıştır; Türkçe doğuşun bayt bayt aynı kalması karşılanmamıştır, çünkü ajan yönergelerindeki yanlış cümleler motorun gerçekte yaptığına göre düzeltilmiştir. Adım, Founder düzeltilmiş metinleri kabul edene kadar açık kalır." ),
           referans: [ OZK-19, OZK-22 ],
           üretir: [
             Kod( kod: KOD-SNM-DOGUS-YARDIMCI, dosya: "urun/cekirdek/sinama/birth-fixture.ts", ne: "🍎 İngilizce doğuş sınamalarının ortak yardımcısı" ),
@@ -238,7 +256,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Var olan projelerin dosya ve klasör adları değiştirilmez. Doğuş hiçbir düğümü kendiliğinden doldurmaz; bugünkü soru ve onay düzeni aynen kalır."
         }
 
-        Adım( kod: IKD-DIL-A08, ad: "Kardeş Projeden Gelen Karar Bağının Görülmesi", durum: beklemede, öncelik: p1, bağımlı: [],
+        Adım( kod: IKD-DIL-A08, ad: "Kardeş Projeden Gelen Karar Bağının Görülmesi", durum: tamamlandı, öncelik: p1, bağımlı: [],
+          koşu: Koşum( kod: KSM-IKD-DIL-A08, tarih: 2026-12-28, mühür: COMPLETED,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · decision-links.test.ts 7/7 yeşil; aynı sınama e39462c motorunda 4 kırmızı verir · apixis çalışma alanında 9 yanlış uyarı kalktı",
+            ne: "Uygulanmamış karar denetimi, bağları denetlenen klasördeki bütün projelerden toplar ve proje adıyla yazılmış bağı doğru karara sayar. Üç kabul kaleminin üçü karşılanmıştır." ),
           üretir: [
             Kod( kod: KOD-KARAR-BAGLARI, dosya: "urun/cekirdek/src/decision-links.ts", ne: "🍎 Denetlenen klasördeki bütün projelerden karar bağlarını toplar" ),
             Kod( kod: KOD-SNM-KARAR-BAGLARI, dosya: "urun/cekirdek/sinama/decision-links.test.ts", ne: "🍎 Kardeş projeden gelen karar bağını ve bağsız kararı sınar" )
@@ -261,7 +282,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       AltKatman( kod: ALT-IKD-DIL-KNN, departman: planlama, ad: "Kanon ve Kılavuzlar",
         ne: "☘️ İki dil hükmünün kanona ve öğretim metinlerine yazılması" ) {
 
-        Adım( kod: IKD-DIL-A07, ad: "Kanonun ve Kılavuzların İki Dil Hükmüne Uyması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-DIL-A07, ad: "Kanonun ve Kılavuzların İki Dil Hükmüne Uyması", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+          koşu: Koşum( kod: KSM-IKD-DIL-A07, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · depo denetimi sıfır hata ve sıfır uyarı · kaynak özetinin dilden etkilenmediği, öğretim örneklerinin denetimden geçtiği ve türetilmiş sayfaların taze olduğu sınamada yeşil · değişen kanon cümleleri: git diff e39462c -- yasa/kanon",
+            ne: "Kanona DIL-1.9 maddesi eklenmiştir. Değişen cümleler şunlardır. DIL-1: 'Türkçe öncelikli yazılır' yerine 'Türkçe ya da İngilizce yazılır'. DIL-1.1: diakritik kuralı 'Türkçe yazılan' adlarla sınırlanmıştır. DIL-1.2: kod adının yanına 'İngilizce yazımda id' eklenmiştir. DIL-1.6: 'Türkçe yazım kurallarına' yerine 'yazıldığı dilin yazım kurallarına'. MİM bölümü: faz klasörünün ve üç dosya mührünün İngilizce adları eklenmiştir. Altı kabul kaleminden biri karşılanmamıştır: DIL-1.9 içindeki 'Bir git deposu tek bir dilde saklanır' cümlesi OZK-19'da yoktur, Founder'ın hükmünü bekleyen OZK-21'den gelir. Adım bu hüküm verilene kadar açık kalır." ),
           referans: [ OZK-19, DIL-1, DIL-1.1, DIL-1.2 ],
           ne: "📜 Kanonun İngilizceyi eşit bir yazım olarak tanıması ve öğretim metinlerinin iki dilde doğru örnek vermesi. Kanon bugün kaynağın Türkçe öncelikli yazıldığını söyler; motor iki dil bilirken kanon tek dil anlatırsa ikisi çelişir." ) {
           görev: [
@@ -310,6 +334,9 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         ne: "☘️ Görünüşün ve metinlerin iki dilde eşitliği, dilin seçilmesi, dosyaların çevrilmesi ve dosyaya yazan düğmeler" ) {
 
         Adım( kod: IKD-EDT-A01, ad: "Renk, Simge ve Dilbilgisinin İki Dilde Eşitliği", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02, IKD-DIL-A03 ],
+          koşu: Koşum( kod: KSM-IKD-EDT-A01, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · two-language-surfaces.test.ts, grammar.test.ts, editor-lines.test.ts ve raw-word.test.ts yeşil · bu plan dosyası gerçek VS Code'da iki dilde fotoğraflandı: simge, renk, çizgi ve sütun aynı, İngilizce pencerede harflerin çevresinde kutu yok · gerçek VS Code süiti iki dilde 83/84; düşen sekme sürükleme sınaması masaüstü penceresi ister ve e39462c'de de düşer",
+            ne: "Bütün aileler, alanlar ve değerler İngilizce dosyada Türkçedeki simge, renk ve düzenle görünür. Kısıtlı Mod dilbilgisi sınamasıyla ölçülmüştür, fotoğrafı bu turda çekilmemiştir. Kod işi bitmiştir; Adım öncülü IKD-DIL-A03 açık olduğu için kapanmamıştır." ),
           referans: [ OZK-19, OZK-21 ],
           üretir: [
             Kod( kod: KOD-DILBILGISI-URET, dosya: "urun/eklenti/arac/grammar-generate.mjs", ne: "🍎 Dilbilgisi üreticisi: üç sözcük kuralını sözlükten iki dilde yazar" ),
@@ -343,7 +370,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Türkçe dosyaların bugünkü rengi, simgesi ve düzeni değişmez; yeni bir görünüş tasarlanmaz. Kutuyu kapatan ayar yalnız .sar dosyalarını kapsar, kullanıcının öteki dillerdeki ayarına dokunmaz."
         }
 
-        Adım( kod: IKD-EDT-A02, ad: "İpucu, Tamamlama ve Hızlı Düzeltmelerin Dosyanın Dilini İzlemesi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-EDT-A02, ad: "İpucu, Tamamlama ve Hızlı Düzeltmelerin Dosyanın Dilini İzlemesi", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+          koşu: Koşum( kod: KSM-IKD-EDT-A02, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · ipucu, tamamlama, imza ve yedi hızlı düzeltme sınaması iki dilde yeşil · gerçek bir plan dosyasında 554 Türkçe balonun 533'ü e39462c ile aynı, 21'i farklı; 260 tamamlama önerisinin 258'i aynı, 12'si yeni",
+            ne: "İngilizce dosyada ipucu, tamamlama, imza yardımı ve hızlı düzeltmeler İngilizce sözcüklerle çalışır. Beş kabul kaleminden dördü karşılanmıştır; Türkçe dosyadaki yardımın bugünküyle aynı kalması karşılanmamıştır, çünkü boş açılan balonlar dolmuş ve cümleler büyük harfle başlamıştır. Adım, Founder bu iyileştirmeyi kabul edene kadar açık kalır." ),
           referans: [ OZK-19, OZK-20 ],
           üretir: [
             Kod( kod: KOD-YARDIM-METINLERI, dosya: "urun/eklenti/src/assist-texts.ts", ne: "🍎 İpucu ve tamamlamanın iki dilli yeni metinleri" ),
@@ -377,7 +407,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Yeni ipucu içeriği yazılmaz; yalnız Türkçede bulunup İngilizcede bulunmayan açıklamalar çevrilir."
         }
 
-        Adım( kod: IKD-EDT-A03, ad: "Panel, Graf ve Arayüz Metinlerinin Seçilen Dilde Konuşması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A01 ],
+        Adım( kod: IKD-EDT-A03, ad: "Panel, Graf ve Arayüz Metinlerinin Seçilen Dilde Konuşması", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A01 ],
+          koşu: Koşum( kod: KSM-IKD-EDT-A03, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · gorsel-kontrol.mjs bu depoda ve labs_orkestrasyon projesinde, iki dilde, 300, 460 ve 1400 pikselde 857/857 · paket metinlerinin anahtarları iki dilde aynı · Türkçe arayüzün 208 sabit metninin 6'sı ve 112 paket metninin 21'i e39462c'den farklı",
+            ne: "Paneller, graf, ayarlar ve tanıtım sayfaları seçilen dilde konuşur. Beş kabul kaleminden dördü karşılanmıştır; Türkçe arayüz metinlerinin değişmemesi karşılanmamıştır, çünkü artık bulunmayan panelleri anlatan cümleler bugünkü sekmelere göre düzeltilmiştir. Adım, Founder düzeltilmiş metinleri kabul edene kadar açık kalır." ),
           referans: [ OZK-20, HTR-INGILIZCE-YUZ-YALNIZ-ETIKET ],
           üretir: [
             Kod( kod: KOD-PANEL-SOZCUKLERI, dosya: "urun/eklenti/src/panel-words.ts", ne: "🍎 Panellerde tür, durum ve değer adlarını okuyanın dilinde veren tek kapı" ),
@@ -405,6 +438,9 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         }
 
         Adım( kod: IKD-EDT-A04, ad: "Dil Seçimi ve Dosyaların Dil Değişimi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
+          koşu: Koşum( kod: KSM-IKD-EDT-A04, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · language-switch, language-switch-git, language-switch-safety, language-on-save, project-translation ve settings sınamaları yeşil · dört dil birleşimi, tek soru, tek geri alma, Kısıtlı Mod, birleştirme ve mühürlü dosya ayrı ayrı sınanır",
+            ne: "Eklentinin dili VS Code'u izler ve sarmal.language ayarıyla sabitlenir; proje dosyaları bir kez sorularak çevrilir ve geri alınabilir. Yedi kabul kaleminin yedisi sınamada karşılanmıştır. Adım öncülü IKD-DIL-A03 açık olduğu için kapanmamıştır." ),
           referans: [ OZK-20, OZK-21 ],
           üretir: [
             Kod( kod: KOD-DIL-DEGISIMI, dosya: "urun/eklenti/src/language-switch.ts", ne: "🍎 Dil sorusu, çeviri, sonuç ve geri alma akışı" ),
@@ -447,6 +483,9 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         }
 
         Adım( kod: IKD-EDT-A05, ad: "Depoda Tek Dil: Git Süzgeci", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
+          koşu: Koşum( kod: KSM-IKD-EDT-A05, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · git-filter sınamaları gerçek git ile yeşil: 520 dosyada boş git status, tek sözcükte tek satırlık fark, temiz klon, bulunamayan programda kayıpsız onarım, dal, zula, birleştirme ve bayt bayt geri dönen ayarlar",
+            ne: "Kullanıcı dosyaları kendi dilinde görürken git deposu tek dilde kalır. Altı kabul kaleminin altısı sınamada karşılanmıştır. Windows ve Linux ölçülmemiştir; alt modül bu Adımın süitinde sınanmaz. Adım öncülü IKD-DIL-A03 açık olduğu için kapanmamıştır." ),
           referans: [ OZK-21 ],
           üretir: [
             Kod( kod: KOD-GIT-SUZGECI, dosya: "urun/eklenti/src/git-filter.ts", ne: "🍎 Git süzgecini kuran, denetleyen, onaran ve kaldıran yüz" ),
@@ -477,7 +516,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Uzak depoya hiçbir şey gönderilmez ve deponun geçmişi yeniden yazılmaz. Windows ile alt modüller bu Adımda ölçülmediyse bu, koşu kaydında açıkça söylenir."
         }
 
-        Adım( kod: IKD-EDT-A06, ad: "Editörden Yazan Yüzlerin Dosyanın Dilini Koruması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A04 ],
+        Adım( kod: IKD-EDT-A06, ad: "Editörden Yazan Yüzlerin Dosyanın Dilini Koruması", durum: tamamlandı, öncelik: p1, bağımlı: [ IKD-DIL-A04 ],
+          koşu: Koşum( kod: KSM-IKD-EDT-A06, tarih: 2026-12-28, mühür: COMPLETED,
+            kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · writer-language.test.ts ve panel-writes.test.ts yeşil · aynı onay, geribildirim, durum ve hatırlatıcı işlemleri Türkçe dosyada e39462c kodunda koşuldu ve aynı metni verdi",
+            ne: "Panelden durum değiştirme, onay, geribildirim ve hatırlatıcı kapatma dosyanın dilinde yazar; reddedilen yazma dosyayı değiştirmez ve kullanıcıya söylenir. Dört kabul kaleminin dördü karşılanmıştır." ),
           referans: [ OZK-19 ],
           üretir: [
             Kod( kod: KOD-BELGE-DILI, dosya: "urun/eklenti/src/document-language.ts", ne: "🍎 Yazan düğmelere dosyanın dilini söyleyen işlev" ),
@@ -504,7 +546,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         /// plana dahil edilmesine hükmetmiştir; bu Adım HTR-PANEL-KOR-NOKTASI-COK-KOKLU-PENCERE ile
         /// HTR-TABAN-KANON-IPUCU-ESKI-COZUM-ONERIYOR kaydından doğmuştur
         Adım( kod: EKL-F6-A09, ad: "Plan Dosyasında Çizgi ve Boyanın Doğruluğu", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [],
-          koşu: Koşum( kod: KSM-EKL-F6-A09, tarih: 2026-09-15, mühür: COMPLETED, karar: eskalasyon, kanıt: "çekirdek süiti 1380/1380 · eklenti süiti 795/795 · iki paketin tip denetimi ve eslint temiz · depo denetimi sıfır hata sıfır uyarı · vsce ls paketin dist/kanon/oz/siniflama altındaki kayit.json ve rehber.json kopyalarını listeliyor · işaretçisiz fikstürde paket kopyasıyla koşan denetim gerçek kayıtla aynı kırık-referans hatasını verdi · bağımsız mutasyon: paket kopyası zincirin başına alınınca kanon keşfi süiti 23/24 · panel dışı üreticiler: dogusEksikTanilari uyarı düzeyinde ve yalnız MCP yüzeyinde; olgunlukOnayiTanilari, acikAdimTanilari, acikAdimGosterimi, acikHatirlaticiGosterimi, tekCocukTanilari, adAyraciTanilari, dilTanilari, kullanimsizTipTanilari ve terfiKanitiTanilari bilgi düzeyinde ve yalnız komut satırında · işlemeler b8f562d, d57488c (0.9.190)", ne: "Eklentinin tip kaydını bulamadığı kökte tam proje denetimi artık paketin kendi kanon kopyasıyla koşar; kopya da okunamazsa kök sessizce atlanmaz ve durum çubuğu tam denetimin koşmadığını açıkça söyler. Taban kanon işaretinin ipucu kanon işaretçisini önerir ve yeni Sarmal: Kanon İşaretçisini Yaz komutu sürüme bağlı eklenti klasörünü asla yazmadan işaretçiyi kurar; panelde koşmayan on üreticinin hiçbiri hata düzeyinde değildir ve her birinin gerekçesi kapı kapsamı ilanının cliGerekcesi alanında yazılıdır. Adım, Founder işaretçisiz bir ağaçta paneli canlı pencerede görene kadar açık kalır; kapsam dışı üç bulgu HTR-TAM-DENETIM-COKUSU-SESSIZ-DUSUYOR, HTR-PAKET-NOBETI-KANON-KOPYASINI-OLCMUYOR ve HTR-SINAMA-TIP-DENETIMI-KAPSAM-DISI hatırlatıcılarına yazılmıştır." ),
+          koşu: Koşum( kod: KSM-EKL-F6-A09, tarih: 2026-09-15, mühür: COMPLETED, karar: eskalasyon, kanıt: "çekirdek süiti 1380/1380 · eklenti süiti 795/795 · iki paketin tip denetimi ve eslint temiz · depo denetimi sıfır hata sıfır uyarı · vsce ls paketin dist/kanon/oz/siniflama altındaki kayit.json ve rehber.json kopyalarını listeliyor · işaretçisiz fikstürde paket kopyasıyla koşan denetim gerçek kayıtla aynı kırık-referans hatasını verdi · bağımsız mutasyon: paket kopyası zincirin başına alınınca kanon keşfi süiti 23/24 · panel dışı üreticiler: dogusEksikTanilari uyarı düzeyinde ve yalnız MCP yüzeyinde; olgunlukOnayiTanilari, acikAdimTanilari, acikAdimGosterimi, acikHatirlaticiGosterimi, tekCocukTanilari, adAyraciTanilari, dilTanilari, kullanimsizTipTanilari ve terfiKanitiTanilari bilgi düzeyinde ve yalnız komut satırında · işlemeler b8f562d, d57488c (0.9.190)", ne: "Eklentinin tip kaydını bulamadığı kökte tam proje denetimi artık paketin kendi kanon kopyasıyla koşar; kopya da okunamazsa kök sessizce atlanmaz ve durum çubuğu tam denetimin koşmadığını açıkça söyler. Taban kanon işaretinin ipucu kanon işaretçisini önerir ve yeni Sarmal: Kanon İşaretçisini Yaz komutu sürüme bağlı eklenti klasörünü asla yazmadan işaretçiyi kurar; panelde koşmayan on üreticinin hiçbiri hata düzeyinde değildir ve her birinin gerekçesi kapı kapsamı ilanının cliGerekcesi alanında yazılıdır. Adım, Founder işaretçisiz bir ağaçta paneli canlı pencerede görene kadar açık kalır; kapsam dışı üç bulgu HTR-TAM-DENETIM-COKUSU-SESSIZ-DUSUYOR, HTR-PAKET-NOBETI-KANON-KOPYASINI-OLCMUYOR ve HTR-SINAMA-TIP-DENETIMI-KAPSAM-DISI hatırlatıcılarına yazılmıştır. ŞERH (2026-12-28): Çizgi ve boya onarımı koda girmiştir (bcfeb16, 7c08a4a, ff2585d, a4038d5). Çizginin yerini editor-lines.test.ts, boyanın denetim turundan önce geldiğini first-paint.test.ts ölçer ve ikisi yeşildir; onarım kaydındaki ölçümde ilk renk 4,5 saniye yerine 1,2 saniyede gelir. Bu plan dosyasının iki dildeki görüntüleri karşılaştırılmıştır ve çizgi, simge ile renk aynı yerdedir. Kalan iki kalem Founder'ındır: tip kaydı bulunmayan klasörü ve bu plan dosyasını kendi penceresinde görmesi." ),
           referans: [ YUZ-4.1, YUZ-4.2, HTR-PLAN-DOSYASINDA-BAGLILIK-CIZGISI-VE-GEC-BOYAMA ],
           üretir:   [ KOD-EKL-EKLENTI, KOD-TABAN-KANON, KOD-KANON-KESIF, KOD-EKL-GIRINTI, KOD-EKL-DALLAR, KOD-EKL-SATIRICI ],
           ne: "🎨 Founder 2026-12-09 tarihinde plan dosyalarında iki kusur görmüştür: Faz, Blok ve Katmanı birbirine bağlayan çizgiler bazen yanlış yerden geçmekte, renklendirme de dosya açıldıktan sonra geç gelmektedir. Durum dosyalarında ikisi de doğrudur. Bu Adımın ilk işi, yani eklentinin tip kaydını bulamadığı klasörde de tam denetim koşması, 2026-09-15 tarihinde bitmiştir; sonucu koşu alanında yazılıdır." ) {
@@ -717,6 +759,9 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         ne: "☘️ Dosya eşitliği, süitler, paket ve temiz kurulum" ) {
 
         Adım( kod: IKD-KBL-A01, ad: "İkiz Korpus Eşitliği", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A03, IKD-DIL-A04, IKD-DIL-A05, IKD-DIL-A06, IKD-DIL-A07 ],
+          koşu: Koşum( kod: KSM-IKD-KBL-A01, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
+            kanıt: "düz kipte 831/831 dosya bayt bayt aynı; ayrıştırılamayan 4 dosya {{KOD}} taşıyan Türkçe doğuş şablonudur · two-language-repository.test.ts yeşil: bulgular, graf ve MCP ile değişen durum iki kopyada aynı · denetimin on eşli koşudaki en iyi süresi e39462c'nin 0,85 katı (bu depo), 0,85 katı (labs_orkestrasyon) ve 1,00 katı (apixis) · çalışma ağacı İngilizceyken çekirdekte 31, eklentide 7 sınama düşer",
+            ne: "Beş kabul kaleminden dördü karşılanmıştır. Karşılanmayan kalem, deponun kendi süitinin İngilizce çalışma ağacında da yeşil olmasıdır: 38 sınama düşer. Açılan düşüşlerde sebep, sınamaların deponun kendi .sar dosyalarında Türkçe sözcük araması ya da özet beklemesidir; sınamalar iki dili okuyacak biçimde düzeltilmelidir. Öncülleri IKD-DIL-A03, IKD-DIL-A05, IKD-DIL-A06 ve IKD-DIL-A07 de açıktır." ),
           referans: [ OZK-19, OZK-21 ],
           ne: "👯 Depodaki her .sar dosyasının İngilizceye gidip geri dönmesi ve iki dildeki deponun motor için aynı depo olduğunun gösterilmesi" ) {
           görev: [

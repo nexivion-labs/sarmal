@@ -16,11 +16,13 @@
 //   olsa bile projenin yaşı görünür kalmalıdır.
 // ═══════════════════════════════════════════════════════════════════════════
 
-DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-26", oturum: 127,
-            neredeyiz: PLAN-ONARILDI-IKI-DIL-MEVSIMI-BASLIYOR,
-            sıradaki: IKD-DIL-A01-IKI-DILIN-ORTAK-SOZLUGU,
+DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-28", oturum: 127,
+            neredeyiz: IKI-DILLI-SURUM-0.9.209-PAKETLENDI-FOUNDER-HUKMU-BEKLENIYOR,
+            sıradaki: IKD-DIL-A03-KAYIPSIZ-DIL-DONUSTURUCUSU,
             kilitler: [ STR-3-ACIK-ARAC-GIZLI-URUN, STR-3.1-SIFIR-BAGIMLILIK, STR-3.2-MODEL-BAGIMSIZLIK, MIM-1-DORT-EKSEN, MIM-1.1-CALISMA-ALANI-PROJE-KOKLERI, MIM-3-YAPI-ONCE, DIL-1-TEK-KAYNAK-TURKCE, DIL-1.5-ANLATIM-BUTUNLUGU, ORK-3.4-ONCELIK-KADEMELERI, ORK-6.1-URETICI-DENETCI-AYRILIGI, ORK-8-MEVSIM-RITUELI, YUZ-1.2-ELLE-IKIZ-YASAK, YUZ-7-YUZEY-GUNCELLIGI, YAS-4.1-TAM-YESIL, TEK-YETKILI-YASA-KANON-RAFI, TEK-DURUM-KAYNAGI-BU-DOSYA, TARIH-TAHRIF-EDILMEZ, HERSEY-SAR, MCP-ONCE, OLCULEMEYEN-KANIT-KANIT-SAYILMAZ, KANON-MADDESI-FOUNDER-KAPISIDIR, HER-PAKETLEME-SURUMU-ILERLETIR, DENETLE-CIKTISI-KIRPILMAZ, ASGARI-DOKUNUSLA-DUZENLE ],
-            açıkİşler: [ FOUNDER-BAKISI-BEKLEYEN-ISLER-BLK-IKD-BAKIS-BLOKUNDA,
+            açıkİşler: [ IKI-DIL-ADIMLARINDA-DEGISEN-TURKCE-METINLER-FOUNDER-HUKMU-BEKLIYOR,
+                         SUIT-INGILIZCE-CALISMA-AGACINDA-38-SINAMADA-DUSUYOR,
+                         FOUNDER-BAKISI-BEKLEYEN-ISLER-BLK-IKD-BAKIS-BLOKUNDA,
                          UZAK-DEPOYA-GONDERIM-FOUNDER-SOZUNU-BEKLIYOR,
                          REFORM-GUNLUGUNUN-ON-BIR-KALEMI-LABORATUVAR-PLANINA-YAZILACAK,
                          KANON-CUMLELERININ-DUZELTILMESI-HST-MTR-A18-FOUNDER-ONAYI,
@@ -50,7 +52,27 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-26", oturum: 127,
                          TASARIM-SISTEMI-PLAN-BEKCISI-KANON-MADDESI-FOUNDER-KAPISI,
                          FOTO-HASADI-TEK-SAYFADA-FOUNDER-DEGERLENDIRMESINE-SUNULACAK ] ) {
   özet: """
-        🧭 BUGÜN NEREDEYİZ (2026-12-26). Sarmal'ın geliştirmesi yeniden açılmıştır; aralık başındaki dondurma
+        🧭 BUGÜN NEREDEYİZ (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak
+        paketlenmiştir. İki Dil Mevsiminin beş Adımı kapanmıştır: ortak sözlük (IKD-DIL-A01), ayrıştırıcı
+        (IKD-DIL-A02), yazan araçlar (IKD-DIL-A04), kardeş projenin karar bağı (IKD-DIL-A08) ve editörden yazan
+        düğmeler (IKD-EDT-A06).
+
+        FOUNDER'IN HÜKMÜNÜ BEKLEYENLER. Altı Adımın kodu bitmiştir, fakat kabul ölçütlerinin birer ikişer cümlesi
+        harfiyle karşılanmamıştır. IKD-DIL-A05, IKD-DIL-A06, IKD-EDT-A02 ve IKD-EDT-A03 Türkçe metinlerin bugünküyle
+        aynı kalmasını ister; yanlış ya da boş olan bazı Türkçe metinler düzeltildiği için aynı değildir.
+        IKD-DIL-A03, birebir dönmeyen dosya sayısının artmamasını ister; sütunlar İngilizcede de hizalı kalsın diye
+        sayı 14'ten 17'ye çıkmıştır ve yalnız boşluk farklıdır. IKD-DIL-A07, kanona yazılan "Bir git deposu tek bir
+        dilde saklanır" cümlesinin onayını bekler. Founder kabul ederse altısı kapanır; IKD-EDT-A01, IKD-EDT-A04 ve
+        IKD-EDT-A05 de o zaman kapanabilir, çünkü yalnız IKD-DIL-A03 Adımını beklerler.
+
+        AÇIK KALAN İŞ. IKD-KBL-A01: çalışma ağacı İngilizceyken deponun süitinde 38 sınama düşer; sınamalar iki dili
+        okuyacak biçimde düzeltilmelidir. PNL-A30: panel denetimi iki dilde 857/857 geçer, fakat her ekranın iki
+        görüntüsü ve yazan her öğenin onay ile geri alma listesi tamamlanmamıştır. EKL-F6-A09: Founder'ın kendi
+        penceresinde bakışı kalmıştır. İncelemeden kalan küçük eksikler HTR-IKI-DIL-SON-CILA kaydındadır.
+
+        Hiçbir işleme uzak depoya gönderilmemiştir; gönderim Founder'ın sözünü bekler.
+
+        🧭 PLANIN ONARILMASI (2026-12-26). Sarmal'ın geliştirmesi yeniden açılmıştır; aralık başındaki dondurma
         kalkmıştır. Founder Sarmal'ın hem Türkçe hem İngilizce yazılabilen bir dil olmasını, kod tabanının
         İngilizceye çevrilmesini ve plandaki eski ve yanlış Adımların kaldırılmasını istemiştir.
 
@@ -65,7 +87,7 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-26", oturum: 127,
         Üçüncüsü Araç Köprüsü Mevsimidir (is/plan/faz/8_arac_koprusu.sar): Sarmal'ın başka araçların ajan
         dosyalarını tanıması.
 
-        SIRADAKİ İŞ: IKD-DIL-A01, yani iki dilin sözcüklerini tek yerde toplayan ortak sözlük. Bittiği hâlde
+        O gün sıradaki iş ortak sözlüktü (IKD-DIL-A01). Bittiği hâlde
         yalnız Founder'ın bakışını bekleyen Adımlar İki Dil Mevsiminin son Blokunda durur ve öteki işleri
         bekletmez. Bu onarımın hiçbir işlemesi uzak depoya gönderilmemiştir; gönderim Founder'ın sözünü bekler.
 

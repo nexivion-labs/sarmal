@@ -1787,13 +1787,13 @@ Hatırlatıcı(
 
 Hatırlatıcı(
   kod:              HTR-YINELENEN-ALTKATMAN-KODU-YANLIS-TANI,
-  durum:            açık,
+  durum:            tamamlandı,
   hatırlat:         IKD-DIL-A02,
   çapa:             gelecek,
   öncelik:          p2,
   tarih:            2026-12-10,
   dönüşTetikleyici: "Kimlik indeksine dokunan ilk işte",
-  ne:               "2026-12-10 tarihinde bir projede ikinci Faz dosyasına, birinci Faz dosyasındaki bir AltKatmanla aynı kodu taşıyan yeni bir AltKatman yazılmıştır. Motor bu durumu yinelenen tanım olarak bildirmemiş, yalnız yeni Adımın bağımlılığı için ilgisiz görünen bir ters-faz-bağımlılığı hatası vermiştir; çünkü Adımın Fazını yinelenen koddaki ilk tanımdan, yani önceki Fazdan çözmüştür. Kullanıcı hatanın gerçek nedenini ancak kodu elle arayarak bulabilmiştir. Beklenen davranış şudur: aynı projede aynı kodun ikinci tanımı, hangi dosyada olursa olsun, tanının ilk ve kendi başına anlaşılır sebebi olarak bildirilmeli ve bu tanı ondan türeyen ikincil hataların önüne geçmelidir. ŞERH (2026-12-26): Dondurma kalkmıştır. Kimlik indeksi iki dilin tanınmasıyla birlikte elden geçtiği için kayıt IKD-DIL-A02 Adımına bağlanmıştır."
+  ne:               "2026-12-10 tarihinde bir projede ikinci Faz dosyasına, birinci Faz dosyasındaki bir AltKatmanla aynı kodu taşıyan yeni bir AltKatman yazılmıştır. Motor bu durumu yinelenen tanım olarak bildirmemiş, yalnız yeni Adımın bağımlılığı için ilgisiz görünen bir ters-faz-bağımlılığı hatası vermiştir; çünkü Adımın Fazını yinelenen koddaki ilk tanımdan, yani önceki Fazdan çözmüştür. Kullanıcı hatanın gerçek nedenini ancak kodu elle arayarak bulabilmiştir. Beklenen davranış şudur: aynı projede aynı kodun ikinci tanımı, hangi dosyada olursa olsun, tanının ilk ve kendi başına anlaşılır sebebi olarak bildirilmeli ve bu tanı ondan türeyen ikincil hataların önüne geçmelidir. ŞERH (2026-12-26): Dondurma kalkmıştır. Kimlik indeksi iki dilin tanınmasıyla birlikte elden geçtiği için kayıt IKD-DIL-A02 Adımına bağlanmıştır. KAPANIŞ (2026-12-28): Yinelenen kod artık ikinci tanımın satırında, kendi adıyla ve ilk sebep olarak bildirilir (c5264d0). IKD-DIL-A02 kapanmıştır."
 )
 
 // ── 2026-12-26 · Plan onarımından doğan kayıtlar ─────────────────────────────
@@ -1812,13 +1812,37 @@ Hatırlatıcı(
 // 📌 Bu deponun işleme kancası, denetimin özet satırını yalnız Türkçe sözcüğüyle arar.
 Hatırlatıcı(
   kod:              HTR-DEPO-KANCASI-OZETI-TEK-DILLI,
-  durum:            kararlaştı,
+  durum:            tamamlandı,
   hatırlat:         IKD-DIL-A05,
   çapa:             nitelik,
   öncelik:          p2,
   tarih:            2026-12-26,
   dönüşTetikleyici: "Komut satırı metinleri seçilen dilde konuşmaya başladığında",
-  ne:               "Deponun kanca/pre-commit dosyası, denetimde uyarı olup olmadığını günlükte yalnız '── ÖZET:' sözcüğünü arayarak anlar. Motor İngilizce koştuğunda özet satırı başka bir sözcükle başlar ve kanca uyarı bulunduğunu bildirmez; hatayı yakalaması çıkış koduna bağlı olduğu için etkilenmez. Doğan projelere verilen kanca iki sözcüğü de tanımaktadır, aynı düzeltme bu dosyada da yapılmalıdır."
+  ne:               "Deponun kanca/pre-commit dosyası, denetimde uyarı olup olmadığını günlükte yalnız '── ÖZET:' sözcüğünü arayarak anlar. Motor İngilizce koştuğunda özet satırı başka bir sözcükle başlar ve kanca uyarı bulunduğunu bildirmez; hatayı yakalaması çıkış koduna bağlı olduğu için etkilenmez. Doğan projelere verilen kanca iki sözcüğü de tanımaktadır, aynı düzeltme bu dosyada da yapılmalıdır. KAPANIŞ (2026-12-28): Kanca motoru her zaman Türkçe koşturur (SARMAL_DIL=tr), bu yüzden özet satırı okuyanın dilinden etkilenmez."
+)
+
+// ── 2026-12-28 · İki dilli sürümden kalanlar ─────────────────────────────────
+
+Hatırlatıcı(
+  kod:              HTR-MCP-ARACLARINA-INGILIZCE-AD,
+  durum:            açık,
+  hatırlat:         BKM-MCP-A04,
+  çapa:             gelecek,
+  öncelik:          p2,
+  tarih:            2026-12-27,
+  dönüşTetikleyici: "Sarmal başka yapay zekâ araçlarına bağlayıcı olarak sunulmadan önce",
+  ne:               "Founder 2026-12-27 tarihinde şunu istemiştir: Sarmal başka yapay zekâ araçlarına bağlayıcı olarak sunulmadan önce on sekiz MCP aracının kısa adları (gezin, denetle, dogus ve ötekiler) ile girdi adları (dizin, hedef ve ötekiler) İngilizce karşılık alır. Eski adlar çalışmaya devam eder, böylece kurulu bağlantılar bozulmaz. OZK-22 kararı bugün MCP araç adlarını çeviri dışında tutar; iş başlarken karar bu istekle birlikte ele alınır. Kod tabanının bütününün İngilizceye çevrilmesi ayrı bir iştir, sonra gelir ve bağlayıcıyı bekletmez."
+)
+
+Hatırlatıcı(
+  kod:              HTR-IKI-DIL-SON-CILA,
+  durum:            açık,
+  hatırlat:         IKD-KBL-A02,
+  çapa:             nitelik,
+  öncelik:          p3,
+  tarih:            2026-12-28,
+  dönüşTetikleyici: "IKD-KBL-A02 Adımının paketi hazırlanırken; en geç mağaza yüklemesinden önce",
+  ne:               "İki dilli sürümün son incelemesi yayını durdurmayan şu eksikleri bırakmıştır. (1) İngilizce dosyada özeti yazılmamış mühür (@seal) için çıkan ileti sözcüğü Türkçe @mühür biçimiyle anar. (2) Sinyaller sekmesindeki ortak öneri, bir Adımın iki açık öncülü varsa İngilizcede yarım cümleyle başlar. (3) Sözleşme ve Beceri tiplerinin açıklaması, denetimin kabul etmediği alanları önerir. (4) Hizmet tipine yazılan path için patch önerilir. (5) root-surface komutu Sarmal'ın kendi deposu içindir, yardım metni bunu söylemez. (6) Bulunmayan klasör için çıkan hata kural ihlali diye adlandırılır. (7) sarmal new, içinde proje bulunan klasöre ikinci bir kök dosya ekler. (8) Tanıtım rehberi, yalnız eklentiyi kuran kullanıcıda bulunmayan komutları ister. (9) Eklentinin kullanıcı klasörüne yazdığı dil seçimi dosyası gizlilik metninde anılmaz. (10) Çevrilmiş kopyada git log -p yavaştır."
 )
 
 // ── 2026-12-26 · Uzak sunucunun kapalı duran katmanı ─────────────────────────
