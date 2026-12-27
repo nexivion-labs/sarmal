@@ -110,7 +110,7 @@ test("④ gözlem DIL-2.2 maddesine bilgi düzeyinde bağlıdır ve iki dilli ka
   assert.match(zorlama, /`girinti-yapı-uyumsuz` · BİLGİ/u);
   const p = { sayi: 2, beklenen: 4, bulunan: 2 };
   assert.match(TANI_METINLERI["girinti-yapı-uyumsuz"].mesaj(p), /yapı 4 boşluk bekliyor/u);
-  assert.match(TANI_METINLERI_EN["girinti-yapı-uyumsuz"].mesaj(p), /the structure expects 4 spaces/u);
+  assert.match(TANI_METINLERI_EN["girinti-yapı-uyumsuz"].mesaj(p), /The first one needs 4 spaces/u);
 });
 
 test("⑤ ders dünyası (örnek, şablon, fikstür, arşiv ve eğitim mühürlü dosya) girinti gözleminden muaftır", () => {

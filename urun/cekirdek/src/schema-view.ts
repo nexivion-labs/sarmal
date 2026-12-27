@@ -8,9 +8,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { VOCABULARY_DATA as DATA } from "./vocabulary-data.ts";
-import { enYakin } from "./dogrulayici.ts";
+import { bothSpellings, nearestSpelling } from "./nearest-name.ts";
 import { nameAsInFile } from "./message-names.ts";
-import { FIELDS, TYPES, wordFor, type Lang } from "./vocabulary.ts";
+import { FIELDS, TYPES, wordFor } from "./vocabulary.ts";
 import type { Voice } from "./voice.ts";
 
 /** Kanonun sözlükte karşılığı bulunmayan açıklamaları. / Canon notes that have no English text in the dictionary. */
@@ -71,8 +71,8 @@ export function namesInProse(text: string, v: Voice): string {
   });
 }
 
-/** Yazım hatası için en yakın ad; denetimin önerisiyle aynı ölçü. / The nearest name for a misspelling, measured as in the advice of the check. */
-export const nearestName = (word: string, names: string[], lang: Lang): string | undefined => enYakin(word, names, lang);
+/** Yazım hatası için en yakın tipin asıl adı; denetimin önerisiyle aynı ölçü. / The canonical name of the nearest type for a misspelling, measured as in the advice of the check. */
+export const nearestType = (word: string, types: readonly string[]): string | undefined => nearestSpelling(word, types.flatMap((type) => bothSpellings(type, "type")));
 
 /** Aile adı: `yuzey` ↔ `surface`. / The name of a type family. */
 export const familyName = (family: string, v: Voice): string => wordFor(family, "value", v.names, "aile");

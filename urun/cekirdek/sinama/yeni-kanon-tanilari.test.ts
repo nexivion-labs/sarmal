@@ -235,8 +235,8 @@ test("proje: omurga kökü, teknoloji tekilliği, atomiklik ve meyve hükümleri
         oneri: "Üretken ağacı bir Proje kökünün altına al. Örnek: `ÇalışmaAlanı( kod: CAL-ANA ) { Proje( kod: PRJ-ANA, rejim: katı ) { Faz( kod: FAZ-ILK ) { … } } }` yerleşimini kur.",
       },
       en: {
-        mesaj: '"Blok" (BLK-KOPUK) is a productive node, but it does not live under any Proje root. Identity, ownership and diagnostic grouping derive from the Proje node; rootless production cannot derive any of the three.',
-        oneri: "Place the productive tree under a Proje root. Example: create the `ÇalışmaAlanı( kod: CAL-MAIN ) { Proje( kod: PRJ-MAIN, rejim: katı ) { Faz( kod: FAZ-FIRST ) { … } } }` structure.",
+        mesaj: '"Blok" (BLK-KOPUK) is outside every Proje, so nothing tells whose work it is.',
+        oneri: "Put it into a Proje. Example: `ÇalışmaAlanı( kod: CAL-MAIN ) { Proje( kod: PRJ-MAIN, rejim: katı ) { Faz( kod: FAZ-FIRST ) { … } } }`.",
       },
     },
   };
@@ -671,7 +671,7 @@ test("proje: tip evreni, omurga tipleri, şema sözleşmesi ve katkılı örtü"
     izinliSarma: { "Adım": ["Bilinmeyen"] },
     zorunluKenarlar: {},
   };
-  const t = tipEvreniTanilari(eksikSnf, { semalar: { "Adım": { zorunlu: ["kod"] } } }, "ana.sar");
+  const t = tipEvreniTanilari(eksikSnf, { semalar: { "Adım": { zorunlu: ["kod"], enum: { durum: ["x"] } } } } as object, "ana.sar");
   uretildi("tip-evreni-eksik", t);
   uretildi("omurga-tipi-eksik", t);
   uretildi("şema-tanımı-eksik", t);

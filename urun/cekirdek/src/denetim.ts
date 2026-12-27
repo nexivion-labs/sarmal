@@ -972,6 +972,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
       atlananKapilar,
       sicil: taniSicili(snf),
       anaEtiket,
+      teachingFaces: existsSync(join(dizin, "oz", "siniflama", "kayit.json")),
     }));
     // Kök devri varsa her hanenin karnesi kökün KENDİ koşumundan gelir (aşağıda);
     // çatı grafından hesaplanan karne o kökün kendi tablosuyla aynı olmazdı.
@@ -1153,6 +1154,7 @@ const BAGLAMA_GORE_DUZEY: ReadonlySet<string> = new Set([
   "karşılıksız-metin-atfı", "kenar-metin", "kayıp-yapı", "harf-farkı",
   "kırık-referans", "dayanaksız-kural", "açık-adım", "gizli-bağımlılık",
   "çıplak-adımlı-katman", "durum-tutarsızlığı",
+  "şema-dışı-alan",   // yazımı bilinen bir alana denk gelen ad uyarıdır / a name that is a known field in another spelling is a warning
 ]);
 
 /** Bir koşumda aynı yeni tanıdan kaç bulgu tekil olarak basılır. */
@@ -1242,6 +1244,8 @@ export interface OrkestrasyonGirdisi {
    * yapılmamış bir tanının yanlış yüzeye düşmesi de mümkün değildir.
    */
   yuzeyAtamalari?: ReadonlyMap<string, SunumYuzeyi>;
+  /** Öğretim yüzü yalnız kanonun kendi deposunda ölçülür; kullanıcı onu düzeltemez. / Sarmal's own texts are measured only in its own repository. */
+  teachingFaces?: boolean;
 }
 
 /** YUZ-3.3'ün tanıdığı üç sunum yüzeyi. */
@@ -1417,7 +1421,7 @@ export function orkestrasyonTanilari(g: OrkestrasyonGirdisi): Array<{ dosya: str
     for (const [kod, kume] of duzeyler) {
       const kayit = YENI_TANI_INDEKS.get(kod);
       // KPS-SIR-A01: sicilin ilan ettiği tarihsel kayıt düzeyi sapma sayılmaz.
-      if (kayit && [...kume].some((duzey) => duzey !== kayit.kademe && duzey !== kayit.tarihselKademe)) {
+      if (kayit && !BAGLAMA_GORE_DUZEY.has(kod) && [...kume].some((duzey) => duzey !== kayit.kademe && duzey !== kayit.tarihselKademe)) {
         // Terfi kapısı ÜRETİM yolundan koşar: yükseltme yönündeki sapmanın
         // gerekçesini kanonun kendi dört kapısı yazar (KPS-TRF-A01).
         const terfiHukmu = kacakTerfiHukmu(kayit, kume, canliSayaclar.get(kod) ?? 0);
@@ -1434,7 +1438,7 @@ export function orkestrasyonTanilari(g: OrkestrasyonGirdisi): Array<{ dosya: str
   }
 
   // Öğretim yüzü: tanı önerisi düzeltmeyi öğretmek zorundadır.
-  {
+  if (g.teachingFaces !== false) {
     const gorulen = new Set<string>();
     for (const { dosya, tani } of g.uretilen) {
       if (!YENI_TANI_INDEKS.has(tani.kod) || gorulen.has(tani.kod)) continue;

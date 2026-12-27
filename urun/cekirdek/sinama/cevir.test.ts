@@ -4,8 +4,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { adJetonlariniCoz, cevir, etkinCiktiDili, sozlukDuzYazisi, zorunluKenarIngilizcesi } from "../src/cevir.ts";
+import { adJetonlariniCoz, cevir, etkinCiktiDili, sozlukDuzYazisi } from "../src/cevir.ts";
 import { nameAsInFile } from "../src/message-names.ts";
+import { REQUIRED_EDGE_TEXTS_EN, requiredEdgeFinding } from "../src/tani-metinleri.ts";
 import { foreignWords } from "../src/mixed-language.ts";
 
 test("① i18n: Ekran → Screen (keyword TR→EN)", () => {
@@ -52,24 +53,20 @@ test("katalog dışı dokuz zorunluKenar tanısının İngilizce yüzü dosyadak
   const kanon = JSON.parse(readFileSync(
     fileURLToPath(new URL("../../../oz/siniflama/kayit.json", import.meta.url)), "utf8",
   )) as {
-    widgetTipleri: Array<{ ad: string; ne: string }>;
     zorunluKenarlar: Record<string, Array<{ grup: string[]; tanı: string }>>;
   };
   const kimlikler = new Set<string>();
   for (const [tip, kurallar] of Object.entries(kanon.zorunluKenarlar)) {
-    const ne = kanon.widgetTipleri.find((t) => t.ad === tip)?.ne ?? "";
     for (const kural of kurallar) {
       kimlikler.add(kural.tanı);
-      const metin = zorunluKenarIngilizcesi(tip, "KOD-ORNEK", kural.grup, ne);
+      const metin = requiredEdgeFinding(kural.tanı, "uyarı", { ad: tip, kimlik: "KOD-ORNEK", grup: kural.grup, kanonCumlesi: "eksik", oneri: "ekle" }, { satir: 1, sutun: 1 }).dilMetinleri!.en;
       // Türkçe dosyada tanı Türkçe adı anar; aynı cümle İngilizce dosyaya bağlanınca hiç Türkçe sözcük kalmaz (IKD-DIL-A05).
       // In a Turkish file the names are Turkish; attached to an English file no Turkish word is left.
+      assert.ok(Object.hasOwn(REQUIRED_EDGE_TEXTS_EN, kural.tanı), `${kural.tanı}: kendi İngilizce cümlesi yok / no English sentence of its own`);
       assert.ok(metin.mesaj.startsWith(`${tip} "KOD-ORNEK"`), `${kural.tanı}: mesaj tipi dosyadaki adıyla anmıyor: ${metin.mesaj}`);
-      for (const ad of kural.grup) {
-        assert.ok(metin.oneri.includes(`\`${ad}:\``), `${kural.tanı}: öneri "${ad}" adını dosyadaki biçimiyle anmıyor: ${metin.oneri}`);
-      }
+      assert.ok(kural.grup.some((ad) => metin.oneri!.includes(ad)), `${kural.tanı}: öneri hiçbir alanı anmıyor: ${metin.oneri}`);
       assert.deepEqual(foreignWords(nameAsInFile(`${metin.mesaj}\n${metin.oneri}`, "en", "en"), "en"), [], `${kural.tanı}: Türkçe sözcük kaldı`);
-      assert.match(metin.mesaj, /\bis missing\b/u);
-      assert.match(metin.oneri, /\bAdd at least one\b/u);
+      assert.doesNotMatch(metin.mesaj, /required .* group|The leaf/u);
     }
   }
   // Kümenin büyüklüğü burada dondurulmaz (HST-MTR-A12): sınıflamadan türeyen tanı

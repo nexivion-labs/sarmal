@@ -834,7 +834,7 @@ test("İngilizce yüz: kimliksiz tanının sözleşme bulgusu adını iki dilde 
     assert.ok(bulgu, "kimliksiz tanı sözleşme bulgusu doğurmadı");
     assert.equal(taniDilineCevir(bulgu.tani, "tr").mesaj,
       '"adsız tanı" tanısı sözleşmesini tamamlamıyor: tekil kod yok. Her tanı düzey, tekil kod, eyleme dönük mesaj, kaynak konumu ve uygulanabilir düzeltme önerisi taşır ve kodu kanonik sicilde bulunur.');
-    assert.match(taniDilineCevir(bulgu.tani, "en").mesaj, /^An unnamed diagnostic does not complete its contract: a unique code is missing\./u);
+    assert.match(taniDilineCevir(bulgu.tani, "en").mesaj, /^A finding without a name is not complete: a unique code is missing\./u);
   }
 });
 

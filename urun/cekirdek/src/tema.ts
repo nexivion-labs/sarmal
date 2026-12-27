@@ -8,6 +8,7 @@
 //   değil DESEN alındı (açık standart; desen ödünç alınır, bağlam alınmaz).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { writtenForm } from "./vocabulary.ts";
 import type { Program, Dugum, Deger } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
 import { eskiTani } from "./tani-metinleri.ts";   // tanı cümlesi tek kaynakta yaşar (CDL-A02)
@@ -46,7 +47,7 @@ function temaBir(d: Dugum, out: Tani[]): void {
     const v = c.deger.metin;
     if (v === undefined) continue;
     if (!HEX.test(v)) {
-      out.push(eskiTani("geçersiz-renk", "hata", { ad: c.ad, deger: v }, { satir: c.satir, sutun: c.sutun }));
+      out.push(eskiTani("geçersiz-renk", "hata", { ad: writtenForm(c), deger: v }, { satir: c.satir, sutun: c.sutun }));
     } else {
       renk.set(c.ad, v);
     }

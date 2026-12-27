@@ -8,6 +8,8 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname, relative, resolve } from "node:path";
 import type { Tani } from "./tani.ts";
+import { bothSpellings, nearestSpelling } from "./nearest-name.ts";
+import { VOCABULARY_DATA } from "./vocabulary-data.ts";
 import { canonicalOf, projectWords, wordFor, type Lang, type ProjectWords } from "./vocabulary.ts";
 
 // KÖKEN ALANI (MDR-A06 tasarım kararı): `ne` insan-görünür tanımdır ve iç karar
@@ -199,7 +201,7 @@ const isObject = (x: unknown): x is JsonObject => x !== null && typeof x === "ob
 
 /** Örtünün kullanılmayan bir parçası. / A part of an overlay that is not used. */
 export interface OverlayProblem {
-  kind: "not-json" | "no-schemas" | "unknown-type" | "no-values" | "not-a-list";
+  kind: "not-json" | "no-schemas" | "unknown-type" | "no-values" | "unknown-field" | "not-a-list";
   /** Dosyadaki adıyla tip ve alan. / Type and field as the file writes them. */
   type?: string;
   field?: string;
@@ -224,7 +226,8 @@ export function canonicalOverlay(file: unknown, problems: OverlayProblem[] = [])
     else if (given.length === 0) problems.push({ kind: "no-values", type: name });
     const values: Record<string, string[]> = { ...(semalar[type]?.enum ?? {}) };
     for (const [fieldName, words] of given.flatMap((g) => Object.entries(g))) {
-      const field = canonicalOf(fieldName, "field") ?? fieldName;
+      const known = canonicalOf(fieldName, "field"), field = known ?? fieldName;
+      if (known === undefined) { problems.push({ kind: "unknown-field", type: name, field: fieldName }); continue; }
       if (!Array.isArray(words) || words.some((w) => typeof w !== "string")) problems.push({ kind: "not-a-list", type: name, field: fieldName });
       else values[field] = [...(values[field] ?? []), ...(words as string[]).flatMap((v) => {
         const canonical = canonicalOf(v, "value", field, type) ?? v, english = pairs?.get(field)?.toEn.get(canonical);
@@ -262,18 +265,29 @@ export function overlayFindings(folder: string): Array<{ dosya: string; tani: Ta
     const shown = relative(resolve(folder), path).split("\\").join("/");
     const names: Lang = file === OVERLAY_FILES[0] ? "tr" : "en", keys = names === "tr" ? '"semalar"' : '"schemas"';
     return problems.map(({ kind, type, field }) => {
+      const near = kind === "unknown-type" ? spelled(type!, "type", names) : kind === "unknown-field" ? spelled(field!, "field", names) : undefined;
       const [tr, en] = {
         "not-json": [`${shown} geçerli bir JSON dosyası değil; içindeki hiçbir değer kullanılmıyor.`, `${shown} is not valid JSON; none of its values are used.`],
         "no-schemas": [`${shown} içinde ${keys} nesnesi yok; dosya hiçbir şeyi değiştirmiyor.`, `${shown} has no ${keys} object; the file changes nothing.`],
         "unknown-type": [`${shown} içindeki "${type}" bir tip adı değil; altındaki değerler kullanılmıyor.`, `"${type}" in ${shown} is not a type; the values below it are not used.`],
         "no-values": [`${shown} içindeki "${type}" bir "enum" nesnesi taşımıyor; tipe hiçbir değer eklenmiyor.`, `"${type}" in ${shown} has no "enum" object; no value is added to the type.`],
+        "unknown-field": [`${shown} içinde "${type}" altındaki "${field}" bir alan adı değil; değerleri kullanılmıyor.`, `"${field}" under "${type}" in ${shown} is not a field; its values are not used.`],
         "not-a-list": [`${shown} içindeki "${type}" altında yazılan "${field}" bir metin listesi değil; değeri kullanılmıyor.`, `"${field}" under "${type}" in ${shown} is not a list of texts; its value is not used.`],
       }[kind] as [string, string];
-      const advice = { tr: `Dosyayı şu biçimde yaz: \`${OVERLAY_EXAMPLE[names]}\``, en: `Write the file in this form: \`${OVERLAY_EXAMPLE[names]}\`` };
+      const advice = {
+        tr: `${near ? `Bunu mu demek istedin: "${near}"? ` : ""}Dosyayı şu biçimde yaz. Örnek: \`${OVERLAY_EXAMPLE[names]}\``,
+        en: `${near ? `Did you mean "${near}"? ` : ""}Write the file in this form. Example: \`${OVERLAY_EXAMPLE[names]}\``,
+      };
       return { dosya: file, tani: { duzey: "uyarı", kod: "örtü-ihlali", satir: 0, sutun: 0, mesaj: tr, oneri: advice.tr,
         dilMetinleri: { tr: { mesaj: tr, oneri: advice.tr }, en: { mesaj: en, oneri: advice.en } } } as Tani };
     });
   });
+}
+
+/** Yazım hatasına en yakın tip ya da alan, dosyanın dilinde. / The nearest type or field for a misspelling, in the language of the file. */
+function spelled(word: string, role: "type" | "field", names: Lang): string | undefined {
+  const near = nearestSpelling(word, Object.keys(VOCABULARY_DATA[role === "type" ? "types" : "fields"]).flatMap((name) => bothSpellings(name, role)));
+  return near === undefined ? undefined : wordFor(near, role, names);
 }
 
 /** `folder` ve üstündeki örtü dosyaları, içten dışa. / The overlay files at `folder` and above it, from the inside out. */

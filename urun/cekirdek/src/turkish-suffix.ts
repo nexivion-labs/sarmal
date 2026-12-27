@@ -7,8 +7,8 @@
 //   `Step'in`: an apostrophe, then the suffix in harmony with the pronunciation.
 // ═══════════════════════════════════════════════════════════════════════════
 
-/** Ad çekiminin ekleri: çoğul, `-lık/-sız`, iyelik ve hâl. / Noun endings: plural, `-lık/-sız`, possessive, case. */
-const SUFFIX = /^(?:l[ae]r)?(?:l[ıiuü]k?|s[ıiuü]z)?(?:[yns]?[ıiuü]n?|n[ıiuü]n)?(?:[yn]?[ae]|[yn]?[ıiuü]|n[ıiuü]n|n?[dt][ae]n?(?:ki)?|y?l[ae])?$/u;
+/** Ad çekiminin ekleri: çoğul, `-lık/-sız`, iyelik, hâl ve `-dır`. / Noun endings: plural, `-lık/-sız`, possessive, case, `-dır`. */
+const SUFFIX = /^(?:l[ae]r)?(?:l[ıiuü]k?|s[ıiuü]z)?(?:[yns]?[ıiuü]n?|n[ıiuü]n)?(?:[yn]?[ae]|[yn]?[ıiuü]|n[ıiuü]n|n?[dt][ae]n?(?:ki)?|y?l[ae])?(?:[dt][ıiuü]r)?$/u;
 
 export function isTurkishSuffix(text: string): boolean { return SUFFIX.test(text); }
 

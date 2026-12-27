@@ -890,7 +890,7 @@ test("MIM-1.4 (BKM-OLG-A11): yeni tanının iki dilli metni eşit kurulur ve kat
   assert.ok(trOneri.indexOf("takım:") < trOneri.indexOf("kullanır:") && trOneri.indexOf("kullanır:") < trOneri.indexOf("teknolojiBağımsız"));
   assert.ok(enOneri.indexOf("takım:") < enOneri.indexOf("kullanır:") && enOneri.indexOf("kullanır:") < enOneri.indexOf("teknolojiBağımsız"));
   assert.match(trOneri, /doğuş anında/);
-  assert.match(enOneri, /moment of birth/);
+  assert.match(enOneri, /Only while the project has neither/);
   assert.match(trOneri, /departman:/);
   assert.match(enOneri, /departman:/);
 });

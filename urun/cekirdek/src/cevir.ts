@@ -194,27 +194,6 @@ export function sozlukDegeri(
   return dilSozlugu().deger?.[alan]?.[deger]?.[dil] ?? deger;
 }
 
-/**
- * `zorunluKenarlar` tanılarının İngilizce yüzünü veri ve sözlükten kurar.
- * Dokuz kimliğe ayrı cümle çizelgesi kurulmaz: tipin hazır İngilizce düzyazısı
- * ile kuralın zorunlu alan/kenar grubu birlikte okunur. Tanı dosyadaki adları
- * anar (KOD-INGILIZCE-YUZ · Founder hükmü 2026-10-10): tip, kenar ve alan adı çevrilmez,
- * tipin düzyazısı da ad jetonlarını dosyadaki adla çözer.
- */
-export function zorunluKenarIngilizcesi(
-  tip: string,
-  kimlik: string,
-  grup: readonly string[],
-  turkceTipAciklamasi: string,
-): { mesaj: string; oneri: string } {
-  const aciklama = sozlukDuzYazisi("widgetNe", tip, turkceTipAciklamasi, "en", "kaynak");
-  const cumle = aciklama ? `${aciklama.charAt(0).toUpperCase()}${aciklama.slice(1)}` : aciklama;
-  return {
-    mesaj: `${tip} "${kimlik}" is missing every member of its required ${grup.join(" · ")} group. ${cumle}`,
-    oneri: `Add at least one of these declared fields or edges: ${grup.map((ad) => `\`${ad}:\``).join(" · ")}.`,
-  };
-}
-
 // ── ② stack sözlüğü (kavram → kod) — kanondan oku, iç içe ağacı düzleştir ────
 let _stack: Record<string, Record<string, string>> | undefined;
 function stackSozlugu(): Record<string, Record<string, string>> {

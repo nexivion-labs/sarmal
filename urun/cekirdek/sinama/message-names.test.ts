@@ -36,8 +36,8 @@ test("names: a Turkish file changes nothing, not even the object", () => {
 test("names: the four combinations of reader and file", () => {
   const finding = yeniTani("katmansız-blok", { kimlik: "BLK-A" }, {});
   assert.match(taniDilineCevir(finding, "tr", "tr").mesaj, /^Blok "BLK-A" hiçbir Katman taşımıyor\./u);
-  assert.match(taniDilineCevir(finding, "en", "tr").mesaj, /^Blok "BLK-A" carries no Katman\. A Blok produces/u);
-  assert.match(taniDilineCevir(finding, "en", "en").mesaj, /^Block "BLK-A" carries no Layer\. A Block produces/u);
+  assert.match(taniDilineCevir(finding, "en", "tr").mesaj, /^Blok "BLK-A" has no Katman\. A Blok joins the Katman nodes/u);
+  assert.match(taniDilineCevir(finding, "en", "en").mesaj, /^Block "BLK-A" has no Layer\. A Block joins the Layers that/u);
   assert.match(taniDilineCevir(finding, "tr", "en").mesaj, /^Block "BLK-A" hiçbir Layer taşımıyor\. .*farklı teknolojilere bağlı Layer'ları/u);
   assert.match(taniDilineCevir(finding, "en", "en").oneri!, /`Block\( id: BLK-A \) \{ Layer\( id: LYR-EXAMPLE, uses: TEC-EXAMPLE \) \{ Sublayer\( id: SUB-EXAMPLE, department: coding \) \{ Step\( id: STP-EXAMPLE, status: pending \) \} \} \}`/u);
 });
@@ -62,7 +62,7 @@ test("names: a list of values follows its field, in both sentences", () => {
   assert.match(en!, /Valid values are: public · private\./u);
   assert.match(tr!, /bilinmeyen değer: "x"\..*Geçerli değerler: public · private\./u);
   const [missing, eksik] = both("eksik-alan", { ad: "Adım", kimlik: "ADM-1", eksikler: ["ad", "ne | ad", "gerekçe"], bolumler: [] });
-  assert.match(missing!, /missing required fields: name · what \| name · rationale\./u);
+  assert.match(missing!, /missing required fields: name · what or name · rationale\./u);
   assert.match(eksik!, /zorunlu alan eksik: name · what \| name · rationale\./u);
   const [, durum] = both("geçersiz-durum", { ad: "Adım", kimlik: "ADM-1", deger: "x", durum: "x" });
   assert.match(durum!, /Geçerli değerler: pending · in-progress · done · unverified · blocked\./u);
@@ -78,7 +78,7 @@ test("names: the words of the user are never translated", () => {
   assert.equal("fileWords" in english, false, "an attached finding is finished");
   const shelf = attachToFile(yeniTani("adımsız-kapsayıcı", { tip: "Blok", kimlik: "BLK-PLAN" }, {}), "en"), library = attachToFile(yeniTani("geçersiz-kat", { kimlik: "KTP-IS", kat: "0" }, {}), "en");
   assert.match(shelf.dilMetinleri!.en.mesaj, /^Block "BLK-PLAN"/u);
-  assert.match(library.dilMetinleri!.en.mesaj, /of Library "KTP-IS"/u, "a code of the user is not an example code");
+  assert.match(library.dilMetinleri!.en.mesaj, /^Library "KTP-IS"/u, "a code of the user is not an example code");
   assert.equal(nameAsInFile(`File '${path}' says: ${what}`, "en", "en", [what, path]), `File '${path}' says: ${what}`);
   const sealed = "docs/@ARSIV@_old.sar", seals = "@ARSIV@_, @EGITIM@_, @SONRA@_";
   assert.deepEqual(ownWords({ sealed, seals }), [sealed]);
@@ -132,7 +132,7 @@ test("subject: both languages name the same node first", () => {
   const fired = yeniTani("ateşlemiş-hatırlatıcı", p, {});
   assert.match(taniDilineCevir(fired, "en", "tr").mesaj, /^Hatırlatıcı "HTR-OWN" .*`durum: kararlaştı`/u);
   assert.equal(taniDilineCevir(fired, "en", "en").mesaj,
-    'Reminder "HTR-OWN" has fired and is waiting to be closed: the Step "ADM-TARGET" it waits for is complete, yet it still says `status: decided`.');
+    'Reminder "HTR-OWN" is due: the Step "ADM-TARGET" it waits for is done, but the Reminder still has `status: decided`.');
 });
 
 /** Kusurlu küçük bir proje; içeriği İngilizcedir ki kalan her Türkçe sözcük motorun olsun. / A faulty project with English content, so every Turkish word left is the engine's. */
@@ -190,7 +190,7 @@ test("audit: an English project gets the findings of its Turkish twin, without o
     assert.deepEqual(left, []);
     // Türkçe dosyada iki dilin cümlesi de dosyada yazan adları anar. / In the Turkish file both sentences name what the file says.
     const layer = turkish.find((x) => x.finding.kod === "katmansız-teknoloji")!.finding;
-    assert.match(layer.dilMetinleri!.en.mesaj, /^Katman "KAT-API" has no ground binding .*takım: points at the Takım/u);
+    assert.match(layer.dilMetinleri!.en.mesaj, /^Katman "KAT-API" names neither its Takım nor its Teknoloji\..*takım: points at the Takım/u);
     assert.ok(turkish.every((x) => !("dilMetinleri" in x.finding) || x.finding.mesaj === x.finding.dilMetinleri!.tr.mesaj));
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
@@ -200,7 +200,7 @@ test("single file: a surface that names its reader gets attached findings", () =
   const source = 'Step( id: ADM-1, status: opened, what: "x" )';
   const finding = (dil?: "tr" | "en") => run(source, dil).find((t) => t.kod === "geçersiz-durum")!;
   assert.match(finding("en").mesaj, /^"Step" \(ADM-1\) has unknown status "opened"/u);
-  assert.match(finding("en").oneri!, /`pending` · `in-progress` · `done` · `unverified` · `blocked`/u);
+  assert.match(finding("en").oneri!, /pending · in-progress · done · unverified · blocked/u);
   assert.match(finding("tr").mesaj, /^"Step" \(ADM-1\)/u);
   assert.match(finding().mesaj, /^"Adım" \(ADM-1\)/u, "without a reader the finding stays canonical for the audit");
 });
@@ -210,7 +210,7 @@ test("audit: a folder without a root file names it in the language of the senten
   try {
     const { tr, en } = denetimKos(root, { snfYol: TYPE_CANON, bugun: "2026-12-26" }).akis[0]!.tanilar[0]!.dilMetinleri!;
     assert.match(tr.mesaj, /_anadizin\.sar/u);
-    assert.match(en.mesaj, /<project>_main\.sar/u);
+    assert.match(en.mesaj, /<name>_main\.sar/u);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -307,4 +307,46 @@ test("advice: no retired link, no status by hand, no root file by hand", () => {
     assert.match(catalogue["doğuş-eksik"]!.oneri!({})!, /`takım:`.*`kullanır:`/u);
     assert.doesNotMatch(catalogue["doğuş-eksik"]!.oneri!({})!, /bağımlı/u);
   }
+});
+
+// ── İkinci inceleme / second review ─────────────────────────────────────────
+test("names: a word of the user stays, also when it looks like a Turkish name", () => {
+  const say = (reader: "tr" | "en", code: string, context: Parameters<typeof eskiTani>[2]): string => {
+    const found = taniDilineCevir(eskiTani(code, "uyarı", context, {}), reader, "en");
+    return `${found.mesaj} ${found.oneri ?? ""}`;
+  };
+  for (const reader of ["en", "tr"] as const) for (const word of ["red", "park", "el", "temel", "ad", "ve"]) {
+    assert.ok(say(reader, "geçersiz-renk", { ad: word, deger: word }).split(`"${word}"`).length >= 3, `${reader} ${word}: ${say(reader, "geçersiz-renk", { ad: word, deger: word })}`);
+    assert.ok(say(reader, "geçersiz-enum", { ad: word, kimlik: "RUL-1", alan: "otorite", deger: word, written: word, izinli: ["anayasa"] }).startsWith(`"${word}" (RUL-1)`));
+    assert.ok(say(reader, "kırık-referans", { kaynak: "STP-1", kenar: "bağımlı", hedef: word }).includes(`'dependsOn: ${word}'`));
+    assert.ok(say(reader, "tarif-eksik", { ad: word }).includes(`"${word}"`));
+  }
+  // Yumuşayan k de korunur. / A softened k is protected too.
+  const task = "Denetçi Belleğinin Yalıtımı.";
+  assert.deepEqual(ownWords({ neden: task }), [task]);
+  for (const reader of ["en", "tr"] as const) assert.ok(say(reader, "açık-adım", { ad: "Adım", kimlik: "STP-1", kod: "STP-1", durum: "beklemede", neden: task }).includes(task));
+});
+
+test("names: Turkish prose about an English file stays Turkish prose", () => {
+  const tr = (text: string): string => nameAsInFile(text, "tr", "en");
+  assert.equal(tr("ad alanı 'PRJ-X' ne yüklü evrende bir Proje kodu"), "ad alanı 'PRJ-X' ne yüklü evrende bir Project kodu");
+  assert.equal(tr("ne ürettiği (üretir:) ve neye göre kabul edildiği (kabul:) yazılmamış"), "ne ürettiği (produces:) ve neye göre kabul edildiği (acceptance:) yazılmamış");
+  assert.equal(tr("Örnek: `{ ... buradaki Adımlar ... }`"), "Örnek: `{ ... buradaki Step'ler ... }`");
+  assert.equal(tr("ekle: görev (yapılacak iş) · kabul (ölçüt) · bağımlı · referans."), "ekle: task (yapılacak iş) · acceptance (ölçüt) · dependsOn · references.");
+  assert.equal(tr('"Ekran" şuraya konur: Uygulama · Proje · Raf · bir yüzey düzeni.'), '"Screen" şuraya konur: App · Project · Shelf · bir yüzey düzeni.');
+  assert.equal(tr("diğerlerini tür:yönetici/uzman yap; koşul: güven >= 0.7; yalnız katı ya da esnek değeriyle"), "diğerlerini kind:manager/specialist yap; condition: güven >= 0.7; yalnız strict ya da flexible değeriyle");
+  assert.equal(tr("değeri beklemede, geliştirmede ya da tamamlandı kiplerinden biri; bağımlı/besler kenarları"), "değeri pending, in-progress ya da done kiplerinden biri; dependsOn/feeds kenarları");
+});
+
+test("endings: with and without an apostrophe in the source, every name gets the same Turkish ending", () => {
+  for (const [name, english] of Object.entries(VOCABULARY_DATA.types)) for (const ending of ["ı", "ın", "a", "da", "dan", "ları", "larda", "ına", "dır"]) {
+    const vowel = [...name.toLocaleLowerCase("tr")].filter((c) => /[aeıioöuü]/u.test(c)).at(-1) ?? "e", front = /[eiöü]/u.test(vowel), round = /[oöuü]/u.test(vowel);
+    let spoken = ending.replace(/a/gu, front ? "e" : "a").replace(/ı/gu, front ? (round && !ending.includes("a") ? "ü" : "i") : round && !ending.includes("a") ? "u" : "ı");
+    if (/[aeıioöuü]$/u.test(name) && /^[aeıiuü]/u.test(spoken)) spoken = (/n$/u.test(ending) ? "n" : ending === "ına" ? "s" : "y") + spoken;
+    const joined = nameAsInFile(`bir ${name}${spoken} bak`, "tr", "en"), apart = nameAsInFile(`bir ${name}'${spoken} bak`, "tr", "en");
+    if (name === "Not" || name.toLowerCase() === "ad") continue;
+    assert.equal(apart, `bir ${withTurkishSuffix(english, spoken, name)} bak`, `${name}'${spoken}`);
+    if (joined !== `bir ${name}${spoken} bak`) assert.equal(joined, apart, `${name}${spoken}`);
+  }
+  assert.equal(nameAsInFile("Hedef Adım'ı ilan et: Adım'ları, Adım'da, Adım'ına, Beceri'ye, Tema'nın", "tr", "en"), "Hedef Step'i ilan et: Step'leri, Step'te, Step'ine, Skill'e, Theme'in");
 });

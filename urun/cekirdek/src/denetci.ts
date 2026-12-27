@@ -28,7 +28,7 @@ import { uzakKipMi } from "./uzak/kip.ts";   // uzak kipte git çağrılmaz; tar
 import type { IskeletPlan } from "./iskeletci.ts";
 import type { Program, Dugum, Deger, Param } from "./sozdizim.ts";
 import type { Siniflama } from "./siniflama.ts";
-import { TAKSONOMI_BAS, TAKSONOMI_SON, taksonomiMd, overlayFile } from "./siniflama.ts";   // başvuru yüzü kanondan üretilir
+import { TAKSONOMI_BAS, TAKSONOMI_SON, taksonomiMd, OVERLAY_EXAMPLE, OVERLAY_FILES, overlayFile } from "./siniflama.ts";   // başvuru yüzü kanondan üretilir
 import { taniSicili, katlanmisAd } from "./tani-sicili.ts";   // davranış-katmanı turu: beceri-drift nöbeti tanı evreni · katlanmış ad: orthografi nöbeti
 import { ORTAK_TANI_METINLERI, eskiTani, yeniTani, tarihselTani, sozDizimTanisi, type TaniBaglami } from "./tani-metinleri.ts";   // yeni kanonun tanı metinleri katalogda yaşar · MGZ-A03: yükleyicinin sözdizimi hatası kimliğini buradan alır
 import type { Tani, Duzey } from "./tani.ts";
@@ -44,7 +44,7 @@ import type { KuralBilgi } from "./kuralci.ts";
 import { DERS_DUNYASI, AYRISTIRILMAZ_SENTETIK, dosyaMuhru, girisSinifi, canliGirisSec, okunmazMuhurlu, dosyaAdiKusuru, klasorAdiKusuru, klasorMuhru, sealKind, sealLabels, DOSYA_MUHRU_BICIMI, kapsamOneki, adAlaniAyir, projeKapsamlari, sahipProjeKapsami, kesinProjeKapsami, onekKapsar, adAlaniKapsamiKur, MADDE_KUYRUGU, type AdAlaniKapsami, type KimlikIndeksi, type ProjeKapsami } from "./kimlik.ts";   // kanıt-ekseni turu: gezginin GÖZÜ ödünç (indeksler AYRI) · OGR-5: ders-kapsamı tek kaynaktan · ORK-4: proje kapsamı TEK kaynaktan (KPS-ADA-A01) · HST-MTR-A10: şekil süzgecinin madde kuyruğu kimlik tanımından
 import { projectLanguage } from "./project-language.ts";
 import { resolveLinks, scanDecisions, type LinkedDecisions } from "./decision-links.ts";
-import { canonicalOf, toLower, wordFor, wordTable, type Lang } from "./vocabulary.ts";
+import { canonicalOf, toLower, wordFor, wordTable, writtenForm, type Lang } from "./vocabulary.ts";
 import { rbacGrafDenetle, rbacKapsami } from "./rbac.ts";   // V1B-RBAC-A01: RBAC ihlalleri proje-çapı akışa iş bölümü kapısından katılır; kapsam süzgeci iki yüzeyde ortaktır
 import { GIZLI_KOK_ADI } from "./kok-yuzeyi.ts";   // açık-gizli sınır nöbeti kapalı ürünün kök adını TEK kaynaktan okur (ad koda gömülü kalırsa yeniden adlandırmada nöbet sessizce körleşir)
 
@@ -3132,8 +3132,8 @@ export function altKatmanTekilligiTanilari(
         const gorulenAd = new Map<string, string>();
         for (const c of node.cocuklar) {
           if (c.tur !== "widget" || c.ad !== "AltKatman") continue;
-          const alan = (ad: string): string | undefined =>
-            [...c.parametreler, ...c.ozellikler].find((x) => x.ad === ad)?.deger.metin;
+          const deger = (ad: string) => [...c.parametreler, ...c.ozellikler].find((x) => x.ad === ad)?.deger;
+          const alan = (ad: string): string | undefined => deger(ad)?.metin;
           const kimlik = yeniKimlik(c);
           const dep = alan("departman");
           const ad = alan("ad");
@@ -3141,7 +3141,7 @@ export function altKatmanTekilligiTanilari(
             const onceki = gorulenDepartman.get(dep);
             if (onceki) {
               out.push({ dosya, tani: yeniTani("altkatman-tekilliği-ihlali",
-                { kimlik, katman: yeniKimlik(node), kusur: "departman", deger: dep, onceki }, c) });
+                { kimlik, katman: yeniKimlik(node), kusur: "departman", deger: writtenForm(deger("departman")!), onceki }, c) });
             } else gorulenDepartman.set(dep, kimlik);
           }
           if (ad) {
@@ -5801,9 +5801,10 @@ export function tipEvreniTanilari(
   for (const [tip, govde] of Object.entries(ortu?.semalar ?? {})) {
     const alanlar = Object.keys((govde ?? {}) as Record<string, unknown>);
     const izinsiz = alanlar.filter((x) => x !== "enum");
-    if (izinsiz.length) {
+    // `enum` hiç yoksa bunu örtünün kendi bulgusu söyler (siniflama.ts · overlayFindings). / Without `enum` the overlay has its own finding.
+    if (izinsiz.length && izinsiz.length < alanlar.length) {
       out.push({ dosya: overlayFile(ortu), tani: yeniTani("örtü-ihlali",
-        { kusur: "ortu-izinsiz-alan", tip, alanlar: izinsiz }, konum) });
+        { kusur: "ortu-izinsiz-alan", tip, alanlar: izinsiz, örnek: OVERLAY_EXAMPLE[overlayFile(ortu) === OVERLAY_FILES[0] ? "tr" : "en"] }, konum) });
     }
   }
   return out;

@@ -20,11 +20,12 @@ import { taniSicili, YENI_TANI_INDEKS } from "./tani-sicili.ts";   // RF-T6-A03:
 import { bicimle } from "./bicimle.ts";
 import {
   ORTAK_TANI_METINLERI, ORTAK_TANI_METINLERI_EN,
-  eskiTani, yeniTani, taniDilineCevir,
+  eskiTani, requiredEdgeFinding, yeniTani, taniDilineCevir,
 } from "./tani-metinleri.ts";
 import type { TaniBaglami } from "./tani-metinleri.ts";
-import { zorunluKenarIngilizcesi, type CiktiDili } from "./cevir.ts";
-import { canonicalOf, toLower, toUpper, wordFor, wordTable, writtenForm, type Lang } from "./vocabulary.ts";
+import { type CiktiDili } from "./cevir.ts";
+import { bothSpellings, folded, nearestSpelling } from "./nearest-name.ts";
+import { toLower, toUpper, wordFor, wordTable, writtenForm, type Lang } from "./vocabulary.ts";
 
 interface KullaniciTip {
   aile?: string;
@@ -349,6 +350,29 @@ const ORTAK_ALANLAR: ReadonlySet<string> = new Set([
   "hedef", "değer", "birim", "öncelik", "planlanmamış", "dayanaksız", "muafiyet",
 ]);
 
+/** Şemada yeri olmayan bir yazının taşınabileceği alanlar, sırayla. / Fields that can take a text without a place in the schema, in this order. */
+const PLACES_FOR_TEXT = ["ne", "görev", "sınır", "karar"] as const;
+
+/** Bir alan adının parçaları: `depends_on`, `dependsOn` ve `depends-on` aynıdır. / The parts of a field name. */
+const nameParts = (name: string): string[] => name.replace(/(\p{Ll})(\p{Lu})/gu, "$1_$2").split(/[_\s-]+/u).filter(Boolean).map(folded);
+
+/**
+ * Yazılan alana en yakın bilinen alan, iki dilin yazımlarında aranır. `same`: yalnız büyük harf, alt çizgi ya da tire farklıdır.
+ * The known field nearest to the written one, searched in the spellings of both languages. `same`: only case, `_` or `-` differ.
+ */
+function nearestField(written: string, known: ReadonlySet<string>): { field: string; same?: true } | undefined {
+  const spellings = [...known].flatMap((field) => [[field, field], [wordFor(field, "field", "en"), field]] as const), parts = nameParts(written), whole = parts.join("");
+  const equal = spellings.find(([name]) => nameParts(name).join("") === whole);
+  if (equal) return { field: equal[1], same: true };
+  // `acceptance_criteria`: ilk parçaları bilinen bir alandır. / Its first parts are a known field.
+  for (let n = parts.length - 1; n > 0; n--) {
+    const start = parts.slice(0, n).join(""), match = start.length > 3 ? spellings.find(([name]) => nameParts(name).join("") === start) : undefined;
+    if (match) return { field: match[1] };
+  }
+  const near = nearestSpelling(written, spellings);
+  return near === undefined ? undefined : { field: near };
+}
+
 /**
  * Şema-dışı alan bekçisi: bir düğümde kullanılan her parametre ve gövde
  * özelliği ya tipin kanonik şemasında ya ilanlı ortak alan sözlüğünde
@@ -376,9 +400,12 @@ function semaDisiAlanDenetle(d: Dugum, b: Baglam): void {
 
   for (const p of [...d.parametreler, ...d.ozellikler]) {
     if (izinli.has(p.ad)) continue;
-    b.out.push(yeniTani("şema-dışı-alan",
-      { ad: d.ad, kimlik: kimlik(d), alan: p.ad },
-      { satir: p.satir, sutun: p.sutun }));
+    const near = nearestField(writtenForm(p), izinli);
+    const found = yeniTani("şema-dışı-alan",
+      { ad: d.ad, kimlik: kimlik(d), alan: writtenForm(p), yakinAlan: near?.field, yer: PLACES_FOR_TEXT.find((field) => izinli.has(field)) },
+      { satir: p.satir, sutun: p.sutun });
+    // `depends_on` yazan `dependsOn` demek ister ve bağ sessizce kaybolur; bu yüzden uyarıdır. / The edge would be lost without a word, so this is a warning.
+    b.out.push(near?.same ? { ...found, duzey: "uyarı" } : found);
   }
 }
 
@@ -860,24 +887,7 @@ function zorunluKenarDenetle(d: Dugum, b: Baglam): void {
       if (!deger || !kural.ancak.değerler.includes(deger)) continue;
     }
     if (kural.grup.some((k) => mevcut.has(k))) continue;   // en az biri var → temiz
-    const kimlikDegeri = kimlik(d);
-    const turkceMesaj = ORTAK_TANI_METINLERI.zorunluKenarCumlesi({
-      ad: d.ad, kimlik: kimlikDegeri, kanonCumlesi: kural.mesaj,
-    });
-    const turkceTipAciklamasi = b.snf.widgetTipleri.find((t) => t.ad === d.ad)?.ne ?? "";
-    const ingilizce = zorunluKenarIngilizcesi(
-      d.ad, kimlikDegeri, kural.grup, turkceTipAciklamasi,
-    );
-    b.out.push({
-      duzey: kural.düzey ?? "uyarı", kod: kural.tanı,
-      mesaj: turkceMesaj,
-      satir: d.satir, sutun: d.sutun,
-      oneri: kural.öneri,
-      dilMetinleri: {
-        tr: { mesaj: turkceMesaj, oneri: kural.öneri },
-        en: ingilizce,
-      },
-    });
+    b.out.push(requiredEdgeFinding(kural.tanı, kural.düzey ?? "uyarı", { ad: d.ad, kimlik: kimlik(d), grup: kural.grup, kanonCumlesi: kural.mesaj, oneri: kural.öneri }, d));
   }
 }
 
@@ -1181,39 +1191,11 @@ function mesruEbeveynler(c: string, snf: Siniflama): { ebeveynler: string[]; yuz
 // ── öneri motoru: en yakın geçerli ad (Levenshtein) ──────────────────────────
 
 /**
- * Dosyanın dilinde en yakın geçerli tip; cevap asıl Türkçe addır (`Stp` → `Adım`), metin onu dosyanın diliyle yazar.
- * The nearest valid type in the language of the file; the answer is the canonical name and the text spells it for the file.
+ * İki dilin yazımlarında en yakın geçerli tip; cevap asıl Türkçe addır (`Stp` → `Adım`), metin onu dosyanın diliyle yazar.
+ * The nearest valid type, searched in both languages; the answer is the canonical name and the text spells it for the file.
  */
 function nearestType(name: string, b: Baglam): string | undefined {
   // `Rule( … )` bir ad ister; adı yazılmamış kural tanımsız bir tip gibi okunur. / A rule without its name reads like an unknown type.
   if (name === "Rule" || name === "Type") return `${name} name`;
-  const spelled = [...b.gecerli].map((type) => (b.kullanici.has(type) ? type : wordFor(type, "type", b.language)));
-  const near = enYakin(name, spelled, b.language);
-  return near === undefined ? undefined : canonicalOf(near, "type") ?? near;
-}
-
-export function enYakin(ad: string, adaylar: string[], lang: Lang): string | undefined {
-  let en: string | undefined;
-  let enUzaklik = Infinity;
-  const a = toLower(ad, lang);
-  for (const c of adaylar) {
-    const u = uzaklik(a, toLower(c, lang));
-    if (u < enUzaklik) { enUzaklik = u; en = c; }
-  }
-  return enUzaklik <= 3 ? en : undefined;
-}
-
-function uzaklik(a: string, b: string): number {
-  const m = a.length;
-  const n = b.length;
-  const d: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
-  for (let i = 0; i <= m; i++) d[i][0] = i;
-  for (let j = 0; j <= n; j++) d[0][j] = j;
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      const bedel = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + bedel);
-    }
-  }
-  return d[m][n];
+  return nearestSpelling(name, [...b.gecerli].flatMap((type) => (b.kullanici.has(type) ? [[type, type]] as const : bothSpellings(type, "type"))));
 }

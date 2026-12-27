@@ -79,7 +79,7 @@ import type { Tani } from "./tani.ts";
 import { fileLanguage, sourceLanguage } from "./file-language.ts";
 import { findProjectLanguage } from "./project-language.ts";
 import { readerLanguage, type Environment } from "./reader-language.ts";
-import { familyName, namesInProse, nearestName, schemaText, schemaView } from "./schema-view.ts";
+import { familyName, namesInProse, nearestType, schemaText, schemaView } from "./schema-view.ts";
 import { translateText } from "./translate-text.ts";
 import { canonicalOf, toLower, wordFor } from "./vocabulary.ts";
 import { voice, type Voice } from "./voice.ts";
@@ -378,10 +378,9 @@ function siniflamaAraci(tipHam?: string): { metin: string; yapisal: unknown; isE
     const t = tipler.find((x) => x.ad === tip);
     if (!t) {
       // en yakın adı öner (içerme, yoksa denetimin yazım hatası araması) / suggest names that contain the word, else the nearest spelling, as the check does
-      const all = tipler.map((x) => v.type(x.ad));
-      const contained = all.filter((ad) => toLower(ad, v.names).includes(toLower(tip, v.names)));
-      const nearest = nearestName(tip, all, v.names);
-      const yakin = contained.length ? contained : nearest === undefined ? [] : [nearest];
+      const contained = tip.trim().length > 2 ? tipler.map((x) => v.type(x.ad)).filter((ad) => toLower(ad, v.names).includes(toLower(tip, v.names))) : [];
+      const nearest = nearestType(tip, tipler.map((x) => x.ad));
+      const yakin = contained.length ? contained : nearest === undefined ? [] : [v.type(nearest)];
       return {
         metin: y(`✖ Bilinmeyen tip: "${tipHam}".${yakin.length ? ` Şunu mu demek istedin: ${yakin.join(" · ")}?` : ""} Bütün tipler için tip vermeden çağır: siniflama { }.`,
           `✖ Unknown tip: "${tipHam}".${yakin.length ? ` Did you mean: ${yakin.join(" · ")}?` : ""} For all types call it without tip: siniflama { }.`),
