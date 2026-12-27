@@ -182,13 +182,19 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             Kod( kod: KOD-SNM-IKI-DIL-YUZLER, dosya: "urun/cekirdek/sinama/bilingual-surfaces.test.ts", ne: "🍎 Belge ve bina yüzlerinin iki dilde aynı içeriği verdiğini ölçer" ),
             Kod( kod: KOD-SNM-MCP-IKI-DIL, dosya: "urun/cekirdek/sinama/mcp-two-languages.test.ts", ne: "🍎 MCP araçlarının iki dilde değer aldığını ve seçilen dilde konuştuğunu ölçer" ),
             Kod( kod: KOD-SNM-HATIRLATICI-OZNE, dosya: "urun/eklenti/sinama/reminder-subject.test.ts", ne: "🍎 Paneldeki hatırlatıcı sayısının doğru özneyi saydığını ölçer" ),
-            Kod( kod: KOD-SINAMA-DILI, dosya: "urun/cekirdek/sinama/test-language.ts", ne: "🍎 Sınamaların dili ev klasöründen ve sistemden bağımsızdır" )
+            Kod( kod: KOD-SINAMA-DILI, dosya: "urun/cekirdek/sinama/test-language.ts", ne: "🍎 Sınamaların dili ev klasöründen ve sistemden bağımsızdır" ),
+            Kod( kod: KOD-YAKIN-AD, dosya: "urun/cekirdek/src/nearest-name.ts", ne: "🍎 Yazım hatasına en yakın adı iki dilde arar" ),
+            Kod( kod: KOD-KAVRAM-ADLARI, dosya: "urun/cekirdek/src/concept-names.ts", ne: "🍎 Kavram sözlüğünün İngilizce yolları" ),
+            Kod( kod: KOD-TEK-CUMLE-HATA, dosya: "urun/cekirdek/src/sentence-error.ts", ne: "🍎 Kullanıcıya tek cümle olarak gösterilen hata" ),
+            Kod( kod: KOD-SNM-ONERI, dosya: "urun/cekirdek/sinama/advice.test.ts", ne: "🍎 Önerilerin uygulanabilir olduğunun sınaması" ),
+            Kod( kod: KOD-SNM-KOMUT-CUMLELERI, dosya: "urun/cekirdek/sinama/command-sentences.test.ts", ne: "🍎 Komutların hatada tek ve açık cümle vermesinin sınaması" ),
+            Kod( kod: KOD-SNM-BULGU-METINLERI, dosya: "urun/cekirdek/sinama/finding-texts.test.ts", ne: "🍎 Bulgu metinlerinin sayı ve dil kurallarının sınaması" )
           ],
           ne: "💬 Motorun söylediği her cümlenin okuyanın dilinde olması ve dosyadaki adları dosyada yazdığı gibi anması. Bugün komut satırının 26 çıktısından 20'si, İngilizce seçilse bile Türkçe cümle basar." ) {
           görev: [
             "Tanı metinlerindeki bütün tip, alan ve değer adlarını işarete çevir; işaret, bulgu dosyaya bağlanırken o dosyanın diliyle bir kez çözülür.",
             "Tanı kimliklerine İngilizce karşılık ver. Motorun içindeki kimlik değişmez; İngilizce okuyan İngilizce kimliği görür ve iki kimlik de girdi olarak kabul edilir.",
-            "Okuyanın dilini şu sırayla bul: çağrıda verilen dil, SARMAL_DIL değişkeni, eklentinin kaydettiği seçim, VS Code'un görüntü dili, projenin dili, Türkçe.",
+            "Okuyanın dilini şu sırayla bul: çağrıda verilen dil, SARMAL_DIL değişkeni, eklentinin kaydettiği seçim, VS Code'un görüntü dili, projenin dili, sistemin dili, Türkçe.",
             "Komut satırının Türkçe cümlelerini iki dilli metin dosyasına taşı ve komutlara İngilizce takma adlar ekle; Türkçe komut adları çalışmaya devam eder.",
             "MCP sunucusunun dili her çağrıda okumasını ve değerleri iki dilde kabul etmesini sağla: tamamlandı ile done, Adım ile Step aynı sonucu verir.",
             "İngilizce yüz sınamalarını IKD-DIL-A01 ile gelen yeni ölçere taşı; bugünkü sınamalar, İngilizce cümlede Türkçe ad bulunmasını şart koşan eski ilkeyi korumaktadır."
@@ -415,7 +421,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             Kod( kod: KOD-SNM-DIL-DEGISIMI-SUREC, dosya: "urun/eklenti/sinama/language-switch-child.ts", ne: "🍎 Sınamada ayrı süreçte koşan ve öldürülen pencere" ),
             Kod( kod: KOD-SNM-KAYITTA-DIL, dosya: "urun/eklenti/sinama/language-on-save.test.ts", ne: "🍎 Kayıtta ve dışarıdan yazımda dil birliğinin sınaması" ),
             Kod( kod: KOD-SNM-PROJE-CEVIRISI, dosya: "urun/eklenti/sinama/project-translation.test.ts", ne: "🍎 Proje çevirisinin dosya güvenliği sınaması" ),
-            Kod( kod: KOD-SNM-EDITOR-BENZETIMI, dosya: "urun/eklenti/sinama/editor-simulation.ts", ne: "🍎 Belgesi gerçekten değişen sahte editör" )
+            Kod( kod: KOD-SNM-EDITOR-BENZETIMI, dosya: "urun/eklenti/sinama/editor-simulation.ts", ne: "🍎 Belgesi gerçekten değişen sahte editör" ),
+            Kod( kod: KOD-AYAR-ADLARI, dosya: "urun/eklenti/src/setting-names.ts", ne: "🍎 Ayarların İngilizce ve eski Türkçe adları" ),
+            Kod( kod: KOD-AYAR-OKUMA, dosya: "urun/eklenti/src/settings.ts", ne: "🍎 Ayarları iki adla okuyan tek kapı" ),
+            Kod( kod: KOD-SNM-AYAR-ADLARI, dosya: "urun/eklenti/sinama/settings.test.ts", ne: "🍎 Ayar adlarının ve eski değerlerin sınaması" )
           ],
           ne: "🌐 Eklentinin dilinin kendiliğinden VS Code'u izlemesi, kullanıcının isterse İngilizceye ya da Türkçeye sabitlemesi ve projedeki .sar dosyalarının bir soru sorularak o dile çevrilmesi" ) {
           görev: [
