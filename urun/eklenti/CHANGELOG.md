@@ -2,12 +2,13 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
-## Unreleased (Two languages)
+## 0.9.209 (2026-12-28): two languages
 
 - **Sarmal speaks English and Turkish as equals.** Every word of the language has two spellings: `Step` and `Adım`, `boundary` and `sınır`. Both build the same tree. Diagnostics, hover tips, completion, panels, commands and the walkthrough come in both languages.
 - **The extension follows VS Code.** With VS Code in Turkish it speaks Turkish, otherwise English. The setting `sarmal.language` fixes one of the two.
 - **Your files can follow too.** When a project is written in the other language, Sarmal asks once whether to show its `.sar` files in yours. Only Sarmal's own words change; your sentences, ids and comments stay. Git keeps storing the files in the language they were written in. "Sarmal: Stop Translating This Project" puts everything back; run it before you uninstall the extension.
 - **The settings have English names.** VS Code builds the title of a setting from its name, so `sarmal.dil` became `sarmal.language`, and so on for every setting. A value in your user settings moves to the new name by itself, and the old names are still read.
+- **Plans look right from the first moment.** Colours, icons and lines no longer wait for the check of the whole project, lines go through empty rows and stay in place while you type, and text is readable in every light theme.
 - **The changelog is in English.** The Turkish one stays in the repository.
 
 ## 0.9.208 (2026-12-26): the panel in an editor tab
