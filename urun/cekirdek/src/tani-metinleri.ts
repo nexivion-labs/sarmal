@@ -3115,27 +3115,31 @@ function fileWordsOf(baglam: TaniBaglami, tamBaglam?: TaniBaglami, plain?: Faces
  * finding is the SAME object. Dosya yoksa (`undefined`: henüz kök dosyası olmayan klasör) adlar cümlenin dilini izler. /
  * Without a file, in a folder that has no root yet, the names follow the sentence. Denetim bunu tek yerde yapar (denetim.ts); ikinci çağrı bir şey değiştirmez.
  */
-export function attachToFile(tani: Tani, file: Lang | undefined, reader?: Lang): Tani {
+export function attachToFile(tani: Tani, file: Lang | undefined, name: typeof nameAsInFile = nameAsInFile): Tani {
   if (file === "tr") return tani;
   const { fileWords, fileNames, ...rest } = tani;
-  const face = (metin: TaniDilMetni, sentence: Lang): TaniDilMetni => {
-    const named = (text: string): string => nameAsInFile(text, sentence, file ?? sentence, fileWords, fileNames);
-    return { ...metin, mesaj: named(metin.mesaj), ...(metin.oneri === undefined ? {} : { oneri: named(metin.oneri) }), ...(metin.tamMesaj === undefined ? {} : { tamMesaj: named(metin.tamMesaj) }) };
+  // Metin ancak okununca çevrilir: bir okuyan tek dil okur ve açık Adımların çoğunu hiç görmez.
+  // A text is turned only when it is read: a reader reads one language and never sees most of the open steps.
+  const face = <T extends TaniDilMetni>(copy: T, metin: TaniDilMetni, sentence: Lang): T => {
+    for (const key of ["mesaj", "oneri", "tamMesaj"] as const) {
+      const text = metin[key];
+      if (text !== undefined) onFirstRead(copy, key, () => name(text, sentence, file ?? sentence, fileWords, fileNames));
+    }
+    return copy;
   };
   const spoken: Lang = tani.dilMetinleri && tani.mesaj === tani.dilMetinleri.en.mesaj ? "en" : "tr";
-  const { mesaj, oneri, tamMesaj } = tani;
-  // Okuyan öteki dildeyse üst alanı kimse okumaz; yüzey `dilMetinleri` hanesini seçer. / Nobody reads the top fields when the reader speaks the other language.
-  if (reader !== undefined && reader !== spoken && tani.dilMetinleri) return { ...rest, dilMetinleri: readWhenNeeded(tani.dilMetinleri, face) };
-  return {
-    ...rest, ...face({ mesaj, ...(oneri === undefined ? {} : { oneri }), ...(tamMesaj === undefined ? {} : { tamMesaj }) }, spoken),
-    ...(tani.dilMetinleri ? { dilMetinleri: readWhenNeeded(tani.dilMetinleri, face) } : {}),
-  };
+  const bound = face<Tani>({ ...rest }, tani, spoken);
+  if (tani.dilMetinleri) {
+    const { tr, en } = tani.dilMetinleri;
+    bound.dilMetinleri = { tr: face({ ...tr }, tr, "tr"), en: face({ ...en }, en, "en") };
+  }
+  return bound;
 }
 
-/** Okunmayan dilin cümlesi hiç kurulmaz; büyük bir denetimde sürenin üçte biri buydu. / The sentence of the language nobody reads is never built. */
-function readWhenNeeded(faces: NonNullable<Tani["dilMetinleri"]>, face: (metin: TaniDilMetni, sentence: Lang) => TaniDilMetni): NonNullable<Tani["dilMetinleri"]> {
-  let tr: TaniDilMetni | undefined, en: TaniDilMetni | undefined;
-  return { get tr() { return tr ??= face(faces.tr, "tr"); }, get en() { return en ??= face(faces.en, "en"); } };
+/** Değeri ilk okunuşta kurulan alan; yayma, JSON ve karşılaştırma onu her alan gibi okur. / A field whose value is made at the first read; spread, JSON and comparison read it like any field. */
+function onFirstRead(target: object, key: string, make: () => string): void {
+  const keep = (value: string): string => { Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true }); return value; };
+  Object.defineProperty(target, key, { get: () => keep(make()), set: keep, enumerable: true, configurable: true });
 }
 
 /**

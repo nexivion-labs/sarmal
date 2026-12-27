@@ -18,6 +18,8 @@
 //   A diagnostic id is not a name of the file; it follows the reader.
 // ═══════════════════════════════════════════════════════════════════════════
 
+// Bu dosyada `RegExp`, ancak gerekince derlenen desendir; Türkçe bir projede çoğu hiç gerekmez. / In this file `RegExp` is a pattern that is compiled only when needed; a Turkish project never needs most of them.
+import { LazyRegExp as RegExp, type Pattern } from "./short-pattern.ts";
 import { isTurkishSuffix, withTurkishSuffix } from "./turkish-suffix.ts";
 import { VOCABULARY_DATA as DATA } from "./vocabulary-data.ts";
 import { canonicalOf, KEYWORDS, valueTable, wordFor, wordTable, type Lang } from "./vocabulary.ts";
@@ -49,9 +51,9 @@ for (const table of [DATA.types, DATA.fields, DATA.keywords, ...VALUE_ORDER.map(
 }
 // `mcpİzinleri` kipleri; kapı iki yazımı da tanır (gateway.ts). / Modes of `mcpPermissions`; the gateway knows both spellings.
 for (const [tr, en] of [["oku", "read"], ["yaz", "write"]] as const) ANY.set(tr, en);
-const PATHS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/(?<![\p{L}\p{N}_-])is\/plan\/faz\//gu, "work/plan/phase/"], [/(?<![\p{L}\p{N}_/-])is\/plan\//gu, "work/plan/"], [/(?<![\p{L}\p{N}_/-])is\/(?!\p{L})/gu, "work/"],
-  [/(?<![\p{L}\p{N}_/-])faz\//gu, "phase/"], [/_anadizin\.sar/gu, "_main.sar"],
+const PATHS: ReadonlyArray<readonly [Pattern, string]> = [
+  [new RegExp("(?<![\\p{L}\\p{N}_-])is/plan/faz/", "gu"), "work/plan/phase/"], [new RegExp("(?<![\\p{L}\\p{N}_/-])is/plan/", "gu"), "work/plan/"], [new RegExp("(?<![\\p{L}\\p{N}_/-])is/(?!\\p{L})", "gu"), "work/"],
+  [new RegExp("(?<![\\p{L}\\p{N}_/-])faz/", "gu"), "phase/"], [/_anadizin\.sar/gu, "_main.sar"],
 ];
 const SEALS = new RegExp(`@(${Object.keys(DATA.fileSeals).join("|")})@`, "gu");
 const HEADINGS = new RegExp(`(?<=## )(${Object.keys(DATA.headings).join("|")})(?!\\p{L})`, "gu");
@@ -72,9 +74,11 @@ const WORD = "[\\p{L}_][\\p{L}\\p{N}_]*(?:-[\\p{L}\\p{N}_]+)*";
 /** Çevrilen adın önündeki işaret; tanımlık seçilince düşer. / Marks a translated name until its article is chosen. */
 const MARK = "\uE002";
 
+const PLAIN_CODE = new RegExp("^[\\p{Lu}\\p{N}…][\\p{Lu}\\p{N}_.:…-]*$", "u"), SEALED = new RegExp("^@\\p{Lu}+@_?$", "u"), BETWEEN_WORDS = new RegExp("[^\\p{L}\\p{N}_]+", "u");
+
 /** Bir dosyanın adı mı, yoksa kullanıcının sözü mü? Kod ve ad dizisi addır. / A list of names and codes, or words of the user? */
 function isNames(text: string): boolean {
-  return text.split(/[\s·,;()[\]|+"'→]+/u).every((part) => part === "" || ANY.has(part) || /^[\p{Lu}\p{N}…][\p{Lu}\p{N}_.:…-]*$/u.test(part) || /^[\d.:]+$/u.test(part) || /^@\p{Lu}+@_?$/u.test(part));
+  return text.split(/[\s·,;()[\]|+"'→]+/u).every((part) => part === "" || ANY.has(part) || PLAIN_CODE.test(part) || /^[\d.:]+$/u.test(part) || SEALED.test(part));
 }
 
 /** `Bellek` → `Belleğ`: ünlüyle başlayan ek son k'yi yumuşatır. / A suffix that starts with a vowel softens the last k. */
@@ -124,10 +128,21 @@ export function ownWords(context: Readonly<Record<string, unknown>>): string[] {
   const own = new Set<string>();
   for (const given of Object.values(context).flat()) {
     const value: unknown = typeof given === "string" ? CODE_WITH_STATE.exec(given)?.[2] ?? given : given;
+    if (typeof value !== "string" || ANY.has(value) || value === "") continue;
     // Kullanıcının kodu bir örnek koda benzeyebilir (`KTP-IS`). / A code of the user may look like an example code.
-    if (typeof value === "string" && (value.search(EXAMPLE_CODE) >= 0 || KNOWN.test(value) && !isNames(value))) own.add(value);
+    if (value.includes("-") && value.search(EXAMPLE_CODE) >= 0 || !/^[A-Z0-9][A-Z0-9_.:-]*$/.test(value) && !PLAIN_CODE.test(value) && holdsKnown(value) && !isNames(value)) own.add(value);
   }
   return [...own];
+}
+
+/**
+ * `KNOWN` ile aynı cevap. Sözlerin çoğunda bir adla başlayan sözcük vardır; o büyük desen yalnız kalanlar için derlenir.
+ * The answer of `KNOWN`. Most texts hold a word that starts with a name; the large pattern is compiled only for the rest.
+ */
+function holdsKnown(text: string): boolean {
+  if (text.includes("/") || text.includes("@")) return true;
+  for (const word of text.split(BETWEEN_WORDS)) for (let n = word.length; n > 0; n--) if (ANY.has(word.slice(0, n))) return true;
+  return KNOWN.test(text);
 }
 
 /** İletide sayılan adların ayracı. / What stands between the names of a list. */
@@ -202,12 +217,31 @@ function respell(text: string, sentence: Lang, own: readonly string[], listed: R
   body = body.replace(HEADINGS, (heading: string) => (DATA.headings as Record<string, string>)[heading]!);
   for (const [tr, en] of STOP) body = body.replaceAll(tr, en);
   body = body.replace(EXAMPLE_CODE, (_all, prefix: string) => `${PREFIXES[prefix]}-`)
-    .replace(sentence === "en" ? /(?<![\p{L}\p{N}-])(?:KOD|CODE)(?![\p{L}\p{N}-])/gu : /(?<=[<[])KOD(?=[>\]])/gu, `${MARK}ID`)
-    .replace(STATE_IN_BRACKETS, (state: string) => DATA.values["durum"]![state]!).replace(/(?<![\p{L}\p{N}-])CODEs(?!\p{L})/gu, "IDs");
+    .replace(sentence === "en" ? CODE_IN_ENGLISH : /(?<=[<[])KOD(?=[>\]])/gu, `${MARK}ID`)
+    .replace(STATE_IN_BRACKETS, (state: string) => DATA.values["durum"]![state]!).replace(CODES, "IDs");
   // Kod aralığı ve « » kaynaktır, kalanı düzyazı. / Code spans and « » are source, the rest is prose.
   body = body.split(/(```[\s\S]*?```|`[^`]*`|«[^»]*»)/u).map((part, i) => (i % 2 ? inSource(part, sentence) : inProse(sentence === "tr" ? inTurkish(part, keep) : part, sentence))).join("");
-  if (sentence === "en") body = body.replace(new RegExp(`(?<![\\p{L}'])([Aa])n?(\\s+[\`"'“«]?)${MARK}(?=(.))`, "gu"), (_all, a: string, gap: string, next: string) => `${a}${/[aeiou]/iu.test(next) ? "n" : ""}${gap}`);
+  if (sentence === "en") body = body.replace(ARTICLE, (_all, a: string, gap: string, next: string) => `${a}${/[aeiou]/iu.test(next) ? "n" : ""}${gap}`);
   return body.replaceAll(MARK, "").replace(/\uE000(\d+)\uE001/gu, (_all, i: string) => kept[Number(i)]!);
+}
+
+/** Kod yerine duran sözcük. / The word that stands for a code. */
+const CODE_IN_ENGLISH = new RegExp("(?<![\\p{L}\\p{N}-])(?:KOD|CODE)(?![\\p{L}\\p{N}-])", "gu"), CODES = new RegExp("(?<![\\p{L}\\p{N}-])CODEs(?!\\p{L})", "gu");
+/** Çevrilen adın önündeki tanımlık. / The article in front of a translated name. */
+const ARTICLE = new RegExp(`(?<![\\p{L}'])([Aa])n?(\\s+[\`"'“«]?)${MARK}(?=(.))`, "gu");
+
+/**
+ * Aynı cümleyi bir turda bir kez çeviren `nameAsInFile`: bulguların önerileri çoğunlukla yinelenir. Tur bitince düşer.
+ * A `nameAsInFile` that turns the same sentence once per run, because most suggestions repeat. It goes away with the run.
+ */
+export function namesOfOneRun(name: typeof nameAsInFile = nameAsInFile): typeof nameAsInFile {
+  const done = new Map<string, { sentence: Lang; file: Lang; words: readonly string[]; named: string }[]>();
+  return (text, sentence, file, own = [], listed = []) => {
+    const words = [...own, "", ...listed.flat()], before = done.get(text) ?? [];
+    let one = before.find((b) => b.sentence === sentence && b.file === file && b.words.length === words.length && b.words.every((word, i) => word === words[i]));
+    if (!one) done.set(text, [...before, one = { sentence, file, words, named: name(text, sentence, file, own, listed) }]);
+    return one.named;
+  };
 }
 
 // ── Türkçe cümle, İngilizce dosya / a Turkish sentence about an English file ─
@@ -224,20 +258,20 @@ const together = (words: readonly string[], tables: readonly Table[]): readonly 
   const table = tables.find((one) => words.every((word) => word in one));
   return table && words.map((word) => table[word]!);
 };
-const IN_TURKISH: ReadonlyArray<readonly [RegExp, (match: string, ...parts: string[]) => string]> = [
+const IN_TURKISH: ReadonlyArray<readonly [Pattern, (match: string, ...parts: string[]) => string]> = [
   [/durum\(KOD\) == tamamlandı/gu, () => `${DATA.fields["durum"]}(ID) == ${STATES["tamamlandı"]}`],
-  [/(?<!\p{L})Tip(?= (?:[^\s()]+\(|"))/gu, () => DATA.keywords["Tip"]],
+  [new RegExp("(?<!\\p{L})Tip(?= (?:[^\\s()]+\\(|\"))", "gu"), () => DATA.keywords["Tip"]],
   [new RegExp(`(?<=^|[.] )(${NAME})(?= (?:için bu alanlar|ilan edilmiş))`, "gu"), (type) => (DATA.types as Table)[type] ?? type],
   [new RegExp(`(?<=örn\\. )(${NAME})(?=\\))`, "gu"), (type) => (DATA.types as Table)[type] ?? type],
   [/(?<=katman \()(yapısal|eşik|niyet)(?=\))|(?<=katmanı )niyet(?= yap)/gu, (layer) => DATA.values["katman"]![layer]!],
   [new RegExp(`(?<=" \\()(${Object.keys(DATA.values["aile"]!).join("|")})(?=\\))`, "gu"), (family) => DATA.values["aile"]![family]!],
-  [/ADIM-KOD(?!\p{L})/gu, () => "STEP-ID"],
+  [new RegExp("ADIM-KOD(?!\\p{L})", "gu"), () => "STEP-ID"],
   [/çağır · Tip · Kural/gu, () => ["çağır", "Tip", "Kural"].map((word) => (DATA.keywords as Table)[word]!).join(" · ")],
-  [/(?<![\p{L}\p{N}-])K-(?:nn|XX)(?![\p{L}\p{N}-])/gu, () => "DEC-…"],
+  [new RegExp("(?<![\\p{L}\\p{N}-])K-(?:nn|XX)(?![\\p{L}\\p{N}-])", "gu"), () => "DEC-…"],
   [/(?<=: )güven(?= >= 0\.7)/gu, () => "confidence"],   // eşik kuralının örnek koşulu / the example of a threshold rule
-  [/(?<![\p{L}\d'-])(?:koşar(?= hedefi)|durunca(?= koşulu))/gu, (field) => (DATA.fields as Table)[field]!],
-  [/(?<!\p{L})eşik(?= katmanı)/gu, (layer) => DATA.values["katman"]![layer]!],
-  [/(?<!\p{L})revize(?= damga)/gu, (state) => STATES[state] ?? state],
+  [new RegExp("(?<![\\p{L}\\d'-])(?:koşar(?= hedefi)|durunca(?= koşulu))", "gu"), (field) => (DATA.fields as Table)[field]!],
+  [new RegExp("(?<!\\p{L})eşik(?= katmanı)", "gu"), (layer) => DATA.values["katman"]![layer]!],
+  [new RegExp("(?<!\\p{L})revize(?= damga)", "gu"), (state) => STATES[state] ?? state],
   [/\(genel\)/gu, () => `(${DATA.values["kapsam"]!["genel"]})`],
   // `görev (yapılacak iş) · kabul (…)`, `Uygulama · Proje · Raf · …`, `tür:yönetici/uzman`, `katı ya da esnek değeriyle`
   [new RegExp(`(?<![\\p{L}\\d"'+#-]|· ?)${NAME}(?: \\([^()\\n]*\\))?(?: · ${NAME}(?: \\([^()\\n]*\\))?)+(?![\\p{L}"'+-]| ?·)`, "gu"), (list) => {
@@ -276,10 +310,14 @@ function inTurkish(prose: string, keep: (part: string) => string): string {
   }), prose);
 }
 
+const SOURCE_PART = new RegExp(`"[^"]*"|\\S*/\\S*|<[^<>]*>|\\.[\\p{L}]+|@?${WORD}|[(){}\\[\\],;]`, "gu");
+const NAMES_WITH_SLASH = new RegExp("^(?:[\\p{Ll}\\p{Lu}:]+/)+[\\p{L}:]+$", "u"), BEFORE_FIELD = new RegExp("^\\s*\\.\\p{L}", "u");
+const ROOT_NAMES: Table = Object.fromEntries(wordTable("root")!.toEn);
+
 /** Kod aralığındaki söz dizimi: rolü yazımından bellidir. / Source text: the spelling tells the role of a word. */
 function inSource(code: string, sentence: Lang): string {
   let field = "", depth = 0, fieldDepth = 0;
-  return code.replace(new RegExp(`"[^"]*"|\\S*/\\S*|<[^<>]*>|\\.[\\p{L}]+|@?${WORD}|[(){}\\[\\],;]`, "gu"), (part: string, at: number) => {
+  return code.replace(SOURCE_PART, (part: string, at: number) => {
     if (/^[([{]$/u.test(part)) { depth++; return part; }
     if (/^[)\]}]$/u.test(part)) { depth--; if (depth < fieldDepth) field = ""; return part; }
     if (part === "," || part === ";") { if (depth <= fieldDepth) field = ""; return part; }
@@ -287,7 +325,7 @@ function inSource(code: string, sentence: Lang): string {
     if (part.startsWith('"')) return field && isContract(part) ? `"${part.slice(1, -1).split(" · ").map((word) => (DATA.contractWords as Record<string, string>)[word] ?? word).join(" · ")}"` : part;
     if (part.startsWith(".")) return `.${ANY.get(part.slice(1)) ?? part.slice(1)}`;
     if (part.startsWith("<")) return part.startsWith("<!") ? part : words(part, sentence);   // yer tutucu düzyazıdır / a placeholder is prose
-    if (part.includes("/") && !/^(?:[\p{Ll}\p{Lu}:]+\/)+[\p{L}:]+$/u.test(part)) return part;
+    if (part.includes("/") && !NAMES_WITH_SLASH.test(part)) return part;
     if (part.includes("/")) return part.split("/").map((word) => named(word.replace(/:$/u, ""), sentence) + (word.endsWith(":") ? ":" : "")).join("/");
     if (part.startsWith("@")) return part === "@mühür" ? `@${wordFor("mühür", "keyword", "en")}` : part;
     if (/^\s*:(?!:)/u.test(after)) {
@@ -301,7 +339,7 @@ function inSource(code: string, sentence: Lang): string {
       const value = valueTable(field)?.toEn.get(part) ?? (field === "tanı" || field === "anlatır" ? diagnosticName(part, "en") : undefined) ?? KEYWORDS.toEn.get(part);
       if (value !== undefined) return value === part ? part : MARK + value;
     }
-    if (/^\s*\.\p{L}/u.test(after)) return named(part, sentence, Object.fromEntries(wordTable("root")!.toEn));
+    if (BEFORE_FIELD.test(after)) return named(part, sentence, ROOT_NAMES);
     return named(part, sentence);
   });
 }
@@ -316,16 +354,20 @@ function named(word: string, sentence: Lang, table?: Readonly<Record<string, str
   return name === undefined || name === word ? word : MARK + name;
 }
 
+/** Tırnaklı parça, tırnaktan önceki alan, tek ad ve tırnaktaki kaynağın başı (`alan:`, `Tip(`, `çağır`). / A quoted part, the field before it, a single name, and how source text in quotes starts. */
+const QUOTED = new RegExp(`("[^"\\n]*"|“[^”\\n]*”|‹[^›\\n]*›|(?<![\\p{L}\\p{N}])'[^'\\n]*'(?![\\p{L}\\p{N}]))`, "u"), LAST_NAME = new RegExp("(\\p{L}+):\\s*$", "u"), ONE_NAME = new RegExp("^\\p{L}+:?$", "u");
+const SOURCE_START = new RegExp(`^${WORD}(?::(?!:)|\\()|^çağır `, "u");
+
 function inProse(prose: string, sentence: Lang): string {
   // Tırnaktaki tek ad addır, başka içerik kullanıcınındır; `'alan: [ … ]'` kaynaktır.
   // One name in quotes is a name, other content belongs to the user; `'field: [ … ]'` is source text.
   let before = "";
-  return prose.split(/("[^"\n]*"|“[^”\n]*”|‹[^›\n]*›|(?<![\p{L}\p{N}])'[^'\n]*'(?![\p{L}\p{N}]))/u).map((part, i) => {
+  return prose.split(QUOTED).map((part, i) => {
     if (i % 2 === 0) return words(before = part, sentence);
-    if (part.startsWith('"') && canonicalOf(/(\p{L}+):\s*$/u.exec(before)?.[1] ?? "", "field")) return part;   // `alan: "değer"`: değer kullanıcınındır / the value is the user's
+    if (part.startsWith('"') && canonicalOf(LAST_NAME.exec(before)?.[1] ?? "", "field")) return part;   // `alan: "değer"`: değer kullanıcınındır / the value is the user's
     const content = part.slice(1, -1);
-    if (/^\p{L}+:?$/u.test(content) || ANY.has(content)) return part.charAt(0) + named(content.replace(/:$/u, ""), sentence) + (content.endsWith(":") ? ":" : "") + part.slice(-1);
-    return new RegExp(`^${WORD}(?::(?!:)|\\()|^çağır `, "u").test(content) || isNames(content) ? part.charAt(0) + inSource(content, sentence) + part.slice(-1) : part;
+    if (ONE_NAME.test(content) || ANY.has(content)) return part.charAt(0) + named(content.replace(/:$/u, ""), sentence) + (content.endsWith(":") ? ":" : "") + part.slice(-1);
+    return SOURCE_START.test(content) || isNames(content) ? part.charAt(0) + inSource(content, sentence) + part.slice(-1) : part;
   }).join("");
 }
 
@@ -345,7 +387,7 @@ function words(prose: string, sentence: Lang): string {
     const wasField = field;
     field = "";
     if (wasField && value) return value === word ? word : MARK + value;
-    if (sentence === "tr" && /^\p{Ll}+\p{Lu}/u.test(word)) return named(word, sentence, DATA.fields);
+    if (sentence === "tr" && CAMEL.test(word)) return named(word, sentence, DATA.fields);
     if (colon && wordTable("field")!.toEn.has(word) && !(sentence === "tr" && TURKISH_WORDS.has(word) && !(word === "ne" && next === "" && gap === " "))) { field = word; if (sentence === "en" || gap !== "\n") return named(word, sentence, DATA.fields); }
     if (sentence === "en") return ENGLISH_WORDS.has(word) ? word : named(word, sentence);
     // Türkçe düzyazıda yalnız tip adı addır; öteki sözcükler cümlenin kendisidir. / In Turkish prose only a type name is a name.
@@ -358,8 +400,11 @@ function words(prose: string, sentence: Lang): string {
   });
 }
 
+const CAMEL = new RegExp("^\\p{Ll}+\\p{Lu}", "u");
 const TYPE_NAMES = Object.keys(DATA.types).sort((a, b) => b.length - a.length);
-const typeAtStart = (word: string): string | undefined => TYPE_NAMES.find((type) => word.startsWith(type) && isTurkishSuffix(word.slice(type.length)));
+const TYPES_BY_LETTER = new Map<string, string[]>();
+for (const type of TYPE_NAMES) TYPES_BY_LETTER.set(type.charAt(0), [...(TYPES_BY_LETTER.get(type.charAt(0)) ?? []), type]);
+const typeAtStart = (word: string): string | undefined => TYPES_BY_LETTER.get(word.charAt(0))?.find((type) => word.startsWith(type) && isTurkishSuffix(word.slice(type.length)));
 
 /** Düz metin gösteren yüzeyler (ağaç satırı, başlık, durum çubuğu, satır içi yazı) kod işaretini basmaz. / For surfaces that show plain text: the marks of a code span go, its content stays. */
 export const plainText = (text: string): string => text.replace(/`([^`\n]*)`/gu, "$1");

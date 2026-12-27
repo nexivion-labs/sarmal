@@ -43,6 +43,7 @@ import { YENI_TANI_INDEKS, taniSicili, terfiKapisiBulgulari, terfiKapisiKusurlar
 import type { YeniTaniKaydi } from "./tani-sicili.ts";
 import { ORTAK_TANI_METINLERI, ORTAK_TANI_METINLERI_EN, attachToFile, eskiTani, yeniTani, yapistirilabilirOrnekVar } from "./tani-metinleri.ts";
 import { fileLanguage, sourceLanguage } from "./file-language.ts";
+import { namesOfOneRun } from "./message-names.ts";
 import { findProjectLanguage } from "./project-language.ts";
 import type { Lang } from "./vocabulary.ts";
 import type { Tani, Duzey } from "./tani.ts";
@@ -62,8 +63,6 @@ export function kilitOku(dizin: string): EbediKilit | undefined {
 export interface DenetimRapor { dosya: string; tanilar: Tani[] }
 
 export interface DenetimSecenek {
-  /** Bulguları tek dilde okuyan yüzey; öteki dilin cümlesi o zaman kurulmaz. / The language the surface reads; the other one is then not built. */
-  reader?: Lang;
   /** --ana ile verilen dış spec yolu (verilmezse MIM-3 deseniyle bulunur). */
   anaYolu?: string;
   /** Vade nöbetlerinin "bugün"ü (determinizm: testler enjekte eder; verilmezse takvim günü). */
@@ -285,8 +284,9 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   const akis: DenetimRapor[] = [];
   // İletideki adlar bulgunun dosyasının dilinde yazılır ve bu iş yalnız burada yapılır; Türkçe dosyada aynı nesne döner.
   // The names in a message get the language of the finding's file, here and nowhere else; a Turkish file keeps the object.
+  const names = namesOfOneRun();
   const inFileLanguage = (tani: Tani, language: Lang | undefined): Tani => {
-    const bound = attachToFile(tani, language, secenek.reader);
+    const bound = attachToFile(tani, language, names);
     const source = koken.get(tani);
     if (bound !== tani && source !== undefined) koken.set(bound, source);
     return bound;
@@ -1000,7 +1000,10 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   {
     const project = fileLanguage(ana, "tr");
     const languageOf = (dosya: string): Lang => fileLanguage(evren.get(dosya) ?? {}, project);
-    for (const r of akis) if (languageOf(r.dosya) !== "tr") r.tanilar = r.tanilar.map((t) => inFileLanguage(t, languageOf(r.dosya)));
+    for (const r of akis) {
+      const language = languageOf(r.dosya);
+      if (language !== "tr") r.tanilar = r.tanilar.map((t) => inFileLanguage(t, language));
+    }
     acikAdimlar = acikAdimlar.map((k) => ({ ...k, tani: inFileLanguage(k.tani, languageOf(k.dosya)) }));
   }
 

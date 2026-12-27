@@ -334,6 +334,8 @@ test("PRF-MK-A07 · ön denetimden sonra olumlu sızıntı fikstürlerinin tamam
 
 import { parseCounter, resetParseCounter } from "../src/ayristirici.ts";
 import { bicimle } from "../src/bicimle.ts";
+import { nameAsInFile, namesOfOneRun } from "../src/message-names.ts";
+import { attachToFile, yeniTani } from "../src/tani-metinleri.ts";
 import { translateProject } from "../src/translate-project.ts";
 
 test("bir tur dosya başına iki ağaç kurar; biçimleyici sözcükleri yalnız bölünebilen satır için okur / a run builds two trees per file; the formatter reads words only for a line that can break", () => {
@@ -353,4 +355,18 @@ test("bir tur dosya başına iki ağaç kurar; biçimleyici sözcükleri yalnız
     for (const file of readdirSync(kok, { recursive: true, encoding: "utf8" })) if (file.endsWith(".sar")) bicimle(readFileSync(join(kok, file), "utf8"), "\n");
     assert.deepEqual(parseCounter(), { trees: 2, withWords: 2 });
   } finally { rmSync(kok, { recursive: true, force: true }); }
+});
+
+test("adlar ancak okunan metinde çevrilir, aynı cümle bir turda bir kez / names are turned only in a text that is read, the same sentence once per run", () => {
+  let turned = 0;
+  const names = namesOfOneRun((...input) => { turned++; return nameAsInFile(...input); });
+  const finding = yeniTani("adımsız-kapsayıcı", { tip: "Blok", kimlik: "BLK-PLAN" }, {});
+  const first = attachToFile(finding, "en", names), second = attachToFile(finding, "en", names), plain = attachToFile(finding, "en");
+  assert.equal(turned, 0, "okunmayan bulgu çevrildi / a finding that nobody read was translated");
+  assert.equal(first.mesaj, second.mesaj);
+  assert.equal(turned, 1, "aynı cümle iki kez çevrildi / the same sentence was translated twice");
+  // Yayma, JSON ve karşılaştırma alanı her alan gibi okur. / Spread, JSON and comparison read the field like any other.
+  assert.deepEqual({ ...first }, { ...plain });
+  assert.equal(JSON.stringify(second), JSON.stringify(plain));
+  assert.equal(turned, 4, "iki dilin ileti ve önerisi birer kez / message and advice of both languages, once each");
 });

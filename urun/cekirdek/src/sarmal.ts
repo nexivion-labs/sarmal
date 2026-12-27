@@ -1144,7 +1144,7 @@ function denetleKomutu(dizin: string, anaYolu?: string): number {
   // Üç-satır kısıtı insan okuyucu içindir; ölçüm yapan ajan tam dökümü ister ve
   // tür dökümündeki sayılar iki kipte de aynıdır (değişen yalnız sunumdur).
   const tamListe = args.includes("--tam-liste");
-  const s = denetimKos(dizin, { anaYolu, bugun, snfYol: SNF_YOL, tamListe, reader: LANG });
+  const s = denetimKos(dizin, { anaYolu, bugun, snfYol: SNF_YOL, tamListe });
   if (s.sozdizimHata) {
     const h = s.sozdizimHata;
     console.error(sozDizimSatiri(h.etiket, h.tani, dizin));
