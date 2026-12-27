@@ -10,7 +10,7 @@ import { kabukSifirla, Uri } from "./kabuk-kur.ts";
 import { Selection, Position, env, window, workspace } from "./vscode-sahtesi.ts";
 import { closeEditors, configurationChanged, openDocument, refuse, showDocument } from "./editor-simulation.ts";
 import { translateText } from "../../cekirdek/src/translate-text.ts";
-import { readerLanguage } from "../../cekirdek/src/reader-language.ts";
+import { languageFile, readerLanguage } from "../../cekirdek/src/reader-language.ts";
 import type { Lang } from "../../cekirdek/src/vocabulary.ts";
 import type { GitFilter } from "../src/project-translation.ts";
 import type { LanguageProject } from "../src/language-project.ts";
@@ -117,17 +117,18 @@ test("automatic follows VS Code and a forced language wins, in all four combinat
   } finally { env.language = old; }
 });
 
-test("the engine reads a forced language, and automatic takes only our own choice back", async () => {
-  const environment = { HOME: join(temporary, `home${++number}`) }, memory = new Map<string, unknown>();
-  const state = { get: (k: string) => memory.get(k), update: async (k: string, v: unknown) => { memory.set(k, v); } } as never;
-  await storeLanguageForEngine(state, environment);
-  assert.equal(existsSync(environment.HOME), false, "automatic must not touch the home folder");
-  settings["language"] = "en";
-  await storeLanguageForEngine(state, environment);
-  assert.equal(readerLanguage({ environment, project: "tr" }), "en");
-  settings["language"] = "auto";
-  await storeLanguageForEngine(state, environment);
-  assert.equal(readerLanguage({ environment, project: "tr" }), "tr");
+test("the engine speaks the language of the extension, automatic too, and a choice written by hand stays", () => {
+  const environment = { HOME: join(temporary, `home${++number}`) }, old = env.language;
+  const engine = (): string => { storeLanguageForEngine(environment); return readerLanguage({ environment, project: "tr" }); };
+  try {
+    env.language = "en"; assert.equal(engine(), "en");
+    env.language = "tr"; assert.equal(engine(), "tr");
+    settings["language"] = "en"; assert.equal(engine(), "en");
+    settings["language"] = "auto"; assert.equal(engine(), "tr");
+    writeFileSync(languageFile(environment)!, '{ "language": "tr" }');
+    env.language = "en"; assert.equal(engine(), "tr", "automatic replaced a choice written by hand");
+    settings["language"] = "en"; assert.equal(engine(), "en");
+  } finally { env.language = old; }
 });
 
 // ── SORU VE CEVAP / QUESTION AND ANSWER ──────────────────────────────────────

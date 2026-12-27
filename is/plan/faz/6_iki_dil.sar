@@ -181,7 +181,8 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             Kod( kod: KOD-SNM-KOMUT-DILI, dosya: "urun/cekirdek/sinama/command-language.test.ts", ne: "🍎 Komutların İngilizce okuyana tek Türkçe sözcük basmadığını ölçer" ),
             Kod( kod: KOD-SNM-IKI-DIL-YUZLER, dosya: "urun/cekirdek/sinama/bilingual-surfaces.test.ts", ne: "🍎 Belge ve bina yüzlerinin iki dilde aynı içeriği verdiğini ölçer" ),
             Kod( kod: KOD-SNM-MCP-IKI-DIL, dosya: "urun/cekirdek/sinama/mcp-two-languages.test.ts", ne: "🍎 MCP araçlarının iki dilde değer aldığını ve seçilen dilde konuştuğunu ölçer" ),
-            Kod( kod: KOD-SNM-HATIRLATICI-OZNE, dosya: "urun/eklenti/sinama/reminder-subject.test.ts", ne: "🍎 Paneldeki hatırlatıcı sayısının doğru özneyi saydığını ölçer" )
+            Kod( kod: KOD-SNM-HATIRLATICI-OZNE, dosya: "urun/eklenti/sinama/reminder-subject.test.ts", ne: "🍎 Paneldeki hatırlatıcı sayısının doğru özneyi saydığını ölçer" ),
+            Kod( kod: KOD-SINAMA-DILI, dosya: "urun/cekirdek/sinama/test-language.ts", ne: "🍎 Sınamaların dili ev klasöründen ve sistemden bağımsızdır" )
           ],
           ne: "💬 Motorun söylediği her cümlenin okuyanın dilinde olması ve dosyadaki adları dosyada yazdığı gibi anması. Bugün komut satırının 26 çıktısından 20'si, İngilizce seçilse bile Türkçe cümle basar." ) {
           görev: [

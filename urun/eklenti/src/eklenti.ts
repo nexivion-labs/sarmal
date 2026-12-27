@@ -1112,7 +1112,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
         tren?.diliTazele();
         panel?.diliTazele();
         denetimKilidi.iste("dil");
-        void storeLanguageForEngine(context.globalState);
+        if (context.extensionMode !== vscode.ExtensionMode.Test) storeLanguageForEngine();
         inBackground(languages.languageChanged());
       }
     }),
@@ -1228,7 +1228,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     vscode.window.onDidChangeActiveTextEditor(() => { languages.showStatus(); }),
     vscode.workspace.onDidSaveTextDocument(() => inBackground(languages.saved())),
   );
-  void storeLanguageForEngine(context.globalState);
+  if (context.extensionMode !== vscode.ExtensionMode.Test) storeLanguageForEngine();
   inBackground(languages.start());
 
   console.log(IZ_METINLERI.eklentiEtkin);

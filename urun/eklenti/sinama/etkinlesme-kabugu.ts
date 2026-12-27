@@ -43,6 +43,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const EKLENTI_KOKU = fileURLToPath(new URL("..", import.meta.url));
 const gerek = createRequire(import.meta.url);
 const KOPRU_ANAHTARI = "__SARMAL_ETKIN_KABUK_VSCODE__";
+// Etkinleşme kullandığı dili ev klasörüne yazar; sınama gerçek ev klasörüne dokunmaz. / Activation stores its language in the home folder; a test must not touch the real one.
+process.env["HOME"] = join(tmpdir(), "sarmal-etkin-kabuk-ev");
 
 // ── Paket ───────────────────────────────────────────────────────────────────
 
