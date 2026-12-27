@@ -1680,7 +1680,7 @@ export function gezinRaporu(indeks: KimlikIndeksi, kod: string, dosyaOku?: (dosy
   // Ad, tanımın dosyasında yazdığı gibidir; tek dosyası olmayan cümle çoğunluğun dilini alır.
   // A name is spelled as in the file of the definition; a sentence without one file takes the majority.
   const typeName = (tip: string, file?: string): string => wordFor(tip, "type", indeks.language(file));
-  const main = indeks.language(), KOD = main === "en" ? "ID" : "KOD";
+  const main = indeks.dosyaSayisi() === 0 ? dil : indeks.language(), KOD = main === "en" ? "ID" : "KOD";
   const words = { type: wordFor("Tip", "keyword", main), rule: wordFor("Kural", "keyword", main), id: wordFor("kod", "field", main), call: wordFor("çağır", "keyword", main) };
   const rozet = (dosya: string): string => {
     const r = rozetTr(dosya);
@@ -1706,7 +1706,7 @@ export function gezinRaporu(indeks: KimlikIndeksi, kod: string, dosyaOku?: (dosy
   const kodBicimli = kodBicimliMi(kod);
   const YAPISAL_KATMAN = `gezin böyle bir adı yalnız .sar dosyalarının yapısal katmanında, yani ${words.type} ve ${words.rule} adlarında, ${words.id} değerlerinde ve ${words.call} satırlarında arar`;
   // Komut satırında komutun, sunucuda aracın adı başkadır; İngilizce cümle ikisini de anmaz. / The command and the tool have different names, so the English sentence names neither.
-  const SEARCHED = `It does not look like an ${KOD}, so only ${words.type} and ${words.rule} names, ${words.id} values and ${words.call} lines were searched`;
+  const SEARCHED = `It does not look like ${main === "en" ? "an" : "a"} ${KOD}, so only ${words.type} and ${words.rule} names, ${words.id} values and ${words.call} lines were searched`;
   const files = `${indeks.dosyaSayisi()} ${indeks.dosyaSayisi() === 1 ? "file" : "files"} scanned`;
   if (!tanimlar.length && !atiflar.length) {
     if (!kodBicimli) {

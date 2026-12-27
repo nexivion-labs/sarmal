@@ -1943,7 +1943,7 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
   },
   "politika-dayanaksız": {
     mesaj: (p) => `⚓ Politika (${a(p, "kimlik")}) hiçbir karara yaslanmıyor — hangi KARAR bu politikayı doğurdu?`,
-    oneri: () => 'dayanak: "K-nn" ekle (KARARLAR kaydına bağ) — yönetişim izi izlenebilir olsun.',
+    oneri: () => 'dayanak: K-nn ekle (KARARLAR kaydına bağ) — yönetişim izi izlenebilir olsun.',
   },
   "beceri-terfisi": {
     mesaj: (p) => `🟡 Bellek dersi terfi bekliyor (${a(p, "kimlik")}): ${a(p, "ne", "")}`,
@@ -2112,7 +2112,7 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
     oneri: (p) => `Hedef Adım'ı ilan et (kod: ${a(p, "hedef")}) ya da listeden çıkar — koşucu şu an yalnızca Adım'ları çalıştırır.`,
   },
   "durunca-sözlüğü": {
-    mesaj: (p) => `"Döngü" (${a(p, "kimlik")}) durunca koşulu koşucunun tanıdığı sözlükte değil: "${a(p, "koşul")}" — koşucu bunu değerlendiremez.`,
+    mesaj: (p) => `"Döngü" (${a(p, "kimlik")}) durunca koşulu koşucunun tanıdığı sözlükte değil: "${a(p, "ham")}" — koşucu bunu değerlendiremez.`,
     oneri: () => "Tanınan kalıplar: karne.hata == 0 · karne.uyari <= N · durum(KOD) == tamamlandı.",
   },
   "kapsayıcı-kenar": {
@@ -2678,7 +2678,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
     oneri: (p) => `Declare the Adım (kod: ${a(p, "hedef")}), or remove it from the list.`,
   },
   "durunca-sözlüğü": {
-    mesaj: (p) => `"Döngü" (${a(p, "kimlik")}) should end when "${a(p, "koşul")}", but Sarmal does not understand this condition.`,
+    mesaj: (p) => `"Döngü" (${a(p, "kimlik")}) should end when "${a(p, "ham")}", but Sarmal does not understand this condition.`,
     oneri: () => "You can write: `karne.hata == 0` · `karne.uyari <= N` · `durum(CODE) == tamamlandı`.",
   },
   "kapsayıcı-kenar": {
@@ -3172,13 +3172,12 @@ const wordInsteadOfEnd = (message: string): string | undefined =>
  * En sık iki yazım hatasının önerisi: unutulan virgül ve tırnaksız metin. Dosyanın bittiği yerde öneri yoktur.
  * Advice for the two most frequent writing mistakes: a forgotten comma and a text without quotation marks.
  */
-function syntaxAdvice(message: string): Readonly<Record<CiktiDili, string>> | undefined {
-  const found = wordInsteadOfEnd(message);
+function syntaxAdvice(found: string | undefined, english: string): Readonly<Record<CiktiDili, string>> | undefined {
   if (found === undefined || found === "dosya sonu") return undefined;
-  const word = found.length > 30 ? `${found.slice(0, 30)}…` : found;
+  const short = (word: string): string => (word.length > 30 ? `${word.slice(0, 30)}…` : word), word = short(found);
   return {
     tr: `"${word}" yeni bir alan ya da ögeyse önüne virgül koy; bir metnin devamıysa metnin tamamını tırnak içine al. Örnek: \`Adım( kod: ADM-ORNEK, ne: "iki sözcük" )\`.`,
-    en: `If "${word}" starts a new field or item, put a comma before it; if it continues a text, put the whole text in quotation marks. Example: \`Adım( kod: ADM-EXAMPLE, ne: "two words" )\`.`,
+    en: `If "${short(english)}" starts a new field or item, put a comma before it; if it continues a text, put the whole text in quotation marks. Example: \`Adım( kod: ADM-EXAMPLE, ne: "two words" )\`.`,
   };
 }
 
@@ -3188,7 +3187,7 @@ function syntaxAdvice(message: string): Readonly<Record<CiktiDili, string>> | un
  * Ties the sentence of the parser to both languages. The words read before the error tell the language of a broken file.
  */
 export function sozDizimTanisi(hata: SozDizimHatasi): Tani {
-  const advice = syntaxAdvice(hata.message), found = wordInsteadOfEnd(hata.message);
+  const found = wordInsteadOfEnd(hata.message), advice = syntaxAdvice(found, /was expected, "(.*)" was found\.$/u.exec(hata.ingilizceMesaj)?.[1] ?? found ?? "");
   const tani: Tani = {
     duzey: "hata",
     kod: SOZ_DIZIM_KODU,

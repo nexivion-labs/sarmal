@@ -62,7 +62,7 @@ const STOP = Object.entries(DATA.stopConditions).filter(([tr]) => tr.includes(".
 /** Kataloğun örnek kodlarında tipin kısaltması; kullanıcının koduna dokunulmaz. / Type prefixes of the EXAMPLE codes of the catalogue; codes of the user stay. */
 const PREFIXES: Readonly<Record<string, string>> = {
   ADM: "STP", KAT: "LYR", ALT: "SUB", FAZ: "PHS", TEK: "TEC", TAKIM: "TEAM", KRL: "RUL", MYV: "FRT", HTR: "REM", KTP: "LIB", RAF: "SHF",
-  CAL: "WSP", KMK: "IDR", KMS: "IDP", TEM: "THM", SZL: "CTR", KOD: "COD", MEK: "MCH", ETM: "AGT", BLK: "BLK", PRJ: "PRJ",
+  CAL: "WSP", KMK: "IDR", KMS: "IDP", TEM: "THM", SZL: "CTR", KRR: "DEC", KOD: "COD", MEK: "MCH", ETM: "AGT", BLK: "BLK", PRJ: "PRJ",
 };
 const EXAMPLE_CODE = new RegExp(`(?<![\\p{L}\\p{N}-])(${Object.keys(PREFIXES).join("|")})-(?=(?:EXAMPLE|ORNEK|X|Y|MAIN|ANA|OWN|KENDI|FIRST|ILK|NEXT|ARDIL|ONCUL|RELATED|ILGILI|SOURCE|KAYNAK|` +
   "FRONTEND|ONYUZ|SHARED|ORTAK|BOUNDARY|SINIR|CODING|KODLAMA|CHEF|SEF|OFFICE|OFIS|WORK|IS|PLAN|FLUTTER|GOOGLE)(?![\\p{L}\\p{N}-])|[…<])", "gu");
@@ -93,6 +93,9 @@ const MIXED_KEYS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 const OPEN = "\uE010", CLOSE = "\uE011", MARKED = /\uE010([^\uE010\uE011]*)\uE011/gu;
 const withoutMarks = (text: string): string => text.replace(/[\uE010\uE011]/gu, "");
 
+/** `"…" (beklemede)`: kod kullanıcınındır, durum dilin. / The code belongs to the user, the status to the language. */
+const CODE_WITH_STATE = new RegExp(`^("?)([^"()]+)\\1 \\((${Object.keys(DATA.values["durum"]!).join("|")})\\)$`, "u");
+
 /** Kullanıcının sözleri işaretlenmiş bağlam; işaretlenecek söz yoksa tanımsız. / The context with the user's words marked; undefined without any. */
 export function markedContext<T extends Readonly<Record<string, unknown>>>(context: T): T | undefined {
   let found = false;
@@ -100,6 +103,8 @@ export function markedContext<T extends Readonly<Record<string, unknown>>>(conte
     if (typeof value !== "string" || !KNOWN.test(value) || Object.hasOwn(DATA.types, value)) return value;   // adsız düğüm tipiyle anılır / a node without a name is called by its type
     const typed = /^(\p{L}+) (?=[\p{Lu}\d][\p{Lu}\d_-]*$)/u.exec(value);   // `Karar DEC-1`: tip ve kod / a type and a code
     if (typed && Object.hasOwn(DATA.types, typed[1]!)) return value;
+    const listed = CODE_WITH_STATE.exec(value);
+    if (listed) return `${listed[1]}${String(mark(listed[2]))}${listed[1]} (${listed[3]})`;
     found = true;
     return OPEN + value + CLOSE;
   };
@@ -117,7 +122,8 @@ export const markedText = (marked: string | undefined, plain: string | undefined
  */
 export function ownWords(context: Readonly<Record<string, unknown>>): string[] {
   const own = new Set<string>();
-  for (const value of Object.values(context).flat()) {
+  for (const given of Object.values(context).flat()) {
+    const value: unknown = typeof given === "string" ? CODE_WITH_STATE.exec(given)?.[2] ?? given : given;
     // Kullanıcının kodu bir örnek koda benzeyebilir (`KTP-IS`). / A code of the user may look like an example code.
     if (typeof value === "string" && (value.search(EXAMPLE_CODE) >= 0 || KNOWN.test(value) && !isNames(value))) own.add(value);
   }
@@ -226,6 +232,12 @@ const IN_TURKISH: ReadonlyArray<readonly [RegExp, (match: string, ...parts: stri
   [/(?<=katman \()(yapısal|eşik|niyet)(?=\))|(?<=katmanı )niyet(?= yap)/gu, (layer) => DATA.values["katman"]![layer]!],
   [new RegExp(`(?<=" \\()(${Object.keys(DATA.values["aile"]!).join("|")})(?=\\))`, "gu"), (family) => DATA.values["aile"]![family]!],
   [/ADIM-KOD(?!\p{L})/gu, () => "STEP-ID"],
+  [/çağır · Tip · Kural/gu, () => ["çağır", "Tip", "Kural"].map((word) => (DATA.keywords as Table)[word]!).join(" · ")],
+  [/(?<![\p{L}\p{N}-])K-(?:nn|XX)(?![\p{L}\p{N}-])/gu, () => "DEC-…"],
+  [/(?<=: )güven(?= >= 0\.7)/gu, () => "confidence"],   // eşik kuralının örnek koşulu / the example of a threshold rule
+  [/(?<![\p{L}\d'-])(?:koşar(?= hedefi)|durunca(?= koşulu))/gu, (field) => (DATA.fields as Table)[field]!],
+  [/(?<!\p{L})eşik(?= katmanı)/gu, (layer) => DATA.values["katman"]![layer]!],
+  [/(?<!\p{L})revize(?= damga)/gu, (state) => STATES[state] ?? state],
   [/\(genel\)/gu, () => `(${DATA.values["kapsam"]!["genel"]})`],
   // `görev (yapılacak iş) · kabul (…)`, `Uygulama · Proje · Raf · …`, `tür:yönetici/uzman`, `katı ya da esnek değeriyle`
   [new RegExp(`(?<![\\p{L}\\d"'+#-]|· ?)${NAME}(?: \\([^()\\n]*\\))?(?: · ${NAME}(?: \\([^()\\n]*\\))?)+(?![\\p{L}"'+-]| ?·)`, "gu"), (list) => {
@@ -252,7 +264,7 @@ const IN_TURKISH: ReadonlyArray<readonly [RegExp, (match: string, ...parts: stri
   [new RegExp(`(?<![\\p{L}\\d'-])(${NAME})'(\\p{Ll}{1,5})(?!\\p{L})`, "gu"), (all, name, ending) => (name! in FIELD_OR_STATE && isTurkishSuffix(ending!) ? withTurkishSuffix(FIELD_OR_STATE[name!]!, ending!, name!) : all)],
   // `ad alanı` bir kod alanıdır (namespace), `ad:` alanı değil. / `ad alanı` means a namespace, not the field `ad:`.
   [new RegExp(`(?<![\\p{L}\\d'-])(?!ad alan)(${NAME})(?= (?:kenarı|alanı))`, "gu"), (name) => DATA.fields[name as keyof typeof DATA.fields] ?? name],
-  [/(?<![\p{L}'-])(beklemede|geliştirmede|tamamlandı|doğrulanmamış|bloklu|kararlaştı)(?= (?:yap|yaz|etiketi))/gu, (state) => STATES[state]!],
+  [/(?<![\p{L}'-])(beklemede|geliştirmede|tamamlandı|doğrulanmamış|bloklu|kararlaştı)(?= (?:yap|yaz|etiketi|olana))/gu, (state) => STATES[state]!],
 ];
 
 /** Türkçe cümlede yanından belli olan adlar; çevrilen parça bir daha okunmaz. / Names that the surroundings give away; a translated part is not read again. */

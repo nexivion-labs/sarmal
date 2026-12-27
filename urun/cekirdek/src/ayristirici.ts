@@ -73,8 +73,7 @@ class Okuyucu {
   }
   bekle(tur: BelirtecTuru, ne: string, ingilizceNe: string): Belirtec {
     if (this.simdi().tur !== tur) {
-      const bulunan = this.simdi().deger || foundKind(this.simdi().tur, "tr");
-      const ingilizceBulunan = this.simdi().deger || foundKind(this.simdi().tur, "en");
+      const bulunan = shown(this.simdi(), "tr"), ingilizceBulunan = shown(this.simdi(), "en");
       throw new SozDizimHatasi(
         `${ne} bekleniyordu, "${bulunan}" bulundu.`,
         this.simdi().satir, this.simdi().sutun,
@@ -112,7 +111,13 @@ class Okuyucu {
 }
 
 /** Metni olmayan belirtecin okunan adı. / The readable name of a token without text. */
-const foundKind = (kind: BelirtecTuru, lang: "tr" | "en"): string => (kind !== "dosyaSonu" ? kind : lang === "tr" ? "dosya sonu" : "end of file");
+const WITHOUT_TEXT: Partial<Record<BelirtecTuru, readonly [string, string]>> = { dosyaSonu: ["dosya sonu", "end of file"], metin: ["metin", "text"], belge: ["belge", "document"] };
+/** Bulunan belirteç; uzun ya da çok satırlı metnin yalnız başı. / The token that was found; only the start of a long text. */
+function shown(t: Belirtec, lang: "tr" | "en"): string {
+  if (t.deger === "") return WITHOUT_TEXT[t.tur]?.[lang === "tr" ? 0 : 1] ?? t.tur;
+  const line = t.deger.trimStart().split("\n", 1)[0]!.trimEnd(), start = line.length > 60 ? line.slice(0, 57).trimEnd() : line;
+  return start.length < t.deger.trim().length ? `${start} …` : t.deger;
+}
 
 /** .sar belirteçlerini söz dizim ağacına ayrıştırır. */
 export function ayristir(belirtecler: Belirtec[], project?: ProjectWords): Program {
@@ -172,11 +177,11 @@ function parseProgram(ok: Okuyucu): Program {
 function ayristirBildirim(ok: Okuyucu): Dugum {
   const t = ok.simdi();
   if (t.tur !== "ad") {
-    const bulunan = t.deger || foundKind(t.tur, "tr"), found = t.deger || foundKind(t.tur, "en");
+    const bulunan = shown(t, "tr"), found = shown(t, "en");
     throw new SozDizimHatasi(
       `Bildirim başında bir ad bekleniyordu (widget tipi · çağır · Tip · Kural), "${bulunan}" bulundu.`,
       t.satir, t.sutun,
-      `A name was expected at the start of the declaration (widget type · çağır · Tip · Kural); "${found}" was found.`,
+      `A name was expected at the start of the declaration (a type · çağır · Tip · Kural); "${found}" was found.`,
     );
   }
   // `call (` bir anahtar sözcük değildir; `call` ancak bir KOD ile çağrı olur. / `call (` is not the keyword.
@@ -671,7 +676,7 @@ function ayristirAtom(ok: Okuyucu): Deger {
       'Negative number literals are not supported yet — model the value as positive (for example, use penalty: 5 with a separate direction field) or quote it as text ("-5").',
     );
   }
-  const bulunan = t.deger || foundKind(t.tur, "tr"), found = t.deger || foundKind(t.tur, "en");
+  const bulunan = shown(t, "tr"), found = shown(t, "en");
   throw new SozDizimHatasi(
     `Değer bekleniyordu (metin · KOD · sayı · liste · widget · harita · #anahtar · ifade), "${bulunan}" bulundu.`,
     t.satir, t.sutun,

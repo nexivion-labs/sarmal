@@ -320,6 +320,12 @@ test("names: a word of the user stays, also when it looks like a Turkish name", 
     assert.ok(say(reader, "geçersiz-enum", { ad: word, kimlik: "RUL-1", alan: "otorite", deger: word, written: word, izinli: ["anayasa"] }).startsWith(`"${word}" (RUL-1)`));
     assert.ok(say(reader, "kırık-referans", { kaynak: "STP-1", kenar: "bağımlı", hedef: word }).includes(`'dependsOn: ${word}'`));
     assert.ok(say(reader, "tarif-eksik", { ad: word }).includes(`"${word}"`));
+    assert.ok(say(reader, "durunca-sözlüğü", { kimlik: "LOP-1", ham: word }).includes(`"${word}"`));
+  }
+  // Kodun yanındaki durum dilindir, kod kullanıcının. / The status next to a code belongs to the language, the code to the user.
+  for (const reader of ["en", "tr"] as const) for (const code of ["STP-2", "red", "stp_a"]) {
+    const text = taniDilineCevir(yeniTani("seçilemez-adım-yürütümü", { kimlik: "STP-1", kusur: "acik-oncul", sayi: 1, oncul: [`"${code}" (beklemede)`], fazdan: 0 }, {}), reader, "en").mesaj;
+    assert.ok(text.includes(`"${code}" (pending)`), text);
   }
   // Yumuşayan k de korunur. / A softened k is protected too.
   const task = "Denetçi Belleğinin Yalıtımı.";
@@ -334,7 +340,9 @@ test("names: Turkish prose about an English file stays Turkish prose", () => {
   assert.equal(tr("Örnek: `{ ... buradaki Adımlar ... }`"), "Örnek: `{ ... buradaki Step'ler ... }`");
   assert.equal(tr("ekle: görev (yapılacak iş) · kabul (ölçüt) · bağımlı · referans."), "ekle: task (yapılacak iş) · acceptance (ölçüt) · dependsOn · references.");
   assert.equal(tr('"Ekran" şuraya konur: Uygulama · Proje · Raf · bir yüzey düzeni.'), '"Screen" şuraya konur: App · Project · Shelf · bir yüzey düzeni.');
-  assert.equal(tr("diğerlerini tür:yönetici/uzman yap; koşul: güven >= 0.7; yalnız katı ya da esnek değeriyle"), "diğerlerini kind:manager/specialist yap; condition: güven >= 0.7; yalnız strict ya da flexible değeriyle");
+  assert.equal(tr("diğerlerini tür:yönetici/uzman yap; koşul: güven >= 0.7; yalnız katı ya da esnek değeriyle"), "diğerlerini kind:manager/specialist yap; condition: confidence >= 0.7; yalnız strict ya da flexible değeriyle");
+  assert.equal(tr("Döngü koşar hedefi ve durunca koşulu; eşik katmanı; revize damgası; tamamlandı olana dek; dayanak: K-nn ya da [ K-XX, … ]"),
+    "Loop runs hedefi ve stopWhen koşulu; threshold katmanı; superseded damgası; done olana dek; basedOn: DEC-… ya da [ DEC-…, … ]");
   assert.equal(tr("değeri beklemede, geliştirmede ya da tamamlandı kiplerinden biri; bağımlı/besler kenarları"), "değeri pending, in-progress ya da done kiplerinden biri; dependsOn/feeds kenarları");
 });
 

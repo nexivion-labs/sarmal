@@ -133,8 +133,8 @@ test("yardım metni her komutu iki dilde anar", () => {
 });
 
 test("kullanıcının yazacağı sözcük projenin dilindedir, cümle okuyanın", () => {
-  assert.match(commandTexts("en", "tr").check.basisOpen(1, 0), /write dayanak: K-nn or dayanaksız: "reason"/u);
-  assert.match(commandTexts("en", "en").check.basisOpen(1, 0), /write basedOn: K-nn or noBasis: "reason"/u);
+  assert.match(commandTexts("en", "tr").check.basisOpen(1, 0), /write dayanak: KRR-… or dayanaksız: "reason"/u);
+  assert.match(commandTexts("en", "en").check.basisOpen(1, 0), /write basedOn: DEC-… or noBasis: "reason"/u);
   assert.match(commandTexts("tr", "en").planUpdated("a.sar", "tamamlandı"), /durum: tamamlandı/u);
 });
 

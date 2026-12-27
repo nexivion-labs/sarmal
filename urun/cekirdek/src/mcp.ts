@@ -276,9 +276,8 @@ const projectWarning = (): string => y(
   "⚠️ TEK-DOSYA sınırı (A7): bu sonuç PROJE-yeşili DEĞİL — ana-yok · kayıp-yapı · " +
   "kırık-referans · DAG/döngü · disk-mutabakat BURADA KOŞMAZ. 'Bitti/temiz' demeden " +
   "ÖNCE MUTLAKA `denetle-proje { dizin }` koş; TAM hüküm yalnız oradan alınır.",
-  "⚠️ SINGLE-FILE boundary (A7): this result is NOT a project-wide green — missing root file · `missing-structure` · " +
-  "`broken-reference` · DAG/cycle · disk agreement DO NOT RUN HERE. Before you say done or clean, " +
-  "ALWAYS run `denetle-proje { dizin }`; the FULL verdict comes only from there.");
+  "⚠️ This checks only the one source. A missing root file, broken references between files, circles in the order of the work " +
+  "and differences between the plan and the disk are NOT found here. Run `denetle-proje { dizin }` before you say that the work is done.");
 
 /** Tanıları ajanın okuyabileceği Türkçe metne çevirir (CLI raporla ile aynı ruh).
  *  projedeMi: kaynak bir PROJE'nin parçası mı (anadizin up-tree var mı) — öyleyse
@@ -287,8 +286,8 @@ export function taniMetni(s: DenetimSonucu, projedeMi = false): string {
   if (s.tanilar.length === 0) {
     return projedeMi
       ? y(`✅ Tek-dosya temiz — .sar Sınıflama'ya (SNF-0) uygun.\n${projectWarning()}`,
-        `✅ Single file clean — the .sar source conforms to the SNF-0 type canon.\n${projectWarning()}`)
-      : y("✅ Drift yok — .sar Sınıflama'ya (SNF-0) uygun.", "✅ No drift — the .sar source conforms to the SNF-0 type canon.");
+        `✅ No findings in this source.\n${projectWarning()}`)
+      : y("✅ Drift yok — .sar Sınıflama'ya (SNF-0) uygun.", "✅ No findings in this source.");
   }
   const im = (d: string): string => (d === "hata" ? "✖" : d === "uyarı" ? "⚠" : "ℹ");
   const satirlar = s.tanilar.map((t) => {
@@ -557,8 +556,8 @@ function kavramAraci(kelime?: string, baglam?: string): { metin: string; isError
     const lines = paths.map((one) => `- ${y(`Kanon kavramı '${conceptPath(one, v.names)}'`, conceptPath(one, v.names))} → ${data === undefined ? "" : counterparts(data.kanon, one)}`);
     if (c.sarmal) {
       lines.push(y(`- 🌀 Sarmal kavramı '${c.sarmal.kavram}'`, `- 🌀 A concept of Sarmal: '${c.sarmal.en ?? c.sarmal.kavram}'`) +
-        `${c.sarmal.en && v.lang === "tr" ? ` (${c.sarmal.en})` : ""}${c.sarmal.nerede ? ` — ${c.sarmal.nerede}` : ""}`);
-      lines.push(`  ${c.sarmal.tanim}`, y(`  ↳ Kanonik dayanak: ${c.sarmal.dayanak}`, `  ↳ Canonical basis: ${c.sarmal.dayanak}`));
+        `${c.sarmal.en && v.lang === "tr" ? ` (${c.sarmal.en})` : ""}${c.sarmal.nerede ? ` — ${y(c.sarmal.nerede, c.sarmal.neredeEn ?? c.sarmal.nerede)}` : ""}`);
+      lines.push(`  ${y(c.sarmal.tanim, c.sarmal.tanimEn ?? c.sarmal.tanim)}`, y(`  ↳ Kanonik dayanak: ${c.sarmal.dayanak}`, `  ↳ It is based on ${c.sarmal.dayanakEn ?? c.sarmal.dayanak}.`));
     }
     for (const word of c.words) lines.push(y(`- Sarmal dili (${wordKind(word, "tr")}): tr=${word.tr} · en=${word.en}`, `- A word of Sarmal (${wordKind(word, "en")}): ${word.en}${v.names === "tr" ? `, written ${word.tr} in this project` : ""}`));
     if (c.terim && (v.lang === "tr" || !paths.length)) lines.push(y(`- Terim: ${c.terim.tr} ↔ ${c.terim.en}`, `- Term: ${c.terim.en}`));

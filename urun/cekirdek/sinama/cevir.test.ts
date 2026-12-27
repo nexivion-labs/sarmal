@@ -96,7 +96,7 @@ test("④ Sarmal'ın kendi kavramları sorgulanabilir ve kanonik dayanağını t
 
 test("④ İngilizce karşılık da aynı kavrama çözülür", () => {
   assert.equal(cevir("cone").sarmal?.kavram, "koni");
-  assert.equal(cevir("convergence").sarmal?.kavram, "kavuşum");
+  for (const word of ["meeting point", "convergence"]) assert.equal(cevir(word).sarmal?.kavram, "kavuşum");
 });
 
 test("④ dördüncü sözlük ötekileri gölgelemez: tasarım kavramı hâlâ stack'e çözülür", () => {

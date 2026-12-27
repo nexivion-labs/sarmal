@@ -38,6 +38,11 @@ test("a mistyped folder, a file instead of a folder and a missing key give one s
   }
   assert.equal(run("tr", "sonraki", "nope").text, "✖ 'nope' bulunamadı.\n");
   assert.match(run("en", "order", "shop/shop_main.sar").text, /^✖ 'shop\/shop_main\.sar' is a file; this command needs the folder of the project\.\n$/u);
+  assert.equal(run("en", "find", "X", "nope").text, "✖ 'nope' was not found.\n");
+  for (const command of ["document", "tree", "contents", "theme-md", "league"]) {
+    assert.match(run("en", command, "shop").text, /✖ 'shop' is a folder; this command needs a file\.\n$/u, command);
+    assert.match(run("tr", command, "shop").text, /✖ 'shop' bir klasördür; bu komut bir dosya ister\.\n$/u, command);
+  }
   for (const command of ["generate-pages", "generate-canon-report"]) assert.equal(run("en", command, "shop").text, "✖ This command works only in the repository of Sarmal itself.\n");
   for (const [lang, sentence] of [["en", "✖ NVIDIA_API_KEY is not set. Get a free key at build.nvidia.com"], ["tr", "✖ NVIDIA_API_KEY tanımlı değil. build.nvidia.com adresinden"]] as const) {
     const league = run(lang, "league", "shop/shop_main.sar");
@@ -60,6 +65,11 @@ test("word: values and keywords of the language are found in any case", () => {
     assert.ok(text.includes(`[language] ${kind}`) && text.includes(`tr: ${tr}`), `${word}: ${text}`);
   }
   assert.match(run("tr", "cevir", "beklemede").text, /\[dil\] değer · durum/u);
+  for (const word of ["koni", "cone", "kavuşum", "meeting point"]) {
+    const { text } = run("en", "word", word);
+    assert.match(text, /\[concept of Sarmal\] (?:cone|meeting point): /u, word);
+    assert.deepEqual(foreignWords(text.split("[concept of Sarmal]")[1]!, "en"), [], word);
+  }
   assert.match(run("en", "word", "menu").text, /frontend\.component\.menu/u);
 });
 
@@ -79,4 +89,28 @@ test("lock: an English project gets an English lock file, a Turkish lock stays v
   assert.match(run("en", "check", "old").text, /"RUL-A" was changed[\s\S]*"RUL-GONE" was removed|"RUL-GONE" was removed[\s\S]*"RUL-A" was changed/u);
   run("en", "lock", "old");
   assert.ok(!existsSync(join(root, "old", "ebedi.kilit.json")) && existsSync(join(root, "old", "rules.lock.json")));
+});
+
+test("syntax errors: every command names the words of the file, and a long text is shown by its start", () => {
+  write("syntax", "a.sar", "Step( id: STP-A ) { ( }");
+  write("syntax", "b.sar", 'Step( id: STP-A, name: "x" -->|\n## Purpose\nlong\n|<-- )');
+  write("syntax", "c.sar", 'Step( id: STP-A, name: "x" red )');
+  write("syntax", "d.sar", "Adım( kod: ADM-A ) { ( }");
+  for (const args of [["render", "FILE", "--json"], ["FILE"]]) {
+    const at = (lang: "tr" | "en", file: string): string => run(lang, ...args.map((a) => (a === "FILE" ? `syntax/${file}` : a))).text;
+    assert.match(at("en", "a.sar"), /\(a type · call · Type · Rule\); "\(" was found/u);
+    assert.match(at("tr", "a.sar"), /\(widget tipi · call · Type · Rule\), "\(" bulundu/u);
+    assert.match(at("en", "d.sar"), /\(a type · çağır · Tip · Kural\)/u);
+    assert.match(at("tr", "d.sar"), /\(widget tipi · çağır · Tip · Kural\), "\(" bulundu/u);
+    assert.match(at("en", "b.sar"), /"## Purpose …" was found\./u);
+    for (const lang of ["tr", "en"] as const) assert.match(at(lang, "c.sar"), /"red" (?:was found|bulundu)/u);
+  }
+});
+
+test("help: the commands for the repository of Sarmal stand in a group of their own", () => {
+  for (const [lang, heading, command] of [["en", "ONLY IN THE REPOSITORY OF SARMAL ITSELF", "generate-pages"], ["tr", "YALNIZ SARMAL'IN KENDİ DEPOSUNDA", "belge-yuzleri-uret"]] as const) {
+    const group = run(lang, "help").text.split("\n\n").find((part) => part.includes(command)) ?? "";
+    assert.ok(group.startsWith(`🌀 ${heading}`), group);
+    assert.equal(group.trimEnd().split("\n").length, 4);
+  }
 });

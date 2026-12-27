@@ -242,7 +242,10 @@ export interface SarmalKavrami {
   tanim: string;
   dayanak: string;
   nerede?: string;
-  en?: string;
+  /** İngilizce okuyana gösterilen adı ve metinleri. / The name and the texts for an English reader. */
+  en?: string; tanimEn?: string; dayanakEn?: string; neredeEn?: string;
+  /** Kavramı bulduran başka sözcükler. / Other words that find the concept. */
+  aranan?: string[];
 }
 let _sarmalKavram: Record<string, SarmalKavrami> | undefined;
 export function sarmalKavramSozlugu(): Record<string, SarmalKavrami> {
@@ -365,7 +368,7 @@ export function cevir(kelime: string): Ceviri {
   // ④ Sarmal'ın kendi kavramı — koni · kavuşum (tanım + kanonik dayanak)
   const sk = sarmalKavramSozlugu();
   for (const [ad, girdi] of Object.entries(sk)) {
-    if (ad.toLocaleLowerCase("tr") === alt || girdi.en?.toLocaleLowerCase("tr") === alt) {
+    if (ad.toLocaleLowerCase("tr") === alt || [girdi.en, ...girdi.aranan ?? []].some((word) => word?.toLocaleLowerCase("tr") === alt)) {
       sonuc.sarmal = { kavram: ad, ...girdi };
       sonuc.bulundu = true;
       break;

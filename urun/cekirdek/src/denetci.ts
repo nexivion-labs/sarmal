@@ -1884,7 +1884,7 @@ export function donguTanilari(
             const m = p.deger.metin.trim();
             if (!DURUNCA_KALIPLARI.some((r) => r.test(canonicalStopCondition(m)))) {
               out.push({ dosya, tani: eskiTani("durunca-sözlüğü", "bilgi",
-                { kimlik, koşul: m }, { satir: p.deger.satir, sutun: p.deger.sutun }) });
+                { kimlik, ham: m }, { satir: p.deger.satir, sutun: p.deger.sutun }) });
             }
           }
         }

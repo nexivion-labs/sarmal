@@ -154,6 +154,7 @@ process.on("uncaughtException", (error: NodeJS.ErrnoException) => {
   if (error instanceof SentenceError) console.error(`✖ ${error.message}`);
   else if (error.path !== undefined && error.code === "ENOENT") console.error(T.pathMissing(error.path));
   else if (error.path !== undefined && error.code === "ENOTDIR") console.error(T.folderNeeded(error.path));
+  else if (error.code === "EISDIR" && error.path === undefined) console.error(T.fileNeeded(args.slice(1).find((a) => existsSync(a) && statSync(a).isDirectory()) ?? "."));   // okunan klasörün yolu hatada yoktur / the error does not carry the path
   else if (error.path !== undefined && error.code !== undefined) console.error(T.pathProblem(error.path, error.code));
   else console.error(error);
   process.exit(1);
@@ -254,6 +255,8 @@ process.env[CIKTI_DILI_ORTAM_DEGISKENI] = LANG;
 /** Kullanıcının dosyasına yazacağı sözcüklerin dili. / The language of the words a user writes into a file. */
 const PROJECT_LANG: Lang = projectLanguage(commandFolder(), "tr");
 const T = commandTexts(LANG, PROJECT_LANG);
+/** Söz dizimi iletisi dosyanın sözcüklerini anar; bozuk dosyanın dili okunabilen sözcüklerinden gelir. / A syntax message names the words of the file. */
+const syntaxOf = (e: SozDizimHatasi, file: string): string => syntaxMessage(e, LANG, sourceLanguage(readFileSync(file, "utf8"), PROJECT_LANG));
 
 if (langIdx >= 0 && langArgument !== "tr" && langArgument !== "en") {
   console.error(T.badLanguage(langArgument));
@@ -450,6 +453,7 @@ if (yol === "gezin") {
     process.exit(1);
   }
   const dizin = args[2] && !args[2].startsWith("--") ? args[2] : ".";
+  if (!existsSync(dizin)) { console.error(T.pathMissing(dizin)); process.exit(1); }
   process.exit(gezinKomutu(dizin, kod, LANG));
 }
 
@@ -623,7 +627,7 @@ if (yol === "belge") {
     else console.log(md);
     process.exit(0);
   } catch (e) {
-    if (e instanceof SozDizimHatasi) { console.error(T.syntaxError(e.satir, e.sutun, syntaxMessage(e, LANG))); process.exit(2); }
+    if (e instanceof SozDizimHatasi) { console.error(T.syntaxError(e.satir, e.sutun, syntaxOf(e, dosya))); process.exit(2); }
     throw e;
   }
 }
@@ -692,7 +696,7 @@ if (yol === "yansıt" || yol === "yansit") {
     else process.stdout.write(çıktı);
     process.exit(0);
   } catch (e) {
-    if (e instanceof SozDizimHatasi) { console.error(T.syntaxError(e.satir, e.sutun, syntaxMessage(e, LANG))); process.exit(2); }
+    if (e instanceof SozDizimHatasi) { console.error(T.syntaxError(e.satir, e.sutun, syntaxOf(e, dosya))); process.exit(2); }
     throw e;
   }
 }
@@ -912,7 +916,7 @@ if (yol === "agac" || yol === "ağaç") {
     } else process.stdout.write(çıktı);
     process.exit(0);
   } catch (e) {
-    if (e instanceof SozDizimHatasi) { console.error(T.syntaxError(e.satir, e.sutun, syntaxMessage(e, LANG))); process.exit(2); }
+    if (e instanceof SozDizimHatasi) { console.error(T.syntaxError(e.satir, e.sutun, syntaxOf(e, dosya))); process.exit(2); }
     if (e instanceof MissingTreeRootError) { console.error(T.treeRootMissing(e.id)); process.exit(1); }
     throw e;
   }
@@ -934,7 +938,7 @@ if (yol === "tema-md") {
     console.log(disa ? temaDesignmd(ayristir(belirtecle(icerik))) : designmdTema(icerik, projectLanguage(dirname(dosya))));   // yeni metin projenin dilinde / new text speaks the project's language
     process.exit(0);
   } catch (e) {
-    if (e instanceof SozDizimHatasi) { console.error(`✖ ${dosya}:${e.satir}:${e.sutun} — ${syntaxMessage(e, LANG)}`); process.exit(2); }
+    if (e instanceof SozDizimHatasi) { console.error(`✖ ${dosya}:${e.satir}:${e.sutun} — ${syntaxOf(e, dosya)}`); process.exit(2); }
     throw e;
   }
 }
@@ -978,7 +982,7 @@ if (yol === "cevir") {
     for (const [dl, kr] of Object.entries(c.stack.hedefler)) if (!dl.startsWith("_")) console.log(`     ${dl}: ${kr}`);
   }
   if (c.terim) console.log(T.wordTerm(c.terim.tr, c.terim.en));
-  if (c.sarmal) console.log(T.wordConcept(LANG === "en" ? c.sarmal.en ?? c.sarmal.kavram : c.sarmal.kavram, c.sarmal.tanim));
+  if (c.sarmal) console.log(LANG === "en" ? T.wordConcept(c.sarmal.en ?? c.sarmal.kavram, c.sarmal.tanimEn ?? c.sarmal.tanim) : T.wordConcept(c.sarmal.kavram, c.sarmal.tanim));
   process.exit(0);
 }
 

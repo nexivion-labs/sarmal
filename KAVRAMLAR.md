@@ -52,6 +52,6 @@ bu bölüm o kaynaktan üretilir ve her kavramın kanonik dayanağını gösteri
 
 | Kavram | Nerede yaşar | Kanonik dayanak |
 |---|---|---|
-| `kavuşum` · convergence | Blok gövdesi ve Katman ilişkisi | MIM-1.3 · Blok Kavuşum Gövdesi — yasa/kanon/mim.sar; zorlayan tanılar: kavuşumsuz-dilim, silo-blok, kavuşumsuz-paralellik, kavuşumsuz-ekran. |
+| `kavuşum` · meeting point | Blok gövdesi ve Katman ilişkisi | MIM-1.3 · Blok Kavuşum Gövdesi — yasa/kanon/mim.sar; zorlayan tanılar: kavuşumsuz-dilim, silo-blok, kavuşumsuz-paralellik, kavuşumsuz-ekran. |
 | `koni` · cone | Adım düğümünün alanları | Zorunlu kenarlar ve konisiz-adım tanısı — yasa/kanon/ork.sar; alanların tam listesi oz/siniflama/kayit.json içindeki Adım şemasındadır. |
 <!-- SARMAL:URETILEN:KOK-KAVRAMLAR:SON -->

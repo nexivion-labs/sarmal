@@ -43,6 +43,14 @@ test("numbers: every English text is right when the number is one", () => {
   assert.deepEqual([...new Set(three.filter((text) => /\b[A-Z][a-z]+ nodes\b/u.test(text)))], [], "types get their plural");
 });
 
+test("examples: a decision has the prefix of the language of the file", () => {
+  for (const id of ["halefsiz-revize", "dayanaksız-kural", "politika-dayanaksız"]) for (const reader of ["tr", "en"] as const) {
+    const advice = M.taniDilineCevir(M.eskiTani(id, "uyarı", { kod: "RUL-1", kimlik: "DEC-1" }, {}), reader, "en").oneri ?? "";
+    assert.match(advice, /(?:basedOn|supersededBy): DEC-…/u, `${reader} ${id}`);
+    assert.doesNotMatch(advice, /K-nn|K-XX|KRR-|"DEC-/u, `${reader} ${id}`);
+  }
+});
+
 test("English findings: no inner history, no word-for-word translation, American spelling", () => {
   const BANNED = /\b(?:MIM|DIL|TIP|ORK|FEL|YUZ|HZL|OGR)-[\dB][\w.]*\)|K-nn|K-XX|HZL-|\bchef\b|\bcone\b|ownerless|fall silent|on track|\bETERNAL\b|\b[Ee]ternal\b|enforcement regime|\bregime\b|bottom|catalogue|neighbourhood|judgement|[Ss]ynchronise|\baudit(?:s|ing)?\b(?! ID)|<directory>|[Ff]ront-?[ ]?[Ee]nd\b(?<!Frontend|frontend|FRONTEND)|[Bb]ack[- ][Ee]nd|must be UNIQUE|cannot lie|\bborn\b|The old system|YOU SPECIFIED|tani-sicili/u;
   const found = [...new Set(texts(2).filter(([id]) => id !== "new:ilgili-önek-geçersiz").flatMap(([id, text]) => { const hit = BANNED.exec(text); return hit ? [`${id}: ${hit[0]} — ${text.slice(Math.max(0, hit.index - 40), hit.index + 40)}`] : []; }))];

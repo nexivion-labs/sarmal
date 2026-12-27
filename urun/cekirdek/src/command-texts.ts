@@ -15,6 +15,7 @@
 
 import { ROOT_FILE, TYPES, toLower, wordFor } from "./vocabulary.ts";
 import type { Lang } from "./vocabulary.ts";
+import { nameAsInFile } from "./message-names.ts";
 
 // ── KOMUT VE BAYRAK ADLARI / COMMAND AND FLAG NAMES ─────────────────────────
 
@@ -73,8 +74,9 @@ export function kindOf(input: string): string {
 export function diagnosticName(id: string, lang: Lang): string { return wordFor(id, "diagnostic", lang); }
 
 /** Söz dizimi hatasının cümlesi, okuyanın dilinde. / The sentence of a syntax error in the reader's language. */
-export function syntaxMessage(e: { message: string; ingilizceMesaj?: string }, lang: Lang): string {
-  return lang === "en" ? e.ingilizceMesaj ?? e.message : e.message;
+export function syntaxMessage(e: { message: string; ingilizceMesaj?: string }, lang: Lang, file: Lang = lang): string {
+  const sentence = lang === "en" ? e.ingilizceMesaj ?? e.message : e.message, found = /"[^"\n]*"(?= (?:was found|bulundu)\.$)/u.exec(sentence);
+  return nameAsInFile(sentence, lang, file, found ? [found[0]] : []);   // bulunan söz kullanıcınındır / the word that was found belongs to the user
 }
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -90,6 +92,7 @@ export function commandTexts(lang: Lang, project: Lang = lang) {
   const write = {
     field: (name: string): string => wordFor(name, "field", project),
     value: (name: string, field: string): string => wordFor(name, "value", project, field),
+    type: (name: string): string => wordFor(name, "type", project),
   };
   return {
     // ── genel / general
@@ -204,6 +207,7 @@ export function commandTexts(lang: Lang, project: Lang = lang) {
     onlyInSarmal: y("✖ Bu komut yalnız Sarmal'ın kendi deposunda çalışır.", "✖ This command works only in the repository of Sarmal itself."),
     pathMissing: (path: string) => y(`✖ '${path}' bulunamadı.`, `✖ '${path}' was not found.`),
     pathProblem: (path: string, code: string) => y(`✖ '${path}' açılamadı (${code}).`, `✖ '${path}' could not be opened (${code}).`),
+    fileNeeded: (path: string) => y(`✖ '${path}' bir klasördür; bu komut bir dosya ister.`, `✖ '${path}' is a folder; this command needs a file.`),
     folderNeeded: (path: string) => y(`✖ '${path}' bir dosyadır; bu komut proje klasörünü ister.`, `✖ '${path}' is a file; this command needs the folder of the project.`),
     wordTerm: (tr: string, en: string) => y(`  [terim] ${tr} ↔ ${en}`, `  [term] ${tr} ↔ ${en}`),
 
@@ -273,24 +277,24 @@ export function commandTexts(lang: Lang, project: Lang = lang) {
       fullList: y("🔓 Özetleme kapalı (--tam-liste): aynı türden bulgular tek satıra katlanmadı, her bulgu kendi satırıyla basıldı. Tür dökümündeki sayılar özetli kiptekilerle birebir aynıdır — değişen yalnız sunumdur.",
         "🔓 Full list (--full-list): every finding has its own row, none were folded together. The numbers in the breakdown are the same as without this flag."),
       exempt: (n: number) => y(`\nℹ️ ${n} dosya bilerek-hatalı (tanıları atlandı): `, `\nℹ️ ${plural(n, "file is", "files are")} broken on purpose (their findings are skipped): `),
-      lessons: (n: number) => y(`\n📚 Örnek dünyasında ${n} açık Adım — ders malzemesidir ve kasıtlı olarak açıktır; ürün gündemine ve karneye girmez.`,
+      lessons: (n: number) => y(`\n📚 Örnek dünyasında ${n} açık ${write.type("Adım")} — ders malzemesidir ve kasıtlı olarak açıktır; ürün gündemine ve karneye girmez.`,
         `\n📚 ${plural(n, "open step")} in the examples — teaching material, open on purpose; not counted in the scorecard.`),
-      basisOpen: (n: number, idle: number) => y(`\n⚖️ Dayanak eşleme: ürün ${n} kural dayanaksız — nöbet işaretledi (Problems/denetim; dayanak: K-nn yaz ya da dayanaksız: "gerekçe" beyan et)${idle ? ` · ters envanter: ${idle} kilitli karar hiçbir kuralın dayanağı değil` : ""}`,
-        `\n⚖️ ${plural(n, "rule")} without a basis (listed above; write ${write.field("dayanak")}: K-nn or ${write.field("dayanaksız")}: "reason")${idle ? ` · ${plural(idle, "locked decision")} not used by any rule` : ""}`),
+      basisOpen: (n: number, idle: number) => y(`\n⚖️ Dayanak eşleme: ürün ${n} kural dayanaksız — nöbet işaretledi (Problems/denetim; ${write.field("dayanak")}: ${project === "en" ? "DEC-…" : "K-nn"} yaz ya da ${write.field("dayanaksız")}: "gerekçe" beyan et)${idle ? ` · ters envanter: ${idle} kilitli karar hiçbir kuralın dayanağı değil` : ""}`,
+        `\n⚖️ ${plural(n, "rule")} without a basis (listed above; write ${write.field("dayanak")}: ${project === "en" ? "DEC" : "KRR"}-… or ${write.field("dayanaksız")}: "reason")${idle ? ` · ${plural(idle, "locked decision")} not used by any rule` : ""}`),
       basisFull: (declared: number, samples: number, idle: number) => y(`\n⚖️ Dayanak haritası TAM: ürün kuralları bağlı${declared ? ` (bilinçli-beyanlı ${declared} dahil)` : ""} · ders-dünyası ${samples} örnek kuralı kasıtlı olarak dayanaksızdır${idle ? ` · ters envanter: ${idle} kilitli karar hiçbir kuralın dayanağı değil` : ""}`,
         `\n⚖️ Every rule names its basis${declared ? ` (${declared} declared on purpose to have none)` : ""}${samples ? ` · ${plural(samples, "example rule")} without one on purpose` : ""}${idle ? ` · ${plural(idle, "locked decision")} not used by any rule` : ""}`),
       umbrella: y("çatının kendi ilanı (hiçbir Projenin malı değil)", "the umbrella itself (belongs to no project)"),
-      projectCard: (nodes: number, steps: number) => y(` · ${nodes} düğüm · ${steps} Adım → `, ` · ${plural(nodes, "node")} · ${plural(steps, "step")} → `),
+      projectCard: (nodes: number, steps: number) => y(` · ${nodes} düğüm · ${steps} ${write.type("Adım")} → `, ` · ${plural(nodes, "node")} · ${plural(steps, "step")} → `),
       projectCounts: (e: number, w: number, i: number, f: number) => y(`✖ ${e} hata · ⚠ ${w} uyarı · ℹ ${i} bilgi · ${f} dosya`, `✖ ${plural(e, "error")} · ⚠ ${plural(w, "warning")} · ℹ ${i} info · ${plural(f, "file")}`),
       sharedIds: (n: number) => y(`\n   🔀 kardeş projelerde ortak kod: ${n} (beklenen durum, tanı değil — her biri kendi Projesi altında \`PRJ::KOD\` anahtarıyla ayrı düğümdür): `,
         `\n   🔀 ${plural(n, "id")} used in more than one project (this is fine — each project has its own, addressed as \`PRJ::ID\`): `),
       inseparable: (list: string) => y(`\n   ⚠️ ad alanı olmadan ayrışamayan Proje kökü: ${list} — aynı Proje kodu birden çok kökte ilanlı; \`PRJ::KOD\` iki kökü birden gösterdiği için graf bu kökleri AYIRAMADI ve ilk tanım kazandı`,
         `\n   ⚠️ Projects that cannot be told apart: ${list} — the same project id is declared in more than one root file, so \`PRJ::ID\` points to all of them and the first definition is used`),
       projects: (n: number) => y(`\n\n🏛️ PROJE AYRIMI — ${n} Proje kökü. Her hanenin kimliği dizin yolu değil tekil Proje kodudur (YAS-3.3); bir Proje taşınsa hanesi adıyla korunur ve ayrı Projelerin bulguları birleşmez:\n`,
-        `\n\n🏛️ PROJECTS — ${n}. A project is identified by its id, not by its folder (YAS-3.3), so moving it changes nothing here:\n`),
-      card: (nodes: number, steps: number) => y(`📋 Karne (ürün): ${nodes} düğüm · ${steps} Adım → `, `📋 Scorecard: ${plural(nodes, "node")} · ${plural(steps, "step")} → `),
-      moreOpen: (n: number) => y(`\n   … ve ${n} açık Adım daha`, `\n   … and ${plural(n, "more open step")}`),
-      open: (all: number, active: number, waiting: number) => y(`\n\n🚧 MOTOR SUSMUYOR — ${all} açık Adım (🚧 ${active} geliştirmede · 🔵 ${waiting} beklemede). Hepsi 'tamamlandı' olunca motor susar:\n`,
+        `\n\n🏛️ PROJECTS — ${n}. A project is identified by its id, not by its folder, so moving it changes nothing here:\n`),
+      card: (nodes: number, steps: number) => y(`📋 Karne (ürün): ${nodes} düğüm · ${steps} ${write.type("Adım")} → `, `📋 Scorecard: ${plural(nodes, "node")} · ${plural(steps, "step")} → `),
+      moreOpen: (n: number) => y(`\n   … ve ${n} açık ${write.type("Adım")} daha`, `\n   … and ${plural(n, "more open step")}`),
+      open: (all: number, active: number, waiting: number) => y(`\n\n🚧 MOTOR SUSMUYOR — ${all} açık ${write.type("Adım")} (🚧 ${active} ${write.value("geliştirmede", "durum")} · 🔵 ${waiting} ${write.value("beklemede", "durum")}). Hepsi '${write.value("tamamlandı", "durum")}' olunca motor susar:\n`,
         `\n\n🚧 STILL OPEN — ${plural(all, "step")} (🚧 ${active} in progress · 🔵 ${waiting} pending). This list disappears when all of them are done:\n`),
       badge: (level: string) => (level === "hata" ? y("✖ hata", "✖ error") : level === "uyarı" ? y("⚠ uyarı", "⚠ warning") : y("ℹ bilgi", "ℹ info")),
       files: (n: number) => y(`${n} dosya`, plural(n, "file")),
@@ -417,10 +421,13 @@ function helpText(lang: Lang, mcpTools: readonly string[]): string {
     "",
     group("🛠️ ÜRETİM VE BAKIM", [
       "cevir-proje <dizin> --lang en|tr            Projenin .sar dosyalarını öteki dilin sözcükleriyle yazar. Ek: --plain (boşluklara dokunmaz) --dry-run (yalnız gösterir).",
+      "icindekiler <dosya.md>                      Bir Markdown dosyasının ### başlıklarından içindekiler bloğu üretir.",
+    ]),
+    "",
+    group("🌀 YALNIZ SARMAL'IN KENDİ DEPOSUNDA", [
       "belge-yuzleri-uret [dizin]                  Kalıcı yüzlerin (README, indeks) işaretli üretim bölgelerini kanondan tazeler.",
       "kanon-tutarlilik-uret [dizin]                Kanon sekizlisinden örnek, tanı eşlemesi ve kaynak mührü üretir.",
       "taksonomi-uret [dizin]                      kayit.json şemasından kayit.md makine-envanterini üretir.",
-      "icindekiler <dosya.md>                      Bir Markdown dosyasının ### başlıklarından içindekiler bloğu üretir.",
     ]),
     "",
     group("📖 BİLGİ", [
@@ -473,12 +480,14 @@ function helpText(lang: Lang, mcpTools: readonly string[]): string {
       ["gateway [folder]", "Checks which tools the agents declare."],
       ["league <plan.sar> [--decision D] [...]", "Shows the plan to several models and sums up their opinions. Also: --models a,b,c."],
     ]],
-    ["🛠️ TRANSLATE AND GENERATE", [
+    ["🛠️ TRANSLATE AND WRITE", [
       ["translate <folder> --lang en|tr", "Writes the .sar files of a project with the words of the other language. Also: --plain (leaves every space alone) --dry-run (only shows what would happen)."],
+      ["contents <file.md>", "Writes a table of contents from the ### headings of a Markdown file."],
+    ]],
+    ["🌀 ONLY IN THE REPOSITORY OF SARMAL ITSELF", [
       ["generate-pages [folder]", "Refreshes the generated parts of README and index pages."],
       ["generate-canon-report [folder]", "Writes the consistency report of the canon."],
       ["generate-taxonomy [folder]", "Writes kayit.md from kayit.json."],
-      ["contents <file.md>", "Writes a table of contents from the ### headings of a Markdown file."],
     ]],
     ["📖 KNOWLEDGE", [
       ["teach [topic]", "Prints the welcome card, or the card of a topic."],
