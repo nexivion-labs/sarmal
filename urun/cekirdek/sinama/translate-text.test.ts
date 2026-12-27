@@ -338,3 +338,81 @@ test("columns: fields that share a column share it after the translation, also a
     }));
   }
 });
+
+test("columns: names of equal length are no column, and a list or another field ends one", () => {
+  // `dimensions` ile `thresholds` aynı boydadır; dosya bu yüzden birebir dönmez ve bütün sütunlar korunur. / Equal names make the way back inexact, so every column is kept.
+  const inexact = '    Adım( boyutlar: "x",\n          eşikler:  "y" )\n';
+  const same = (turkish: string, expected: string): void => {
+    assert.equal(english(turkish), expected);
+    const t = translateText(turkish + inexact, "en");
+    assert.ok(!t.exact);
+    assert.equal(t.text.slice(0, expected.length), expected);
+  };
+  // `görev`, `kabul` ve `sınır` yalnız aynı boydadır; sütun `sınır` ile `koşu` arasındadır. / Only `sınır` and `koşu` were put in a column.
+  const step = `    Adım( kod: ADM-A, ad: "a",
+      referans: [ ADM-B ],
+      ne: "b" ) {
+      görev: "c"
+      kabul: [
+        "d"
+      ]
+      sınır: "e"
+      koşu:  Koşum( kod: KSM-A, mühür: COMPLETED )
+    }
+`;
+  same(step, `    Step( id: ADM-A, name: "a",
+      references: [ ADM-B ],
+      what: "b" ) {
+      task: "c"
+      acceptance: [
+        "d"
+      ]
+      boundary: "e"
+      lastRun:  Run( id: KSM-A, seal: COMPLETED )
+    }
+`);
+  // Sütun ilk listede biter; altındaki tek boşluklu alanlar ona girmez. / The column ends with the first list; the fields below it have one space.
+  same(`    Adım( kod: ADM-A,
+      referans: [ ADM-B ],
+      üretir:   [ KOD-A ],
+      ne:       "b",
+      görev:    [
+        "c"
+      ],
+      kabul: [
+        "d"
+      ],
+      sınır: "e" )
+`, `    Step( id: ADM-A,
+      references: [ ADM-B ],
+      produces:   [ KOD-A ],
+      what:       "b",
+      task:       [
+        "c"
+      ],
+      acceptance: [
+        "d"
+      ],
+      boundary: "e" )
+`);
+  // Kök dosya: `dil` uzayınca yalnız yanındaki alan onu izler. / The root file: when `dil` grows, only its neighbour follows.
+  same(`   Proje(
+  kod: PRJ-A,
+  ad:  "A",
+  rejim: katı,
+  görünürlük: gizli,
+  dil: tr,
+  ne:  "a",
+  uygular: ANY-A,
+)
+`, `   Project(
+  id:   PRJ-A,
+  name: "A",
+  mode: strict,
+  visibility: private,
+  language: tr,
+  what:     "a",
+  applies: ANY-A,
+)
+`);
+});

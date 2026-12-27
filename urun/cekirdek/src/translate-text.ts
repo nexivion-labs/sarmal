@@ -286,11 +286,11 @@ function isFormatted(lines: readonly string[], words: readonly Word[]): boolean 
 interface Cell { line: number; opensLine: boolean; name: number; next: number; padColumn: number; pad: number }
 
 /**
- * Değerleri aynı sütunda duran alanlar çeviriden sonra da aynı sütunda durur. Her alanı tek boşlukla yazılmış
- * küme, dosyanın geri kalanı hizalı yazılmadıkça hizalanmaz.
- * Fields whose values share a column share one after translation too. A group with one space everywhere is left
- * alone unless the rest of the file is written in columns. A formatted file keeps the column rule of the formatter,
- * so it is still formatted after the translation.
+ * Değerleri bilerek aynı sütuna yazılmış alanlar çeviriden sonra da aynı sütunda durur; her alanı tek boşlukla
+ * yazılmış küme hizalanmaz. Biçimli dosya biçimleyicinin sütun kuralını izler.
+ * Fields whose values were put in one column on purpose share one after translation too; a group with one space
+ * everywhere is left alone. A formatted file keeps the column rule of the formatter, so it is still formatted after
+ * the translation.
  */
 function alignValues(roots: readonly Dugum[], words: readonly Word[], lines: readonly string[], layout: Layout, nextLength: ReadonlyMap<string, number>, edits: Edit[][], everyColumn: boolean): void {
   const cell = (p: Param): Cell | undefined => {
@@ -303,8 +303,6 @@ function alignValues(roots: readonly Dugum[], words: readonly Word[], lines: rea
     return { line: p.satir - 1, opensLine: line.slice(0, p.sutun - 1).trim() === "", name, next: nextLength.get(`${p.satir}:${p.sutun}`) ?? name, padColumn: valueColumn - m[1]!.length, pad: m[1]!.length };
   };
   const column = (c: Cell): number => c.name + c.pad;
-  // Her alanda tek boşluk ya da hiç boşluk: hizalama istenmemiştir. / One space everywhere, or none: no columns were meant.
-  const unspaced = (g: readonly Cell[]): boolean => g.every((c) => c.pad === 1) || g.every((c) => c.pad === 0);
   const align = (cells: readonly Cell[]): void => {
     const gap = Math.min(...cells.map((c) => c.pad)), widest = Math.max(...cells.map((c) => c.next));
     for (const c of cells) edits[c.line]!.push({ col: c.padColumn, len: c.pad, text: " ".repeat(widest - c.next + gap) });
@@ -320,41 +318,57 @@ function alignValues(roots: readonly Dugum[], words: readonly Word[], lines: rea
     groups = groups.filter((g) => !g.some((c) => done.has(c.line)));
   }
 
-  let aligned = 0, ragged = 0;
   for (const g of groups) {
-    if (new Set(g.map((c) => c.name)).size < 2) continue;        // aynı boyda adlar bir şey söylemez / equal names prove nothing
-    if (g.every((c) => column(c) === column(g[0]!))) aligned++;
-    else if (unspaced(g)) ragged++;
-  }
-  for (const g of groups) {
-    const single = unspaced(g);
-    if (g.every((c) => column(c) === column(g[0]!))) {
-      if (!single || aligned > ragged) align(g);
-      continue;
-    }
-    if (single) continue;
-    // Karışık küme: değeri aynı sütunda duran alanlar birlikte kalır, aralarına başka sütunda bir alan ya da liste girse de.
-    // A mixed group: fields whose values share a column stay together, also when a field in another column or a list stands between them.
     const byColumn = new Map<number, Cell[]>();
     for (const c of g) push(byColumn, column(c), c);
-    const target = (part: readonly Cell[]): number => Math.max(...part.map((c) => c.next)) + Math.min(...part.map((c) => c.pad));
-    const wide = (part: readonly Cell[]): boolean => part.filter((c) => c.pad > 1).length > 1;
-    // Yeni sütuna kümenin dışından bir alan da düşerse geri çeviride ikisi karışır; o zaman yalnız komşular hizalanır.
-    // When a field outside the group lands on the new column, the way back would join them; then only neighbours are aligned.
-    const lands = [...byColumn.values()].map((part) => new Set(wide(part) ? [target(part)] : part.map((c) => c.next + c.pad)));
-    [...byColumn.values()].forEach((part, at) => {
-      if (everyColumn) { if (part.length > 1 && part.some((c) => c.pad > 1)) align(part); return; }
-      if (wide(part) && !lands.some((columns, other) => other !== at && columns.has(target(part)))) { align(part); return; }
-      // Tek boşluklu alanlar bir sütuna rastlantıyla düşebilir; onlarda yalnız yakın satırlar kümedir.
-      // Fields with one space may meet in a column by chance; for them only lines close to each other are a group.
-      for (let i = 0; i < part.length;) {
-        let j = i + 1;
-        while (j < part.length && part[j]!.line <= part[j - 1]!.line + 2) j++;
-        if (j - i > 1 && part.slice(i, j).some((c) => c.pad > 1)) align(part.slice(i, j));
-        i = j;
-      }
-    });
+    // Kümede boşluksuz yazılmış değer varsa tek boşluk da itmedir. / Next to a value without a space, one space is a push too.
+    const order = new Map(g.map((c, i) => [c, i])), usual = Math.min(1, ...g.map((c) => c.pad)), pushed = (c: Cell): boolean => c.pad > usual;
+    const columns = [...byColumn].map(([at, part]) => ({ at, blocks: neighbours(part, order) }));
+    // Yeni sütuna başka bir alan da düşerse geri çeviride ikisi karışır; o zaman yalnız komşular hizalanır.
+    // When another field lands on the new column, the way back would join them; then only neighbours are aligned.
+    const landsOn = new Map(g.map((c) => [c, c.next + c.pad]));
+    for (const { blocks } of columns) for (const block of blocks) if (block.some(pushed)) for (const c of block) landsOn.set(c, width(block));
+    for (const { at, blocks } of columns) for (const part of joined(blocks, pushed)) {
+      const cells = part.flat(), target = width(cells);
+      const together = part.length === 1 || everyColumn || !g.some((c) => column(c) !== at && landsOn.get(c) === target);
+      for (const block of together ? [cells] : part) if (block.length > 1 && block.some(pushed)) align(block);
+    }
   }
+}
+
+/** Değerlerin çeviriden sonraki sütunu. / The column of the values after the translation. */
+const width = (cells: readonly Cell[]): number => Math.max(...cells.map((c) => c.next)) + Math.min(...cells.map((c) => c.pad));
+
+/** Bir sütunun yan yana duran parçaları; çok satırlı bir değer ya da başka sütundaki bir alan onları ayırır. / The blocks of a column; a value of many lines or a field in another column separates them. */
+function neighbours(part: readonly Cell[], order: ReadonlyMap<Cell, number>): Cell[][] {
+  const blocks: Cell[][] = [];
+  for (const c of part) {
+    const last = blocks.at(-1)?.at(-1);
+    if (last && c.line <= last.line + 2 && order.get(c) === order.get(last)! + 1) blocks.at(-1)!.push(c);
+    else blocks.push([c]);
+  }
+  return blocks;
+}
+
+/**
+ * Birlikte hizalanan parçalar. Adların aynı boyda olması sütun değildir; sütunu fazladan boşluk gösterir. En uzun adı
+ * kendi içinde duran parça yalnız kalır; her alanı boşlukla itilmiş parça, uzun adı taşıyan en yakın parçaya aradakilerle katılır.
+ * The blocks that are aligned together. Names of equal length are no column; extra spaces show the intent. A block that
+ * holds its own longest name stands alone; a block with extra spaces everywhere joins the nearest one that holds it, with those between.
+ */
+function joined(blocks: readonly Cell[][], pushed: (c: Cell) => boolean): Cell[][][] {
+  const all = blocks.map((_, i) => i), holders = all.filter((i) => !blocks[i]!.every(pushed));
+  if (holders.length === 0) return [[...blocks]];
+  const padded = holders.filter((i) => blocks[i]!.some(pushed)), candidates = padded.length > 0 ? padded : holders;
+  const distance = (i: number, j: number): number => blocks[Math.max(i, j)]![0]!.line - blocks[Math.min(i, j)]!.at(-1)!.line;
+  const tied = new Set<number>();                                // bir önceki parçaya bağlı / tied to the block before it
+  for (const i of all) if (!holders.includes(i)) {
+    const near = candidates.reduce((best, j) => (distance(i, j) < distance(i, best) ? j : best));
+    for (let k = Math.min(i, near) + 1; k <= Math.max(i, near); k++) tied.add(k);
+  }
+  const parts: Cell[][][] = [];
+  blocks.forEach((b, i) => { if (tied.has(i)) parts.at(-1)!.push(b); else parts.push([b]); });
+  return parts;
 }
 
 /** Açık ayracın içeriğine ya da kendisine yaslanan satır onunla birlikte kayar. / A line that hangs under a bracket or its content moves with it. */
