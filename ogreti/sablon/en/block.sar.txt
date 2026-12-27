@@ -7,7 +7,7 @@
 //    `season` of a block and the call list of a phase do not connect the two. Layers are split by the
 //    TECHNOLOGY of the project (frontend · backend · security · review), and every layer needs a team
 //    or a technology (`layer-without-technology`). A step that is in progress needs its full context
-//    (`step-without-cone`).
+//    (`step-without-context`).
 
 Phase( id: PHS-Example, name: "<name of the phase>", what: "<what this period is for>" ) {
 

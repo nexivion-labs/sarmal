@@ -887,9 +887,29 @@ export interface EbediKilit {
   not: string;
   muhurlenme: string;
   kurallar: Record<string, string>; // kod → imza
+  /** Okunduğu dosyanın adı; yazılmaz. / The name of the file it was read from; not written. */
+  file?: string;
 }
 
 export const EBEDI_KILIT_ADI = "ebedi.kilit.json";
+/** Kilit dosyasının iki dildeki adı; okuyan ikisini de tanır. / The lock file in both languages; the reader knows both. */
+export const RULE_LOCK_FILES: Readonly<Record<Lang, string>> = { tr: EBEDI_KILIT_ADI, en: "rules.lock.json" };
+
+/** İngilizce kilitte imza metni değil özeti durur; imza asıl Türkçe sözcüklerle kurulur. / The English lock keeps a hash, because the signature is built from canonical Turkish words. */
+export const signatureHash = (signature: string): string => `sha256:${createHash("sha256").update(signature, "utf8").digest("hex")}`;
+
+/** Kilit dosyasının içeriği, dosyanın dilinde. / The content of the lock file, in the language of the file. */
+export function ruleLockText(lang: Lang, note: string, date: string, signatures: ReadonlyMap<string, { imza: string }>): string {
+  const rules = Object.fromEntries([...signatures].map(([id, { imza }]) => [id, lang === "en" ? signatureHash(imza) : imza]));
+  const lock = lang === "en" ? { note, sealedOn: date, rules } : { not: note, muhurlenme: date, kurallar: rules };
+  return JSON.stringify(lock, null, 2).normalize("NFC") + "\n";
+}
+
+/** Kilidin metni; iki dilin anahtarları da okunur. / Reads a lock written with the keys of either language. */
+export function readRuleLock(text: string, file: string): EbediKilit {
+  const lock = JSON.parse(text) as Partial<EbediKilit> & { note?: string; sealedOn?: string; rules?: Record<string, string> };
+  return { not: lock.not ?? lock.note ?? "", muhurlenme: lock.muhurlenme ?? lock.sealedOn ?? "", kurallar: lock.kurallar ?? lock.rules ?? {}, file };
+}
 
 /** Dosyalar-arası ebedi envanteri: kod → {imza, dosya, satır}. */
 export function ebediEnvanter(
@@ -941,7 +961,7 @@ export function ebediTanilar(
         dosya: e.dosya,
         tani: eskiTani("mühürsüz-ebedi", "uyarı", { kod }, { satir: e.satir, sutun: e.sutun }),
       });
-    } else if (muhur !== e.imza && !e.matches?.(muhur)) {
+    } else if (muhur !== e.imza && muhur !== signatureHash(e.imza) && !e.matches?.(muhur)) {
       out.push({
         dosya: e.dosya,
         tani: eskiTani("ebedi-ihlal", "hata", { kod, kusur: "değişmiş" }, { satir: e.satir, sutun: e.sutun }),
@@ -952,7 +972,7 @@ export function ebediTanilar(
   for (const kod of Object.keys(kilit?.kurallar ?? {})) {
     if (!envanter.has(kod) && !arsiv?.has(kod)) {
       out.push({
-        dosya: EBEDI_KILIT_ADI,
+        dosya: kilit?.file ?? EBEDI_KILIT_ADI,
         tani: eskiTani("ebedi-ihlal", "hata", { kod, kusur: "silinmiş" }, { satir: 0, sutun: 0 }),
       });
     }

@@ -165,6 +165,21 @@ export function listedNames(context: Readonly<Record<string, unknown>>): (readon
  */
 export function nameAsInFile(text: string, sentence: Lang, file: Lang, own: readonly string[] = [], listed: ReadonlyArray<readonly [string, string]> = []): string {
   if (file === "tr" || text === "") return text;
+  // Cümlede geçmeyen söz onu değiştirmez; öneri böylece bellekten gelir. / A word that is not in the text changes nothing, so the advice still comes from the cache.
+  const here = own.filter((words) => words.search(SEALS) >= 0 || text.includes(withoutMarks(words)));
+  if (here.length || listed.some(([names]) => text.includes(names))) return respell(text, sentence, here, listed);
+  // Aynı öneri bir denetimde yüzlerce kez geçer. / The same advice comes back hundreds of times in one check.
+  const cache = CACHE[sentence];
+  let known = cache.get(text);
+  if (known === undefined) {
+    if (cache.size > 5000) cache.clear();
+    cache.set(text, known = respell(text, sentence, own, listed));
+  }
+  return known;
+}
+const CACHE: Readonly<Record<Lang, Map<string, string>>> = { tr: new Map(), en: new Map() };
+
+function respell(text: string, sentence: Lang, own: readonly string[], listed: ReadonlyArray<readonly [string, string]>): string {
   const kept: string[] = [];
   const keep = (part: string): string => `\uE000${kept.push(part) - 1}\uE001`;
   let body = text;
@@ -206,7 +221,7 @@ const together = (words: readonly string[], tables: readonly Table[]): readonly 
 const IN_TURKISH: ReadonlyArray<readonly [RegExp, (match: string, ...parts: string[]) => string]> = [
   [/durum\(KOD\) == tamamlandı/gu, () => `${DATA.fields["durum"]}(ID) == ${STATES["tamamlandı"]}`],
   [/(?<!\p{L})Tip(?= (?:[^\s()]+\(|"))/gu, () => DATA.keywords["Tip"]],
-  [new RegExp(`(?<=^|[.] )(${NAME})(?= için bu alanlar)`, "gu"), (type) => (DATA.types as Table)[type] ?? type],
+  [new RegExp(`(?<=^|[.] )(${NAME})(?= (?:için bu alanlar|ilan edilmiş))`, "gu"), (type) => (DATA.types as Table)[type] ?? type],
   [new RegExp(`(?<=örn\\. )(${NAME})(?=\\))`, "gu"), (type) => (DATA.types as Table)[type] ?? type],
   [/(?<=katman \()(yapısal|eşik|niyet)(?=\))|(?<=katmanı )niyet(?= yap)/gu, (layer) => DATA.values["katman"]![layer]!],
   [new RegExp(`(?<=" \\()(${Object.keys(DATA.values["aile"]!).join("|")})(?=\\))`, "gu"), (family) => DATA.values["aile"]![family]!],
@@ -229,7 +244,7 @@ const IN_TURKISH: ReadonlyArray<readonly [RegExp, (match: string, ...parts: stri
   [new RegExp(`(?<![\\p{L}\\d"'.-])(${NAME})(?= (?:[<>]=?|[!=]=) )`, "gu"), (name) => wordTable("root")!.toEn.get(name) ?? (DATA.fields as Table)[name] ?? name],
   // `beklemede · geliştirmede`, `sınır/görev`
   [new RegExp(`(?<![\\p{L}\\d"'+-]|· ?#?)${NAME}(?:( ?· ?)${NAME})+(?![\\p{L}"'+-]| ?·)`, "gu"), (list) => together(list.split(/ ?· ?/u), LISTS)?.join(/ ?· ?/u.exec(list)![0]) ?? list],
-  [new RegExp(`(?<![\\p{L}\\d/.'"-])${NAME}(?:/${NAME})+(?=(?:'| alan| kenar| yok))`, "gu"), (list) => together(list.split("/"), [TYPE_OR_FIELD])?.join("/") ?? list],
+  [new RegExp(`(?<![\\p{L}\\d/.'"-])${NAME}(?:/${NAME})+(?=(?:'| alan| kenar| yok| ile))`, "gu"), (list) => together(list.split("/"), [TYPE_OR_FIELD])?.join("/") ?? list],
   // `Adım'ı`: metin eki kesmeyle ayırmış olsa da ek İngilizce ada göre yeniden kurulur. / The suffix is built again, also after an apostrophe.
   [new RegExp(`(?<![\\p{L}\\d'-])(${Object.keys(DATA.types).join("|")})'(\\p{Ll}{1,8})(?!\\p{L})`, "gu"), (all, type, ending) => (isTurkishSuffix(ending!) ? withTurkishSuffix((DATA.types as Table)[type!]!, ending!, type!) : all)],
   // `'bağımlı'dır`, `geliştirmede'ye`, `tamamlandı yap`
@@ -242,6 +257,7 @@ const IN_TURKISH: ReadonlyArray<readonly [RegExp, (match: string, ...parts: stri
 
 /** Türkçe cümlede yanından belli olan adlar; çevrilen parça bir daha okunmaz. / Names that the surroundings give away; a translated part is not read again. */
 function inTurkish(prose: string, keep: (part: string) => string): string {
+  if (!KNOWN.test(prose)) return prose;   // hiçbir ad yok, desenler boşuna koşmaz / no name in it, so the patterns need not run
   return IN_TURKISH.reduce((text, [pattern, english]) => text.replace(pattern, (match: string, ...parts: unknown[]) => {
     const name = english(match, ...parts.filter((part): part is string => typeof part === "string"));
     return name === match ? match : keep(name);
@@ -332,3 +348,6 @@ function words(prose: string, sentence: Lang): string {
 
 const TYPE_NAMES = Object.keys(DATA.types).sort((a, b) => b.length - a.length);
 const typeAtStart = (word: string): string | undefined => TYPE_NAMES.find((type) => word.startsWith(type) && isTurkishSuffix(word.slice(type.length)));
+
+/** Düz metin gösteren yüzeyler (ağaç satırı, başlık, durum çubuğu, satır içi yazı) kod işaretini basmaz. / For surfaces that show plain text: the marks of a code span go, its content stays. */
+export const plainText = (text: string): string => text.replace(/`([^`\n]*)`/gu, "$1");

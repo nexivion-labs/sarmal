@@ -16,7 +16,7 @@
 import { belirtecle } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import type { Program, Dugum, Deger } from "./sozdizim.ts";
-import { writtenForm } from "./vocabulary.ts";
+import { wordFor, writtenForm, type Lang } from "./vocabulary.ts";
 
 // ── Nötr ara-temsil ("beyaz ışık") ──────────────────────────────────────────
 //    Parse ağacından süzülen, formata-bağımsız yalın JS. Her yüz bunu kodlar.
@@ -95,11 +95,66 @@ export function yalınla(program: Program): YalınDüğüm | YalınDüğüm[] {
   return kökler.length === 1 ? kökler[0] : kökler;
 }
 
+// ── dosyanın dilinde yüz / the face in the language of the file ─────────────
+//   Mühür ve özet asıl Türkçe ağaçtan (`yalınla`) hesaplanır ve değişmez; kullanıcının gördüğü yüz dosyanın sözcüklerini taşır.
+//   Seals and hashes use the canonical Turkish tree; the face a person or a program sees carries the words of the file.
+
+/** Yüzün kendi adları: düğümün alanı olmayan anahtarlar. / The names of the face itself, which are not fields of a node. */
+interface FaceWords { type: string; id: string; fields: string; document: string; children: string; item: string }
+const FACE_WORDS: Readonly<Record<Lang, FaceWords>> = {
+  tr: { type: "tip", id: "kod", fields: "alanlar", document: "belge", children: "çocuklar", item: "öğe" },
+  en: { type: "type", id: "id", fields: "fields", document: "document", children: "children", item: "item" },
+};
+
+function writtenValue(d: Deger): YalınDeğer {
+  switch (d.tur) {
+    case "sayı": return Number(d.metin);
+    case "liste": return (d.ogeler ?? []).map(writtenValue);
+    case "harita": return Object.fromEntries((d.ciftler ?? []).map((c) => [writtenForm(c), writtenValue(c.deger)]));
+    case "widget": return d.dugum ? nodeObject(writtenNode(d.dugum), FACE_WORDS.en) : null;
+    case "ifade": {
+      const side = (v?: Deger): string => { const value = v ? writtenValue(v) : ""; return typeof value === "object" ? JSON.stringify(value) : String(value); };
+      const operator = wordFor(d.islem ?? "", "keyword", "en");
+      return d.sol ? `${side(d.sol)} ${operator} ${side(d.sag)}` : `${operator} ${side(d.sag)}`;
+    }
+    default: return d.metin === undefined ? null : writtenForm(d);
+  }
+}
+
+/** Düğüm, İngilizce dosyanın sözcükleriyle; yapı `düğümYalın` ile aynıdır. / A node with the words of an English file; the shape is that of `düğümYalın`. */
+function writtenNode(d: Dugum): YalınDüğüm {
+  const node = düğümYalın({ ...d, parametreler: [], ozellikler: [], cocuklar: [] });
+  const fields: Record<string, YalınDeğer> = {};
+  for (const p of [...d.parametreler, ...d.ozellikler]) {
+    if (p.ad === "kod" && (p.deger.tur === "kod" || p.deger.tur === "metin") && p.deger.metin) { node.kod = p.deger.metin; continue; }
+    fields[p.written ?? wordFor(p.ad, "field", "en")] = writtenValue(p.deger);
+  }
+  const type = { "kuralTanım": wordFor("Kural", "keyword", "en"), "tipTanım": wordFor("Tip", "keyword", "en"), "çağır": wordFor("çağır", "keyword", "en") }[node.tip];
+  node.tip = type ?? wordFor(node.tip, "type", "en");
+  node.alanlar = { ...fields, ...(d.tur !== "widget" ? { [wordFor("ad", "field", "en")]: d.ad } : {}) };
+  if (d.cocuklar.length) node.çocuklar = d.cocuklar.map(writtenNode);
+  return node;
+}
+
+/** Düğümün JSON nesnesi, verilen dilin anahtarlarıyla. / The JSON object of a node with the keys of the given language. */
+function nodeObject(n: YalınDüğüm, w: FaceWords): { [k: string]: YalınDeğer } {
+  return {
+    [w.type]: n.tip, [w.fields]: n.alanlar, ...(n.kod !== undefined ? { [w.id]: n.kod } : {}), ...(n.belge ? { [w.document]: n.belge } : {}),
+    ...(n.çocuklar?.length ? { [w.children]: n.çocuklar.map((c) => nodeObject(c, w)) } : {}),
+  };
+}
+
+/** Yüzün ağacı ve sözcükleri; `canonical` her dosyada asıl Türkçe ağacı verir. / The tree of a face; `canonical` gives the Turkish tree for every file. */
+function faceTree(source: string, canonical: boolean): { nodes: YalınDüğüm[]; words: FaceWords } {
+  const program = ayristir(belirtecle(source));
+  return canonical || program.language !== "en" ? { nodes: program.bildirimler.map(düğümYalın), words: FACE_WORDS.tr } : { nodes: program.bildirimler.map(writtenNode), words: FACE_WORDS.en };
+}
+
 // ── ⚙️ JSON yüzü (makine) — determinizm, JSON.stringify yerleşik ─────────────
 
-export function jsonYüz(kaynak: string): string {
-  const program = ayristir(belirtecle(kaynak));
-  return JSON.stringify(yalınla(program), null, 2) + "\n";
+export function jsonYüz(kaynak: string, canonical = false): string {
+  const { nodes, words } = faceTree(kaynak, canonical), roots = words === FACE_WORDS.tr ? nodes : nodes.map((n) => nodeObject(n, words));
+  return JSON.stringify(roots.length === 1 ? roots[0] : roots, null, 2) + "\n";
 }
 
 // ── 🔧 YAML yüzü (config) — elle, sıfır bağımlılık ──────────────────────────
@@ -153,11 +208,9 @@ function yamlAlan(anahtar: string, v: YalınDeğer, girinti: string): string {
   return `${girinti}${k}:${r.startsWith("\n") ? r : " " + r}`;
 }
 
-export function yamlYüz(kaynak: string): string {
-  const program = ayristir(belirtecle(kaynak));
-  const kök = yalınla(program);
-  const ağaç = Array.isArray(kök) ? kök : [kök];
-  return ağaç.map((n) => yamlAlan(n.tip, yalınGövde(n), "")).join("\n") + "\n";
+export function yamlYüz(kaynak: string, canonical = false): string {
+  const { nodes, words } = faceTree(kaynak, canonical);
+  return nodes.map((n) => yamlAlan(n.tip, yalınGövde(n, words), "")).join("\n") + "\n";
 }
 
 // ── 🤖 XML yüzü (ajan) — elle; ağaç ↔ XML ağacı izomorfizmi ──────────────────
@@ -173,16 +226,16 @@ function cdata(s: string): string {
   return `<![CDATA[${s.split("]]>").join("]]]]><![CDATA[>")}]]>`;
 }
 
-function xmlDeğer(anahtar: string, v: YalınDeğer, girinti: string): string {
+function xmlDeğer(anahtar: string, v: YalınDeğer, girinti: string, w: FaceWords): string {
   const et = anahtar;
   if (v === null) return `${girinti}<${et}/>`;
   if (Array.isArray(v)) {
     if (v.length === 0) return `${girinti}<${et}/>`;
-    const iç = v.map((e) => xmlDeğer("öğe", e, girinti + "  ")).join("\n");
+    const iç = v.map((e) => xmlDeğer(w.item, e, girinti + "  ", w)).join("\n");
     return `${girinti}<${et}>\n${iç}\n${girinti}</${et}>`;   // alan adı sarmalayıcı olur
   }
   if (typeof v === "object") {
-    const iç = Object.keys(v).map((k) => xmlDeğer(k, v[k], girinti + "  ")).join("\n");
+    const iç = Object.keys(v).map((k) => xmlDeğer(k, v[k], girinti + "  ", w)).join("\n");
     return `${girinti}<${et}>\n${iç}\n${girinti}</${et}>`;
   }
   const metin = typeof v === "string" ? xmlKaçış(v) : String(v);
@@ -191,33 +244,31 @@ function xmlDeğer(anahtar: string, v: YalınDeğer, girinti: string): string {
     : `${girinti}<${et}>${metin}</${et}>`;
 }
 
-function xmlDüğüm(n: YalınDüğüm, girinti: string): string {
-  const nitelik = n.kod !== undefined ? ` kod="${xmlNitelikKaçış(n.kod)}"` : "";
+function xmlDüğüm(n: YalınDüğüm, girinti: string, w: FaceWords): string {
+  const nitelik = n.kod !== undefined ? ` ${w.id}="${xmlNitelikKaçış(n.kod)}"` : "";
   const içler: string[] = [];
-  for (const k of Object.keys(n.alanlar)) içler.push(xmlDeğer(k, n.alanlar[k], girinti + "  "));
-  if (n.belge) içler.push(`${girinti}  <belge>${cdata(n.belge)}</belge>`);
-  for (const c of n.çocuklar ?? []) içler.push(xmlDüğüm(c, girinti + "  "));
+  for (const k of Object.keys(n.alanlar)) içler.push(xmlDeğer(k, n.alanlar[k], girinti + "  ", w));
+  if (n.belge) içler.push(`${girinti}  <${w.document}>${cdata(n.belge)}</${w.document}>`);
+  for (const c of n.çocuklar ?? []) içler.push(xmlDüğüm(c, girinti + "  ", w));
   if (içler.length === 0) return `${girinti}<${n.tip}${nitelik}/>`;
   return `${girinti}<${n.tip}${nitelik}>\n${içler.join("\n")}\n${girinti}</${n.tip}>`;
 }
 
-export function xmlYüz(kaynak: string): string {
-  const program = ayristir(belirtecle(kaynak));
-  const kök = yalınla(program);
-  const ağaç = Array.isArray(kök) ? kök : [kök];
-  const gövde = ağaç.map((n) => xmlDüğüm(n, "")).join("\n");
+export function xmlYüz(kaynak: string, canonical = false): string {
+  const { nodes, words } = faceTree(kaynak, canonical);
+  const gövde = nodes.map((n) => xmlDüğüm(n, "", words)).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n${gövde}\n`;
 }
 
 // ── ortak: bir düğümün gövdesini (kod/belge/çocuklar dahil) nesneye düzler ───
 //    YAML/XML kök yazımı için düğümü tek nesne gibi görür.
 
-function yalınGövde(n: YalınDüğüm): Record<string, YalınDeğer> {
+function yalınGövde(n: YalınDüğüm, w: FaceWords): Record<string, YalınDeğer> {
   const o: Record<string, YalınDeğer> = {};
-  if (n.kod !== undefined) o["kod"] = n.kod;
+  if (n.kod !== undefined) o[w.id] = n.kod;
   for (const k of Object.keys(n.alanlar)) o[k] = n.alanlar[k];
-  if (n.belge) o["belge"] = n.belge;
-  if (n.çocuklar?.length) o["çocuklar"] = n.çocuklar.map((c) => ({ [c.tip]: yalınGövde(c) }));
+  if (n.belge) o[w.document] = n.belge;
+  if (n.çocuklar?.length) o[w.children] = n.çocuklar.map((c) => ({ [c.tip]: yalınGövde(c, w) }));
   return o;
 }
 
@@ -226,10 +277,10 @@ function yalınGövde(n: YalınDüğüm): Record<string, YalınDeğer> {
 export type Yüz = "json" | "yaml" | "xml";
 
 /** .sar kaynağını seçilen yüze yansıtır (saf — söz-dizim hatası fırlatabilir). */
-export function yansıt(kaynak: string, yüz: Yüz): string {
+export function yansıt(kaynak: string, yüz: Yüz, canonical = false): string {
   switch (yüz) {
-    case "json": return jsonYüz(kaynak);
-    case "yaml": return yamlYüz(kaynak);
-    case "xml":  return xmlYüz(kaynak);
+    case "json": return jsonYüz(kaynak, canonical);
+    case "yaml": return yamlYüz(kaynak, canonical);
+    case "xml":  return xmlYüz(kaynak, canonical);
   }
 }

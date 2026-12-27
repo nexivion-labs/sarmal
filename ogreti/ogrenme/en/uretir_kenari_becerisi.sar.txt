@@ -1,0 +1,33 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// The `produces` edge — how a finished step names what it made
+// ═══════════════════════════════════════════════════════════════════════════
+
+Capability( id: CAP-PRODUCES, what: "Name the result of a step correctly when it is finished" )
+
+-->|
+  ## Purpose
+  When a step is finished, the plan must show what it produced: a source file, a
+  document or a decision. Without this edge nobody can find the way from the
+  step to the code.
+
+  ## Outcome
+  Every step that is done points with `produces:` at a node that exists.
+  The findings text-in-edge and orphan-fruit do not appear.
+|<--
+
+Skill( id: SKL-PRODUCES,
+       provides: CAP-PRODUCES,
+       stack: universal,
+       describes: [ text-in-edge, orphan-fruit, broken-reference ],
+       what: "Declares the result once with Code( id: COD-X, file: \"…\" ) and then writes produces: [ COD-X ] on the step, without quotation marks",
+       when: "When a step is set to done, and when text-in-edge or orphan-fruit is reported",
+       rules: [
+         "The value of the edge is an ID, not a text: produces: [ \"code.ts\" ] is wrong. Declare the node first, then name its ID without quotation marks",
+         "Declare a result once: Code( id: COD-X, file: \"path/file.ts\", what: \"🍎 …\" )",
+         "A result does not have to be code. A decision or a skill is a result too; the edge then points at its ID",
+         "Do not forget the edge when you close a step. If a step produces nothing on purpose, say why"
+       ],
+       applies: ORK-7,
+       acceptance: "Every ID in `produces` of a finished step belongs to exactly one declared node, and none of the three findings is reported",
+       example: "Declare Code( id: COD-LOGIN-FORM, file: \"client/src/login_form.ts\", what: \"🍎 checks the login form\" ), then write produces: [ COD-LOGIN-FORM ] on the step",
+       antiPattern: "produces: [ \"client/src/login_form.ts\" ] — a path in quotation marks is only a text, so the connection is lost" )

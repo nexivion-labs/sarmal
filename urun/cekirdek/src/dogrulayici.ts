@@ -360,7 +360,16 @@ const nameParts = (name: string): string[] => name.replace(/(\p{Ll})(\p{Lu})/gu,
  * Yazılan alana en yakın bilinen alan, iki dilin yazımlarında aranır. `same`: yalnız büyük harf, alt çizgi ya da tire farklıdır.
  * The known field nearest to the written one, searched in the spellings of both languages. `same`: only case, `_` or `-` differ.
  */
-function nearestField(written: string, known: ReadonlySet<string>): { field: string; same?: true } | undefined {
+function nearestField(written: string, type: string, known: ReadonlySet<string>): NearField | undefined {
+  const key = `${type}\n${written}`;
+  if (!NEAR_FIELDS.has(key)) { if (NEAR_FIELDS.size > 2000) NEAR_FIELDS.clear(); NEAR_FIELDS.set(key, searchField(written, known)); }
+  return NEAR_FIELDS.get(key);
+}
+interface NearField { field: string; same?: true }
+/** Aynı yazım bir projede çok geçer. / The same spelling occurs often in one project. */
+const NEAR_FIELDS = new Map<string, NearField | undefined>();
+
+function searchField(written: string, known: ReadonlySet<string>): NearField | undefined {
   const spellings = [...known].flatMap((field) => [[field, field], [wordFor(field, "field", "en"), field]] as const), parts = nameParts(written), whole = parts.join("");
   const equal = spellings.find(([name]) => nameParts(name).join("") === whole);
   if (equal) return { field: equal[1], same: true };
@@ -400,7 +409,7 @@ function semaDisiAlanDenetle(d: Dugum, b: Baglam): void {
 
   for (const p of [...d.parametreler, ...d.ozellikler]) {
     if (izinli.has(p.ad)) continue;
-    const near = nearestField(writtenForm(p), izinli);
+    const near = nearestField(writtenForm(p), d.ad, izinli);
     const found = yeniTani("şema-dışı-alan",
       { ad: d.ad, kimlik: kimlik(d), alan: writtenForm(p), yakinAlan: near?.field, yer: PLACES_FOR_TEXT.find((field) => izinli.has(field)) },
       { satir: p.satir, sutun: p.sutun });
@@ -518,7 +527,9 @@ function sekilDriftDenetle(program: Program, ham: string | undefined, b: Baglam)
   if (!ham) return;
   let bicimli: string;
   try {
-    bicimli = bicimle(ham, "\n");
+    // Karşılaştırılan yalnız belge ve değer içeriğidir; satırın nerede bölündüğü sonucu değiştirmez, dosya bir daha okunmaz.
+    // Only documents and values are compared, so the place of a line break does not matter and the file is not read again.
+    bicimli = bicimle(ham, "\n", []);
   } catch {
     return;   // söz dizimi bozuk kaynağın şekli ölçülmez; onu söz dizim bekçisi konuşur
   }

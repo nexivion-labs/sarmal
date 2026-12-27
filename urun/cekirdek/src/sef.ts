@@ -15,6 +15,7 @@
 //   (parantezleme: kritik kısıt baş+son) · tpl-023 (halüsinasyon-guard).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { conceptPath } from "./concept-names.ts";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -975,8 +976,8 @@ const KAVRAM_KANON_YOL = (): string => fileURLToPath(new URL("../../../ogreti/bi
 
 /** Haritanın ailelerinin İngilizcesi; haritanın kendi alanları öneri yapısını korumak için değişmez. / English of the families; the map itself keeps its two fields. */
 const CONCEPT_FAMILIES: Readonly<Record<string, { ad: string; soru: string }>> = {
-  "menü-ailesi": { ad: "menu family", soru: "What kind of menu do you have in mind — a drop-down that opens a list when you click it, or a drawer that slides in from the side?" },
-  "gezinme-ailesi": { ad: "navigation family", soru: "How should the user move between pages — a top bar that is always visible, navigation at the bottom, or tabs?" },
+  "menü-ailesi": { ad: "menus", soru: "What kind of menu do you have in mind — a drop-down that opens a list when you click it, or a drawer that slides in from the side?" },
+  "gezinme-ailesi": { ad: "navigation", soru: "How should the user move between pages — a top bar that is always visible, navigation at the bottom, or tabs?" },
   "eylem-fiilleri": { ad: "action verbs", soru: "How will the data be handled in this task — filtered, transformed, or tied to a condition?" },
 };
 
@@ -1534,7 +1535,7 @@ export function promptUret(paket: BaglamPaket, dil: BrifingDili = "tr"): string 
     for (const ö of paket.kavramÖnerileri) {
       const { ad, soru } = conceptFamily(ö.aile, ö, v);
       s.push(`### ${ad} [${baglamAdi(ö.bağlam, v)}]${soru ? ` — ${soru}` : ""}`);
-      if (ö.üyeler.length) s.push(`- ${ö.üyeler.map((u) => `${u.yol}${u.flutter ? ` (${u.flutter})` : ""}`).join(" · ")}`);
+      if (ö.üyeler.length) s.push(`- ${ö.üyeler.map((u) => `${conceptPath(u.yol, v.names)}${u.flutter ? ` (${u.flutter})` : ""}`).join(" · ")}`);
     }
     s.push("");
   }

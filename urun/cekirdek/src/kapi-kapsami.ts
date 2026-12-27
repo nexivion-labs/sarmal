@@ -268,7 +268,7 @@ export const KAPI_KAPSAMI: readonly KapiGirdisi[] = [
  */
 const YARDIMCI_ISLEVLER: ReadonlySet<string> = new Set([
   "anadizinBul", "beyanliDayanaksizKurallar", "dagKur", "dayanaksizKararlar",
-  "dayanaksizKurallar", "dersAcikAdimSayisi", "diskTara", "ebediEnvanter",
+  "dayanaksizKurallar", "dersAcikAdimSayisi", "diskTara", "ebediEnvanter", "readRuleLock",
   // `kodTanimlariIndeksle` (KPS-ADA-A01) `kodIndeksle` ile aynı ailedendir: tanı
   // üretmez, ORK-4 kapsam kararının okuduğu tanım haritasını kurar. `adAlaniKapisi`
   // ise o haritanın üstüne ORK-4 kardeş kök kapısını kurar ve yine tanı üretmez;

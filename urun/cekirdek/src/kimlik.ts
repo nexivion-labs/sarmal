@@ -1704,26 +1704,26 @@ export function gezinRaporu(indeks: KimlikIndeksi, kod: string, dosyaOku?: (dosy
   // durumlu cevabının dersi burada da geçerlidir. KOD biçimli sorgunun bütün
   // cümleleri aynen kalır.
   const kodBicimli = kodBicimliMi(kod);
-  const YAPISAL_KATMAN = y(`gezin böyle bir adı yalnız .sar dosyalarının yapısal katmanında, yani ${words.type} ve ${words.rule} adlarında, ${words.id} değerlerinde ve ${words.call} satırlarında arar`,
-    `gezin looks for such a name only in the structural layer of .sar files, that is in ${words.type} and ${words.rule} names, ${words.id} values and ${words.call} lines`);
+  const YAPISAL_KATMAN = `gezin böyle bir adı yalnız .sar dosyalarının yapısal katmanında, yani ${words.type} ve ${words.rule} adlarında, ${words.id} değerlerinde ve ${words.call} satırlarında arar`;
+  // Komut satırında komutun, sunucuda aracın adı başkadır; İngilizce cümle ikisini de anmaz. / The command and the tool have different names, so the English sentence names neither.
+  const SEARCHED = `It does not look like an ${KOD}, so only ${words.type} and ${words.rule} names, ${words.id} values and ${words.call} lines were searched`;
+  const files = `${indeks.dosyaSayisi()} ${indeks.dosyaSayisi() === 1 ? "file" : "files"} scanned`;
   if (!tanimlar.length && !atiflar.length) {
     if (!kodBicimli) {
       return y(`✖ '${kod}' bulunamadı (${indeks.dosyaSayisi()} dosya tarandı), fakat bu, adın hiçbir yerde geçmediği anlamına gelmez. ` +
         `Ad KOD biçiminde değildir ve ${YAPISAL_KATMAN}; .md ile .ts dosyalarında ve .sar içindeki metin ile yorumlarda geçip geçmediği ÖLÇÜLMEDİ. ` +
         "Bir kod sembolü arıyorsan dil sunucusunu ya da metin aramasını kullan.",
-      `✖ '${kod}' was not found (${indeks.dosyaSayisi()} files scanned), but this does not mean the name occurs nowhere. ` +
-        `The name is not in ${KOD} form and ${YAPISAL_KATMAN}; whether it occurs in .md and .ts files or in text and comments inside .sar files was NOT MEASURED. ` +
-        "If you are looking for a code symbol, use the language server or a text search.");
+      `✖ '${kod}' was not found (${files}). ${SEARCHED}. For a symbol in the code or a word in a text, use a text search.`);
     }
     return y(`✖ '${kod}' hiçbir yerde geçmiyor (${indeks.dosyaSayisi()} dosya tarandı) — kod doğru yazıldı mı?`,
-      `✖ '${kod}' occurs nowhere (${indeks.dosyaSayisi()} files scanned) — is the ${KOD} spelled correctly?`);
+      `✖ '${kod}' was not found (${files}). Is the ${KOD} spelled correctly?`);
   }
   const satir = (x: { dosya: string; satir: number; sutun: number }): string =>
     `  ${x.dosya}:${x.satir}:${x.sutun}`;
-  const bolumler: string[] = [y(`── 🗂️ ${kod} (${indeks.dosyaSayisi()} dosya tarandı) ──`, `── 🗂️ ${kod} (${indeks.dosyaSayisi()} files scanned) ──`)];
+  const bolumler: string[] = [y(`── 🗂️ ${kod} (${indeks.dosyaSayisi()} dosya tarandı) ──`, `── 🗂️ ${kod} (${files}) ──`)];
   if (!kodBicimli) {
     bolumler.push(y(`KAPSAM: '${kod}' KOD biçiminde değil ve ${YAPISAL_KATMAN}; .md ile .ts dosyalarındaki ve .sar içindeki metin ile yorumlardaki geçişler taranmadı. Aşağıdaki yokluk cümleleri yalnız bu katman için geçerlidir.`,
-      `SCOPE: '${kod}' is not in ${KOD} form and ${YAPISAL_KATMAN}; occurrences in .md and .ts files and in text and comments inside .sar files were not scanned. The absence statements below hold only for this layer.`));
+      `NOTE: ${SEARCHED}. Texts, comments and other files were not searched.`));
   }
   // KPN-A01: her tanım bölge/varlık rozetiyle etiketlenir — RAF-PLAN gibi standart
   // kodlarda hangi kapının gerçek olduğu (varlık · şablon · örnek) tek bakışta okunur.

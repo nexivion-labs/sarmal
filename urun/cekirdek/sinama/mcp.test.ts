@@ -532,7 +532,7 @@ function oturumdaCagir(
   });
 }
 
-const KOK_DISI = /dışındadır|is outside this session's working directory/u;
+const KOK_DISI = /dışındadır|is outside this session's working folder/u;
 
 test("EKL-F6-A07 nöbeti ①: dizin verilmeyen araçlar oturumun çalışma dizininde çalışır ve şema dizini zorunlu tutmaz", { timeout: 300_000 }, () => {
   // Şema gerçek alt-süreçten okunur: dizin taşıyan on aracın hiçbiri onu zorunlu kılmaz.
@@ -614,7 +614,7 @@ test("EKL-F6-A07 nöbeti ②: oturum dışındaki dizin cevabın ilk cümlesinde
     assert.match(goreli.metin, /ADM-MCP6-A/, goreli.metin);
     // İki dil: İngilizce oturum aynı notu İngilizce hanesiyle verir.
     const [en] = oturumdaCagir(oturum, [{ name: "gezin", arguments: { kod: "ADM-MCP6-A", dizin: dis } }], "en");
-    assert.match(ilkSatir(en.metin), /^⚠️ The given directory \(.+\) is outside this session's working directory/u, en.metin);
+    assert.match(ilkSatir(en.metin), /^⚠️ The given folder \(.+\) is outside this session's working folder/u, en.metin);
   } finally {
     rmSync(oturum, { recursive: true, force: true });
     rmSync(dis, { recursive: true, force: true });

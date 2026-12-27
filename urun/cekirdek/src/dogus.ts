@@ -516,11 +516,13 @@ export function dogusRaporu(s: DogusSonuc, hedef: string, dil: CiktiDili = "tr")
   const field = (name: string): string => wordFor(name, "field", s.language);
   const t = (tr: string, en: string): string => dilHanesi({ tr, en }, dil);
   const satirlar: string[] = [];
+  // Seçilen dil ilk satırda söylenir; yanlışsa hemen görülür. / The chosen language stands in the first line, so a wrong one is seen at once.
+  const files = t(`dosyaların dili: ${s.language === "en" ? "İngilizce" : "Türkçe"}`, `language of the files: ${s.language === "en" ? "English" : "Turkish"}`);
   if (s.tur === "calisma-alani") {
-    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — çalışma alanı "${s.ad}" (${field("kod")} kısaltması: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) ve altında ilk proje "${s.proje}" → ${hedef}`,
-      `🎁 NEW WORKSPACE — "${s.ad}" (${field("kod")}: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) with the first project "${s.proje}" → ${hedef}`));
+    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — çalışma alanı "${s.ad}" (${field("kod")} kısaltması: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) ve altında ilk proje "${s.proje}" → ${hedef} · ${files}`,
+      `🎁 NEW WORKSPACE — "${s.ad}" (${field("kod")}: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) with the first project "${s.proje}" → ${hedef} · ${files}`));
   } else {
-    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — "${s.ad}" (${field("kod")} kısaltması: ${s.kod}) → ${hedef}`, `🎁 NEW PROJECT — "${s.ad}" (${field("kod")}: PRJ-${s.kod}) → ${hedef}`));
+    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — "${s.ad}" (${field("kod")} kısaltması: ${s.kod}) → ${hedef} · ${files}`, `🎁 NEW PROJECT — "${s.ad}" (${field("kod")}: PRJ-${s.kod}) → ${hedef} · ${files}`));
   }
   if (s.languageKept) {
     satirlar.push(t(`🌐 Bu klasörde zaten ${s.language === "en" ? "İngilizce" : "Türkçe"} bir proje var; onun dili ve klasör düzeni korundu.`,

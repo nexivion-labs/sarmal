@@ -34,7 +34,7 @@ import type { KapiGirdisi } from "./kapi-kapsami.ts";   // PRF-PK-A02: panel kip
 import { belirtecMemosuyla } from "./belirtec.ts";   // ⚡ PRF-MK-A03: tur ömürlü belirteç memosu
 import { dagKur, dagTanilari, durumTutarlilikTanilari, kopukZincirTanilari, kayipKenarTanilari, ozBagimlilikTanilari, karneOzeti, projeSahibi, projeKarneleri, projeKokleri } from "./dag.ts";
 import type { ProjeKarnesi, Dag } from "./dag.ts";
-import { ebediEnvanter, ebediTanilar, muhurTanilari, birlesimCatismaTanilari, EBEDI_KILIT_ADI } from "./kuralci.ts";
+import { ebediEnvanter, ebediTanilar, muhurTanilari, birlesimCatismaTanilari, readRuleLock, RULE_LOCK_FILES } from "./kuralci.ts";
 import type { EbediKilit } from "./kuralci.ts";
 import { yolTuru, rejimTanilari, katiRejimliDosyalar, omurgaTanilari, iliskiSinifiTanilari, authTanilari, sefAkisiTanilari, dilKanonTanilari, ogretimTanilari, stratejiTanilari, tipEvreniTanilari, terfiKanitiTanilari, yuzTanilari } from "./denetci.ts";
 import { linkedDecisions, type LinkedDecisions } from "./decision-links.ts";
@@ -54,15 +54,16 @@ import type { Dugum } from "./sozdizim.ts";
 
 /** Ebedi mühür kilidini okur (kilitle komutu ve denetim aynı okuyucuyu kullanır — ikiz yazılmaz). */
 export function kilitOku(dizin: string): EbediKilit | undefined {
-  const kilitYolu = join(dizin, EBEDI_KILIT_ADI);
-  if (!existsSync(kilitYolu)) return undefined;
-  return JSON.parse(readFileSync(kilitYolu, "utf8")) as EbediKilit;
+  const file = [RULE_LOCK_FILES.en, RULE_LOCK_FILES.tr].find((name) => existsSync(join(dizin, name)));
+  return file === undefined ? undefined : readRuleLock(readFileSync(join(dizin, file), "utf8"), file);
 }
 
 /** Rapor akışının bir birimi — kabuk bu sırayla yazdırır (raporla sözleşmesi). */
 export interface DenetimRapor { dosya: string; tanilar: Tani[] }
 
 export interface DenetimSecenek {
+  /** Bulguları tek dilde okuyan yüzey; öteki dilin cümlesi o zaman kurulmaz. / The language the surface reads; the other one is then not built. */
+  reader?: Lang;
   /** --ana ile verilen dış spec yolu (verilmezse MIM-3 deseniyle bulunur). */
   anaYolu?: string;
   /** Vade nöbetlerinin "bugün"ü (determinizm: testler enjekte eder; verilmezse takvim günü). */
@@ -285,7 +286,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
   // İletideki adlar bulgunun dosyasının dilinde yazılır ve bu iş yalnız burada yapılır; Türkçe dosyada aynı nesne döner.
   // The names in a message get the language of the finding's file, here and nowhere else; a Turkish file keeps the object.
   const inFileLanguage = (tani: Tani, language: Lang | undefined): Tani => {
-    const bound = attachToFile(tani, language);
+    const bound = attachToFile(tani, language, secenek.reader);
     const source = koken.get(tani);
     if (bound !== tani && source !== undefined) koken.set(bound, source);
     return bound;

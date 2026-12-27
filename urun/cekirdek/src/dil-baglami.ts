@@ -15,6 +15,9 @@
 //   orkestrasyon ZEKÂSI (ŞEF politikası) bağlama SIZMAZ.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { conceptPath } from "./concept-names.ts";
+import { conceptFamily } from "./sef.ts";
+import { voice } from "./voice.ts";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { KONI_ALANLARI } from "./koni.ts";
@@ -94,7 +97,7 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "",
     `> ⚙️ GENERATED FILE — DO NOT EDIT by hand. Producer: \`sarmal new\` (dil-baglami.ts) · ` +
     `type canon ${k.surum} · generated: ${tarih}. Regenerate it when the canon changes; ` +
-    `if something is wrong here, correct the source (oz/siniflama/kayit.json or the template of the producer).`,
+    `if something is wrong here, report it to Sarmal.`,
     "",
     "This project is managed with **Sarmal**: its folders, its rules and its plan are declared as",
     "one tree in `.sar` files. Sarmal does not write code, it records **intent**: an AI agent like you",
@@ -482,7 +485,7 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
   };
   const bolumOzeti = Object.entries(tasarim)
     .filter(([ad]) => ad !== "_meta")
-    .map(([ad, govde]) => `\`${ad}\` (${kavramSay(govde)})`)
+    .map(([ad, govde]) => `\`${conceptPath(ad, dil)}\` (${kavramSay(govde)})`)
     .join(" · ");
   ekle([
     "## Kavram sözlüğü ve bağlam haritası",
@@ -504,17 +507,15 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
   ], [
     "## The dictionary of concepts",
     "",
-    "Sarmal has **ONE** dictionary for the concepts of design and software, `ogreti/bilgi/tasarim_sozlugu/kayit.json`",
-    "in the Sarmal installation; the tool `kavram` reads it for you. A concept is identified by its **path** in the",
-    `dictionary, for example \`onyuz.bilesen.menü\`; the paths are Turkish. Do not invent a name, look it up. Sections and number of concepts: ${bolumOzeti}.`,
+    "Sarmal has **ONE** dictionary for the concepts of design and software; the tool `kavram` reads it for you.",
+    `A concept is identified by its **path** in the dictionary, for example \`frontend.component.menu\`. Do not invent a name, look it up. Sections and number of concepts: ${bolumOzeti}.`,
     "Every concept lists its counterparts in several stacks. This is a LOOKUP TABLE and does NOT choose the",
     "technology of the project: the technology is what the root file declares with a `Technology` node. That",
     "decision belongs to a person, and no stack is assumed before it is declared.",
     "",
     "When it is not clear what the user wants (\"put a menu at the top\"), ask `kavram` with a context: a type",
-    "(`Screen`) or a field (`Step.task`). It returns the families of concepts that fit, from the map",
-    "`ogreti/bilgi/tasarim_sozlugu/baglam-haritasi.json`" +
-    ` (today: ${Object.keys(harita.aileler).map((a) => `**${a}**`).join(" · ")}).`,
+    "(`Screen`) or a field (`Step.task`). It returns the families of concepts that fit" +
+    ` (families: ${Object.keys(harita.aileler).map((a) => conceptFamily(a, {}, voice("en")).ad).join(" · ")}).`,
     "The map **SUGGESTS and does not decide**; it is no rule and reports no error. Ask the user the question of the",
     "family, with clear options, write the chosen concept into the Step by its **path**, and explain the",
     "term once.",

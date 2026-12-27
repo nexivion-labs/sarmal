@@ -9,7 +9,8 @@
 //     3. eklentinin yazdığı seçim / the choice stored by the extension: ~/.config/sarmal/language.json
 //     4. VS Code'un görüntü dili / the display language of VS Code (VSCODE_NLS_CONFIG)
 //     5. projenin dili / the language of the project
-//     6. Türkçe / Turkish
+//     6. sistemin dili / the language of the system (LC_ALL, LC_MESSAGES, LANG)
+//     7. Türkçe / Turkish
 //
 //   Ortam dışarıdan verilebilir; HOME taşımayan bir ortamda ev klasörü okunmaz.
 //   The environment can be injected; without HOME in it the home folder is never read.
@@ -36,7 +37,18 @@ export function readerLanguage(sources: ReaderSources = {}): Lang {
     ?? storedLanguage(environment)
     ?? displayLanguage(environment)
     ?? (typeof sources.project === "function" ? sources.project() : sources.project)
+    ?? systemLanguage(environment)
     ?? "tr";
+}
+
+/** `lang` girdisinin seçtiği dil; bilinmeyen yazımda tanımsız. / The language a `lang` argument asks for; undefined for anything else. */
+export const asLanguage = (value: string): Lang | undefined => chosen(value);
+
+/** Sistemin dili (`LC_ALL`, `LC_MESSAGES`, `LANG`): Türkçeyse Türkçe, başka her dilde İngilizce; `C` ve `POSIX` bir dil değildir. / The language of the system; `C` and `POSIX` are not a language. */
+function systemLanguage(environment: Environment): Lang | undefined {
+  const locale = ["LC_ALL", "LC_MESSAGES", "LANG"].map((name) => environment[name]?.trim()).find(Boolean);
+  if (locale === undefined || /^(?:C|POSIX)(?:\.|$)/iu.test(locale)) return undefined;
+  return chosen(locale) ?? (/^[a-z]{2,3}(?:[-_.@]|$)/iu.test(locale) ? "en" : undefined);
 }
 
 /** Açık bir seçim: `tr`, `en`, `en-US`; başka her şey "devam et" demektir. / An explicit choice; anything else means continue. */

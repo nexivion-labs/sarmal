@@ -22,7 +22,7 @@
 //   dizinde de okunur — doğuş anının öğretisi bu sözleşmeye dayanır.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ayristir } from "./ayristirici.ts";
@@ -94,6 +94,9 @@ export function beceriKartiBul(konu: string, rafi: string = OGRENME_RAFI, dil: L
     const kodEs = kod !== undefined && kartAnahtari(kod) === anahtar;
     if (kodEs || kartAnahtari(dosya.replace(/\.sar$/u, "")).includes(anahtar)) {
       // Kartın cümleleri yazıldığı dilde kalır; dilin sözcükleri okuyanın diline çevrilir. / The sentences stay, the words of the language follow the reader.
+      // Çevrilmiş kart `en/` altındadır; `.sar.txt` olduğu için denetim onu ikinci tanım saymaz. / A translated card lives in `en/`; as `.sar.txt` it is no second definition for the check.
+      const english = join(rafi, "en", `${dosya}.txt`);
+      if (dil === "en" && existsSync(english)) return { metin: `📚 ${readFileSync(english, "utf8")}`, isError: false };
       return { metin: y(`📚 ${dosya} (ogreti/ogrenme/ rafı — kartın tam metni):`, `📚 ${dosya} (from the learning shelf — the full card; its text is Turkish):`) +
         `\n\n${dil === "en" ? translateText(icerik, "en").text : icerik}`, isError: false };
     }

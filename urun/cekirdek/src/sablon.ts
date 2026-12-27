@@ -36,16 +36,16 @@ interface EnglishTemplate extends SablonKimlik { kind: string }
 const ENGLISH_TEMPLATES: Readonly<Record<string, EnglishTemplate>> = {
   "proje": { kind: "project", dosya: "en/project.sar.txt",
     baslik: "🌱 NEW PROJECT — <name>_main.sar (the ROOT file). ONE application. The technology comes first, then the plan.",
-    bekci: "every project needs a root file · step-without-cone (a step that is in-progress needs its full context). ⚖️ If several apps or a shared sign-in will come later, choose `workspace` (the garden)." },
+    bekci: "every project needs a root file · step-without-context (a step that is in-progress needs its full context). ⚖️ If several apps or a shared sign-in will come later, choose `workspace` (the garden)." },
   "çalışmaalanı": { kind: "workspace", dosya: "en/workspace.sar.txt",
     baslik: "🏡 NEW WORKSPACE (the garden) — several applications on one shared sign-in. Every App has its own technology and uses the shared base through call.",
     bekci: "every workspace needs a root file · root-without-shelves · plan-in-root-file. The long-term shape (the garden) decides the container; the single app of today goes INSIDE it as an App." },
   "blok": { kind: "block", dosya: "en/block.sar.txt",
     baslik: "🪵 NEW BLOCK — the body of a plan: Phase (time) → Block (work) → Layer (technology, tied to a Team) → Step. A block lives only in the body of a phase, and every phase has its own numbered file under work/plan/phase/.",
-    bekci: "step-without-cone — a step with status: in-progress needs its full context (task · acceptance · dependsOn)." },
+    bekci: "step-without-context — a step with status: in-progress needs its full context (task · acceptance · dependsOn)." },
   "adım": { kind: "step", dosya: "en/step.sar.txt",
     baslik: "🎯 NEW STEP — with its full context (a bare step makes whoever does it guess).",
-    bekci: "step-without-cone — once the status is in-progress, the context is REQUIRED (task · acceptance · produces · dependsOn · references)." },
+    bekci: "step-without-context — once the status is in-progress, the context is REQUIRED (task · acceptance · produces · dependsOn · references)." },
   "sözleşme": { kind: "contract", dosya: "en/contract.sar.txt",
     baslik: "📜 NEW CONTRACT — the MEETING POINT (contract first). The Screen and the Endpoint follow from it.",
     bekci: "every Endpoint must name a Contract. Write the contract FIRST." },
@@ -210,13 +210,13 @@ function templateKey(tur: string): string | undefined {
  * The template comes out in the requested language even when the working copy of the installation was converted to the
  * other one; a file that is already in the right language is returned as it is.
  */
-export function sablonMetni(tur: string, dil: CiktiDili = "tr"): { baslik: string; sablon: string; bekci: string } | undefined {
+export function sablonMetni(tur: string, dil: CiktiDili = "tr", files: CiktiDili = dil): { baslik: string; sablon: string; bekci: string } | undefined {
   const anahtar = templateKey(tur);
   if (anahtar === undefined) return undefined;
   const k = dil === "en" ? ENGLISH_TEMPLATES[anahtar] : SABLONLAR[anahtar];
   let sablon: string;
   try {
-    sablon = translateText(readFileSync(SABLON_KOK + k.dosya, "utf8"), dil).text.trimEnd();
+    sablon = translateText(readFileSync(SABLON_KOK + k.dosya, "utf8"), files).text.trimEnd();
   } catch (e) {
     sablon = dil === "en"
       ? `// ✖ The template file could not be read (${k.dosya}): ${(e as Error).message}`

@@ -1,0 +1,78 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// The dialog about intent — how an agent finds out what a person means
+// ═══════════════════════════════════════════════════════════════════════════
+
+Capability( id: CAP-INTENT-DIALOG, what: "Turn an unclear wish into a question, and write the answer down with the right term" )
+
+-->|
+  ## Purpose
+  People often know what they want but not what it is called. Someone who says
+  "put a menu at the top" may not know the difference between a dropdown and a
+  drawer. This skill shows how an agent clears that up without pushing: it finds
+  the fitting family of concepts, offers the choices in plain words, and writes
+  the chosen concept into the step.
+
+  ## Flow
+  1. **Find the family.** Ask the tool `kavram` with the context, for example
+     `Screen` or `Step.task`. It returns the families that fit.
+  2. **Offer the choices.** Ask the question of the family. Give every choice a
+     name and one sentence that says what it does.
+  3. **Ask for the conditions.** When, for whom, and in which case? A wish
+     without its conditions cannot be built.
+  4. **Write it down.** Put the path of the concept into the step, for example
+     `frontend.button.menu-button`. Explain the term once; after that, let the
+     person go on using their own words.
+
+  ## Example
+  Not like this:
+    Person: "Put a menu at the top."
+    Agent: "PopupMenuButton or MenuAnchor?" — the person cannot answer that.
+    The agent picks one, and nobody knows when the menu should open.
+  Like this:
+    Person: "Put a menu at the top."
+    Agent: "What kind of menu? (1) A bar that is always visible, with the title
+    and the actions. (2) A button that opens a list when you click it. (3) A
+    drawer that slides in from the side."
+    Person: "The one that opens when I click."
+    Agent: "A menu button, then. Should everybody see it, or only
+    administrators? On which screens?"
+    Person: "Only administrators, on every screen."
+    The agent writes: concept `frontend.button.menu-button`, visible only to
+    administrators, on all screens. It says once: "This is called a menu button."
+
+  ## Two gaps in the plan
+  The same rule applies to the plan itself: do not guess, ask.
+  1. **A layer without a technology** (finding `layer-without-technology`). Ask:
+     "Which team or technology builds this layer? Or is it independent of any
+     technology on purpose?" Then write `team:`, `uses:` or `stackAgnostic:`
+     with the reason.
+  2. **A decision that nobody carries out** (finding `unapplied-decision`). Ask:
+     "Where should this decision go: into a step of the current plan, into a new
+     phase, or later?" Then write a step with `references:` to the decision, or
+     `implementation: deferred` with the reason.
+
+  ## Outcome
+  The step contains the path of the concept and its conditions, and the person
+  made every choice.
+|<--
+
+Skill( id: SKL-INTENT-DIALOG,
+       provides: CAP-INTENT-DIALOG,
+       stack: universal,
+       what: "Turns an unclear wish into a question with clear choices, asks for the conditions, and writes the chosen concept into the step by its path",
+       when: "When somebody describes a part of a screen, a behavior or a flow without knowing its name; when the concept or the conditions of a step are unclear; when a layer names no technology, or a locked decision has no step",
+       rules: [
+         "Look for the family first: ask `kavram` with the type or the field of the active node. The most specific context wins",
+         "Offer every choice with a name and one sentence. Never ask with the name of a widget alone",
+         "Do not correct the words of the person. Teach the term once and let them go on in their own words",
+         "Always ask for the conditions: in which case, for whom, and when",
+         "Write the path of the concept, for example frontend.button.menu-button; a free text does not replace it",
+         "If none of the choices fits, write down the description of the person and say that the dictionary has no entry for it",
+         "At the end, read the result back in one sentence: the concept and its conditions",
+         "Do not choose a technology for a layer yourself; ask, and write the answer with its reason",
+         "Do not place a locked decision in the plan on your own; ask where it should go"
+       ],
+       applies: DIL-0,
+       acceptance: "The dialog offers at least two choices with a description, asks for the conditions, and reads the concept and its conditions back before they are written into the step",
+       example: "\"Put a menu at the top\" → three choices with a description → \"Only for administrators?\" → the step contains frontend.button.menu-button and its conditions",
+       antiPattern: "Taking the first idea without asking (\"they said menu, so I wrote MenuAnchor\"), or asking with the names of widgets. Both write down the guess of the agent, not the wish of the person" )

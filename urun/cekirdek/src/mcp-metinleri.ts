@@ -134,7 +134,7 @@ const parametre = (
 const dizinParametresi = (tr: string, en: string): McpParametreMetni => parametre(
   "string",
   `${tr} (mutlak yol önerilir). Verilmezse oturumun çalışma dizini kullanılır; bu dizinin dışındaki bir yol cevabın başında bildirilir.`,
-  `${en} (an absolute path is recommended). When omitted, the working directory of the session is used; a path outside it is reported at the start of the answer.`,
+  `${en} (an absolute path is recommended). When omitted, the working folder of the session is used; a path outside it is reported at the start of the answer.`,
 );
 
 /** EKL-F6-A07: kök dışı dizin notu — cevabın ilk cümlesidir ve iş yine yapılır. */
@@ -142,7 +142,7 @@ export const MCP_KOK_DISI_NOTU: DilHaneleri<(dizin: string, oturum: string) => s
   tr: (dizin, oturum) =>
     `⚠️ Verilen dizin (${dizin}) bu oturumun çalışma dizininin (${oturum}) dışındadır; araç istenen dizinde çalıştı, fakat sonuç oturumun kendi ağacına ait olmayabilir.`,
   en: (dizin, oturum) =>
-    `⚠️ The given directory (${dizin}) is outside this session's working directory (${oturum}); the tool ran in the requested directory, but the result may not belong to the session's own tree.`,
+    `⚠️ The given folder (${dizin}) is outside this session's working folder (${oturum}); the tool ran in the requested folder, but the result may not belong to the session's own tree.`,
 };
 
 /**
@@ -256,6 +256,7 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
       type: "object",
       properties: {
         tur: parametre("string", "Doğurulacak düğüm türü (verilmezse omurga + tür listesi döner)", "kind of the template (when omitted, returns the guide and the list of kinds)", (b) => b.sablonTurleri),
+        lang: parametre("string", "Şablonun dili: tr ya da en (verilmezse bu klasördeki projenin dili, proje yoksa okuyanın dili)", "language of the template: tr or en (defaults to the language of the project in this folder, else of the reader)", ["tr", "en"]),
       },
     },
   },
@@ -297,9 +298,9 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
     inputSchema: {
       type: "object",
       properties: {
-        hedef: parametre("string", "Projenin ya da çalışma alanının doğacağı dizin (yoksa oluşturulur)", "directory where the project or workspace will be created (created if absent)"),
+        hedef: parametre("string", "Projenin ya da çalışma alanının doğacağı dizin (yoksa oluşturulur)", "folder where the project or workspace will be created (created if absent)"),
         tur: parametre("string", "Ne doğacak: proje (hedef doğrudan Proje kökü olur) ya da calisma-alani (hedef ÇalışmaAlanı kökü olur, ilk proje altında kendi köküyle doğar); verilmezse araç hiçbir dosya yazmadan bu soruyu sorar", "what to create: project (the target becomes the ⟦Proje⟧ root) or workspace (the target becomes the ⟦ÇalışmaAlanı⟧ root and the first project is created inside it with its own root file); when omitted the tool asks this question without writing any file", (b) => b.birthKinds ?? BIRTH_KINDS),
-        ad: parametre("string", "Proje ya da çalışma alanı adı (verilmezse hedef dizinin adı kullanılır)", "project or workspace name (when omitted, uses the target directory name)"),
+        ad: parametre("string", "Proje ya da çalışma alanı adı (verilmezse hedef dizinin adı kullanılır)", "project or workspace name (when omitted, uses the target folder name)"),
         proje: parametre("string", "Çalışma alanı seçildiğinde altında doğacak ilk projenin adı (verilmezse ilk_proje)", "name of the first project in the workspace (when omitted, first_project)"),
         lang: parametre("string", "Doğacak dosyaların, klasörlerin ve yönergelerin dili: tr ya da en (verilmezse okuyanın dili)", "language of the new files, folders and instructions: tr or en (defaults to the language of the reader)", ["tr", "en"]),
       },
@@ -320,7 +321,7 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
       () =>
         "Returns the graph of the project: " +
         "without `kok` a summary; with `kok` the part around that node as JSON (what it contains, what contains it, and everything that waits for it). " +
-        "The keys, types and values in that JSON are Turkish in every project: düğümler = nodes, kod = id, tip = type, dosya = file, satır = line, durum = status, kapsayan = parent, öncekiler = the nodes before, sonrakiler = the nodes after, kopuk = references that lead nowhere, özet = summary. " +
+        "Every node in that JSON lists the nodes it waits for and the nodes that wait for it; references that lead nowhere have a list of their own. The keys are in the language of the project. " +
         "It answers 'where does the plan stand?' and 'what depends on what?'. READ ONLY.",
     ),
     inputSchema: {
@@ -385,7 +386,7 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
       properties: {
         kaynak: parametre("string", ".sar kaynak metni (doğrudan denetlenir)", ".sar source text to check directly"),
         yol: parametre("string", ".sar dosya yolu (kaynak verilmezse dosyadan okunur; örtü bu dizinden çözülür)", ".sar file path (read when `kaynak` is omitted; the overlay is searched upwards from its folder)"),
-        dizin: parametre("string", "çalışma-alanı dizini — kaynak-metin denetlenirken örtü (ortu.json) buradan çözülür (opsiyonel); oturumun çalışma dizini dışındaki bir yol cevabın başında bildirilir", "folder from which the overlay (⟦ortu.json~overlay.json⟧) is searched when you check source text (optional); a path outside the working directory of the session is reported at the start of the answer"),
+        dizin: parametre("string", "çalışma-alanı dizini — kaynak-metin denetlenirken örtü (ortu.json) buradan çözülür (opsiyonel); oturumun çalışma dizini dışındaki bir yol cevabın başında bildirilir", "folder from which the overlay (⟦ortu.json~overlay.json⟧) is searched when you check source text (optional); a path outside the working folder of the session is reported at the start of the answer"),
         agac: parametre("boolean", "true → yanıta yapı ağacı da eklenir (CLI --agac ile birebir aynı çekirdek)", "true adds the tree of the file to the answer"),
       },
     },
@@ -562,7 +563,7 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "TEK kalır ve yüzler ondan türetilir. json yapısal işleme, md insan-okur özet içindir.",
       () =>
         "🔺 Shows one .sar source in another format: json, yaml or xml carry the whole tree for a program, md is a summary for people. " +
-        "In json, yaml and xml the names are always Turkish: kod = id, durum = status, beklemede = pending. The source itself is not changed.",
+        "The names are those of the source. The source itself is not changed.",
     ),
     inputSchema: {
       type: "object",

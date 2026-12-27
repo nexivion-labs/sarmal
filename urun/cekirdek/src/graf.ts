@@ -13,7 +13,7 @@
 import type { Dag, KarneOzeti } from "./dag.ts";
 import { karneOzeti } from "./dag.ts";
 import { etkiCoz } from "./etki.ts";
-import type { Lang } from "./vocabulary.ts";
+import { wordFor, type Lang } from "./vocabulary.ts";
 import { voice, type Voice } from "./voice.ts";
 import { DERS_DUNYASI } from "./kimlik.ts";   // OGR-5: ders dünyasının örnek çatısı özet yüzüne inmez (KPS-CAT-A02)
 
@@ -152,10 +152,10 @@ function scorecardText(o: KarneOzeti, y: Voice): string {
  * istenir ve çıktının son satırı bunu açıkça söyler, çünkü kırpılmış bir cevabın
  * nasıl açılacağını söylememek kullanıcıyı tahmine bırakır.
  */
-export function grafOzetYuzu(g: GrafYuzu, ayrintiIpucu = 'graf { dizin, kok: "<KOD>" }', dil: Lang = "tr", names: Lang = "tr"): string {
-  // `dil` cümleyi, `names` tip ve durum adlarını seçer; kodlar ve yollar dosyadaki gibidir.
-  // `dil` picks the sentence, `names` the spelling of types and statuses; ids and paths stay as in the file.
-  const y = voice(dil, names);
+export function grafOzetYuzu(g: GrafYuzu, ayrintiIpucu = 'graf { dizin, kok: "<KOD>" }', dil: Lang = "tr", names: Lang = "tr", fileNames: (file: string) => Lang | undefined = () => undefined): string {
+  // `dil` cümleyi, `names` sayımların adlarını seçer; tek bir düğümün tipi ve durumu dosyasının dilindedir (`fileNames`).
+  // `dil` picks the sentence, `names` the names in the counts; type and status of a single node follow its file (`fileNames`).
+  const y = voice(dil, names), about = { tr: voice(dil, "tr"), en: voice(dil, "en") };
   const KOK_SINIRI = 40;
   const kokler = g.düğümler.filter((d) => d.kapsayan === undefined);
   const tipSayisi = new Map<string, number>();
@@ -175,7 +175,10 @@ export function grafOzetYuzu(g: GrafYuzu, ayrintiIpucu = 'graf { dizin, kok: "<K
     y(`🗂️ Tip dökümü: ${tipDokumu || "(düğüm yok)"}`, `🗂️ Type breakdown: ${tipDokumu || "(no nodes)"}`),
     "",
     y(`🌱 KÖK KADEMESİ${kokler.length > KOK_SINIRI ? ` (ilk ${KOK_SINIRI})` : ""}:`, `🌱 ROOT TIER${kokler.length > KOK_SINIRI ? ` (first ${KOK_SINIRI})` : ""}:`),
-    ...gosterilen.map((d) => `   ${d.kod} [${y.type(d.tip)}]${d.durum ? ` · ${y.value("durum", d.durum)}` : ""} — ${d.dosya}:${d.satır}`),
+    ...gosterilen.map((d) => {
+      const own = about[fileNames(d.dosya) ?? names];
+      return `   ${d.kod} [${own.type(d.tip)}]${d.durum ? ` · ${own.value("durum", d.durum)}` : ""} — ${d.dosya}:${d.satır}`;
+    }),
     ...(kokler.length > KOK_SINIRI ? [y(`   … ${kokler.length - KOK_SINIRI} kök daha var (ayrıntı için kök kodu ver).`,
       `   … ${kokler.length - KOK_SINIRI} more roots (pass a root ⟦KOD~ID⟧ for detail).`)] : []),
   ];
@@ -226,7 +229,28 @@ export function grafOzetYuzu(g: GrafYuzu, ayrintiIpucu = 'graf { dizin, kok: "<K
 }
 
 /** JSON yüzü (saf render): 2-boşluk girintili, determinist. */
-export function grafYuz(dag: Dag, kök?: string): string | undefined {
+export function grafYuz(dag: Dag, kök?: string, lang: Lang = "tr"): string | undefined {
   const g = grafCikar(dag, kök);
-  return g ? JSON.stringify(g, null, 2) + "\n" : undefined;
+  return g ? grafJson(g, lang) : undefined;
+}
+
+/** Graf JSON'unun İngilizce anahtarları. / The English keys of the graph JSON. */
+const GRAPH_KEYS: Readonly<Record<string, string>> = {
+  kök: "root", düğümler: "nodes", kopuk: "broken", çatısız: "unbound", ortakKod: "sharedIds", ayrışamayan: "inseparable", özet: "summary",
+  "kod": "id", yerelKod: "localId", tip: "type", dosya: "file", satır: "line", satir: "line", sutun: "column", durum: "status", kapsayan: "parent", mevsim: "phase",
+  öncekiler: "before", sonrakiler: "after", hatırlatanlar: "remindedBy", hatırlatıyor: "reminds", dayanıyor: "basedOn", dayananlar: "basisFor",
+  kaynak: "source", hedef: "target", kenar: "edge", proje: "project", sebep: "reason", projeler: "projects", dosyalar: "files", dugum: "nodes", adim: "steps", durumlar: "statuses",
+};
+
+/** Grafın JSON'u projenin sözcükleriyle; Türkçede bayt bayt bugünküdür. / The graph as JSON in the words of the project. */
+export function grafJson(g: GrafYuzu, lang: Lang): string {
+  const english = (value: unknown, key = ""): unknown => {
+    if (Array.isArray(value)) return value.map((one) => english(one));
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [key === "durumlar" ? wordFor(k, "value", "en", "durum") : GRAPH_KEYS[k] ?? k, english(v, k)]));
+    }
+    if (typeof value !== "string") return value;
+    return key === "tip" ? voice("en").type(value) : key === "durum" ? wordFor(value, "value", "en", "durum") : key === "kenar" ? wordFor(value, "field", "en") : key === "sebep" ? voice("en")(value, UNBOUND_REASON) : value;
+  };
+  return JSON.stringify(lang === "en" ? english(g) : g, null, 2) + "\n";
 }

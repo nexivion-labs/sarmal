@@ -117,9 +117,9 @@ function widgetMi(v: YalınDeğer): v is YalınDeğer & { tip: string; alanlar: 
     && typeof (v as Record<string, YalınDeğer>).alanlar === "object";
 }
 
-/** `Kural` ve `Tip` tanımının etiketi; Türkçe yüz bugünkü adını korur. / The label of a rule or type definition; the Turkish face keeps its name. */
+/** `Kural` ve `Tip` tanımının etiketi; iç düğüm adı görünmez. / The label of a rule or type definition; the inner node name is never shown. */
 const definitionLabel = (tip: string, b: Baglam): string | undefined =>
-  (b.v.names === "tr" ? undefined : tip === "kuralTanım" ? b.v.keyword("Kural") : tip === "tipTanım" ? b.v.keyword("Tip") : undefined);
+  (tip === "kuralTanım" ? b.v.keyword("Kural") : tip === "tipTanım" ? b.v.keyword("Tip") : undefined);
 
 /** Değerin tek satırlık (tablo hücresi) gösterimi. */
 function satirIci(v: YalınDeğer, b: Baglam): string {
@@ -129,7 +129,8 @@ function satirIci(v: YalınDeğer, b: Baglam): string {
   if (Array.isArray(v)) return v.length === 0 ? "—" : v.map((e) => satirIci(e, b)).join(", ");
   if (widgetMi(v)) {
     const kod = typeof (v as Record<string, YalınDeğer>).kod === "string" ? (v as Record<string, YalınDeğer>).kod as string : "";
-    return kod ? `${b.v.type(v.tip)} ${kodYaz(kod, b)}` : b.v.type(v.tip);
+    const type = definitionLabel(v.tip as string, b) ?? b.v.type(v.tip as string);
+    return kod ? `${type} ${kodYaz(kod, b)}` : type;
   }
   const ciftler = Object.keys(v).map((k) => `${k}: ${satirIci(v[k], b)}`);
   return ciftler.length ? ciftler.join(" · ") : "—";
@@ -181,7 +182,7 @@ function cocukDizini(cocuklar: readonly YalınDüğüm[], b: Baglam): string | u
   const bas = durumlu ? b.v("| Kod | Tip | Ad | Durum |\n|---|---|---|---|", "| Id | Type | Name | Status |\n|---|---|---|---|")
     : b.v("| Kod | Tip | Ad |\n|---|---|---|", "| Id | Type | Name |\n|---|---|---|");
   const satirlar = kodlu.map((c) => {
-    const hucreler = [kodYaz(c.kod as string, b), b.v.type(c.tip), ozet(c)];
+    const hucreler = [kodYaz(c.kod as string, b), definitionLabel(c.tip, b) ?? b.v.type(c.tip), ozet(c)];
     if (durumlu) hucreler.push(typeof c.alanlar["durum"] === "string" ? c.alanlar["durum"] as string : "—");
     return `| ${hucreler.map(hucreKacis).join(" | ")} |`;
   });

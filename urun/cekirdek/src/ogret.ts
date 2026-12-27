@@ -10,6 +10,8 @@
 //   CLI kabuğu (sarmal.ts `ogret`) yalnız basar.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { OVERLAY_EXAMPLE, type Siniflama } from "./siniflama.ts";
 import { KONI_ALANLARI } from "./koni.ts";
 import { MCP_ARAC_ADI } from "./mcp-metinleri.ts";   // araç adları protokol kimliğidir — anlatı onları sicilden okur
@@ -238,7 +240,7 @@ export function dogusAnlatisi(dil: CiktiDili = etkinCiktiDili()): string {
   ));
   b.push(y(
     `   disiplinin ayrıntılı yüzü \`${A.ogret} { konu: "niyet-diyalogu" }\` kartındadır.`,
-    `   details are in the card \`${A.ogret} { konu: "niyet-diyalogu" }\` (its text is Turkish).`,
+    `   details are in the card \`${A.ogret} { konu: "niyet-diyalogu" }\`.`,
   ));
   b.push(y(
     "   🚫 ÖLÇÜLMÜŞ ANTİ-DESENLER — beşi de gerçek koşumlarda kaydedildi:",
@@ -539,6 +541,8 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
     "   ✂️ damgasıyla kırpıldıysa tam metnini `sarmal gezin <KART-KODU>` ile açarsın.",
     "   with ✂️; `sarmal find <CARD-ID>` shows you the file with the full text.",
   ));
+  // Bu ipucu yalnız Sarmal'ın kendi deposunda işe yarar. / This hint is only of use in Sarmal's own repository.
+  if (["", "..", "../.."].some((up) => existsSync(join(process.cwd(), up, "oz", "kayit", "asistan_kontrolcu.sar")))) {
   b.push(y(
     "   Kontrolcü asistanın anayasası, kuralları ve Etmen tanımı `oz/kayit/asistan_kontrolcu.sar`",
     "   Only when you work in Sarmal's own repository: the rules of the assistant there are in",
@@ -547,6 +551,7 @@ export function ogretKarti(snf: Siniflama, dil: CiktiDili = etkinCiktiDili()): s
     "   dosyasındadır; bu depoda çalışıyorsan işe oradan başlarsın.",
     "   `oz/kayit/asistan_kontrolcu.sar`; start with that file.",
   ));
+  }
   b.push("");
   // 🤖 Asistan Protokolü (ADM-STD-OGRET-PROTOKOL · STR-3.2 ④): her yürütücü
   // oturumu aynı beş yönergeyle açar. Beş maddeyi aşma; kart kanondan üretilir.

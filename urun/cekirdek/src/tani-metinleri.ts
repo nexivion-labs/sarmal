@@ -785,7 +785,7 @@ export const TANI_METINLERI: Readonly<Record<string, TaniMetni>> = {
   },
   "yabancı-faz-bağı": {
     mesaj: (p) => `Blok "${a(p, "kimlik")}" zamanını başka bir Projenin Fazına bağlıyor (\`mevsim: ${a(p, "mevsim")}\` · "${a(p, "proje")}")${a(p, "kendi") ? `, oysa kendi Projesi "${a(p, "kendi")}"` : ""}. Blok kendi Projesinin zaman diliminde yer alır; ${a(p, "acik") === "0" ? "işi tamamlanmış olduğu için bağ tarihsel bir kayıt olarak görünür kalır" : `altında ${a(p, "acik")} açık Adım var ve kardeş projenin Faz sırası bu işi yönetemez`} (MIM-1.2).`,
-    oneri: (p) => `Bloku kendi Projesindeki bir Faza bağla; iş gerçekten kardeş projeye aitse Bloku o projenin planına taşı. Örnek: \`Blok( kod: ${a(p, "kimlik")}, mevsim: FAZ-KENDI )\` ya da kendi Fazının \`çağır ${a(p, "kimlik")}\` satırı.`,
+    oneri: (p) => `Bloku gövdesiyle birlikte kendi Projesindeki bir Fazın gövdesine taşı; iş gerçekten kardeş projeye aitse Bloku o projenin planına taşı. Örnek: \`Faz( kod: FAZ-KENDI ) { Blok( kod: ${a(p, "kimlik")} ) { … } }\`.`,
   },
   "katmansız-blok": {
     mesaj: (p) => `Blok "${a(p, "kimlik")}" hiçbir Katman taşımıyor. Blok bir iş sonucunu farklı teknolojilere bağlı Katmanları aynı dikey gövdede kavuşturarak üretir; Katmansız Blok bir gövde değil boş bir kaptır (MIM-1.3).`,
@@ -3091,10 +3091,11 @@ export const REQUIRED_EDGE_TEXTS_EN: Readonly<Record<string, readonly [string, s
 export function requiredEdgeFinding(kod: string, duzey: Duzey, baglam: { ad: string; kimlik: string; grup: readonly string[]; kanonCumlesi: string; oneri: string }, konum: { satir: number; sutun: number }): Tani {
   const own = REQUIRED_EDGE_TEXTS_EN[kod], group = baglam.grup.map((name) => `\`${name}:\``).join(" · ");
   const build = (p: TaniBaglami): Record<CiktiDili, { mesaj: string; oneri: string }> => ({
-    tr: { mesaj: ORTAK_TANI_METINLERI.zorunluKenarCumlesi(p), oneri: baglam.oneri },
+    tr: { mesaj: ORTAK_TANI_METINLERI.zorunluKenarCumlesi({ ...p, kanonCumlesi: baglam.kanonCumlesi }), oneri: baglam.oneri },
     en: { mesaj: `${a(p, "ad")} "${a(p, "kimlik")}" ${own?.[0] ?? (baglam.grup.length > 1 ? `needs at least one of these fields: ${group}.` : `does not name ${group}.`)}`, oneri: own?.[1] ?? `Add ${baglam.grup.length > 1 ? "one of them" : group}.` },
   });
-  const context = { ad: baglam.ad, kimlik: baglam.kimlik, kanonCumlesi: baglam.kanonCumlesi }, haneler = build(context);
+  // Kanonun cümlesi kullanıcının sözü değildir; adları dosyanın diline çevrilir. / The sentence of the canon is no word of the user, so its names follow the file.
+  const context = { ad: baglam.ad, kimlik: baglam.kimlik }, haneler = build(context);
   return { duzey, kod, mesaj: haneler.tr.mesaj, satir: konum.satir, sutun: konum.sutun, ...fileWordsOf(context, undefined, haneler, build), oneri: haneler.tr.oneri, dilMetinleri: haneler };
 }
 
@@ -3114,7 +3115,7 @@ function fileWordsOf(baglam: TaniBaglami, tamBaglam?: TaniBaglami, plain?: Faces
  * finding is the SAME object. Dosya yoksa (`undefined`: henüz kök dosyası olmayan klasör) adlar cümlenin dilini izler. /
  * Without a file, in a folder that has no root yet, the names follow the sentence. Denetim bunu tek yerde yapar (denetim.ts); ikinci çağrı bir şey değiştirmez.
  */
-export function attachToFile(tani: Tani, file: Lang | undefined): Tani {
+export function attachToFile(tani: Tani, file: Lang | undefined, reader?: Lang): Tani {
   if (file === "tr") return tani;
   const { fileWords, fileNames, ...rest } = tani;
   const face = (metin: TaniDilMetni, sentence: Lang): TaniDilMetni => {
@@ -3123,10 +3124,18 @@ export function attachToFile(tani: Tani, file: Lang | undefined): Tani {
   };
   const spoken: Lang = tani.dilMetinleri && tani.mesaj === tani.dilMetinleri.en.mesaj ? "en" : "tr";
   const { mesaj, oneri, tamMesaj } = tani;
+  // Okuyan öteki dildeyse üst alanı kimse okumaz; yüzey `dilMetinleri` hanesini seçer. / Nobody reads the top fields when the reader speaks the other language.
+  if (reader !== undefined && reader !== spoken && tani.dilMetinleri) return { ...rest, dilMetinleri: readWhenNeeded(tani.dilMetinleri, face) };
   return {
     ...rest, ...face({ mesaj, ...(oneri === undefined ? {} : { oneri }), ...(tamMesaj === undefined ? {} : { tamMesaj }) }, spoken),
-    ...(tani.dilMetinleri ? { dilMetinleri: { tr: face(tani.dilMetinleri.tr, "tr"), en: face(tani.dilMetinleri.en, "en") } } : {}),
+    ...(tani.dilMetinleri ? { dilMetinleri: readWhenNeeded(tani.dilMetinleri, face) } : {}),
   };
+}
+
+/** Okunmayan dilin cümlesi hiç kurulmaz; büyük bir denetimde sürenin üçte biri buydu. / The sentence of the language nobody reads is never built. */
+function readWhenNeeded(faces: NonNullable<Tani["dilMetinleri"]>, face: (metin: TaniDilMetni, sentence: Lang) => TaniDilMetni): NonNullable<Tani["dilMetinleri"]> {
+  let tr: TaniDilMetni | undefined, en: TaniDilMetni | undefined;
+  return { get tr() { return tr ??= face(faces.tr, "tr"); }, get en() { return en ??= face(faces.en, "en"); } };
 }
 
 /**

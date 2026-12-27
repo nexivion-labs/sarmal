@@ -57,7 +57,7 @@ test("CDL-A06: karşılama kartı ve dil bağlamı iki düzyazı hanesini seçer
   assert.match(kartEn, /^🚪 WELCOME — this card/u);
   assert.match(kartEn, /🌀 Phase — .*stands for TIME/u, "tip adı ve açıklaması İngilizce olmalı");
   assert.match(kartEn, /Step → task\|acceptance\|produces/u, "zorunlu kenar adları İngilizce olmalı");
-  assert.match(kartEn, /\(diagnostic: step-without-cone\)/u, "tanı kimliği İngilizce yüzüyle anılmalı");
+  assert.match(kartEn, /\(diagnostic: step-without-context\)/u, "tanı kimliği İngilizce yüzüyle anılmalı");
 
   const baglamTr = dilBaglami("2026-08-02", "tr");
   const baglamEn = dilBaglami("2026-08-02", "en");

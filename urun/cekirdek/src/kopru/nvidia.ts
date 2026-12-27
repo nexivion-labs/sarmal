@@ -10,6 +10,8 @@
 //   DEMO politikasıdır; gerçek ürün etmen-zekâsı GİZLİ kalır (_KapaliUrun).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { etkinCiktiDili } from "../cevir.ts";
+import { SentenceError } from "../sentence-error.ts";
 import { runTexts } from "../run-texts.ts";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
@@ -35,10 +37,9 @@ export function anahtarBul(): string {
       if (m) return m[1].replace(/^["']|["']$/g, "").trim();
     }
   }
-  throw new Error(
-    "NVIDIA_API_KEY yok — cekirdek/.env içine `NVIDIA_API_KEY=nvapi-...` koy " +
-    "veya ortam değişkeni olarak ver (build.nvidia.com → ücretsiz anahtar).",
-  );
+  throw new SentenceError(etkinCiktiDili() === "en"
+    ? "NVIDIA_API_KEY is not set. Get a free key at build.nvidia.com and set it as an environment variable."
+    : "NVIDIA_API_KEY tanımlı değil. build.nvidia.com adresinden ücretsiz anahtar alıp ortam değişkeni olarak tanımlayın.");
 }
 
 // ── Rol'e göre sistem-promptu — sözleşmeyi (SZL-ETMEN-CIKTI) LLM'e dikte eder ──

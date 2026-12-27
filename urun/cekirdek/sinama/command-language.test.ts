@@ -218,7 +218,7 @@ test("translate: deneme koşusu yazmaz, gerçek koşu yazar ve --plain bayt bayt
 });
 
 test("translate: çevrilen projenin denetimi ve grafı aynıdır", { timeout: 300_000 }, () => {
-  const folder = project("same", "tr"), read = (): string[] => [sarmal(["graf", folder]).out, sarmal(["denetle", folder], { lang: "en" }).out.split("BREAKDOWN")[1]!];
+  const folder = project("same", "tr"), read = (): string[] => [sarmal(["graf", folder, "--canonical"]).out, sarmal(["denetle", folder], { lang: "en" }).out.split("BREAKDOWN")[1]!];
   const before = read();
   sarmal(["translate", folder, "--lang", "en"]);
   assert.deepEqual(read(), before);

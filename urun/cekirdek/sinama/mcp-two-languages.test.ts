@@ -16,7 +16,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -24,7 +24,8 @@ import { fileURLToPath } from "node:url";
 import { MCP_ARAC_ADI, MCP_ARAC_METINLERI } from "../src/mcp-metinleri.ts";
 import { foreignWords } from "../src/mixed-language.ts";
 import { prizmaMd } from "../src/prizma-md.ts";
-import { jsonYüz } from "../src/prizma.ts";
+import { canonicalConceptPath, conceptPath } from "../src/concept-names.ts";
+import { jsonYüz, yansıt } from "../src/prizma.ts";
 import { conceptFamily, kavramVerisiYukle } from "../src/sef.ts";
 import { voice } from "../src/voice.ts";
 import { translateText } from "../src/translate-text.ts";
@@ -270,8 +271,12 @@ test("④ in a Turkish project the English sentence names the fields as they sta
 test("⑤ the graph JSON is the same for a project and its English twin", async () => {
   const graph = (lang: Lang): Promise<string> => withServer(lang, { SARMAL_DIL: lang }, (s) => s.text("graf", { kok: "PRJ-SHOP" }));
   const [tr, en] = [await graph("tr"), await graph("en")];
-  assert.equal(en.replaceAll("shop_main.sar", "shop_anadizin.sar"), tr);
+  // Aynı graf, her biri kendi sözcükleriyle. / The same graph, each with its own words.
+  const shape = (text: string): unknown => JSON.parse(text, (_key, value: unknown) => (value !== null && typeof value === "object" && !Array.isArray(value) ? Object.values(value) : typeof value === "string" ? typeof value : value));
+  assert.deepEqual(shape(en), shape(tr));
   assert.match(tr, /"tip": "Adım"/u);
+  assert.match(en, /"type": "Step"/u);
+  assert.deepEqual(foreignWords(en, "en", ["PRJ", "KTP", "RAF", "FAZ", "BLK", "KAT", "ALT", "ADM", "KRL", "KRR", "HTR", "TAKIM", "TEK", "ETM"]), []);
 });
 
 test("⑤ prizma: labels follow the reader, names follow the file, `written` stays inside", () => {
@@ -283,8 +288,18 @@ test("⑤ prizma: labels follow the reader, names follow the file, `written` sta
   assert.equal(prizmaMd("🍃( kod: A-1 )\n"), prizmaMd("Adım( kod: A-1 )\n"), "emoji bir dil değildir / an emoji is not a language");
   // Serbest metin bir değer sözcüğüne benzese de çevrilmez. / Free text that looks like a value stays.
   assert.match(prizmaMd(`Decision( id: D-1, decision: "accept" )`, "en"), /\| decision \| accept \|/u);
-  assert.equal(jsonYüz(en), jsonYüz(tr));
+  assert.equal(jsonYüz(en, true), jsonYüz(tr), "asıl ağaç iki dilde aynıdır / the canonical tree is the same");
   assert.doesNotMatch(jsonYüz(en), /written/u);
+  for (const face of ["json", "yaml", "xml"] as const) {
+    const text = yansıt(en, face);
+    assert.deepEqual(foreignWords(text, "en"), [], text);
+    assert.match(text, /in-progress|done/u);
+    assert.equal(yansıt(en, face, true), yansıt(tr, face));
+  }
+  assert.match(jsonYüz(en), /"type": "Step"[\s\S]*"condition": "step\.status == done and not step\.task"[\s\S]*"type": "Rule"/u);
+  const rules = `Constitution( id: CON-1 ) { ${["a", "b", "c", "d"].map((name, i) => `Rule ${name}( id: RUL-${i}, what: "x" )`).join(" ")} }`;
+  assert.match(prizmaMd(rules, "en"), /\| Rule \| a \|/u);
+  assert.match(prizmaMd(translateText(rules, "tr").text, "tr"), /\| Kural \| a \|/u);
 });
 
 /** Aynı klasörde bir Türkçe ve bir İngilizce proje. / A Turkish and an English project in one folder. */
@@ -307,9 +322,9 @@ test("⑥ no call ends the server: a wrong path, a broken overlay and an odd req
       assert.ok(text.includes(missing), `${tool}: ${text}`);
       if (tool === "denetle-proje") continue;   // denetimin kendi cevabı / the answer of the audit itself
       assert.equal(answer.isError, true, tool);
-      if (tool !== "iskelet") assert.match(text, lang === "tr" ? /Dizin bulunamadı/u : /Directory not found/u, tool);
+      if (tool !== "iskelet") assert.match(text, lang === "tr" ? /Dizin bulunamadı/u : /Folder not found/u, tool);
     }
-    assert.match(await s.text("graf", { dizin: file }), lang === "tr" ? /bir dosyadır/u : /is a file, not a directory/u);
+    assert.match(await s.text("graf", { dizin: file }), lang === "tr" ? /bir dosyadır/u : /is a file, not a folder/u);
     for (const content of ['{ "semalar": ', "null", '{"schemas":{"Sublayer":{"enum":{"department":"design"}}}}']) {
       writeFileSync(overlay, content);
       const text = await s.text("denetle", { yol: file });
@@ -352,7 +367,7 @@ test("⑥ iskelet speaks the reader's language about missing structure", async (
     writeFileSync(join(folder, "shop_main.sar"), translateText(FILES["shop_anadizin.sar"]!, "en").text);
     for (const uret of [false, true]) {
       const text = await s.text("iskelet", { dizin: folder, uret });
-      assert.match(text, /\+ directory +work/u);
+      assert.match(text, /\+ folder +work/u);
       assert.deepEqual(foreignWords(text.replaceAll(/\S*sarmal-mcp-two-\S*/gu, " "), "en", ALLOWED), []);
     }
   });
@@ -394,5 +409,75 @@ test("⑥ the rule of a type keeps the names of findings in a Turkish project", 
     const block = await s.text("siniflama", { tip: "Blok" });
     assert.match(block, /block-outside-phase/u);
     assert.doesNotMatch(block, /block-(?:outside|without)-faz/u);
+  });
+});
+
+// ── İkinci inceleme / second review ─────────────────────────────────────────
+test("⑦ etki and the summary of graf name every node in the language of its own file", async () => {
+  const folder = mixedWorkspace("impact");
+  // İki proje ayrı kodlar taşır; yoksa aynı kod tek düğüm sayılır. / The two projects need different ids, otherwise one node hides the other.
+  for (const file of ["shop_anadizin.sar", "work/plan/1_first.sar"]) { const path = join(folder, "tr", file); writeFileSync(path, readFileSync(path, "utf8").replaceAll(/\b(PRJ-SHOP|KRR-ONE|ADM-SHOP-A0[12])\b/gu, "$1-TR")); }
+  await withServer("en", { SARMAL_DIL: "en" }, async (s) => {
+    for (const [part, step] of [["tr", "Adım"], ["en", "Step"]] as const) {
+      const text = await s.text("etki", { dizin: folder, kod: part === "tr" ? "ADM-SHOP-A01-TR" : "ADM-SHOP-A01" });
+      for (const line of text.split("\n").filter((l) => l.includes(`${part}/work/plan`) && l.includes("ADM-"))) assert.ok(line.includes(`(${step} · `), line);
+    }
+    const summary = await s.text("graf", { dizin: folder });
+    assert.match(summary, /\[Karar\] · kilitli — tr\//u);
+    assert.match(summary, /\[Decision\] · locked — en\//u);
+  });
+});
+
+test("⑦ basla: the template follows the project of the session, the prose the reader", async () => {
+  await withServer("tr", { SARMAL_DIL: "en" }, async (s) => {
+    const own = await s.text("basla", { tur: "step" }), other = await s.text("basla", { tur: "step", lang: "en" });
+    const template = (text: string): string => /```sar\n([\s\S]*?)```/u.exec(text)![1]!;
+    assert.match(template(own), /Adım\(/u);
+    assert.doesNotMatch(template(own), /\bStep\(/u);
+    assert.match(own, /The files of this project use the Turkish words/u);
+    assert.match(template(other), /\bStep\(/u);
+    assert.match(other, /📋 TEMPLATE/u);
+  });
+});
+
+test("⑦ dogus: `lang` is the language of the files, the report speaks to the reader", async () => {
+  await withServer("en", { SARMAL_DIL: "en" }, async (s) => {
+    const target = join(root, "kafe"), text = await s.text("dogus", { hedef: target, tur: "project", ad: "Kafe", lang: "tr" });
+    assert.match(text, /🎁 NEW PROJECT/u);
+    assert.doesNotMatch(text, /DOĞUŞ PAKETİ|Kökün kapıları/u);
+    assert.ok(existsSync(join(target, "is", "plan")), "Türkçe klasörler / Turkish folders");
+  });
+});
+
+test("⑦ kavram: every concept has an English path, and both spellings find it", async () => {
+  const canon = JSON.parse(readFileSync(new URL("../../../ogreti/bilgi/tasarim_sozlugu/kayit.json", import.meta.url), "utf8")) as Record<string, unknown>;
+  const paths: string[] = [], walk = (node: Record<string, unknown>, at: string[]): void => {
+    for (const [key, value] of Object.entries(node)) {
+      if (key.startsWith("_") || value === null || typeof value !== "object") continue;
+      const inner = Object.values(value);
+      if (inner.some((x) => typeof x === "string") && !inner.some((x) => x !== null && typeof x === "object")) paths.push([...at, key].join("."));
+      else walk(value as Record<string, unknown>, [...at, key]);
+    }
+  };
+  walk(canon, []);
+  assert.ok(paths.length > 250);
+  for (const path of paths) {
+    const english = conceptPath(path, "en");
+    assert.match(english, /^[a-z]+(?:\.[a-z-]+)+$/u, path);
+    assert.equal(canonicalConceptPath(english), path);
+    assert.equal(canonicalConceptPath(path), path);
+  }
+  assert.equal(new Set(paths.map((path) => conceptPath(path, "en"))).size, paths.length);
+  await withServer("en", { SARMAL_DIL: "en" }, async (s) => {
+    for (const [word, path, counterpart] of [["menu", "frontend.component.menu", "MenuAnchor"], ["filter", "logic.filter", ".where()"], ["sort", "logic.sort", ".sort("], ["table", "frontend.layout.table", "Table"],
+      ["tabs", "frontend.component.tab-bar", "TabBar"], ["checkbox", "frontend.input.checkbox", "Checkbox"], ["button", "frontend.button.button", "ElevatedButton"], ["container", "frontend.layout.container", "<div>"],
+      ["hover", "frontend.interaction.hover", "MouseRegion"], ["süz", "logic.filter", ".where()"], ["frontend.component.menu", "frontend.component.menu", "MenuAnchor"]] as const) {
+      const text = await s.text("kavram", { kelime: word });
+      assert.ok(text.includes(`${path} → `) && text.includes(counterpart), `${word}: ${text}`);
+      if (word !== "süz") assert.doesNotMatch(text, /[çğıöşü]/u, word);
+    }
+    assert.match(await s.text("kavram", { kelime: "zzz" }), /^No entry for "zzz"\. Try a more general word/u);
+    assert.doesNotMatch(await s.text("kavram", { baglam: "Step.task" }), /mantik|koşul/u);
+    for (const kategori of ["__proto__", "constructor", "toString"]) assert.match(await s.text("kurallar", { kategori }), /Unknown kategori.*Valid: /u);
   });
 });

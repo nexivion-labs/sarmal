@@ -21,6 +21,7 @@ export function nearestSpelling(word: string, spellings: ReadonlyArray<readonly 
   const asked = folded(word);
   let best: string | undefined, distance = Math.max(1, Math.floor(asked.length / 3)) + 1;
   for (const [spelling, name] of spellings) {
+    if (Math.abs(spelling.length - asked.length) >= distance) continue;
     const now = uzaklik(asked, folded(spelling));
     if (now < distance && now < spelling.length - 1) { distance = now; best = name; }
   }

@@ -24,9 +24,11 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { conceptsNamed } from "./concept-names.ts";
 import { nameAsInFile } from "./message-names.ts";
 import { readerLanguage } from "./reader-language.ts";
-import { canonicalOf, wordFor, type Lang } from "./vocabulary.ts";
+import { VOCABULARY_DATA as DATA } from "./vocabulary-data.ts";
+import { canonicalOf, toLower, wordFor, type Lang } from "./vocabulary.ts";
 
 // Eklenti gömülü sözlüğü `dilSozlugunuBagla` ile bağladığı için bu yol o
 // çalışma zamanında hiç kurulmamalıdır. CLI/MCP disk yolunu yalnız ilk gerçek
@@ -288,16 +290,41 @@ export interface Ceviri {
   /** ① keyword i18n (Sarmal dili çok-dilli). */
   i18n?: { kanonik: string; tur: "widget" | "parametre"; diller: Record<string, string> };
   /** ② kavram → stack kodu. */
-  stack?: { kavram: string; hedefler: Record<string, string> };
+  stack?: { kavram: string; path?: string; hedefler: Record<string, string> };
   /** ③ TR↔EN tasarım kavramı. */
   terim?: { tr: string; en: string };
+  /** Dilin sözcükleri: tip, alan, anahtar sözcük ve kapalı değer. / Words of the language: types, fields, keywords and closed values. */
+  words: LanguageWord[];
   /** ④ Sarmal'ın kendi kavramı — tanım ve kanonik dayanak. */
   sarmal?: SarmalKavrami & { kavram: string };
 }
 
+/** Dilin bir sözcüğü; `fields` değerin kullanıldığı alanlardır. / A word of the language; `fields` are the fields that use the value. */
+export interface LanguageWord { role: "type" | "field" | "keyword" | "value"; tr: string; en: string; fields?: string[] }
+
+/** Sözcüğün dildeki bütün anlamları; büyük harf fark etmez. / Every meaning of a word in the language, in either spelling. */
+export function languageWords(word: string): LanguageWord[] {
+  const asked = [toLower(word, "tr"), toLower(word, "en")], hit = (name: string): boolean => asked.includes(toLower(name, "tr")) || asked.includes(toLower(name, "en"));
+  const found: LanguageWord[] = [];
+  for (const [role, table] of [["type", DATA.types], ["field", DATA.fields], ["keyword", DATA.keywords]] as const) for (const [tr, en] of Object.entries(table)) if (hit(tr) || hit(en)) found.push({ role, tr, en });
+  for (const [field, table] of Object.entries(DATA.values)) for (const [tr, en] of Object.entries(table)) if (hit(tr) || hit(en)) {
+    const same = found.find((one) => one.role === "value" && one.tr === tr && one.en === en);
+    if (same) same.fields!.push(field); else found.push({ role: "value", tr, en, fields: [field] });
+  }
+  // `Katman` tipi, `katman` alanı sorar; tam yazım varsa yalnız o gösterilir. / `Layer` asks for the type and `layer` for the field; an exact spelling wins.
+  const exact = found.filter((one) => one.tr === word || one.en === word);
+  return exact.length ? exact : found;
+}
+
+/** Sözcüğün türü okuyanın dilinde. / The kind of the word for the reader. */
+export function wordKind(word: LanguageWord, reader: Lang): string {
+  if (reader === "tr") return { type: "widget", field: "parametre", keyword: "anahtar sözcük", value: `değer · ${word.fields?.join(" · ")}` }[word.role];
+  return { type: "type", field: "field", keyword: "keyword", value: `value of ${word.fields?.map((field) => wordFor(field, "field", "en")).join(" · ")}` }[word.role];
+}
+
 /** Herhangi dildeki bir kelimeyi üç sözlükte arar; bulduğu her katmanı döndürür. */
 export function cevir(kelime: string): Ceviri {
-  const sonuc: Ceviri = { kelime, bulundu: false };
+  const words = languageWords(kelime), sonuc: Ceviri = { kelime, bulundu: words.length > 0, words };
   const alt = kelime.toLocaleLowerCase("tr");
 
   // ① keyword i18n — iki yönlü (TR kanonik ↔ diğer diller)
@@ -320,9 +347,9 @@ export function cevir(kelime: string): Ceviri {
   }
 
   // ② stack kodu (kavram küçük harf) — kapsayıcı → Container/<div>/ZStack
-  const st = stackSozlugu();
-  if (alt in st) {
-    sonuc.stack = { kavram: alt, hedefler: st[alt] };
+  const st = stackSozlugu(), path = conceptsNamed(kelime)[0], concept = Object.hasOwn(st, alt) ? alt : path?.split(".").at(-1);
+  if (concept !== undefined && Object.hasOwn(st, concept)) {
+    sonuc.stack = { kavram: concept, ...(path === undefined ? {} : { path }), hedefler: st[concept] };
     sonuc.bulundu = true;
   }
 

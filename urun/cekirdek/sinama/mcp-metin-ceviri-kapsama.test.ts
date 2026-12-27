@@ -33,10 +33,13 @@ function sunucuAraclari(dil: "tr" | "en") {
   return (JSON.parse(ham.trim()) as { result: { tools: ReturnType<typeof mcpAracSemalari> } }).result.tools;
 }
 
-test("CDL-A05 nöbeti: 18 araç/35 parametre eksiksiz çevrilir; kimlik ve şema sabit kalır; mutasyon yakalanır", () => {
-  // Tek dil kaynağı: yalnız SARMAL_DIL etkilidir; LANG ikinci kapı değildir.
+test("CDL-A05 nöbeti: 18 araç/36 parametre eksiksiz çevrilir; kimlik ve şema sabit kalır; mutasyon yakalanır", () => {
+  // SARMAL_DIL her zaman kazanır; hiçbir şey bilinmiyorsa sistemin dili konuşur. / SARMAL_DIL always wins; the system language speaks when nothing else is known.
   assert.equal(etkinCiktiDili({}), "tr");
-  assert.equal(etkinCiktiDili({ LANG: "en_US.UTF-8" }), "tr");
+  assert.equal(etkinCiktiDili({ LANG: "en_US.UTF-8" }), "en");
+  assert.equal(etkinCiktiDili({ LANG: "tr_TR.UTF-8" }), "tr");
+  for (const LANG of ["C", "C.UTF-8", "POSIX", ""]) assert.equal(etkinCiktiDili({ LANG }), "tr", LANG);
+  assert.equal(etkinCiktiDili({ LC_ALL: "de_DE.UTF-8", LANG: "tr_TR.UTF-8" }), "en", "LC_ALL kazanır / LC_ALL wins");
   assert.equal(etkinCiktiDili({ SARMAL_DIL: "en", LANG: "tr_TR.UTF-8" }), "en");
   assert.equal(etkinCiktiDili({ SARMAL_DIL: "bilinmeyen" }), "tr");
 
@@ -48,7 +51,7 @@ test("CDL-A05 nöbeti: 18 araç/35 parametre eksiksiz çevrilir; kimlik ve şema
       (toplam, arac) => toplam + Object.keys(arac.inputSchema.properties).length,
       0,
     ),
-    35,   // GOC-A10: dogus aracına tur ve proje parametreleri eklendi (32 → 34) · IKD-DIL-A06: dogus aracına lang (34 → 35)
+    36,   // GOC-A10: dogus aracına tur ve proje parametreleri eklendi (32 → 34) · IKD-DIL-A06: dogus aracına lang (34 → 35) · basla aracına lang (35 → 36)
   );
 
   const tr = mcpAracSemalari("tr", BAGLAM);
