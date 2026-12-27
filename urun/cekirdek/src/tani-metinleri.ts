@@ -1891,7 +1891,7 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
   },
   "tarif-eksik": {
     mesaj: (p) => `"${a(p, "ad")}" tipinin açıklaması yok — 'ne:' alanı boş; kodu yazacak AI bu kavramı anlayamaz.`,
-    oneri: () => 'Gövdeye ekle: ne: "bu kavram nedir, tek cümle".',
+    oneri: (p) => `Gövdeye ekle, parantezin içine değil. Örnek: \`Tip ${a(p, "ad")}( ) { ne: "bu kavram nedir, tek cümle" }\`.`,
   },
   "ad-biçimi": {
     mesaj: (p) => a(p, "kusur") === "parametre"
@@ -2474,8 +2474,8 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   // ── Fields, reminders, structure and references (35–67) ─────────────────
   "tarif-eksik": {
-    mesaj: (p) => `Tip "${a(p, "ad")}" has no description, so nobody knows what it stands for.`,
-    oneri: () => 'Add `ne: "<what it is, in one sentence>"`.',
+    mesaj: (p) => `Tip "${a(p, "ad")}" has no description in its body, so nobody knows what it stands for.`,
+    oneri: (p) => `Write it in the body, not in the parentheses. Example: \`Tip ${a(p, "ad")}( ) { ne: "<what it is, in one sentence>" }\`.`,
   },
   "ad-biçimi": {
     mesaj: (p) => a(p, "kusur") === "parametre"
@@ -2549,7 +2549,7 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   },
   "bilinmeyen-tip": {
     mesaj: (p) => `There is no type named "${a(p, "ad")}".`,
-    oneri: (p) => `${p["yakin"] ? `Did you mean "${a(p, "yakin")}"? ` : ""}The tool \`siniflama\` lists all types. You can also define your own: \`Tip ${a(p, "ad")}( … )\`.`,
+    oneri: (p) => `${p["yakin"] ? `Did you mean "${a(p, "yakin")}"? ` : ""}The tool \`siniflama\` lists all types. You can also define your own: \`Tip ${a(p, "ad")}( ) { ne: "<what it is, in one sentence>" }\`.`,
   },
   "derin-dal": {
     mesaj: () => "There are four or more AltKatman nodes inside each other here.",

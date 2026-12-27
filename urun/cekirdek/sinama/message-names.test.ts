@@ -259,7 +259,7 @@ test("a Turkish sentence about an English file keeps no Turkish name", () => {
     return `${found.mesaj} ${found.oneri ?? ""}`;
   };
   assert.match(tr("eksik-alan", { ad: "Döngü", kimlik: "L", secenekler: "durunca · turLimiti", enAzBiri: true }), /^"Loop" \(L\) en az bir yüz taşımalı: stopWhen · maxRounds\./u);
-  assert.match(tr("tarif-eksik", { ad: "X" }), /Gövdeye ekle: what: "bu kavram nedir/u);
+  assert.match(tr("tarif-eksik", { ad: "X" }), /Gövdeye ekle, parantezin içine değil\. Örnek: `Type X\( \) \{ what: "bu kavram nedir/u);
   assert.match(tr("bilinmeyen-tip", { ad: "Stp" }), /Kendi tipini tanımla: Type Stp\(/u);
   assert.match(tr("bilinmeyen-kapsam", { kod: "R", kapsam: "x", aileler: ["temel", "yuzey"] }), /joker \(global\) · aile adı \(örn\. surface · plan · agent\) · tip adı \(örn\. Theme\).*: foundation · surface\./u);
   assert.match(tr("durum-tutarsızlığı", { kod: "A", öncül: "B", öncülDurumu: "beklemede" }), /durumunu done yap, ya 'A' durumunu in-progress'e indir/u);
@@ -340,6 +340,16 @@ test("syntax: the check of a project quotes the word of the user too, on the com
       }
     }
   } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+test("advice: the example of a missing description removes the finding", () => {
+  for (const [source, ids] of [['Type Ticket( what: "a request of a customer" )', ["tarif-eksik"]], ['Ticket( id: TCK-1, what: "x" )', ["bilinmeyen-tip", "tarif-eksik"]], ['Tip Bilet( ne: "müşterinin isteği" )', ["tarif-eksik"]]] as const) for (const reader of ["en", "tr"] as const) {
+    const found = checked(source, reader).find((t) => t.kod === ids[0])!;
+    if (reader === "tr" && ids[0] === "bilinmeyen-tip") continue;   // Türkçe öneri yalnız biçimi gösterir / the Turkish advice shows only the form
+    const example = /`((?:Tip|Type) [^`]+)`/u.exec(found.oneri!)![1]!, after = checked(`${example}\n${ids.length > 1 ? source : ""}`, reader);
+    assert.deepEqual(after.filter((t) => (ids as readonly string[]).includes(t.kod)), [], `${found.oneri}`);
+  }
+  assert.equal(checked('Type Ticket( what: "x" )', "en")[0]!.oneri, 'Write it in the body, not in the parentheses. Example: `Type Ticket( ) { what: "<what it is, in one sentence>" }`.');
 });
 
 test("advice: no retired link, no status by hand, no root file by hand", () => {
