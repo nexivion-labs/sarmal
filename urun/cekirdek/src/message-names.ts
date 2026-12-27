@@ -109,16 +109,18 @@ const isUsers = (key: string, value: unknown): boolean => USER_KEYS.has(key)
 /** Kullanıcının sözleri işaretlenmiş bağlam; işaretlenecek söz yoksa tanımsız. / The context with the user's words marked; undefined without any. */
 export function markedContext<T extends Readonly<Record<string, unknown>>>(context: T): T | undefined {
   let found = false;
+  const wrap = (words: string): string => { found = true; return OPEN + words + CLOSE; };
   const mark = (value: unknown): unknown => {
     if (typeof value !== "string" || !KNOWN.test(value) || Object.hasOwn(DATA.types, value)) return value;   // adsız düğüm tipiyle anılır / a node without a name is called by its type
     const typed = /^(\p{L}+) (?=[\p{Lu}\d][\p{Lu}\d_-]*$)/u.exec(value);   // `Karar DEC-1`: tip ve kod / a type and a code
     if (typed && Object.hasOwn(DATA.types, typed[1]!)) return value;
     const listed = CODE_WITH_STATE.exec(value);
     if (listed) return `${listed[1]}${String(mark(listed[2]))}${listed[1]} (${listed[3]})`;
-    found = true;
-    return OPEN + value + CLOSE;
+    return wrap(value);
   };
-  const marked = Object.fromEntries(Object.entries(context).map(([key, value]) => [key, !isUsers(key, value) ? value : Array.isArray(value) ? value.map(mark) : mark(value)]));
+  // `Kod/` klasörü tip adı değildir. `kök` bir tiptir; `beklenen` de yanında `gerçek` yoksa öyledir. / The folder `Kod/` is no type. `kök` is one, and so is `beklenen` without `gerçek`.
+  const isFolder = (key: string): boolean => PATH_KEYS.has(key) && key !== "kök" && (key !== "beklenen" || Object.hasOwn(context, "gerçek"));
+  const marked = Object.fromEntries(Object.entries(context).map(([key, value]) => [key, !isUsers(key, value) ? value : isFolder(key) ? (KNOWN.test(String(value)) ? wrap(String(value)) : value) : Array.isArray(value) ? value.map(mark) : mark(value)]));
   return found ? marked as T : undefined;
 }
 

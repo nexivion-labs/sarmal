@@ -323,11 +323,19 @@ test("names: a word of the user stays, also when it looks like a Turkish name", 
     assert.ok(say(reader, "durunca-sözlüğü", { kimlik: "LOP-1", ham: word }).includes(`"${word}"`));
   }
   // Klasör adı da kullanıcınındır: `kod/` diskte öyle durur. / A folder name belongs to the user too: `kod/` is its name on the disk.
-  for (const reader of ["en", "tr"] as const) for (const folder of ["kod", "plan", "kod/apps"]) {
+  for (const reader of ["en", "tr"] as const) for (const folder of ["kod", "plan", "kod/apps", "Kod", "Karar", "Kural", "Proje", "Kod/apps"]) {
     const text = say(reader, "kayıp-yapı", { yol: folder });
     assert.ok(text.includes(`'${folder}'`), text);
     const moved = say(reader, "yer-uyuşmazlığı", { kod: "FIL-1", beklenen: folder, gerçek: "durum" });
     assert.ok(moved.includes("'durum'") && moved.split(`'${folder}'`).length === 3, moved);
+    const back = say(reader, "yer-uyuşmazlığı", { kod: "FIL-1", beklenen: "durum", gerçek: folder });
+    assert.ok(back.includes(`'${folder}'`) && back.includes("'durum'"), back);
+  }
+  // Beklenen tip ve kökün tipi ise dilindir. / An expected type and the type of the root belong to the language.
+  for (const reader of ["en", "tr"] as const) {
+    const said = (code: string, context: Parameters<typeof yeniTani>[1]): string => taniDilineCevir(yeniTani(code, context, {}), reader, "en").mesaj;
+    assert.match(said("kenar-tip-uyuşmazlığı", { kaynak: "STP-1", kenar: "bağımlı", hedef: "DEC-1", beklenen: "Karar" }), /Decision/u);
+    assert.match(said("kitaplıksız-kök", { kök: "Proje" }), /'Project'/u);
   }
   // Kodun yanındaki durum dilindir, kod kullanıcının. / The status next to a code belongs to the language, the code to the user.
   for (const reader of ["en", "tr"] as const) for (const code of ["STP-2", "red", "stp_a"]) {
