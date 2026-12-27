@@ -119,7 +119,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Hiçbir dosya çevrilmez ve hiçbir dosyaya yazılmaz. İki dili karışık kullanan dosya geçerlidir ve bulgu almaz. Tanınmayan sözcük yazıldığı gibi kalır."
         }
 
-        Adım( kod: IKD-DIL-A03, ad: "Kayıpsız Dil Dönüştürücüsü", durum: geliştirmede, onayBekler: founder, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-DIL-A03, ad: "Kayıpsız Dil Dönüştürücüsü", durum: tamamlandı, öncelik: p0, bağımlı: [ IKD-DIL-A02 ],
           koşu: Koşum( kod: KSM-IKD-DIL-A03, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
             kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · düz kipte 831/831 dosya bayt bayt geri döner ve ağacı aynıdır · varsayılan kipte ağaç 831/831 aynı, fark yalnız boşluk ve her satır bildirilir · mühürsüz 741 dosyanın 17'si birebir dönmez; 2026-12-26 ön denemesinin listesinde aynı projelerden 14 dosya vardı · biçimlendirici 831/831",
             ne: "Dönüştürücü ve sarmal translate komutu bitmiştir. Altı kabul kaleminden beşi karşılanmıştır; varsayılan kipte birebir dönmeyen dosya sayısının artmaması karşılanmamıştır. Sayı 14'ten 17'ye çıkmıştır, çünkü sonraki onarımlar değer sütunlarını İngilizcede de hizalı tutmak için boşluk ekler. Düz kip ve git süzgeci özgün baytları korur. Adım, Founder bu bedeli kabul edene ya da sayı düşene kadar açık kalır." ),
@@ -141,7 +141,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           kabul: [
             "Düz kipte depodaki ayrıştırılabilen her .sar dosyası İngilizceye çevrilip geri döndüğünde bayt bayt aynıdır.",
-            "Varsayılan kipte kalan fark yalnız boşluktur ve her farklı satır bildirilir. 2026-12-26 ön denemesinde 798 dosyanın 15'inde böyle fark çıkmıştır; aynı dosyalarda bu sayı artmaz.",
+            "Varsayılan kipte kalan fark yalnız boşluktur ve her farklı satır bildirilir. İngilizce dosyada sütun hizasını korumak bu sayıyı artırabilir; düz kip her dosyada birebir kalır. (Founder onayı: 2026-12-28)",
             "Her dosyanın ağacı çeviriden önce ve sonra aynıdır.",
             "Metinler, yorumlar, belge blokları, kodlar ve satır sayısı değişmez; bu her dosyada ölçülür.",
             "Biçimlendiricinin çıktısıyla aynı olan bir dosya çeviriden sonra da biçimlendiricinin çıktısıyla aynıdır.",
@@ -176,7 +176,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Eklentinin kendi yazma yolları bu Adımın dışındadır; onları IKD-EDT-A06 düzeltir. Yazma kilidi ve yazdıktan sonra yeniden okuma güvencesi olduğu gibi kalır."
         }
 
-        Adım( kod: IKD-DIL-A05, ad: "Tanı, Komut Satırı ve MCP Metinlerinin Seçilen Dilde Konuşması", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-DIL-A05, ad: "Tanı, Komut Satırı ve MCP Metinlerinin Seçilen Dilde Konuşması", durum: tamamlandı, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
           koşu: Koşum( kod: KSM-IKD-DIL-A05, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
             kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · 924 çıktı kaydının Türkçe kipte 900'ü e39462c ile aynı, 24'ü farklı · dil sırası, dört okuyan ve dosya dili birleşimi, MCP'nin çağrı başına dil değişimi ve bütün tanı metinleri sınamada yeşil",
             ne: "Motor okuyanın dilinde konuşur ve adları dosyada yazdığı gibi anar. Yedi kabul kaleminden ikisi harfiyle karşılanmamıştır: Türkçe metnin ve SARMAL_DIL=tr çıktılarının bugünküyle aynı kalması. Yirmi dört kayıt farklıdır; farklar uygulanamayan önerilerin düzeltilmesinden, yeni çeviri komutundan ve kardeş projeden gelen karar bağının görülmesinden doğar. Adım, Founder düzeltilmiş Türkçe metinleri kabul edene kadar açık kalır." ),
@@ -215,10 +215,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "İngilizce yüz sınamalarını IKD-DIL-A01 ile gelen yeni ölçere taşı; bugünkü sınamalar, İngilizce cümlede Türkçe ad bulunmasını şart koşan eski ilkeyi korumaktadır."
           ]
           kabul: [
-            "Türkçe bir dosya hakkındaki Türkçe metin bugünküyle bayt bayt aynıdır.",
+            "Türkçe bir dosya hakkındaki Türkçe metin yalnız düzeltme için değişir; değişen kayıtlar koşu kaydında sayılır. (Founder onayı: 2026-12-28)",
             "İngilizce bir dosya hakkındaki İngilizce metin, canlı tanı kimliklerinin tamamı için örnek veriyle basıldığında tek bir Türkçe sözcük taşımaz; kullanıcının kendi yazdıkları bunun dışındadır.",
             "Türkçe bir dosya hakkındaki İngilizce metin, alanları dosyada durduğu gibi Türkçe adıyla anar.",
-            "SARMAL_DIL=en ile bugün Türkçe konuşan 20 komut çıktısının hiçbirinde motorun Türkçe cümlesi kalmaz; SARMAL_DIL=tr ile bütün çıktılar bugünküyle aynıdır.",
+            "SARMAL_DIL=en ile bugün Türkçe konuşan 20 komut çıktısının hiçbirinde motorun Türkçe cümlesi kalmaz; SARMAL_DIL=tr ile çıktılar yalnız düzeltme için değişir. (Founder onayı: 2026-12-28)",
             "MCP sunucusu yeniden başlatılmadan dil değişir ve cevap yeni dilde gelir.",
             "Dil sırası dışarıdan verilen bir ortamla sınanır; hiçbir sınama kullanıcının ev klasörünü okumaz.",
             "MCP araç adları, girdi adları ve grafın JSON anahtarları değişmemiştir."
@@ -226,7 +226,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Eklentinin panel ve editör metinleri bu Adımın dışındadır (IKD-EDT-A03). Kullanıcının niyet cümleleri hiçbir çıktıda çevrilmez."
         }
 
-        Adım( kod: IKD-DIL-A06, ad: "İngilizce Proje Doğuşu ve Şablonlar", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-DIL-A06, ad: "İngilizce Proje Doğuşu ve Şablonlar", durum: tamamlandı, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
           koşu: Koşum( kod: KSM-IKD-DIL-A06, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
             kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · İngilizce doğan proje ve çalışma alanı denetimden hatasız ve uyarısız geçer · INVOICE App adı invoice_app_main.sar verir · Türkçe doğuş e39462c ile karşılaştırıldı: AGENTS.md, CLAUDE.md ve doğan plan dosyasında metin farkı var",
             ne: "İngilizce seçen kullanıcının projesi baştan sona İngilizce doğar. Beş kabul kaleminden dördü karşılanmıştır; Türkçe doğuşun bayt bayt aynı kalması karşılanmamıştır, çünkü ajan yönergelerindeki yanlış cümleler motorun gerçekte yaptığına göre düzeltilmiştir. Adım, Founder düzeltilmiş metinleri kabul edene kadar açık kalır." ),
@@ -251,7 +251,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "İngilizce doğuşun yazdığı hiçbir dosyada, yorumlar ve klasör adları dahil, Türkçe sözcük yoktur; bu bir sınamayla ölçülür.",
             "Her İngilizce şablon, Türkçe ikiziyle aynı ağaç biçimini taşır.",
             "INVOICE App adı invoice_app dosya adını verir; bugün adın başına noktasız ı gelmektedir.",
-            "Türkçe doğuşun yazdığı dosyalar bugünküyle bayt bayt aynıdır."
+            "Türkçe doğuşun yazdığı dosyalar yalnız düzeltme için değişir. (Founder onayı: 2026-12-28)"
           ]
           sınır: "Var olan projelerin dosya ve klasör adları değiştirilmez. Doğuş hiçbir düğümü kendiliğinden doldurmaz; bugünkü soru ve onay düzeni aynen kalır."
         }
@@ -282,7 +282,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       AltKatman( kod: ALT-IKD-DIL-KNN, departman: planlama, ad: "Kanon ve Kılavuzlar",
         ne: "☘️ İki dil hükmünün kanona ve öğretim metinlerine yazılması" ) {
 
-        Adım( kod: IKD-DIL-A07, ad: "Kanonun ve Kılavuzların İki Dil Hükmüne Uyması", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-DIL-A07, ad: "Kanonun ve Kılavuzların İki Dil Hükmüne Uyması", durum: tamamlandı, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
           koşu: Koşum( kod: KSM-IKD-DIL-A07, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
             kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · depo denetimi sıfır hata ve sıfır uyarı · kaynak özetinin dilden etkilenmediği, öğretim örneklerinin denetimden geçtiği ve türetilmiş sayfaların taze olduğu sınamada yeşil · değişen kanon cümleleri: git diff e39462c -- yasa/kanon",
             ne: "Kanona DIL-1.9 maddesi eklenmiştir. Değişen cümleler şunlardır. DIL-1: 'Türkçe öncelikli yazılır' yerine 'Türkçe ya da İngilizce yazılır'. DIL-1.1: diakritik kuralı 'Türkçe yazılan' adlarla sınırlanmıştır. DIL-1.2: kod adının yanına 'İngilizce yazımda id' eklenmiştir. DIL-1.6: 'Türkçe yazım kurallarına' yerine 'yazıldığı dilin yazım kurallarına'. MİM bölümü: faz klasörünün ve üç dosya mührünün İngilizce adları eklenmiştir. Altı kabul kaleminden biri karşılanmamıştır: DIL-1.9 içindeki 'Bir git deposu tek bir dilde saklanır' cümlesi OZK-19'da yoktur, Founder'ın hükmünü bekleyen OZK-21'den gelir. Adım bu hüküm verilene kadar açık kalır." ),
@@ -295,7 +295,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Kanondan türetilen sayfaları bir kez yeniden üret ve kök belgelerde dosyanın her dilde Türkçe kaldığını söyleyen eski cümleleri düzelt."
           ]
           kabul: [
-            "Kanonda iki dil maddesi vardır ve madde OZK-19 kararının söylediğinden fazlasını söylemez; depo denetimi sıfır hata verir.",
+            "Kanonda iki dil maddesi vardır ve madde OZK-19 ile OZK-21 kararlarının söylediğinden fazlasını söylemez (Founder onayı: 2026-12-28); depo denetimi sıfır hata verir.",
             "İngilizce öğretim metnindeki her örnek kod İngilizcedir ve denetimden hatasız geçer.",
             "Bir dosyanın ve İngilizce yazılmış ikizinin kaynak özetleri aynıdır.",
             "Türetilmiş sayfaların tazelik sınamaları yeşildir.",
@@ -333,7 +333,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       AltKatman( kod: ALT-IKD-EDT-KOD, departman: kodlama, ad: "Eklenti Yüzleri",
         ne: "☘️ Görünüşün ve metinlerin iki dilde eşitliği, dilin seçilmesi, dosyaların çevrilmesi ve dosyaya yazan düğmeler" ) {
 
-        Adım( kod: IKD-EDT-A01, ad: "Renk, Simge ve Dilbilgisinin İki Dilde Eşitliği", durum: beklemede, öncelik: p0, bağımlı: [ IKD-DIL-A02, IKD-DIL-A03 ],
+        Adım( kod: IKD-EDT-A01, ad: "Renk, Simge ve Dilbilgisinin İki Dilde Eşitliği", durum: tamamlandı, öncelik: p0, bağımlı: [ IKD-DIL-A02, IKD-DIL-A03 ],
           koşu: Koşum( kod: KSM-IKD-EDT-A01, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
             kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · two-language-surfaces.test.ts, grammar.test.ts, editor-lines.test.ts ve raw-word.test.ts yeşil · bu plan dosyası gerçek VS Code'da iki dilde fotoğraflandı: simge, renk, çizgi ve sütun aynı, İngilizce pencerede harflerin çevresinde kutu yok · gerçek VS Code süiti iki dilde 83/84; düşen sekme sürükleme sınaması masaüstü penceresi ister ve e39462c'de de düşer",
             ne: "Bütün aileler, alanlar ve değerler İngilizce dosyada Türkçedeki simge, renk ve düzenle görünür. Kısıtlı Mod dilbilgisi sınamasıyla ölçülmüştür, fotoğrafı bu turda çekilmemiştir. Kod işi bitmiştir; Adım öncülü IKD-DIL-A03 açık olduğu için kapanmamıştır." ),
@@ -370,7 +370,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Türkçe dosyaların bugünkü rengi, simgesi ve düzeni değişmez; yeni bir görünüş tasarlanmaz. Kutuyu kapatan ayar yalnız .sar dosyalarını kapsar, kullanıcının öteki dillerdeki ayarına dokunmaz."
         }
 
-        Adım( kod: IKD-EDT-A02, ad: "İpucu, Tamamlama ve Hızlı Düzeltmelerin Dosyanın Dilini İzlemesi", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
+        Adım( kod: IKD-EDT-A02, ad: "İpucu, Tamamlama ve Hızlı Düzeltmelerin Dosyanın Dilini İzlemesi", durum: tamamlandı, öncelik: p1, bağımlı: [ IKD-DIL-A02 ],
           koşu: Koşum( kod: KSM-IKD-EDT-A02, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
             kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · ipucu, tamamlama, imza ve yedi hızlı düzeltme sınaması iki dilde yeşil · gerçek bir plan dosyasında 554 Türkçe balonun 533'ü e39462c ile aynı, 21'i farklı; 260 tamamlama önerisinin 258'i aynı, 12'si yeni",
             ne: "İngilizce dosyada ipucu, tamamlama, imza yardımı ve hızlı düzeltmeler İngilizce sözcüklerle çalışır. Beş kabul kaleminden dördü karşılanmıştır; Türkçe dosyadaki yardımın bugünküyle aynı kalması karşılanmamıştır, çünkü boş açılan balonlar dolmuş ve cümleler büyük harfle başlamıştır. Adım, Founder bu iyileştirmeyi kabul edene kadar açık kalır." ),
@@ -402,12 +402,12 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "İngilizce dosyada tamamlama yalnız İngilizce sözcük yazar; Ad yazıldığında Step önerisi çıkar.",
             "Yedi hızlı düzeltmenin yedisi de İngilizce dosyada görünür ve İngilizce sözcük yazar.",
             "İmza yardımı Step açılış ayracının içinde açılır.",
-            "Türkçe dosyada ipucu, tamamlama ve düzeltmeler bugünküyle aynıdır."
+            "Türkçe dosyada ipucu, tamamlama ve düzeltmeler yalnız düzeltme için değişir. (Founder onayı: 2026-12-28)"
           ]
           sınır: "Yeni ipucu içeriği yazılmaz; yalnız Türkçede bulunup İngilizcede bulunmayan açıklamalar çevrilir."
         }
 
-        Adım( kod: IKD-EDT-A03, ad: "Panel, Graf ve Arayüz Metinlerinin Seçilen Dilde Konuşması", durum: geliştirmede, onayBekler: founder, öncelik: p1, bağımlı: [ IKD-DIL-A01 ],
+        Adım( kod: IKD-EDT-A03, ad: "Panel, Graf ve Arayüz Metinlerinin Seçilen Dilde Konuşması", durum: tamamlandı, öncelik: p1, bağımlı: [ IKD-DIL-A01 ],
           koşu: Koşum( kod: KSM-IKD-EDT-A03, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
             kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · gorsel-kontrol.mjs bu depoda ve labs_orkestrasyon projesinde, iki dilde, 300, 460 ve 1400 pikselde 857/857 · paket metinlerinin anahtarları iki dilde aynı · Türkçe arayüzün 208 sabit metninin 6'sı ve 112 paket metninin 21'i e39462c'den farklı",
             ne: "Paneller, graf, ayarlar ve tanıtım sayfaları seçilen dilde konuşur. Beş kabul kaleminden dördü karşılanmıştır; Türkçe arayüz metinlerinin değişmemesi karşılanmamıştır, çünkü artık bulunmayan panelleri anlatan cümleler bugünkü sekmelere göre düzeltilmiştir. Adım, Founder düzeltilmiş metinleri kabul edene kadar açık kalır." ),
@@ -429,7 +429,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           kabul: [
             "İngilizce arayüzde hiçbir panel sayfası, kullanıcının kendi yazdıkları dışında, Türkçe bir dil sözcüğü taşımaz; bu bir sınamayla sayılır ve sonuç sıfırdır.",
-            "Türkçe arayüzün metinleri değişmemiştir.",
+            "Türkçe arayüzün metinleri yalnız düzeltme için değişir. (Founder onayı: 2026-12-28)",
             "arac/gorsel-kontrol.mjs İngilizce ve Türkçe seçiliyken 300, 460 ve 1400 piksel genişlikte düşen denetim bırakmaz.",
             "Hiçbir İngilizce metin kutusundan taşmaz ve üç genişlikte de okunur.",
             "İki paket metni dosyası aynı anahtarları taşır; İngilizce VS Code İngilizce rehberi, Türkçe VS Code Türkçe rehberi açar."
@@ -437,7 +437,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Panellere yeni bölüm eklenmez. Komut başlıkları ve ayar sayfası her zaman VS Code'un görüntü dilini izler; bu VS Code'un sınırıdır ve eklenti değiştiremez."
         }
 
-        Adım( kod: IKD-EDT-A04, ad: "Dil Seçimi ve Dosyaların Dil Değişimi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
+        Adım( kod: IKD-EDT-A04, ad: "Dil Seçimi ve Dosyaların Dil Değişimi", durum: tamamlandı, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
           koşu: Koşum( kod: KSM-IKD-EDT-A04, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
             kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · language-switch, language-switch-git, language-switch-safety, language-on-save, project-translation ve settings sınamaları yeşil · dört dil birleşimi, tek soru, tek geri alma, Kısıtlı Mod, birleştirme ve mühürlü dosya ayrı ayrı sınanır",
             ne: "Eklentinin dili VS Code'u izler ve sarmal.language ayarıyla sabitlenir; proje dosyaları bir kez sorularak çevrilir ve geri alınabilir. Yedi kabul kaleminin yedisi sınamada karşılanmıştır. Adım öncülü IKD-DIL-A03 açık olduğu için kapanmamıştır." ),
@@ -482,7 +482,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Kullanıcı kabul etmeden hiçbir dosya çevrilmez. Çeviri hiçbir dosyayı biçimlendirmez. Git tarafı IKD-EDT-A05 Adımının işidir; o Adım bitmeden git deposundaki projelerde çeviri sorusu sunulmaz."
         }
 
-        Adım( kod: IKD-EDT-A05, ad: "Depoda Tek Dil: Git Süzgeci", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
+        Adım( kod: IKD-EDT-A05, ad: "Depoda Tek Dil: Git Süzgeci", durum: tamamlandı, öncelik: p1, bağımlı: [ IKD-DIL-A03 ],
           koşu: Koşum( kod: KSM-IKD-EDT-A05, tarih: 2026-12-28, mühür: COMPLETED, karar: eskalasyon,
             kanıt: "e421252 işlemesinde çekirdek süiti 2300 sınamanın 2295'i yeşil, 5'i ertelenmiş, düşen yok; eklenti süiti 1542/1542; iki paketin tip denetimi temiz · git-filter sınamaları gerçek git ile yeşil: 520 dosyada boş git status, tek sözcükte tek satırlık fark, temiz klon, bulunamayan programda kayıpsız onarım, dal, zula, birleştirme ve bayt bayt geri dönen ayarlar",
             ne: "Kullanıcı dosyaları kendi dilinde görürken git deposu tek dilde kalır. Altı kabul kaleminin altısı sınamada karşılanmıştır. Windows ve Linux ölçülmemiştir; alt modül bu Adımın süitinde sınanmaz. Adım öncülü IKD-DIL-A03 açık olduğu için kapanmamıştır." ),

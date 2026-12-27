@@ -53,17 +53,14 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-28", oturum: 127,
                          FOTO-HASADI-TEK-SAYFADA-FOUNDER-DEGERLENDIRMESINE-SUNULACAK ] ) {
   özet: """
         🧭 BUGÜN NEREDEYİZ (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak
-        paketlenmiştir. İki Dil Mevsiminin beş Adımı kapanmıştır: ortak sözlük (IKD-DIL-A01), ayrıştırıcı
-        (IKD-DIL-A02), yazan araçlar (IKD-DIL-A04), kardeş projenin karar bağı (IKD-DIL-A08) ve editörden yazan
-        düğmeler (IKD-EDT-A06).
+        paketlenmiştir. Founder sürümü 2026-12-28 gecesi kendi penceresinde denemiştir: dil değişimi, dosyaların
+        İngilizceye çevrilmesi, geri alınması ve git'in temiz kalması görülmüştür. İki Dil Mevsiminin on dört Adımı
+        kapanmıştır: IKD-DIL-A01 ile IKD-DIL-A08 arasındaki sekiz motor Adımı ve IKD-EDT-A01 ile IKD-EDT-A06
+        arasındaki altı editör Adımı.
 
-        FOUNDER'IN HÜKMÜNÜ BEKLEYENLER. Altı Adımın kodu bitmiştir, fakat kabul ölçütlerinin birer ikişer cümlesi
-        harfiyle karşılanmamıştır. IKD-DIL-A05, IKD-DIL-A06, IKD-EDT-A02 ve IKD-EDT-A03 Türkçe metinlerin bugünküyle
-        aynı kalmasını ister; yanlış ya da boş olan bazı Türkçe metinler düzeltildiği için aynı değildir.
-        IKD-DIL-A03, birebir dönmeyen dosya sayısının artmamasını ister; sütunlar İngilizcede de hizalı kalsın diye
-        sayı 14'ten 17'ye çıkmıştır ve yalnız boşluk farklıdır. IKD-DIL-A07, kanona yazılan "Bir git deposu tek bir
-        dilde saklanır" cümlesinin onayını bekler. Founder kabul ederse altısı kapanır; IKD-EDT-A01, IKD-EDT-A04 ve
-        IKD-EDT-A05 de o zaman kapanabilir, çünkü yalnız IKD-DIL-A03 Adımını beklerler.
+        FOUNDER'IN 2026-12-28 HÜKMÜ. IKD-DIL-A03, IKD-DIL-A05, IKD-DIL-A06, IKD-DIL-A07, IKD-EDT-A02 ve IKD-EDT-A03
+        Adımlarının "Türkçe hiç değişmez" ölçütü "Türkçe yalnız düzeltme için değişir" olarak güncellenmiş ve altısı
+        kapanmıştır. Kanondaki "Bir git deposu tek bir dilde saklanır" cümlesi bu hükümle kabul edilmiştir.
 
         AÇIK KALAN İŞ. IKD-KBL-A01: çalışma ağacı İngilizceyken deponun süitinde 38 sınama düşer; sınamalar iki dili
         okuyacak biçimde düzeltilmelidir. PNL-A30: panel denetimi iki dilde 857/857 geçer, fakat her ekranın iki
