@@ -22,6 +22,7 @@ export interface SwitchTexts {
   detailNoGit: string;
   /** Depo var ama dosyaları saklamıyor. / There is a repository, but it does not store the files. */
   detailNotStored: string;
+  /** Üç düğme birlikte 450 noktalık bildirime sığar; uzayan düğmeyi VS Code keser. / The three buttons fit together into a notification of 450 pixels; VS Code cuts a longer one. */
   translate: string;
   translateAll(projects: number): string;
   keep: string;
@@ -122,8 +123,8 @@ const en: SwitchTexts = {
   detailNoGit: "This folder is not in a Git repository, so the files themselves change. Sarmal keeps a copy of the originals for 30 days.",
   detailNotStored: "Git does not store these files, so the files themselves change. Sarmal keeps a copy of the originals for 30 days.",
   translate: "Translate this project",
-  translateAll: (m) => `Translate all ${m} projects`,
-  keep: "Keep them in Turkish",
+  translateAll: (m) => `All ${m} projects`,
+  keep: "Keep Turkish",
   progress: (i, n) => `Sarmal: translating ${i} of ${n} files`,
   result: (n) => `The Sarmal words in ${n} file${n === 1 ? "" : "s"} are now English. Your sentences, comments and names stay as you wrote them.`,
   leftOut: (k, stays, reasons) => {

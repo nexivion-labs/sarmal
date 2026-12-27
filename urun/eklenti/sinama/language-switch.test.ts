@@ -142,7 +142,7 @@ test("one question per project: the exact texts, both kinds of folder, and the a
   assert.equal(shown.length, 1);
   assert.deepEqual(shown[0], {
     text: `Show the Sarmal files of "p" in English? 2 .sar files are written in Turkish. Sarmal will rewrite only its own words, for example Adım becomes Step and sınır becomes boundary. Your sentences, ids, comments and layout stay the same. You can switch back at any time. This folder is not in a Git repository, so the files themselves change. Sarmal keeps a copy of the originals for 30 days.`,
-    modal: false, detail: undefined, buttons: ["Translate this project", "Keep them in Turkish"],
+    modal: false, detail: undefined, buttons: ["Translate this project", "Keep Turkish"],
   });
   assert.equal(read(root, "is/plan.sar"), PLAN);
   assert.deepEqual([status.visible, status.text], [true, "Turkish files"]);
@@ -194,12 +194,17 @@ test("no question when the files already are in the language, for a sealed file,
 test("several projects: one button translates all of them", async () => {
   const roots = [project(FILES), project({ ...FILES, "p_anadizin.sar": ROOT }), project({ "q_main.sar": english(ROOT) })], s = openWindow(...roots);
   openDocument(join(roots[0]!, "is/plan.sar"), { show: true });
-  answers.push("Translate all 2 projects");
+  answers.push("All 2 projects");
   await s.look(true);
   await settle();
-  assert.deepEqual(shown[0]?.buttons, [EN.translate, "Translate all 2 projects", EN.keep]);
+  assert.deepEqual(shown[0]?.buttons, [EN.translate, "All 2 projects", EN.keep]);
   for (const root of roots.slice(0, 2)) assert.equal(read(root, "is/plan.sar"), english(PLAN));
   assert.equal(shown[1]?.text, "The Sarmal words in 4 files are now English. Your sentences, comments and names stay as you wrote them.");
+});
+
+test("the three buttons fit together into the notification, also with a two-digit number of projects", () => {
+  // Ölçü: 59 harflik Türkçe üçlü tam sığar, 67 harflik İngilizce üçlü kesilmişti. / Measured: the Turkish three with 59 letters fit, English ones with 67 were cut.
+  for (const t of [EN, TR]) assert.ok([t.translate, t.translateAll(12), t.keep].join("").length <= 60, [t.translate, t.translateAll(12), t.keep].join(" | "));
 });
 
 // ── DOSYALAR / FILES ─────────────────────────────────────────────────────────
