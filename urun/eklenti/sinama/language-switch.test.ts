@@ -198,7 +198,7 @@ test("several projects: one button translates all of them", async () => {
   await settle();
   assert.deepEqual(shown[0]?.buttons, [EN.translate, "Translate all 2 projects", EN.keep]);
   for (const root of roots.slice(0, 2)) assert.equal(read(root, "is/plan.sar"), english(PLAN));
-  assert.equal(shown[1]?.text, "4 files are now in English.");
+  assert.equal(shown[1]?.text, "The Sarmal words in 4 files are now English. Your sentences, comments and names stay as you wrote them.");
 });
 
 // ── DOSYALAR / FILES ─────────────────────────────────────────────────────────
@@ -223,7 +223,7 @@ test("an unsaved file is translated in the editor and stays unsaved; one undo re
   assert.equal(doc.undoStack.length, 1);
   assert.deepEqual(editor.selection, word(english(typed), "pending"));
   assert.equal(editor.gosterilenAraliklar.length, 0, "nothing scrolls the editor");
-  assert.equal(shown[1]?.text, "2 files are now in English. 1 open file was translated in the editor and still has unsaved changes.");
+  assert.equal(shown[1]?.text, "The Sarmal words in 2 files are now English. Your sentences, comments and names stay as you wrote them. 1 open file was translated in the editor and still has unsaved changes.");
   doc.undo();
   assert.equal(doc.getText(), typed);
 });
@@ -261,7 +261,7 @@ test("Undo returns every byte, and the project stays as it was", async () => {
   await settle();
   assert.equal(doc.getText(), PLAN);
   for (const [name, text] of Object.entries(FILES)) assert.equal(read(root, name), text, name);
-  assert.equal(shown.at(-1)?.text, "2 files are in Turkish again.");
+  assert.equal(shown.at(-1)?.text, "The Sarmal words in 2 files are Turkish again.");
   await openWindow(root).start();
   assert.equal(read(root, "is/plan.sar"), PLAN);
 });
@@ -288,7 +288,7 @@ test("a file that fails the way-back check is not touched and is listed; so are 
   assert.equal(read(root, "is/mixed.sar"), mixed);
   assert.equal(read(root, "is/broken.sar"), BROKEN);
   assert.ok(readFileSync(join(root, "is/latin.sar")).equals(latin));
-  assert.equal(shown[1]!.text, `2 files are now in English. ${EN.leftOut(3, "tr", ["syntax", "encoding", "lossy"])}`);
+  assert.equal(shown[1]!.text, `The Sarmal words in 2 files are now English. Your sentences, comments and names stay as you wrote them. ${EN.leftOut(3, "tr", ["syntax", "encoding", "lossy"])}`);
   assert.deepEqual(picked.slice(0, 3).map((p) => [p.label, p.detail]), [
     ["broken.sar", "left in Turkish: the file has a syntax error"],
     ["latin.sar", "left as it is: the file is not UTF-8"],
@@ -337,7 +337,7 @@ test("a refused edit leaves the open file as it is", async () => {
   await settle();
   assert.equal(doc.getText(), PLAN);
   assert.equal(read(root, "is/plan.sar"), PLAN);
-  assert.match(shown[1]!.text, /^1 file is now in English\. 1 file was left in Turkish/u);
+  assert.match(shown[1]!.text, /^The Sarmal words in 1 file are now English\. Your sentences, comments and names stay as you wrote them\. 1 file was left in Turkish/u);
 });
 
 test("a run that was cut in the middle is finished at the next start", async () => {
@@ -376,7 +376,7 @@ test("a project that agreed follows the language without a question, shows the r
   configurationChanged.fire({});
   await s.languageChanged();
   assert.equal(shown.length, 1);
-  assert.match(shown[0]!.text, /^\d dosya artık Türkçe\.$/u);
+  assert.match(shown[0]!.text, /^\d dosyadaki Sarmal sözcükleri artık Türkçe\. Cümleleriniz, yorumlarınız ve adlarınız yazdığınız gibi kaldı\.$/u);
   assert.deepEqual(shown[0]!.buttons, [TR.undo, TR.showFiles]);
   assert.equal(read(root, "is/plan.sar"), PLAN);
   assert.equal(read(root, "is/ragged.sar"), RAGGED);
@@ -507,7 +507,7 @@ test("a linked working tree shares the answer and is translated on its own", asy
   closeEditors();
   s = openWindow(second);
   await s.start();
-  assert.equal(shown[0]?.text, "2 files are now in English.");
+  assert.equal(shown[0]?.text, "The Sarmal words in 2 files are now English. Your sentences, comments and names stay as you wrote them.");
   assert.equal(read(second, "is/plan.sar"), english(PLAN));
 });
 

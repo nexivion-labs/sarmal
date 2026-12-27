@@ -125,7 +125,7 @@ const en: SwitchTexts = {
   translateAll: (m) => `Translate all ${m} projects`,
   keep: "Keep them in Turkish",
   progress: (i, n) => `Sarmal: translating ${i} of ${n} files`,
-  result: (n) => `${n} file${n === 1 ? " is" : "s are"} now in English.`,
+  result: (n) => `The Sarmal words in ${n} file${n === 1 ? "" : "s"} are now English. Your sentences, comments and names stay as you wrote them.`,
   leftOut: (k, stays, reasons) => {
     const [reason, ...more] = reasons, left = `${k} file${k === 1 ? " was" : "s were"} left in ${ENGLISH[stays]}`;
     return reason === undefined || more.length > 0 ? `${left}. “Show the files” tells why.` : [`${left} because ${EN_WHY[reason](k === 1)}.`, EN_NEXT[reason]?.(k === 1)].filter(Boolean).join(" ");
@@ -134,7 +134,7 @@ const en: SwitchTexts = {
   indexBusy: "Git is busy and still lists these files as changed; Sarmal corrects that as soon as Git is free.",
   unfinished: (trouble) => EN_UNFINISHED[trouble] ?? "The translation is not finished yet. Sarmal tries again by itself; “Show details” tells what went wrong.",
   undo: "Undo",
-  undone: (n) => `${n} file${n === 1 ? " is" : "s are"} in Turkish again.`,
+  undone: (n) => `The Sarmal words in ${n} file${n === 1 ? "" : "s"} are Turkish again.`,
   showFiles: "Show the files",
   filesTitle: "Sarmal files",
   leftReason: (reason, stays) => ({
@@ -167,7 +167,7 @@ const en: SwitchTexts = {
   stopTranslating: "Stop translating",
   statusBar: "Turkish files",
   statusBarTip: (project) => `The Sarmal files of "${project}" are written in Turkish. Click to show them in English.`,
-  already: (project) => `The Sarmal files of "${project}" are already in English.`,
+  already: (project) => `The Sarmal words in "${project}" are already English.`,
   asStored: (project, k) => `The Sarmal files of "${project}" are as Git stores them; ${k} of them ${k === 1 ? "is" : "are"} in Turkish and ${k === 1 ? "stays" : "stay"} so.`,
   stopped: (project) => `Sarmal no longer translates the files of "${project}".`,
   notFollowing: (project) => `Sarmal does not translate the files of "${project}".`,
@@ -223,7 +223,7 @@ const tr: SwitchTexts = {
   translateAll: (m) => `${m} projenin tamamını çevir`,
   keep: "İngilizce kalsın",
   progress: (i, n) => `Sarmal: ${n} dosyadan ${i}. dosya çevriliyor`,
-  result: (n) => `${n} dosya artık Türkçe.`,
+  result: (n) => `${n} dosyadaki Sarmal sözcükleri artık Türkçe. Cümleleriniz, yorumlarınız ve adlarınız yazdığınız gibi kaldı.`,
   leftOut: (k, stays, reasons) => {
     const [reason, ...more] = reasons;
     return reason === undefined || more.length > 0 ? `${k} dosya ${TURKISH[stays]} kaldı. Nedenlerini “Dosyaları göster” söyler.` : [`${k} dosya ${TR_WHY[reason]} ${TURKISH[stays]} kaldı.`, TR_NEXT[reason]?.(k === 1)].filter(Boolean).join(" ");
@@ -232,7 +232,7 @@ const tr: SwitchTexts = {
   indexBusy: "Git şu anda meşgul ve bu dosyaları değişmiş gösteriyor; boşalınca Sarmal bunu düzeltir.",
   unfinished: (trouble) => TR_UNFINISHED[trouble] ?? "Çeviri henüz tamamlanmadı. Sarmal kendiliğinden yeniden dener; neyin ters gittiğini “Ayrıntıları göster” söyler.",
   undo: "Geri al",
-  undone: (n) => `${n} dosya yeniden İngilizce.`,
+  undone: (n) => `${n} dosyadaki Sarmal sözcükleri yeniden İngilizce.`,
   showFiles: "Dosyaları göster",
   filesTitle: "Sarmal dosyaları",
   leftReason: (reason, stays) => ({
@@ -265,7 +265,7 @@ const tr: SwitchTexts = {
   stopTranslating: "Çeviriyi kapat",
   statusBar: "İngilizce dosyalar",
   statusBarTip: (project) => `"${project}" projesinin Sarmal dosyaları İngilizce yazılmış. Türkçe göstermek için tıklayın.`,
-  already: (project) => `"${project}" projesinin Sarmal dosyaları zaten Türkçe.`,
+  already: (project) => `"${project}" projesindeki Sarmal sözcükleri zaten Türkçe.`,
   asStored: (project, k) => `"${project}" projesinin Sarmal dosyaları Git'te saklandığı gibi duruyor; ${k} tanesi İngilizce ve öyle kalır.`,
   stopped: (project) => `Sarmal artık "${project}" projesinin dosyalarını çevirmiyor.`,
   notFollowing: (project) => `Sarmal "${project}" projesinin dosyalarını çevirmiyor.`,

@@ -316,8 +316,11 @@ export function commandTexts(lang: Lang, project: Lang = lang) {
       row: (file: string, words: number) => y(`+ ${file} (${words} sözcük)`, `+ ${file} (${plural(words, "word")})`),
       converted: (files: number, words: number, dry: boolean) => dry
         ? y(`🔎 ${files} dosya çevrilirdi (${words} sözcük). Hiçbir dosyaya yazılmadı (--dry-run).`, `🔎 ${plural(files, "file")} would be translated (${plural(words, "word")}). Nothing was written (--dry-run).`)
-        : y(`✅ ${files} dosya çevrildi (${words} sözcük).`, `✅ ${plural(files, "file")} translated (${plural(words, "word")}).`),
-      nothing: (target: Lang) => y("✅ Çevrilecek dosya yok; bütün dosyalar zaten " + (target === "en" ? "İngilizce." : "Türkçe."), "✅ Nothing to translate — every file is already in " + (target === "en" ? "English." : "Turkish.")),
+        : y(`✅ ${files} dosyadaki ${words} Sarmal sözcüğü çevrildi.`, `✅ ${plural(words, "Sarmal word")} in ${plural(files, "file")} translated.`),
+      nothing: (target: Lang) => y(`✅ Çevrilecek sözcük yok; Sarmal sözcükleri zaten ${target === "en" ? "İngilizce" : "Türkçe"}.`, `✅ Nothing to translate. The Sarmal words are already ${target === "en" ? "English" : "Turkish"}.`),
+      notTranslated: (target: Lang, folder: boolean) => y(
+        `ℹ Çevrilmeyenler: cümleler, yorumlar, başlıklar ${folder ? "ve kodlar; klasör ve dosya adları; AGENTS.md, CLAUDE.md ve kancalar" : "ve kodlar"}. ${folder ? "Proje" : "Dosya"} ${target === "en" ? "Türkçe" : "İngilizce"} bilmeyen birine gidecekse bunları önce bir insan çevirmelidir.`,
+        `ℹ Not translated: sentences, comments, headings${folder ? ", ids, folder and file names, AGENTS.md, CLAUDE.md and the hooks" : " and ids"}. A person has to translate these before the ${folder ? "project" : "file"} can go to someone who reads no ${target === "en" ? "Turkish" : "English"}.`),
       same: (files: number, target: Lang) => y(`· ${files} dosyada çevrilecek sözcük yok; ${target === "en" ? "İngilizce" : "Türkçe"} ya da dilden bağımsız.`, `· ${plural(files, "file needs", "files need")} no translation.`),
       inexact: (files: number, lines: number) => y(`\n⚠ ${files} dosyanın ${lines} satırı geri çevrilince bayt bayt aynı gelmez; anlam değişmez, yalnız hizalama boşlukları ya da karışık dilli sözcükler farklı olur. Boşluklara hiç dokunmamak için: --plain`,
         `\n⚠ ${plural(lines, "line")} in ${plural(files, "file")} would not come back byte for byte; the meaning is the same, only alignment spaces or words of a mixed file differ. To leave every space alone use --plain.`),

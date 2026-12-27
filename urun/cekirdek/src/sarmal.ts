@@ -1488,6 +1488,7 @@ async function translateCommand(target: string, lang: Lang, plain: boolean, dryR
     for (const f of result.refused) console.error(`✖ ${f.file} — ${M.reason[f.reason]}`);
   }
   if (result.git && result.converted.length) console.log(M.git);
+  if (result.converted.length + result.same.length > 0) console.log(M.notTranslated(lang, statSync(target).isDirectory()));
   return result.refused.length ? 4 : result.unparsable.length ? 2 : 0;
 }
 

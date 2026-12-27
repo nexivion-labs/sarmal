@@ -210,9 +210,9 @@ test("translate: deneme koşusu yazmaz, gerçek koşu yazar ve --plain bayt bayt
   assert.match(dry.out, /2 files would be translated .*Nothing was written/u);
   assert.equal(readFileSync(plan, "utf8"), before);
 
-  assert.match(sarmal(["cevir-proje", folder, "--lang", "en", "--plain"], { lang: "tr" }).out, /✅ 2 dosya çevrildi/u);
+  assert.match(sarmal(["cevir-proje", folder, "--lang", "en", "--plain"], { lang: "tr" }).out, /✅ 2 dosyadaki \d+ Sarmal sözcüğü çevrildi\.\n[^]*ℹ Çevrilmeyenler: cümleler, yorumlar, başlıklar ve kodlar; klasör ve dosya adları; AGENTS\.md, CLAUDE\.md ve kancalar\. Proje Türkçe bilmeyen birine/u);
   assert.match(readFileSync(plan, "utf8"), /Step\( id: STP-1, name: "Table", {2}status: done/u);
-  assert.match(sarmal(["translate", folder, "--lang", "en"], { lang: "en" }).out, /Nothing to translate/u);
+  assert.match(sarmal(["translate", folder, "--lang", "en"], { lang: "en" }).out, /Nothing to translate\. The Sarmal words are already English\.\nℹ Not translated: sentences, comments, headings, ids, folder and file names, AGENTS\.md, CLAUDE\.md and the hooks\. .* reads no Turkish\./u);
   assert.equal(sarmal(["translate", folder, "--lang", "tr", "--plain"], { lang: "en" }).code, 0);
   assert.equal(readFileSync(plan, "utf8"), before);
 });

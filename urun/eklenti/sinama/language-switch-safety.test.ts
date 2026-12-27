@@ -149,7 +149,7 @@ test("a window that finds the lock taken says so and does its work as soon as th
   assert.deepEqual([texts()[1], changedFiles(repo)], [EN.locked, []]);
   rmSync(lock);
   await until(() => shown.length > 2);
-  assert.deepEqual([texts()[2], repo.dirty(), changedFiles(repo).length], ["3 files are now in English.", "", 3]);
+  assert.deepEqual([texts()[2], repo.dirty(), changedFiles(repo).length], ["The Sarmal words in 3 files are now English. Your sentences, comments and names stay as you wrote them.", "", 3]);
 });
 
 test("an answer given in another window is not overwritten by a question that is closed here", async () => {
@@ -201,7 +201,7 @@ test("kill -9 in the middle of every direction: the next start finishes it in th
     if (home) assertAtHome(repo, files);
     else { assert.equal(changedFiles(repo, files).length, 19); assert.equal(repo.dirty(), ""); assert.ok(filterIsThere(repo)); }
     // Sonuç bütün işi anlatır, yalnız ikinci yarısını değil. / The result tells of the whole work, not only of the second half.
-    assert.match(texts().at(-1) ?? "", language === "tr" ? /^19 dosya artık Türkçe\.$/u : home ? /^19 files are in Turkish again\.$/u : /^19 files are now in English\.$/u, action);
+    assert.match(texts().at(-1) ?? "", language === "tr" ? /^19 dosyadaki Sarmal sözcükleri artık Türkçe\. Cümleleriniz, yorumlarınız ve adlarınız yazdığınız gibi kaldı\.$/u : home ? /^The Sarmal words in 19 files are Turkish again\.$/u : /^The Sarmal words in 19 files are now English\. Your sentences, comments and names stay as you wrote them\.$/u, action);
     // Durdurulan proje bir daha kendiliğinden çevrilmez. / A stopped project is not translated again by itself.
     await openWindow([repo.root]).start();
     if (home) assertAtHome(repo, files);
@@ -254,7 +254,7 @@ test("Undo after a resumed switch brings every file back, not only those of the 
     answers.push(EN.undo);
     await openWindow([repo.root]).start();
     await until(() => shown.length > 1);
-    assert.deepEqual(texts(), ["19 files are now in English.", "19 files are in Turkish again."]);
+    assert.deepEqual(texts(), ["The Sarmal words in 19 files are now English. Your sentences, comments and names stay as you wrote them.", "The Sarmal words in 19 files are Turkish again."]);
     if (git) assertAtHome(repo, files); else assert.deepEqual(changedFiles(repo, files), []);
   }
 });
@@ -266,7 +266,7 @@ test("Undo of a translation that was no switch brings back exactly those files a
   editor.language = "tr";
   await agree(repo.root, PLAN, TR.undo);
   await until(() => shown.length > 2);
-  assert.deepEqual(texts().slice(1), ["2 dosya artık Türkçe.", "2 dosya yeniden İngilizce."]);
+  assert.deepEqual(texts().slice(1), ["2 dosyadaki Sarmal sözcükleri artık Türkçe. Cümleleriniz, yorumlarınız ve adlarınız yazdığınız gibi kaldı.", "2 dosyadaki Sarmal sözcükleri yeniden İngilizce."]);
   assert.deepEqual([repo.read("a_anadizin.sar"), repo.read("is/new.sar"), changedFiles(repo), traces(repo)], [typed, fresh, ["a_anadizin.sar"], []]);
 
   // İngilizce gösterilen projede sonradan gelen tek Türkçe dosya: geri alma bütün projeyi çevirmez. / One Turkish file that arrives in a project shown in English: Undo does not turn the whole project.
@@ -277,7 +277,7 @@ test("Undo of a translation that was no switch brings back exactly those files a
   answers.push(EN.undo);
   await s.translateCommand();
   await until(() => shown.length > 1);
-  assert.deepEqual(texts(), ["1 file is now in English.", "1 file is in Turkish again."]);
+  assert.deepEqual(texts(), ["The Sarmal words in 1 file are now English. Your sentences, comments and names stay as you wrote them.", "The Sarmal words in 1 file are Turkish again."]);
   assert.deepEqual([second.read("is/new.sar"), changedFiles(second).length, second.dirty(), filterIsThere(second)], [plan("Y"), 3, "?? is/new.sar\n", true]);
   await switchTo(s, "tr");
   assert.equal(changedFiles(second).length, 0, "the project goes on following the language");
@@ -318,7 +318,7 @@ test("Stop and Undo during a merge change nothing, name the right way, and work 
     rmSync(merge);
     show(repo.root, PLAN);
     await s.stopCommand();
-    assert.equal(texts().at(-1), "3 files are in Turkish again.");
+    assert.equal(texts().at(-1), "The Sarmal words in 3 files are Turkish again.");
     assertAtHome(repo);
   }
 });
@@ -340,7 +340,7 @@ test("an index that another git holds: the user is told, and git shows nothing a
     editor.onProgress = () => { writeFileSync(lock, ""); };
     await agree(repo.root);
     editor.onProgress = undefined;
-    assert.match(texts().at(-1)!, /^3 files are now in English\. Git is busy/u);
+    assert.match(texts().at(-1)!, /^The Sarmal words in 3 files are now English\. Your sentences, comments and names stay as you wrote them\. Git is busy/u);
     if (later === "next start") { closeWindows(); rmSync(lock); show(repo.root, PLAN); await openWindow([repo.root]).start(); }
     else rmSync(lock);
     await until(() => repo.try(["--no-optional-locks", "status", "--short"]).out === "");
@@ -358,7 +358,7 @@ test("files that were English all along stay as they are: there, back, edited, c
     const repo = Repo.create(files);
     repo.write({ "ornek/en/loose.sar": own });                     // git'in saklamadığı / not stored by git
     const s = await agree(repo.root, PLAN, ...(how === "undo" ? [EN.undo] : []));
-    assert.equal(texts()[1], "3 files are now in English.");
+    assert.equal(texts()[1], "The Sarmal words in 3 files are now English. Your sentences, comments and names stay as you wrote them.");
     if (how === "language") {
       repo.git("add", "ornek/en/loose.sar");
       assert.equal(repo.stored(":ornek/en/loose.sar"), own, "git stores it as it was written");
@@ -369,7 +369,7 @@ test("files that were English all along stay as they are: there, back, edited, c
     }
     if (how === "stop") await s.stopCommand();
     await until(() => shown.length > 2);
-    assert.equal(texts()[2], how === "language" ? "3 dosya artık Türkçe." : "3 files are in Turkish again.");
+    assert.equal(texts()[2], how === "language" ? "3 dosyadaki Sarmal sözcükleri artık Türkçe. Cümleleriniz, yorumlarınız ve adlarınız yazdığınız gibi kaldı." : "The Sarmal words in 3 files are Turkish again.");
     assert.deepEqual(changedFiles(repo, files), []);
     assert.equal(repo.read("ornek/en/loose.sar"), own);
     assert.equal(repo.dirty(), "?? ornek/en/loose.sar\n");
@@ -398,7 +398,7 @@ test("a file with a syntax error waits in English behind the filter and comes ho
     try {
       repo.edit(PLAN, `name: "Faz P1"`, `name: "Faz P1`);
       if (how === "stop") await s.stopCommand(); else await switchTo(s, "tr");
-      assert.match(texts().at(-1)!, how === "stop" ? /^2 files are in Turkish again\. 1 file was left in English because it has a syntax error\. / : /^2 dosya artık Türkçe\. 1 dosya söz dizimi hatası yüzünden İngilizce kaldı\. /u);
+      assert.match(texts().at(-1)!, how === "stop" ? /^The Sarmal words in 2 files are Turkish again\. 1 file was left in English because it has a syntax error\. / : /^2 dosyadaki Sarmal sözcükleri artık Türkçe\. Cümleleriniz, yorumlarınız ve adlarınız yazdığınız gibi kaldı\. 1 dosya söz dizimi hatası yüzünden İngilizce kaldı\. /u);
       assert.deepEqual([changedFiles(repo), filterIsThere(repo)], [[PLAN], true]);
       // O sırada git'ten gelen dosya Türkçedir. / A file that comes from git meanwhile is Turkish.
       rmSync(join(repo.root, "is/crooked.sar"));
@@ -435,7 +435,7 @@ test("Stop with an unsaved file, then a new window: the filter leaves with the s
   const repo = Repo.create(FILES), s = await agree(repo.root);
   const doc = show(repo.root, PLAN, { text: repo.read(PLAN).replace("İş 1", "İş bir"), dirty: true });
   await s.stopCommand();
-  assert.match(texts().at(-1)!, /^3 files are in Turkish again\. 1 open file was translated in the editor and still has unsaved changes\.$/u);
+  assert.match(texts().at(-1)!, /^The Sarmal words in 3 files are Turkish again\. 1 open file was translated in the editor and still has unsaved changes\.$/u);
   s.dispose();
   const next = openWindow([repo.root]);
   await next.start();
@@ -545,7 +545,7 @@ test("a read-only file and a file with a second name on the disk stay as they ar
   const s = await agree(repo.root, PLAN, EN.showFiles);
   assert.deepEqual(changedFiles(repo, files), Object.keys(FILES));
   assert.deepEqual([statSync(join(repo.root, "kilit.sar")).mode & 0o777, statSync(partner).nlink, readFileSync(partner, "utf8")], [0o444, 2, files["sert.sar"]]);
-  assert.equal(texts()[1], "3 files are now in English. 2 files were left in Turkish. “Show the files” tells why.");
+  assert.equal(texts()[1], "The Sarmal words in 3 files are now English. Your sentences, comments and names stay as you wrote them. 2 files were left in Turkish. “Show the files” tells why.");
   assert.deepEqual(editor.picked.slice(0, 2).map((p) => p.detail), ["left in Turkish: the file is read-only", "left in Turkish: the file has a second name on this disk (a hard link)"]);
   assert.equal(repo.dirty(), "");
   await s.stopCommand();
@@ -605,7 +605,7 @@ test("Try again carries on where the refusal stopped", async () => {
   writeFileSync(lock, "");
   await agree(repo.root, PLAN, () => { rmSync(lock); return EN.tryAgain; });
   await until(() => shown.length > 2);
-  assert.deepEqual([texts()[2], repo.dirty(), changedFiles(repo).length], ["3 files are now in English.", "", 3]);
+  assert.deepEqual([texts()[2], repo.dirty(), changedFiles(repo).length], ["The Sarmal words in 3 files are now English. Your sentences, comments and names stay as you wrote them.", "", 3]);
 });
 
 test("a storage folder that cannot be written is told after the click, and no file changes", { skip: process.getuid?.() === 0 }, async () => {
@@ -638,9 +638,9 @@ test("the result names the real reason for a file that was left", { skip: proces
     try { await agree(repo.root, "a_anadizin.sar"); assert.equal(repo.dirty().replace(/^ M is\/plan\.sar\n$/u, ""), ""); return texts()[1]!; } finally { done(); }
   };
   const folder = (r: Repo): (() => void) => { chmodSync(join(r.root, "is"), 0o555); return () => { chmodSync(join(r.root, "is"), 0o755); }; };
-  assert.equal(await left(folder), "1 file is now in English. 2 files were left in Turkish because their folder cannot be written. Allow writing there, then click “Try again”.");
+  assert.equal(await left(folder), "The Sarmal words in 1 file are now English. Your sentences, comments and names stay as you wrote them. 2 files were left in Turkish because their folder cannot be written. Allow writing there, then click “Try again”.");
   const broken = (r: Repo): (() => void) => { r.edit(PLAN, `ad: "Faz P1"`, `ad: "Faz P1`); return () => undefined; };
-  assert.equal(await left(broken), "2 files are now in English. 1 file was left in Turkish because it has a syntax error. Sarmal translates it when you correct and save it.");
+  assert.equal(await left(broken), "The Sarmal words in 2 files are now English. Your sentences, comments and names stay as you wrote them. 1 file was left in Turkish because it has a syntax error. Sarmal translates it when you correct and save it.");
   assert.doesNotMatch(EN.leftOut(2, "tr", ["no-space"]) + TR.leftOut(2, "en", ["no-space"]), /without loss|kayıpsız/u);
 });
 
@@ -648,7 +648,7 @@ test("a template with places to fill in is no broken file: it stays as it is, no
   const template = `Karar( kod: {{KOD}}-1, ad: "{{AD}}", durum: kilitli ) {\n    gerekçe: "bir"\n}\n`, files = { ...FILES, "sablon/karar.sar": template };
   const repo = Repo.create(files), s = await agree(repo.root);
   assert.match(texts()[0]!, /\n3 \.sar files are written in Turkish\./u);
-  assert.deepEqual(texts().slice(1), ["3 files are now in English."]);
+  assert.deepEqual(texts().slice(1), ["The Sarmal words in 3 files are now English. Your sentences, comments and names stay as you wrote them."]);
   assert.equal(shown[1]!.kind, "info");
   assert.deepEqual([repo.read("sablon/karar.sar"), repo.dirty()], [template, ""]);
   await s.translateCommand();
@@ -662,7 +662,7 @@ test("a template with places to fill in is no broken file: it stays as it is, no
   assert.match(commit(`"iki"`, `"iki`), /syntax error/u);
   assert.equal(commit(`"iki`, `"iki"`), "");
   await switchTo(s, "tr");
-  assert.equal(texts().at(-1), "3 dosya artık Türkçe.");
+  assert.equal(texts().at(-1), "3 dosyadaki Sarmal sözcükleri artık Türkçe. Cümleleriniz, yorumlarınız ve adlarınız yazdığınız gibi kaldı.");
   assertAtHome(repo, { ...files, "sablon/karar.sar": template.replace("bir", "iki") });
 
   // Yerleri doldurulsa da okunamayan dosya kırıktır. / A file that cannot be read even with its places filled is broken.
