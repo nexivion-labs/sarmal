@@ -51,7 +51,13 @@ export function translateText(source: string, lang: Lang, mode: TranslateMode = 
   try {
     result = convert(source, lang, mode, project);
     if (result.edits.length === 0) return { ...result, exact: true, inexactLines: [] };
-    back = convert(result.text, lang === "en" ? "tr" : "en", mode, project).text;
+    const other = lang === "en" ? "tr" : "en";
+    back = convert(result.text, other, mode, project).text;
+    // Geri dönüş zaten birebir değilse bütün sütunlar korunur; görünüş kazanır. / When the way back is not exact anyway, every column is kept: the look wins.
+    if (back !== source && mode === "default") {
+      result = convert(source, lang, mode, project, true);
+      back = convert(result.text, other, mode, project, true).text;
+    }
   } catch (error) {
     return { error: asSyntaxError(error), text: source, exact: false, inexactLines: [], changed: 0, edits: [] };
   }
@@ -98,7 +104,7 @@ interface Conversion { text: string; changed: number; edits: TextEdit[] }
 /** Bir satırın düzenlemesi, 0 tabanlı. / Edit of one line, 0-based. */
 interface Edit { col: number; len: number; text: string }
 
-function convert(source: string, lang: Lang, mode: TranslateMode, project?: ProjectWords): Conversion {
+function convert(source: string, lang: Lang, mode: TranslateMode, project?: ProjectWords, everyColumn = false): Conversion {
   // Belirteçleyici NFC metnin sütununu verir; ölçü NFC satırda yapılır, sonda özgün satıra taşınır.
   // The tokenizer counts columns in NFC text; measuring happens there and is mapped back at the end.
   // CRLF satırının `\r`si yerleşime girmez; böylece iki satır sonu aynı sonucu verir.
@@ -123,7 +129,7 @@ function convert(source: string, lang: Lang, mode: TranslateMode, project?: Proj
     if (label) { edits[i]!.push(label); changed++; }
   });
   if (mode === "default" && changed > 0) {
-    alignValues(program.bildirimler, words, lines, layout, nextLength, edits);
+    alignValues(program.bildirimler, words, lines, layout, nextLength, edits, everyColumn);
     moveHangingLines(lines, layout, edits);
     alignComments(lines, layout, edits);
   }
@@ -286,7 +292,7 @@ interface Cell { line: number; opensLine: boolean; name: number; next: number; p
  * alone unless the rest of the file is written in columns. A formatted file keeps the column rule of the formatter,
  * so it is still formatted after the translation.
  */
-function alignValues(roots: readonly Dugum[], words: readonly Word[], lines: readonly string[], layout: Layout, nextLength: ReadonlyMap<string, number>, edits: Edit[][]): void {
+function alignValues(roots: readonly Dugum[], words: readonly Word[], lines: readonly string[], layout: Layout, nextLength: ReadonlyMap<string, number>, edits: Edit[][], everyColumn: boolean): void {
   const cell = (p: Param): Cell | undefined => {
     const line = lines[p.satir - 1]!, name = writtenForm(p).length, end = p.sutun - 1 + name;
     const m = /^\s*:( *)/u.exec(line.slice(end));
@@ -327,14 +333,27 @@ function alignValues(roots: readonly Dugum[], words: readonly Word[], lines: rea
       continue;
     }
     if (single) continue;
-    // Karışık küme: ardışık satırlarda hizalı kalan parçalar. / A mixed group: the parts that are aligned on neighbouring lines.
-    for (let i = 0; i < g.length;) {
-      let j = i + 1;
-      while (j < g.length && g[j]!.line === g[j - 1]!.line + 1 && column(g[j]!) === column(g[i]!)) j++;
-      const part = g.slice(i, j);
-      if (part.length > 1 && part.some((c) => c.pad > 1)) align(part);
-      i = j;
-    }
+    // Karışık küme: değeri aynı sütunda duran alanlar birlikte kalır, aralarına başka sütunda bir alan ya da liste girse de.
+    // A mixed group: fields whose values share a column stay together, also when a field in another column or a list stands between them.
+    const byColumn = new Map<number, Cell[]>();
+    for (const c of g) push(byColumn, column(c), c);
+    const target = (part: readonly Cell[]): number => Math.max(...part.map((c) => c.next)) + Math.min(...part.map((c) => c.pad));
+    const wide = (part: readonly Cell[]): boolean => part.filter((c) => c.pad > 1).length > 1;
+    // Yeni sütuna kümenin dışından bir alan da düşerse geri çeviride ikisi karışır; o zaman yalnız komşular hizalanır.
+    // When a field outside the group lands on the new column, the way back would join them; then only neighbours are aligned.
+    const lands = [...byColumn.values()].map((part) => new Set(wide(part) ? [target(part)] : part.map((c) => c.next + c.pad)));
+    [...byColumn.values()].forEach((part, at) => {
+      if (everyColumn) { if (part.length > 1 && part.some((c) => c.pad > 1)) align(part); return; }
+      if (wide(part) && !lands.some((columns, other) => other !== at && columns.has(target(part)))) { align(part); return; }
+      // Tek boşluklu alanlar bir sütuna rastlantıyla düşebilir; onlarda yalnız yakın satırlar kümedir.
+      // Fields with one space may meet in a column by chance; for them only lines close to each other are a group.
+      for (let i = 0; i < part.length;) {
+        let j = i + 1;
+        while (j < part.length && part[j]!.line <= part[j - 1]!.line + 2) j++;
+        if (j - i > 1 && part.slice(i, j).some((c) => c.pad > 1)) align(part.slice(i, j));
+        i = j;
+      }
+    });
   }
 }
 

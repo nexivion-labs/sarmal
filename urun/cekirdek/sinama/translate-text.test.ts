@@ -324,3 +324,17 @@ test("deponun her .sar dosyası İngilizceye çevrilip geri döner / every .sar 
   assert.deepEqual(broken, [], "değer sütunu bozuldu / a value column broke");
   assert.ok(inexact.length <= read * 0.05, `boşluğu birebir dönmeyen dosya arttı / more inexact files: ${inexact.join(", ")}`);
 });
+
+test("columns: fields that share a column share it after the translation, also around a list or a longer field", () => {
+  for (const source of [
+    'Fikir( kod:    FKR-1,\n  durum:         park,\n  ne:            "x",\n  tekrarBakmaKoşulu: "later",\n  not:           "y" )\n',
+    'Adım( kod: ADM-1 ) {\n  ad:         "a"\n  görev: [\n    "one"\n  ]\n  ne:         "b"\n  bağımlı:    [ ADM-2 ]\n}\n',
+  ]) {
+    const { text } = translateText(source, "en"), at = (line: string): number | undefined => { const m = /^(?:\s*|\w+\( )[\p{L}]+:\s*/u.exec(line); return m?.[0].length; };
+    const before = source.split("\n"), after = text.split("\n");
+    before.forEach((line, i) => before.forEach((other, j) => {
+      if (j <= i || /^\w/u.test(line) || at(line) === undefined || at(line) !== at(other) || !/:\s{2,}/u.test(line)) return;
+      assert.equal(at(after[i]!), at(after[j]!), `${after[i]}\n${after[j]}`);
+    }));
+  }
+});
