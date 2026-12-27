@@ -666,7 +666,8 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
   const ayarOlayi = new EventEmitter<{ affectsConfiguration(b: string): boolean }>();
   const durum = { guvenilir: secenek.guvenilir ?? true };
   const guven = new EventEmitter<void>();
-  const ayarlar = { ...ayarVarsayilanlari(), ...Object.fromEntries(Object.entries(secenek.ayarlar ?? {}).map(([k, v]) => [`sarmal.${k}`, v])) };
+  const ilanEdilen: Record<string, unknown> = ayarVarsayilanlari();
+  const ayarlar = { ...ilanEdilen, ...Object.fromEntries(Object.entries(secenek.ayarlar ?? {}).map(([k, v]) => [`sarmal.${k}`, v])) };
   const klasorler = secenek.klasorler.map((k, index) => ({ uri: Uri.file(k), name: k.split(sep).at(-1) ?? k, index }));
   const dekorKaydet = (tur: { key?: string }, dekorlar: readonly unknown[]): void => { kayit.dekorlar.set(tur.key ?? "", [...dekorlar]); };
   // 🎯 PNL-A26: etkin editör değiştirilebilir (odak değişimi); açık belgeler listesi düzenlemeyle büyür.
@@ -770,7 +771,12 @@ function kabukKur(secenek: EtkinlesmeSecenegi): {
         return (tam in ayarlar ? ayarlar[tam] : varsayilan) as T | undefined;
       },
       has: (anahtar: string) => (bolum ? `${bolum}.${anahtar}` : anahtar) in ayarlar,
-      inspect: () => undefined,
+      // VS Code gibi kullanıcı değerini söyler; dil dışarıda kalır, yoksa sınama ev klasöründeki dil dosyasını yazardı.
+      // Tells the user value as VS Code does; not for the language, or a test would write the language file of the home folder.
+      inspect: (anahtar: string) => {
+        const tam = bolum ? `${bolum}.${anahtar}` : anahtar, defaultValue = ilanEdilen[tam];
+        return tam === "sarmal.dil" || tam === "sarmal.language" ? undefined : { key: tam, defaultValue, globalValue: ayarlar[tam] === defaultValue ? undefined : ayarlar[tam] };
+      },
       update: async () => undefined,
     }),
     getWorkspaceFolder: (u: Uri) => kapsayanKlasor(u.fsPath),

@@ -178,7 +178,7 @@ test("MGZ-A08: kısıtlı modda bir Sarmal komutu çağrılırsa çalışmaz ve 
 test("MGZ-A08: klasöre güvenilince eklenti pencere yeniden yüklenmeden tam açılır ve işaret kalkar", async () => {
   const a = agacKur();
   // Kırık dosyanın tanısı Sorunlar panelinde aranır; gönderim PNL-A22'den beri ayarla seçilir.
-  const e = etkinlestir({ klasorler: [a.alan], etkinDosya: a.plan, guvenilir: false, ayarlar: { sorunlarPaneli: true } });
+  const e = etkinlestir({ klasorler: [a.alan], etkinDosya: a.plan, guvenilir: false, ayarlar: { problemsPanel: true } });
   acik.push(e);
   const isaret = e.kayit.durumOgeleri.find((o) => o.gorunur);
   assert.ok(isaret, "güven verilmeden önce kısıtlı mod işareti yok");
@@ -219,7 +219,7 @@ test("MGZ-A08: güvenilir klasörde kısıtlı mod işareti hiç görünmez", as
 //   olağan görünümler yeniden yüklemesiz açılır.
 
 const KAP = "sarmal-yol";
-const MINI_GRAF_AYARI = "config.sarmal.miniGraf";
+const MINI_GRAF_AYARI = "config.sarmal.miniGraph";
 /** Görünüm koşullarının okuyabildiği bağlam anahtarları; yenisi doğarsa bileşimlere de girmelidir. */
 const BILINEN_ANAHTARLAR = new Set<string>([GUVEN_ANAHTARI, BAGLAM.rayGizli, BAGLAM.seciliYuva, BAGLAM.secili, BAGLAM.trenKardes, MINI_GRAF_AYARI]);
 

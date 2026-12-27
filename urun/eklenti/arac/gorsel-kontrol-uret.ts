@@ -156,13 +156,13 @@ let gorunumAyari = "agac";
 /** Sekme sırasının paket varsayılanı (package.json katkısı) ve değişkenin kullanıcı ayarı (PNL-A23). */
 const PAKET_SIRASI: unknown = (JSON.parse(readFileSync(join(EKLENTI, "package.json"), "utf8")) as {
   contributes: { configuration: { properties: Record<string, { default?: unknown }> } };
-}).contributes.configuration.properties["sarmal.sekmeSirasi"]?.default;
+}).contributes.configuration.properties["sarmal.tabOrder"]?.default;
 let siraAyari: unknown;
 (extensions as Record<string, unknown>).onDidChange = new EventEmitter<unknown>().event;
 (commands as Record<string, unknown>).getCommands = async () => [];
 (vs.workspace as Record<string, unknown>).getConfiguration = () => ({
-  get: (k: string, v: unknown) => (k === "miniGrafGorunum" ? gorunumAyari : v),
-  inspect: (k: string) => (k === "sekmeSirasi" ? { key: `sarmal.${k}`, defaultValue: PAKET_SIRASI, globalValue: siraAyari } : undefined),
+  get: (k: string, v: unknown) => (k === "miniGraphView" ? gorunumAyari : v),
+  inspect: (k: string) => (k === "tabOrder" ? { key: `sarmal.${k}`, defaultValue: PAKET_SIRASI, globalValue: siraAyari } : undefined),
   update: async () => undefined,
 });
 

@@ -20,11 +20,12 @@ import * as assert from "node:assert";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import { toCode } from "../../src/setting-names.ts";
 
 const EKLENTI = "nexivion-labs.sarmal";
 const SINAMA_KOMUTU = "sarmal.sinama.panel";
 const SIFIRLA_KOMUTU = "sarmal.sekmeSirasiniSifirla";
-const AYAR = "sekmeSirasi";
+const AYAR = "tabOrder";
 
 interface Kapi { panelOlcumleri(): { sekme: string; hazir: number; sekmeSirasi: string[]; siraYazimi: number } | undefined }
 interface SeritDurumu {
@@ -41,8 +42,10 @@ async function bekle(kosul: () => boolean | Promise<boolean>, ne: string, sure =
 }
 
 const ayar = (): vscode.WorkspaceConfiguration => vscode.workspace.getConfiguration("sarmal");
-const paketSirasi = (): string[] => ayar().inspect<string[]>(AYAR)!.defaultValue!;
-const kullaniciDegeri = (): unknown => ayar().inspect<unknown>(AYAR)?.globalValue;
+/** Ayarın sözcükleri → panelin kimlikleri. / The words of the setting → the ids of the panel. */
+const kimlikler = (deger: unknown): unknown => toCode("tabOrder", deger);
+const paketSirasi = (): string[] => kimlikler(ayar().inspect<string[]>(AYAR)!.defaultValue) as string[];
+const kullaniciDegeri = (): unknown => kimlikler(ayar().inspect<unknown>(AYAR)?.globalValue);
 /** VS Code'un kullanıcı ayar dosyasındaki değer (diskten okunur; pencere yeniden yüklenince okunan dosya budur). */
 function dosyadakiDeger(): unknown {
   const kok = process.env.SARMAL_SINAMA_KULLANICI_DIZINI;
@@ -50,7 +53,7 @@ function dosyadakiDeger(): unknown {
   const yol = path.join(kok, "User", "settings.json");
   if (!fs.existsSync(yol)) return undefined;
   const metin = fs.readFileSync(yol, "utf8").replace(/^\s*\/\/.*$/gm, "");
-  return (JSON.parse(metin.trim() || "{}") as Record<string, unknown>)[`sarmal.${AYAR}`];
+  return kimlikler((JSON.parse(metin.trim() || "{}") as Record<string, unknown>)[`sarmal.${AYAR}`]);
 }
 
 describe("PNL-A23 — sekmelerin sürüklenerek sıralanması (gerçek VS Code)", () => {

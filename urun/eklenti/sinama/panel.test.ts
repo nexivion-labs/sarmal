@@ -12,6 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import "./dil-kur.ts";
+import { toCode } from "../src/setting-names.ts";
 import { kabuk, kabukSifirla, belgeKoy, SahteWebviewGorunusu, Uri } from "./kabuk-kur.ts";
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -185,9 +186,12 @@ afterEach(() => {
 const acikAyar = sahte.workspace.getConfiguration;
 const ayarOlayi = sahte.workspace.onDidChangeConfiguration;
 /** Paketin varsayılan sekme sırası (package.json katkısı): sahte kabuk onu `inspect().defaultValue` olarak verir. */
-const PAKET_SIRASI = (JSON.parse(readFileSync(join(EKLENTI_KOKU, "package.json"), "utf8")) as {
+const PAKET_AYARI = (JSON.parse(readFileSync(join(EKLENTI_KOKU, "package.json"), "utf8")) as {
   contributes: { configuration: { properties: Record<string, { default?: unknown }> } };
-}).contributes.configuration.properties["sarmal.sekmeSirasi"]!.default as string[];
+}).contributes.configuration.properties["sarmal.tabOrder"]!.default as string[];
+/** Ayarın sözcükleri → panelin kimlikleri. / The words of the setting → the ids of the panel. */
+const sekmeKimlikleri = (sira: unknown): string[] => toCode("tabOrder", sira) as string[];
+const PAKET_SIRASI = sekmeKimlikleri(PAKET_AYARI);
 
 /**
  * Sekme sırası ayarının sahtesi (PNL-A23): kullanıcı ayarı `deger`, varsayılan paketinki. Yazımlar
@@ -199,20 +203,20 @@ function siraAyari(deger: unknown): { yazimlar: Array<[string, unknown, unknown]
   const yazimlar: Array<[string, unknown, unknown]> = [];
   const degistir = (yeni: unknown): void => {
     durum.deger = yeni;
-    olay.fire({ affectsConfiguration: (b: string) => b === "sarmal.sekmeSirasi" || b === "sarmal" });
+    olay.fire({ affectsConfiguration: (b: string) => b === "sarmal.tabOrder" || b === "sarmal" });
   };
   sahte.workspace.onDidChangeConfiguration = olay.event as never;
   sahte.workspace.getConfiguration = (() => ({
     get: <T>(_: string, v?: T) => v,
     has: () => false,
-    inspect: (k: string) => (k === "sekmeSirasi" ? { key: `sarmal.${k}`, defaultValue: PAKET_SIRASI, globalValue: durum.deger } : undefined),
-    update: async (k: string, v: unknown, hedef: unknown) => { yazimlar.push([k, v, hedef]); if (k === "sekmeSirasi") degistir(v); },
+    inspect: (k: string) => (k === "tabOrder" ? { key: `sarmal.${k}`, defaultValue: PAKET_AYARI, globalValue: durum.deger } : undefined),
+    update: async (k: string, v: unknown, hedef: unknown) => { yazimlar.push([k, v, hedef]); if (k === "tabOrder") degistir(v); },
   })) as never;
   return { yazimlar, degistir };
 }
 const seritSirasi = (html: string): string[] => [...html.matchAll(/role="tab" id="sekme-([a-z]+)"/g)].map((m) => m[1]!);
 function miniGrafAyari(acik: boolean): void {
-  sahte.workspace.getConfiguration = (() => ({ get: <T>(ad: string, v?: T) => (ad === "miniGraf" ? (acik as T) : v), has: () => false, inspect: () => undefined, update: async () => {} })) as never;
+  sahte.workspace.getConfiguration = (() => ({ get: <T>(ad: string, v?: T) => (ad === "miniGraph" ? (acik as T) : v), has: () => false, inspect: () => undefined, update: async () => {} })) as never;
 }
 
 const otur = (): Promise<void> => new Promise((r) => setImmediate(r));
@@ -1435,7 +1439,7 @@ test("webview'de kurulan sıra kullanıcı (Global) ayarına yazılır; seçim d
   const yeni = ["makinist", "ray", "tren", "sinyaller", "ayarlar"];
   o.gorunum.mesajGonder({ tip: "sekmeSirasi", sira: yeni });
   await otur();
-  assert.deepEqual(ayar.yazimlar, [["sekmeSirasi", yeni, sahte.ConfigurationTarget.Global]], "sıra kullanıcı ayarına yazılmadı");
+  assert.deepEqual(ayar.yazimlar, [["tabOrder", ["driver", "rail", "train", "signals", "settings"], sahte.ConfigurationTarget.Global]], "sıra kullanıcı ayarına yazılmadı");
   assert.equal(o.panel.olcumler().sekme, "ray", "sıra seçimi değiştirmemeli");
   assert.deepEqual(o.panel.olcumler().sekmeSirasi, yeni);
   const sonra = o.gorunum.gonderilen.slice(once).map((m) => (m as { tip?: string }).tip);
@@ -1449,7 +1453,7 @@ test("webview'de kurulan sıra kullanıcı (Global) ayarına yazılır; seçim d
   assert.equal(ayar.yazimlar.length, 1, "değişmeyen ya da bozuk sıra yazıldı");
   o.gorunum.mesajGonder({ tip: "sekmeSirasi", sira: ["ayarlar", "x"] });
   await otur();
-  assert.deepEqual(ayar.yazimlar.at(-1)?.[1], ["ayarlar", "makinist", "ray", "tren", "sinyaller"], "eksik sıra şimdiki sıranın kalanıyla tamamlanmalı");
+  assert.deepEqual(sekmeKimlikleri(ayar.yazimlar.at(-1)?.[1]), ["ayarlar", "makinist", "ray", "tren", "sinyaller"], "eksik sıra şimdiki sıranın kalanıyla tamamlanmalı");
   assert.equal(o.panel.olcumler().siraYazimi, 2);
 });
 
@@ -1468,7 +1472,7 @@ test("ayar başka yoldan değişince yeni sıra webview'e iletilir ve belge yeni
   assert.ok(sifirla, "varsayılana döndürme komutu kayıtlı değil");
   await sifirla!();
   await otur();
-  assert.deepEqual(ayar.yazimlar.at(-1), ["sekmeSirasi", undefined, sahte.ConfigurationTarget.Global]);
+  assert.deepEqual(ayar.yazimlar.at(-1), ["tabOrder", undefined, sahte.ConfigurationTarget.Global]);
   assert.deepEqual(mesajlar(o, "sekmeSirasi").at(-1), { tip: "sekmeSirasi", sira: PAKET_SIRASI });
   assert.deepEqual(o.panel.olcumler().sekmeSirasi, PAKET_SIRASI);
 });
@@ -1481,13 +1485,14 @@ test("paket katkısı: sekme sırası kullanıcı (application) ayarıdır, vars
       menus: { commandPalette?: Array<{ command: string; when?: string }> };
     };
   };
-  const ayar = paket.contributes.configuration.properties["sarmal.sekmeSirasi"]!;
+  const ayar = paket.contributes.configuration.properties["sarmal.tabOrder"]!;
   assert.equal(ayar.scope, "application", "sıra kullanıcı ayarı olmalı (çalışma alanı ayarına yazılmaz)");
   assert.equal(ayar.type, "array");
-  assert.deepEqual([...(ayar.items?.enum ?? [])].sort(), [...SEKMELER].sort());
-  assert.deepEqual(ayar.default, [...(ayar.default as string[])].filter((s, i, a) => SEKMELER.includes(s as never) && a.indexOf(s) === i), "varsayılanda bilinmeyen ya da yinelenen kimlik var");
+  assert.deepEqual(sekmeKimlikleri(ayar.items?.enum ?? []).sort(), [...SEKMELER].sort());
+  const varsayilan = sekmeKimlikleri(ayar.default);
+  assert.deepEqual(varsayilan, [...varsayilan].filter((s, i, a) => SEKMELER.includes(s as never) && a.indexOf(s) === i), "varsayılanda bilinmeyen ya da yinelenen kimlik var");
   assert.equal((ayar.default as string[]).length, SEKMELER.length, "varsayılan beş sekmenin hepsini taşımalı");
-  assert.ok(/^[\x20-\x7e]+$/.test("sarmal.sekmeSirasi") && /^[\x20-\x7e]+$/.test(SEKME_SIRASI_SIFIRLA_KOMUTU), "ayar ve komut adı ASCII olmalı (H15)");
+  assert.ok(/^[\x20-\x7e]+$/.test("sarmal.tabOrder") && /^[\x20-\x7e]+$/.test(SEKME_SIRASI_SIFIRLA_KOMUTU), "ayar ve komut adı ASCII olmalı (H15)");
   assert.ok(paket.contributes.commands.some((k) => k.command === SEKME_SIRASI_SIFIRLA_KOMUTU), "komut katkıda yok");
   assert.ok(!(paket.contributes.menus.commandPalette ?? []).some((m) => m.command === SEKME_SIRASI_SIFIRLA_KOMUTU && m.when === "false"), "komut paletten gizlenmiş");
 });
@@ -1523,7 +1528,7 @@ test("PNL-A10: Ayarlar sekmesi Görünüm bölümünde Mini Graf, Tren ve Makini
 
 test("PNL-A10: görünüm düğmesi kendi ayarını yazar ve ilgili sekmeyi belgeyi yeniden açmadan değiştirir", async () => {
   const olay = new sahte.EventEmitter<{ affectsConfiguration(b: string): boolean }>();
-  const deger: Record<string, unknown> = { trenSemaGorunum: "seritler", miniGrafGorunum: "agac", makinistGorunum: "standart" };
+  const deger: Record<string, unknown> = { trainChartView: "lanes", miniGraphView: "tree", driverView: "standard" };
   const yazimlar: Array<[string, unknown, unknown]> = [];
   sahte.workspace.onDidChangeConfiguration = olay.event as never;
   sahte.workspace.getConfiguration = (() => ({
@@ -1541,17 +1546,17 @@ test("PNL-A10: görünüm düğmesi kendi ayarını yazar ve ilgili sekmeyi belg
   const once = belge();
   o.gorunum.mesajGonder({ tip: "gorunumSec", yuz: "tren", ad: "sutunlar" });
   await otur();
-  assert.deepEqual(yazimlar.at(-1), ["trenSemaGorunum", "sutunlar", sahte.ConfigurationTarget.Global]);
+  assert.deepEqual(yazimlar.at(-1), ["trainChartView", "columns", sahte.ConfigurationTarget.Global]);
   assert.equal(mesajlar(o, "trenSemaGorunum").at(-1)?.ad, "sutunlar", "Tren sekmesi yeniden açılmadan görünüm iletisi almadı");
   assert.equal(belge(), once, "Tren görünümü belgeyi yeniden yazdı");
   o.gorunum.mesajGonder({ tip: "gorunumSec", yuz: "miniGraf", ad: "klasik" });
   await bekle(250);
-  assert.equal(yazimlar.some((y) => y[0] === "miniGrafGorunum" && y[1] === "klasik"), true, "Mini Graf ayarı yazılmadı");
+  assert.equal(yazimlar.some((y) => y[0] === "miniGraphView" && y[1] === "classic"), true, "Mini Graf ayarı yazılmadı");
   assert.equal(o.graf.cizilenGorunum, "klasik", "Mini Graf görünümü değişmedi");
   assert.equal(belge(), once, "Mini Graf görünümü belgeyi yeniden yazdı");
   o.gorunum.mesajGonder({ tip: "gorunumSec", yuz: "makinist", ad: "sik" });
   await otur();
-  assert.deepEqual(yazimlar.at(-1), ["makinistGorunum", "sik", sahte.ConfigurationTarget.Global]);
+  assert.deepEqual(yazimlar.at(-1), ["driverView", "compact", sahte.ConfigurationTarget.Global]);
   assert.equal(mesajlar(o, "makinistGorunum").at(-1)?.ad, "sik", "Makinist sekmesi yeniden açılmadan görünüm iletisi almadı");
   assert.equal(belge(), once, "Makinist görünümü belgeyi yeniden yazdı");
   const yazim = yazimlar.length;
@@ -1563,12 +1568,12 @@ test("PNL-A10: görünüm düğmesi kendi ayarını yazar ve ilgili sekmeyi belg
 test("PNL-A11: görünüm ayarı değişince webview'e yalnız görünümün adı gider; belge ve Tren bölümü yeniden yazılmaz", async () => {
   const olay = new sahte.EventEmitter<{ affectsConfiguration(b: string): boolean }>();
   sahte.workspace.onDidChangeConfiguration = olay.event as never;
-  sahte.workspace.getConfiguration = (() => ({ get: <T>(ad: string, v?: T) => (ad === "trenSemaGorunum" ? ("seritler" as T) : v),
+  sahte.workspace.getConfiguration = (() => ({ get: <T>(ad: string, v?: T) => (ad === "trainChartView" ? ("lanes" as T) : v),
     has: () => false, inspect: () => undefined, update: async () => {} })) as never;
   const o = ortamKur("tren");
   assert.ok(o.gorunum.webview.html.includes('data-gorunum="seritler"'), "varsayılan görünüm şeritler değil");
   const once = { ...o.panel.olcumler() };
-  olay.fire({ affectsConfiguration: (b: string) => b === "sarmal.trenSemaGorunum" || b === "sarmal" });
+  olay.fire({ affectsConfiguration: (b: string) => b === "sarmal.trainChartView" || b === "sarmal" });
   await otur();
   assert.deepEqual(mesajlar(o, "trenSemaGorunum").map((m) => m.ad), ["seritler"]);
   const sonra = o.panel.olcumler();

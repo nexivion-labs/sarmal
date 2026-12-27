@@ -24,6 +24,7 @@
 
 import * as vscode from "vscode";
 import type { Dag } from "../../cekirdek/src/dag.ts";
+import { readSetting, settingChanged, writeSetting } from "./settings.ts";
 import { atlaHref, projeGrafiCikar, grafEsit, bosHtml, type ProjeGrafi } from "./minigraf-cekirdek.ts";
 import {
   gorunumHtml, seciciHtml, gorunumNormalle, GORUNUM_AYARI, GORUNUM_SEC_KOMUTU, GORUNUM_KAPAT_KOMUTU,
@@ -112,7 +113,7 @@ export class MiniGrafGorunumu {
 
   /** Ayardaki görünüm; bozuk değer varsayılana (Ağaç) düşer. */
   private gorunumAyari(): GrafGorunumu {
-    return gorunumNormalle(vscode.workspace.getConfiguration("sarmal").get(GORUNUM_AYARI));
+    return gorunumNormalle(readSetting(GORUNUM_AYARI));
   }
 
   /** Başlık düğmesi: seçici kartları açar, ikinci basış kapatır. */
@@ -121,8 +122,7 @@ export class MiniGrafGorunumu {
   /** Karta tıklama: ayarı yazar, seçiciyi kapatır, paneli o görünümle çizer. */
   async gorunumSec(deger: unknown): Promise<void> {
     this.secici = false;
-    await vscode.workspace.getConfiguration("sarmal")
-      .update(GORUNUM_AYARI, gorunumNormalle(deger), vscode.ConfigurationTarget.Global);
+    await writeSetting(GORUNUM_AYARI, gorunumNormalle(deger));
     this.ciz("gorunum");
   }
 
@@ -217,7 +217,7 @@ export function miniGrafKaydi(context: vscode.ExtensionContext,
     vscode.commands.registerCommand(GORUNUM_KAPAT_KOMUTU, () => g.seciciKapat()),
     // Ayar dışarıdan (settings.json) değişse de panel yeni görünümle çizilir.
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration(`sarmal.${GORUNUM_AYARI}`)) g.yenidenCiz("gorunum");
+      if (settingChanged(e, GORUNUM_AYARI)) g.yenidenCiz("gorunum");
     }),
   );
   return g;

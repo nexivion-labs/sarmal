@@ -22,7 +22,7 @@ import * as vscode from "vscode";
 import { beklenenSunumYuzeyi } from "../../../cekirdek/src/denetim.ts";
 
 const EKLENTI = "nexivion-labs.sarmal";
-const AYAR = "sorunlarPaneli";
+const AYAR = "problemsPanel";
 
 type Bant = "dur" | "dikkat" | "bilgi";
 interface Olcu { dosya: string; etkin: boolean; bantlar: Record<Bant, Array<[number, number, number]>> }
@@ -78,7 +78,7 @@ describe("PNL-A22 — Sorunlar paneline gönderim ayara bağlı (gerçek VS Code
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   });
 
-  it("varsayılan kapalıdır: yeni kurulumda sarmal.sorunlarPaneli kapalı gelir ve değer paketin ilanından okunur", () => {
+  it("varsayılan kapalıdır: yeni kurulumda sarmal.problemsPanel kapalı gelir ve değer paketin ilanından okunur", () => {
     const bakis = ayar().inspect<boolean>(AYAR);
     assert.strictEqual(bakis?.globalValue, undefined, "ayar kullanıcı ayarından geliyor — yeni kurulum ölçülmüyor");
     assert.strictEqual(bakis?.workspaceValue, undefined, "ayar çalışma alanı ayarından geliyor");

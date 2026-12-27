@@ -37,7 +37,7 @@ export type BosSekme = Extract<SekmeKimligi, "ayarlar">;
 
 /**
  * SEKME SIRASI (PNL-A23 · OZK-14 DÖRDÜNCÜSÜ · Founder 2026-10-28). Beş sekmenin hepsi sürüklenerek
- * yeniden sıralanabilir; sıra kullanıcı ayarında (`sarmal.sekmeSirasi`) durur ve ayar yoksa paketin
+ * yeniden sıralanabilir; sıra kullanıcı ayarında (`sarmal.tabOrder`) durur ve ayar yoksa paketin
  * varsayılan sırası uygulanır. Sıra ile seçim ayrı şeylerdir: sırayı değiştirmek seçili sekmeyi
  * değiştirmez. Ayardan okunan değer güvenilmez ve bu işlevden geçer: dizi değilse varsayılana düşer;
  * bilinmeyen ve yinelenen kimlikler atılır; eksik kimlikler varsayılandaki sırasıyla sona eklenir.

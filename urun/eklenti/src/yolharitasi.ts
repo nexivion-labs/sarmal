@@ -59,6 +59,7 @@ import { canonicalOf, wordFor } from "../../cekirdek/src/vocabulary.ts";
 import { sourceLanguage } from "../../cekirdek/src/file-language.ts";
 import { projectLanguage } from "../../cekirdek/src/project-language.ts";
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { readSwitch } from "./settings.ts";
 import { BINA_SIMGESI } from "./bina-gorunum.ts";   // PNL-A31: bina ağacının codicon tablosu (tek kaynak)
 import { join as yolBirlestir, resolve as yolCoz } from "node:path";
 
@@ -1638,7 +1639,7 @@ export function yolHaritasiKaydi(context: vscode.ExtensionContext,
   // ── VIT-GRAF-A05: 🧠 CANLI HARİTA — tek koni kartı + imleç takibi ──────────
   // Kart açıkken imleç KOD'lu bir düğüme gelince kart TIKLAMASIZ o düğüme
   // tazelenir ("IDE değil proje beyni"). Geciktirici tuş-seli hesabını keser;
-  // sarmal.canliHarita ayarı kapatınca imleç sessizdir (kart elle-tık kalır).
+  // sarmal.liveMap ayarı kapatınca imleç sessizdir (kart elle-tık kalır).
   let acikKart: vscode.WebviewPanel | undefined;
   let acikKartKodu = "";
   const kartGoster = (oge: Oge): void => {
@@ -1689,7 +1690,7 @@ export function yolHaritasiKaydi(context: vscode.ExtensionContext,
     if (!kod) return;
     miniGraf.dugumSec(kod);   // VIT-GRAF-A08: mini graf imleci hep izler (kart açık olmasa da)
     if (!acikKart) return;
-    if (!vscode.workspace.getConfiguration("sarmal").get<boolean>("canliHarita", true)) return;
+    if (!readSwitch("liveMap", true)) return;
     if (kod === acikKartKodu) return;
     const oge = saglayici.kodlaBul(kod);
     if (oge) kartGoster(oge);

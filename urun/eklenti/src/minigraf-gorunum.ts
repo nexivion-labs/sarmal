@@ -2,7 +2,7 @@
 // minigraf-gorunum.ts — 🕸️ MİNİ GRAF görünüm seçimi (SAF — vscode importsuz)
 //
 //   Üç görünüm: Klasik (cam mercekli SVG), Ağaç (düzenli ağaç + bağ şeridi,
-//   varsayılan) ve İlerleme (Katman kartları). Seçim `sarmal.miniGrafGorunum`
+//   varsayılan) ve İlerleme (Katman kartları). Seçim `sarmal.miniGraphView`
 //   ayarında yaşar; seçici kart panelin içinde çizilir ve karta tıklama betiksiz,
 //   `command:` bağıyla çalışır.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15,7 +15,7 @@ import { MINI_GRAF_METINLERI } from "./yuzey-metinleri.ts";
 export const GORUNUMLER = ["klasik", "agac", "ilerleme"] as const;
 export type GrafGorunumu = typeof GORUNUMLER[number];
 export const VARSAYILAN_GORUNUM: GrafGorunumu = "agac";
-export const GORUNUM_AYARI = "miniGrafGorunum";
+export const GORUNUM_AYARI = "miniGraphView";
 export const GORUNUM_SEC_KOMUTU = "sarmal.miniGraf.gorunumSec";
 export const GORUNUM_KAPAT_KOMUTU = "sarmal.miniGraf.gorunumKapat";
 

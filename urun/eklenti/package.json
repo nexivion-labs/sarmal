@@ -319,7 +319,7 @@
           "default": true,
           "description": "%config.validation%"
         },
-        "sarmal.sorunlarPaneli": {
+        "sarmal.problemsPanel": {
           "type": "boolean",
           "default": false,
           "description": "%config.problemsPanel%"
@@ -344,59 +344,59 @@
           "default": true,
           "description": "%config.glassEffect%"
         },
-        "sarmal.canliHarita": {
+        "sarmal.liveMap": {
           "type": "boolean",
           "default": true,
           "description": "%config.liveMap%"
         },
-        "sarmal.miniGraf": {
+        "sarmal.miniGraph": {
           "type": "boolean",
           "default": true,
           "description": "%config.miniGraph%"
         },
-        "sarmal.miniGrafGorunum": {
+        "sarmal.miniGraphView": {
           "type": "string",
           "enum": [
-            "klasik",
-            "agac",
-            "ilerleme"
+            "classic",
+            "tree",
+            "progress"
           ],
           "enumItemLabels": [
             "%config.miniGraphView.classic%",
             "%config.miniGraphView.tree%",
             "%config.miniGraphView.progress%"
           ],
-          "default": "agac",
+          "default": "tree",
           "description": "%config.miniGraphView%"
         },
-        "sarmal.trenSemaGorunum": {
+        "sarmal.trainChartView": {
           "type": "string",
           "enum": [
-            "seritler",
-            "sutunlar",
-            "izgara"
+            "lanes",
+            "columns",
+            "cards"
           ],
           "enumItemLabels": [
             "%config.trainChartView.lanes%",
             "%config.trainChartView.columns%",
             "%config.trainChartView.cards%"
           ],
-          "default": "seritler",
+          "default": "lanes",
           "description": "%config.trainChartView%"
         },
-        "sarmal.makinistGorunum": {
+        "sarmal.driverView": {
           "type": "string",
           "enum": [
-            "sik",
-            "standart",
-            "genis"
+            "compact",
+            "standard",
+            "comfortable"
           ],
           "enumItemLabels": [
             "%config.driverView.compact%",
             "%config.driverView.standard%",
             "%config.driverView.comfortable%"
           ],
-          "default": "standart",
+          "default": "standard",
           "description": "%config.driverView%"
         },
         "sarmal.agacCizgileri": {
@@ -404,17 +404,17 @@
           "default": true,
           "description": "%config.treeGuides%"
         },
-        "sarmal.sekmeSirasi": {
+        "sarmal.tabOrder": {
           "type": "array",
           "scope": "application",
           "items": {
             "type": "string",
             "enum": [
-              "ray",
-              "tren",
-              "makinist",
-              "sinyaller",
-              "ayarlar"
+              "rail",
+              "train",
+              "driver",
+              "signals",
+              "settings"
             ],
             "enumDescriptions": [
               "%config.tabOrder.rail%",
@@ -426,13 +426,87 @@
           },
           "uniqueItems": true,
           "default": [
+            "rail",
+            "train",
+            "driver",
+            "signals",
+            "settings"
+          ],
+          "description": "%config.tabOrder%"
+        },
+        "sarmal.sorunlarPaneli": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.renamed.problemsPanel%",
+          "deprecationMessage": "%config.renamed.problemsPanel%"
+        },
+        "sarmal.canliHarita": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.renamed.liveMap%",
+          "deprecationMessage": "%config.renamed.liveMap%"
+        },
+        "sarmal.miniGraf": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.renamed.miniGraph%",
+          "deprecationMessage": "%config.renamed.miniGraph%"
+        },
+        "sarmal.miniGrafGorunum": {
+          "type": "string",
+          "enum": [
+            "klasik",
+            "agac",
+            "ilerleme"
+          ],
+          "default": "agac",
+          "description": "%config.renamed.miniGraphView%",
+          "deprecationMessage": "%config.renamed.miniGraphView%"
+        },
+        "sarmal.trenSemaGorunum": {
+          "type": "string",
+          "enum": [
+            "seritler",
+            "sutunlar",
+            "izgara"
+          ],
+          "default": "seritler",
+          "description": "%config.renamed.trainChartView%",
+          "deprecationMessage": "%config.renamed.trainChartView%"
+        },
+        "sarmal.makinistGorunum": {
+          "type": "string",
+          "enum": [
+            "sik",
+            "standart",
+            "genis"
+          ],
+          "default": "standart",
+          "description": "%config.renamed.driverView%",
+          "deprecationMessage": "%config.renamed.driverView%"
+        },
+        "sarmal.sekmeSirasi": {
+          "type": "array",
+          "scope": "application",
+          "default": [
             "ray",
             "tren",
             "makinist",
             "sinyaller",
             "ayarlar"
           ],
-          "description": "%config.tabOrder%"
+          "items": {
+            "type": "string",
+            "enum": [
+              "ray",
+              "tren",
+              "makinist",
+              "sinyaller",
+              "ayarlar"
+            ]
+          },
+          "description": "%config.renamed.tabOrder%",
+          "deprecationMessage": "%config.renamed.tabOrder%"
         }
       }
     },
@@ -701,7 +775,7 @@
       "view/title": [
         {
           "command": "sarmal.miniGraf.gorunumDegistir",
-          "when": "view == sarmalPanel && sarmal.panel.sekme == ray && config.sarmal.miniGraf",
+          "when": "view == sarmalPanel && sarmal.panel.sekme == ray && config.sarmal.miniGraph && config.sarmal.miniGraf",
           "group": "navigation@1"
         },
         {

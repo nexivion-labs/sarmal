@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toCode, type SettingKey } from "../src/setting-names.ts";
 import { AYAR_METINLERI, PANEL_METINLERI, yuzeyDiliniAyarla } from "../src/yuzey-metinleri.ts";
 
 const KOK = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
@@ -132,16 +133,18 @@ test("MGZ: paketleme komutları mağaza beniokusunu açıkça seçer", () => {
 //    The settings page and the walkthrough texts: readable names, real places, right marks
 
 type Texts = Record<string, string>;
-interface Setting { type?: string; enum?: string[]; enumItemLabels?: string[]; enumDescriptions?: string[]; items?: Setting }
+interface Setting { type?: string; enum?: string[]; enumItemLabels?: string[]; enumDescriptions?: string[]; items?: Setting; deprecationMessage?: string }
 const PACKAGE = JSON.parse(oku("package.json")) as { contributes: { configuration: { properties: Record<string, Setting> }; walkthroughs: Array<{ steps: unknown[] }>; commands: Array<{ title: string }> } };
 const TEXTS: Record<"tr" | "en", Texts> = { tr: json("package.nls.tr.json"), en: json("package.nls.json") };
 const LANGUAGES = ["tr", "en"] as const;
 const resolve = (text: string, lang: "tr" | "en"): string | undefined => TEXTS[lang][/^%(.+)%$/u.exec(text)?.[1] ?? ""];
 const SETTINGS = PACKAGE.contributes.configuration.properties;
+/** Panel görünümleri ve sekmeleri kendi kimlikleriyle bilir. / The panel knows views and tabs by its own ids. */
+const codeWord = (id: string, value: string): string => toCode(id.replace("sarmal.", "") as SettingKey, value) as string;
 
 test("her açılır liste iki dilde okunur ad gösterir, saklanan değer değişmez / every list shows readable names in both languages", () => {
-  const lists = Object.entries(SETTINGS).filter(([, s]) => s.enum);
-  assert.deepEqual(lists.map(([id]) => id), ["sarmal.dil", "sarmal.miniGrafGorunum", "sarmal.trenSemaGorunum", "sarmal.makinistGorunum"]);
+  const lists = Object.entries(SETTINGS).filter(([, s]) => s.enum && !s.deprecationMessage);
+  assert.deepEqual(lists.map(([id]) => id), ["sarmal.dil", "sarmal.miniGraphView", "sarmal.trainChartView", "sarmal.driverView"]);
   for (const [id, setting] of lists) {
     assert.equal(setting.enumItemLabels?.length, setting.enum!.length, `${id}: değer sayısı kadar ad yok`);
     for (const lang of LANGUAGES) for (const label of setting.enumItemLabels!) assert.ok(resolve(label, lang), `${id}: ${label} ${lang} metni yok`);
@@ -156,11 +159,11 @@ test("ayar sayfası ile panel aynı adı söyler / the settings page and the pan
   try {
     for (const lang of LANGUAGES) {
       yuzeyDiliniAyarla(lang);
-      for (const [id, surface] of [["sarmal.miniGrafGorunum", "miniGraf"], ["sarmal.trenSemaGorunum", "tren"], ["sarmal.makinistGorunum", "makinist"]] as const)
-        assert.deepEqual(SETTINGS[id]!.enumItemLabels!.map((l) => resolve(l, lang)), SETTINGS[id]!.enum!.map((v) => AYAR_METINLERI.secenek(surface, v)), `${lang} ${id}`);
+      for (const [id, surface] of [["sarmal.miniGraphView", "miniGraf"], ["sarmal.trainChartView", "tren"], ["sarmal.driverView", "makinist"]] as const)
+        assert.deepEqual(SETTINGS[id]!.enumItemLabels!.map((l) => resolve(l, lang)), SETTINGS[id]!.enum!.map((v) => AYAR_METINLERI.secenek(surface, codeWord(id, v))), `${lang} ${id}`);
       // VS Code dizi öğelerinde yalnız açıklama gösterir, ad gösteremez. / For array items VS Code can show a description only.
-      const tabs = SETTINGS["sarmal.sekmeSirasi"]!.items!;
-      assert.deepEqual(tabs.enumDescriptions!.map((l) => resolve(l, lang)), tabs.enum!.map((v) => PANEL_METINLERI.sekmeAdi(v)), `${lang} sekmeler`);
+      const tabs = SETTINGS["sarmal.tabOrder"]!.items!;
+      assert.deepEqual(tabs.enumDescriptions!.map((l) => resolve(l, lang)), tabs.enum!.map((v) => PANEL_METINLERI.sekmeAdi(codeWord("sarmal.tabOrder", v) as never)), `${lang} sekmeler`);
     }
   } finally { yuzeyDiliniAyarla("tr"); }
 });

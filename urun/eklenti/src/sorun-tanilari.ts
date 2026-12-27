@@ -18,17 +18,17 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import * as vscode from "vscode";
+import { readSwitch } from "./settings.ts";
 
 /** Ayarın `sarmal` bölümü altındaki adı. */
-export const SORUNLAR_PANELI_AYARI = "sorunlarPaneli";
+export const SORUNLAR_PANELI_AYARI = "problemsPanel";
 /** Ayarın varsayılanı; paketin ilanıyla (package.json) aynı olmak zorundadır, birim nöbeti ikisini karşılaştırır. */
 export const SORUNLAR_PANELI_VARSAYILANI = false;
 
 /** Sarmal tanıları Sorunlar paneline gönderilsin mi? Ayar okunamazsa ya da boolean değilse varsayılan geçerlidir. */
 export function sorunlarPaneliAcik(): boolean {
   try {
-    const v = vscode.workspace.getConfiguration("sarmal").get<unknown>(SORUNLAR_PANELI_AYARI, SORUNLAR_PANELI_VARSAYILANI);
-    return typeof v === "boolean" ? v : SORUNLAR_PANELI_VARSAYILANI;
+    return readSwitch(SORUNLAR_PANELI_AYARI, SORUNLAR_PANELI_VARSAYILANI);
   } catch { return SORUNLAR_PANELI_VARSAYILANI; }
 }
 

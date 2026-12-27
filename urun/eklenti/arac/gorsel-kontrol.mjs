@@ -72,6 +72,7 @@
 //   (`npx playwright install chromium`).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { toCode } from "../src/setting-names.ts";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -86,9 +87,9 @@ const BOYUTLAR = [{ ad: "300", w: 300, h: 720 }, { ad: "460", w: 460, h: 720 }, 
 const YAZI_EN_AZ = 11, YAZI_EN_COK = 14;
 /** PNL-A03 · Founder 2026-10-27: küçük sekme şeridi ve çok küçük puntolu bölüm başlıkları. */
 const SEKME_YAZI = "11px", SERIT_PX = 26, BASLIK_YAZI = "10px";
-/** Paketin varsayılan sekme sırası (PNL-A23): package.json katkısındaki `sarmal.sekmeSirasi` varsayılanı. */
-const SEKME_SIRASI = JSON.parse(readFileSync(join(EKLENTI, "package.json"), "utf8"))
-  .contributes.configuration.properties["sarmal.sekmeSirasi"].default;
+/** Paketin varsayılan sekme sırası (PNL-A23): package.json katkısındaki `sarmal.tabOrder` varsayılanı. */
+const SEKME_SIRASI = toCode("tabOrder", JSON.parse(readFileSync(join(EKLENTI, "package.json"), "utf8"))
+  .contributes.configuration.properties["sarmal.tabOrder"].default);
 /** Ray bölümlerinin yan yana dizildiği en küçük genişlik (src/panel-betik.ts GENIS_PANEL_PX ile aynı). */
 const GENIS_PANEL_PX = 640;
 

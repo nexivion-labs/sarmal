@@ -20,6 +20,7 @@ import * as assert from "node:assert";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import { toSetting } from "../../src/setting-names.ts";
 
 const EKLENTI = "nexivion-labs.sarmal";
 const SINAMA_KOMUTU = "sarmal.sinama.panel";
@@ -73,14 +74,14 @@ describe("PNL-A05 — Mini Graf düğümüne tıklama dosyayı ilgili satırda a
     disYuz = (await vscode.extensions.getExtension(EKLENTI)!.activate()) as DisYuz;
     assert.ok(disYuz.bolumSinamaKapisi, "sınama kipinde nöbet kapısı verilmeliydi");
     kapi = disYuz.bolumSinamaKapisi!;
-    eskiGorunum = ayar().inspect("miniGrafGorunum")?.globalValue;
+    eskiGorunum = ayar().inspect("miniGraphView")?.globalValue;
     // Panel Ray sekmesinde ve görünür: Mini Graf bu sekmede çizilir.
     await vscode.commands.executeCommand("sarmal.bolum.ray");
     await bekle(() => (o()?.hazir ?? 0) > 0, "panelin betiği yüklenmedi");
   });
 
   after(async () => {
-    await ayar().update("miniGrafGorunum", eskiGorunum, vscode.ConfigurationTarget.Global);
+    await ayar().update("miniGraphView", eskiGorunum, vscode.ConfigurationTarget.Global);
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   });
 
@@ -123,7 +124,7 @@ describe("PNL-A05 — Mini Graf düğümüne tıklama dosyayı ilgili satırda a
 
   for (const gorunum of ["agac", "ilerleme", "klasik"] as const) {
     it(`${gorunum} görünümünde düğüme tıklamak dosyayı düğümün satırında açar`, async () => {
-      await ayar().update("miniGrafGorunum", gorunum, vscode.ConfigurationTarget.Global);
+      await ayar().update("miniGraphView", toSetting("miniGraphView", gorunum), vscode.ConfigurationTarget.Global);
       await vscode.commands.executeCommand("sarmal.bolum.ray");
       await bekle(() => o().grafGorunum === gorunum && o().grafIlkBag !== undefined,
         `Mini Graf ${gorunum} görünümünde dosya bağıyla çizilmedi (${JSON.stringify(o())})`);
@@ -136,7 +137,7 @@ describe("PNL-A05 — Mini Graf düğümüne tıklama dosyayı ilgili satırda a
   }
 
   it("webview'den gelen dosya bağı iletisi eklentide sarmal.dosyaAc'ı çalıştırır ve dosyayı satırında açar (uçtan uca ileti yolu)", async () => {
-    await ayar().update("miniGrafGorunum", "agac", vscode.ConfigurationTarget.Global);
+    await ayar().update("miniGraphView", "tree", vscode.ConfigurationTarget.Global);
     await bekle(() => o().grafGorunum === "agac" && o().grafIlkBag !== undefined, "Mini Graf ağaç görünümünde çizilmedi");
     const { dosya, satir } = o().grafIlkBag!;
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
@@ -146,7 +147,7 @@ describe("PNL-A05 — Mini Graf düğümüne tıklama dosyayı ilgili satırda a
   });
 
   it("Ray ağacında satıra tıklamak Mini Grafı yeniden üretmez; yalnız seçim değişir (imleç izleme dâhil)", async () => {
-    await ayar().update("miniGrafGorunum", "agac", vscode.ConfigurationTarget.Global);
+    await ayar().update("miniGraphView", "tree", vscode.ConfigurationTarget.Global);
     await bekle(() => o().grafGorunum === "agac" && o().grafIlkBag !== undefined, "Mini Graf ağaç görünümünde çizilmedi");
     // Aynı dosyadaki iki ayrı düğüm: odaktaki varlık değişmez, dolayısıyla grafı yeniden üretecek tek sebep seçimdir.
     const [a, b] = await ayniDosyadaIkiSatir();
@@ -164,7 +165,7 @@ describe("PNL-A05 — Mini Graf düğümüne tıklama dosyayı ilgili satırda a
   });
 
   it("denetim turu grafı değiştirdiyse Mini Graf tam bir kez yeniden üretilir; aynı grafın sonraki turları üretmez (PNL-A14)", async () => {
-    await ayar().update("miniGrafGorunum", "agac", vscode.ConfigurationTarget.Global);
+    await ayar().update("miniGraphView", "tree", vscode.ConfigurationTarget.Global);
     await bekle(() => o().grafGorunum === "agac" && o().grafIlkBag !== undefined, "Mini Graf ağaç görünümünde çizilmedi");
     const [a] = await ayniDosyadaIkiSatir();
     await vscode.commands.executeCommand(SINAMA_KOMUTU, { eylem: "ileti", ileti: { tip: "ac", id: a.id } });

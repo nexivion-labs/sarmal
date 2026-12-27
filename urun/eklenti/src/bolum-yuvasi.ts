@@ -101,6 +101,7 @@ import {
   type EklentiKoku,
 } from "./bolum-cekirdek.ts";
 import { BOLUM_SIRASI_METINLERI } from "./yuzey-metinleri.ts";
+import { readSwitch, settingChanged } from "./settings.ts";
 
 /** Arayüzün bugünkü sürümü. Kırıcı değişiklik yeni bir sürüm numarası doğurur. */
 export const BOLUM_YUVASI_SURUMU = 1;
@@ -229,8 +230,8 @@ class BolumYuvasiKabugu implements BolumYuvasiYuzu {
       vscode.commands.registerCommand(BOLUM_DIGER_KOMUTU, () => this.digerSec()),
       // Mini Graf ayarı kapanırsa Graf bölümü sunacak görünümü kalmaz; seçim Ray'e döner.
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration("sarmal.miniGraf") && this.defter.secili === GRAF_BOLUMU
-          && !vscode.workspace.getConfiguration("sarmal").get<boolean>("miniGraf", true)) void this.sec(RAY_BOLUMU);
+        if (settingChanged(e, "miniGraph") && this.defter.secili === GRAF_BOLUMU
+          && !readSwitch("miniGraph", true)) void this.sec(RAY_BOLUMU);
       }),
       // Kaydını bırakmadan devre dışı kalan ya da kaldırılan kardeşin bölümü düşer.
       vscode.extensions.onDidChange(() => this.sahipsizleriDusur()),

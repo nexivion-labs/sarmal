@@ -45,7 +45,7 @@
 //       boyunca bellekte korunur, çünkü görünüm gizlenince de sağlayıcı yaşar.
 //     · SEKME SIRASI KULLANICI AYARINDADIR (PNL-A23 · OZK-14 DÖRDÜNCÜSÜ). Beş sekme
 //       sürüklenerek ya da Alt+Sol/Sağ ile yeniden sıralanır; webview yeni sırayı
-//       iletir ve eklenti onu `sarmal.sekmeSirasi` kullanıcı ayarına yazar. Sıra
+//       iletir ve eklenti onu `sarmal.tabOrder` kullanıcı ayarına yazar. Sıra
 //       seçimden ayrıdır: sırayı değiştirmek seçili sekmeyi değiştirmez. Ayar yoksa
 //       paketin varsayılan sırası (package.json) uygulanır; bozuk ya da eksik değer
 //       `sekmeSirasiNormalle` ile varsayılana tamamlanır. Ayar başka bir yoldan
@@ -95,19 +95,20 @@ export function binaBasligiKur(bina: Bina | undefined): BinaBasligi | undefined 
   return sonuc.tur === "svg" ? { ad: bina.ad, logo: logoVeriAdresi(sonuc.svg) } : { ad: bina.ad };
 }
 
-/** Tren şirket şemasının görünüm ayarı (PNL-A11 · PNL-A10): `sarmal.trenSemaGorunum`. */
-export const TREN_SEMA_GORUNUM_AYARI = "trenSemaGorunum";
-/** Makinist satır yüksekliği (PNL-A10): `sarmal.makinistGorunum`. */
-export const MAKINIST_GORUNUM_AYARI = "makinistGorunum";
+/** Tren şirket şemasının görünüm ayarı (PNL-A11 · PNL-A10): `sarmal.trainChartView`. */
+export const TREN_SEMA_GORUNUM_AYARI = "trainChartView";
+/** Makinist satır yüksekliği (PNL-A10): `sarmal.driverView`. */
+export const MAKINIST_GORUNUM_AYARI = "driverView";
 /** Ayardaki görünüm; bilinmeyen ya da bozuk değer varsayılana (şeritler) düşer. */
 function trenSemaGorunumOku(): TrenSemaGorunumu {
-  return trenSemaGorunumNormalle(vscode.workspace.getConfiguration("sarmal").get<unknown>(TREN_SEMA_GORUNUM_AYARI));
+  return trenSemaGorunumNormalle(readSetting(TREN_SEMA_GORUNUM_AYARI));
 }
 
 function makinistGorunumOku() {
-  return makinistGorunumNormalle(vscode.workspace.getConfiguration("sarmal").get<unknown>(MAKINIST_GORUNUM_AYARI));
+  return makinistGorunumNormalle(readSetting(MAKINIST_GORUNUM_AYARI));
 }
 import type { TrenYuvasi } from "./tren-yuvasi.ts";
+import { moveOldSettings, readSetting, readSwitch, readUserSetting, settingChanged, writeSetting } from "./settings.ts";
 import { dekorCoz } from "./yol-dekor.ts";
 import { SEKME_SIMGE_KAYNAKLARI } from "./simge-cizelgesi.ts";
 import { MAKINIST_METINLERI } from "./yuzey-metinleri.ts";
@@ -241,7 +242,7 @@ export interface PanelOlcumleri {
 export const SINAMA_KOMUTU = "sarmal.sinama.panel";
 
 /** Sekme sırasının kullanıcı ayarı (PNL-A23); `sarmal` bölümünün altındaki adı. */
-export const SEKME_SIRASI_AYARI = "sekmeSirasi";
+export const SEKME_SIRASI_AYARI = "tabOrder";
 /** Sekme sırasını paketin varsayılanına döndüren komut (komut paletinde). */
 export const SEKME_SIRASI_SIFIRLA_KOMUTU = "sarmal.sekmeSirasiniSifirla";
 
@@ -250,9 +251,8 @@ export const SEKME_SIRASI_SIFIRLA_KOMUTU = "sarmal.sekmeSirasiniSifirla";
  * süzgecinden geçer. Paketin varsayılanı package.json katkısındaki `default` değeridir (tek kaynak).
  */
 export function sekmeSirasiOku(): SekmeKimligi[] {
-  const ayar = vscode.workspace.getConfiguration("sarmal");
-  const i = typeof ayar.inspect === "function" ? ayar.inspect<unknown>(SEKME_SIRASI_AYARI) : undefined;
-  return sekmeSirasiNormalle(i?.globalValue ?? i?.defaultValue, i?.defaultValue);
+  const { user, fallback } = readUserSetting(SEKME_SIRASI_AYARI);
+  return sekmeSirasiNormalle(user ?? fallback, fallback);
 }
 
 export interface SarmalPaneliYuzu {
@@ -361,7 +361,7 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
         abone({ dispose: () => { ALT_MAKINISTLER.delete(this); } });
         abone(g.makinist.onDidChangeTreeData(() => this.zamanla("makinist", () => this.agacTazele("makinist"))));
         abone(vscode.workspace.onDidChangeConfiguration((e) => {
-          if (e.affectsConfiguration(`sarmal.${MAKINIST_GORUNUM_AYARI}`)) this.yaz({ tip: "makinistGorunum", ad: makinistGorunumOku() });
+          if (settingChanged(e, MAKINIST_GORUNUM_AYARI)) this.yaz({ tip: "makinistGorunum", ad: makinistGorunumOku() });
         }));
       }
       abone(this.sekmeSecildi);
@@ -395,12 +395,12 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
       this.zamanla("makinist", () => this.agacTazele("makinist"));
     }));
     abone(vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("sarmal.miniGraf")) this.zamanla("bolum", () => this.bolumGonder("ray"));
-      if (e.affectsConfiguration(`sarmal.${SEKME_SIRASI_AYARI}`)) this.siraTazele();
+      if (settingChanged(e, "miniGraph")) this.zamanla("bolum", () => this.bolumGonder("ray"));
+      if (settingChanged(e, SEKME_SIRASI_AYARI)) this.siraTazele();
       // PNL-A11: görünüm değişince içerik yeniden üretilmez; webview'e yalnız görünümün adı gider.
-      if (e.affectsConfiguration(`sarmal.${TREN_SEMA_GORUNUM_AYARI}`)) this.yaz({ tip: "trenSemaGorunum", ad: trenSemaGorunumOku() });
-      if (e.affectsConfiguration(`sarmal.${MAKINIST_GORUNUM_AYARI}`)) this.yaz({ tip: "makinistGorunum", ad: makinistGorunumOku() });
-      if (e.affectsConfiguration(`sarmal.${GORUNUM_AYARI}`)) this.yaz({ tip: "miniGrafGorunum", ad: gorunumNormalle(vscode.workspace.getConfiguration("sarmal").get(GORUNUM_AYARI)) });
+      if (settingChanged(e, TREN_SEMA_GORUNUM_AYARI)) this.yaz({ tip: "trenSemaGorunum", ad: trenSemaGorunumOku() });
+      if (settingChanged(e, MAKINIST_GORUNUM_AYARI)) this.yaz({ tip: "makinistGorunum", ad: makinistGorunumOku() });
+      if (settingChanged(e, GORUNUM_AYARI)) this.yaz({ tip: "miniGrafGorunum", ad: gorunumNormalle(readSetting(GORUNUM_AYARI)) });
     }));
     abone(vscode.extensions.onDidChange(() => this.kardesiYokla()));
     abone({ dispose: () => { for (const z of this.zamanlayicilar.values()) clearTimeout(z); this.zamanlayicilar.clear(); } });
@@ -491,13 +491,13 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
     this.sira = yeni;
     this.siraYazimi += 1;
     try {
-      await vscode.workspace.getConfiguration("sarmal").update(SEKME_SIRASI_AYARI, yeni, vscode.ConfigurationTarget.Global);
+      await writeSetting(SEKME_SIRASI_AYARI, yeni);
     } catch { /* ayar yazılamazsa sıra yalnız bu oturumda kalır */ }
   }
 
   /** Sırayı paketin varsayılanına döndürür: kullanıcı ayarı silinir, şerit ayar olayıyla yeniden dizilir. */
   async siraSifirla(): Promise<void> {
-    await vscode.workspace.getConfiguration("sarmal").update(SEKME_SIRASI_AYARI, undefined, vscode.ConfigurationTarget.Global);
+    await writeSetting(SEKME_SIRASI_AYARI, undefined);
     this.siraTazele();
   }
 
@@ -992,16 +992,15 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
 
   /** Ayarlar sekmesinin Görünüm bölümünün bugünkü seçimleri (PNL-A10). */
   private ayarGorunumu() {
-    const a = vscode.workspace.getConfiguration("sarmal");
     return {
-      miniGraf: gorunumNormalle(a.get(GORUNUM_AYARI)),
+      miniGraf: gorunumNormalle(readSetting(GORUNUM_AYARI)),
       tren: trenSemaGorunumOku(),
       makinist: makinistGorunumOku(),
     };
   }
 
   private grafAcik(): boolean {
-    return vscode.workspace.getConfiguration("sarmal").get<boolean>("miniGraf", true);
+    return readSwitch("miniGraph", true);
   }
 
   /** Katlanmış Ray bölümleri; durum satırların açık-kapalı haritasında kalıcıdır. */
@@ -1287,17 +1286,16 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
         // PNL-A10: düğme kendi ayarını yazar; ilgili sekme belge yeniden açılmadan değişir.
         const yuz = m.yuz;
         const ad = m.ad;
-        const ayar = vscode.workspace.getConfiguration("sarmal");
         if (yuz === "miniGraf" && (GORUNUMLER as readonly unknown[]).includes(ad)) {
           await this.g.yol.miniGraf.gorunumSec(ad);
           return;
         }
         if (yuz === "tren" && (TREN_SEMA_GORUNUMLERI as readonly unknown[]).includes(ad)) {
-          await ayar.update(TREN_SEMA_GORUNUM_AYARI, ad, vscode.ConfigurationTarget.Global);
+          await writeSetting(TREN_SEMA_GORUNUM_AYARI, ad);
           return;
         }
         if (yuz === "makinist" && makinistGorunumNormalle(ad) === ad) {
-          await ayar.update(MAKINIST_GORUNUM_AYARI, ad, vscode.ConfigurationTarget.Global);
+          await writeSetting(MAKINIST_GORUNUM_AYARI, ad);
           return;
         }
         return;
@@ -1340,6 +1338,8 @@ class SarmalPaneli implements vscode.WebviewViewProvider, PanelBagi, SarmalPanel
 
 /** Görünümü kaydeder (kapta tek görünüm). */
 export function panelKaydi(context: vscode.ExtensionContext, g: PanelGirdileri): SarmalPaneliYuzu & { sekmeSecVeOdakla(s: SekmeKimligi): Promise<void> } {
+  // Eski adla yazılmış kullanıcı ayarları yeni adlarına taşınır. / User settings under an old name move to the new one.
+  void moveOldSettings();
   const panel = new SarmalPaneli(context, g);
   // Alttaki Sinyaller: soldaki Sinyaller bölümünün aynı çizimi, alt panelde geniş alanda.
   const alt = new SarmalPaneli(context, g, "sinyaller");

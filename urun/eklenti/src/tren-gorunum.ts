@@ -52,7 +52,7 @@ function metinKac(s: string): string {
 /**
  * Şirket şemasının görünümleri (Founder 2026-10-28 · PNL-A11 · PNL-A10). Üç görünüm aynı HTML'i paylaşır;
  * görünüm yalnız şemanın kabındaki `data-gorunum` niteliğidir ve dizilişi stil belirler (tren-betik.ts).
- * Ayarın adı `sarmal.trenSemaGorunum`dur; Ayarlar sekmesinin Görünüm bölümü aynı adı yazar.
+ * Ayarın adı `sarmal.trainChartView`dur; Ayarlar sekmesinin Görünüm bölümü aynı adı yazar.
  */
 export const TREN_SEMA_GORUNUMLERI = ["seritler", "sutunlar", "izgara"] as const;
 export type TrenSemaGorunumu = (typeof TREN_SEMA_GORUNUMLERI)[number];

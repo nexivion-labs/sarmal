@@ -132,11 +132,11 @@ test("kabuk: çizici betiksiz kalır, komut köprüsü YALNIZ gerekli üç komut
   assert.equal(grafKomutu("command:workbench.action.reloadWindow"), undefined, "izinsiz komut köprüden geçmemeli");
   assert.equal(grafKomutu("command:sarmal.dosyaAc?%7Bbozuk"), undefined, "bozuk argüman reddedilmeli");
   const paket = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"));
-  const ayar = paket.contributes.configuration.properties["sarmal.miniGrafGorunum"];
-  assert.deepEqual(ayar.enum, ["klasik", "agac", "ilerleme"]);
-  assert.equal(ayar.default, "agac");
-  // `sarmal.miniGraf` mantıksal bir ayardır; altına ayar eklenemez (VS Code ağacı çatışır).
-  assert.ok(!("sarmal.miniGraf.gorunum" in paket.contributes.configuration.properties));
+  const ayar = paket.contributes.configuration.properties["sarmal.miniGraphView"];
+  assert.deepEqual(ayar.enum, ["classic", "tree", "progress"]);
+  assert.equal(ayar.default, "tree");
+  // `sarmal.miniGraph` mantıksal bir ayardır; altına ayar eklenemez (VS Code ağacı çatışır).
+  assert.ok(!("sarmal.miniGraph.view" in paket.contributes.configuration.properties));
   const komut = paket.contributes.commands.find((c: { command: string }) => c.command === "sarmal.miniGraf.gorunumDegistir");
   assert.ok(komut, "başlık düğmesinin komutu ilan edilmemiş");
   const menu = paket.contributes.menus["view/title"].filter((m: { command: string }) => m.command === "sarmal.miniGraf.gorunumDegistir");

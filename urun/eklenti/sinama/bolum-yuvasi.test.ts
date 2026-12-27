@@ -341,7 +341,7 @@ function gorunenGorunumler(baglam: Readonly<Record<string, unknown>>): string[] 
 test("kapta her an TAM BİR görünüm görünür: güvenilir klasörde sarmalPanel, kısıtlı modda karşılama; hiçbir bağlam bunu bozmaz", () => {
   const baglamlar: Array<Record<string, unknown>> = [{}, { [BAGLAM.secili]: "ray" }, { [BAGLAM.secili]: "tren" }, { [BAGLAM.secili]: "makinist" }, { [BAGLAM.secili]: "kardes" },
     { [BAGLAM.seciliYuva]: "yuva1" }, { [BAGLAM.seciliYuva]: "yuva2" }, { [BAGLAM.seciliYuva]: "yuva3" }, { [BAGLAM.seciliYuva]: "yuva4" },
-    { [BAGLAM.kardesVar]: true }, { [BAGLAM.trenKardes]: true, [BAGLAM.secili]: "tren" }, { "config.sarmal.miniGraf": false }];
+    { [BAGLAM.kardesVar]: true }, { [BAGLAM.trenKardes]: true, [BAGLAM.secili]: "tren" }, { "config.sarmal.miniGraph": false }];
   for (const b of baglamlar) {
     assert.deepEqual(gorunenGorunumler({ ...b, isWorkspaceTrusted: true }), [PANEL_GORUNUSU], `güvenilir klasör, bağlam ${JSON.stringify(b)}`);
     assert.deepEqual(gorunenGorunumler({ ...b, isWorkspaceTrusted: false }), ["sarmalKisitliKarsilama"], `kısıtlı mod, bağlam ${JSON.stringify(b)}`);
@@ -419,10 +419,12 @@ test("başlık simgeleri: üretici ile çizelge aynı kaynakları okur", async (
 
 test("Mini Graf görünüm düğmesi yalnız Mini Graf ayarı açıkken görünür (ayar kapalıysa düğme de bölüm de yoktur)", () => {
   const m = MANIFEST.contributes.menus["view/title"].find((x) => x.command === "sarmal.miniGraf.gorunumDegistir")!;
-  assert.ok(m.when!.includes("config.sarmal.miniGraf"), m.when);
-  assert.ok(kosulTutarla(m.when, { view: PANEL_GORUNUSU, [BAGLAM_SEKME]: "ray", "config.sarmal.miniGraf": true }));
-  assert.ok(!kosulTutarla(m.when, { view: PANEL_GORUNUSU, [BAGLAM_SEKME]: "ray", "config.sarmal.miniGraf": false }));
-  assert.ok(!kosulTutarla(m.when, { view: PANEL_GORUNUSU, [BAGLAM_SEKME]: "tren", "config.sarmal.miniGraf": true }));
+  assert.ok(m.when!.includes("config.sarmal.miniGraph"), m.when);
+  // Eski adla kapatılmış ayar da düğmeyi gizler. / A setting switched off under its old name hides the button too.
+  assert.ok(!kosulTutarla(m.when, { view: PANEL_GORUNUSU, [BAGLAM_SEKME]: "ray", "config.sarmal.miniGraph": true, "config.sarmal.miniGraf": false }));
+  assert.ok(kosulTutarla(m.when, { view: PANEL_GORUNUSU, [BAGLAM_SEKME]: "ray", "config.sarmal.miniGraph": true, "config.sarmal.miniGraf": true }));
+  assert.ok(!kosulTutarla(m.when, { view: PANEL_GORUNUSU, [BAGLAM_SEKME]: "ray", "config.sarmal.miniGraph": false, "config.sarmal.miniGraf": true }));
+  assert.ok(!kosulTutarla(m.when, { view: PANEL_GORUNUSU, [BAGLAM_SEKME]: "tren", "config.sarmal.miniGraph": true, "config.sarmal.miniGraf": true }));
 });
 
 test("Tren kardeşi: kanca belgelenmiştir; kardeşin varlığı komutundan ölçülür ve açık eklenti anahtarı yazmaz, yalnız okur", () => {

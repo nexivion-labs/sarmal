@@ -87,12 +87,12 @@ const cizilen = (e: EtkinEklenti, renk: string): Aralik[] =>
 test("PNL-A22 · ayarın varsayılanı kapalıdır: paketin ilanı ve iki katalog ayarın anlamını ve ajanlar için bedelini söyler", async () => {
   const kok = new URL("..", import.meta.url);
   const paket = JSON.parse(readFileSync(new URL("package.json", kok), "utf8"));
-  const ilan = paket.contributes.configuration.properties["sarmal.sorunlarPaneli"];
+  const ilan = paket.contributes.configuration.properties["sarmal.problemsPanel"];
   assert.equal(ilan?.type, "boolean");
-  assert.equal(ilan?.default, false, "sarmal.sorunlarPaneli paketin ilanında varsayılan olarak kapalı değil");
+  assert.equal(ilan?.default, false, "sarmal.problemsPanel paketin ilanında varsayılan olarak kapalı değil");
   const { SORUNLAR_PANELI_VARSAYILANI, SORUNLAR_PANELI_AYARI } = await import("../src/sorun-tanilari.ts");
   assert.equal(SORUNLAR_PANELI_VARSAYILANI, ilan.default, "kodun düşüş değeri paketin varsayılanından ayrılmış");
-  assert.equal(`sarmal.${SORUNLAR_PANELI_AYARI}`, "sarmal.sorunlarPaneli");
+  assert.equal(`sarmal.${SORUNLAR_PANELI_AYARI}`, "sarmal.problemsPanel");
   assert.ok(/^[\x20-\x7e]+$/.test(SORUNLAR_PANELI_AYARI), "ayar adı ASCII olmalı (H15)");
   const tr = JSON.parse(readFileSync(new URL("package.nls.tr.json", kok), "utf8"))["config.problemsPanel"] as string;
   const en = JSON.parse(readFileSync(new URL("package.nls.json", kok), "utf8"))["config.problemsPanel"] as string;
@@ -103,7 +103,7 @@ test("PNL-A22 · ayarın varsayılanı kapalıdır: paketin ilanı ve iki katalo
 test("PNL-A22 · ayar kapalıyken koleksiyon boştur; durum çubuğu sayaçları ve Sinyaller kayıtları ayar açıkkenkiyle aynıdır", async () => {
   const a = alanKur();
   const kapali = await etkin(a);
-  const acikE = await etkin(a, { sorunlarPaneli: true });
+  const acikE = await etkin(a, { problemsPanel: true });
   assert.ok(toplamTani(acikE) > 0, "ayar açıkken koleksiyonda tanı yok; karşılaştırma kurulamaz");
   assert.equal(toplamTani(kapali), 0, "ayar kapalıyken Sarmal tanısı koleksiyona (Sorunlar paneline) yazıldı");
   // PNL-A08: ayar kapalıyken VS Code'un sayacı Sarmal tanılarını saymaz; Sarmal'ın Dur ve Dikkat girdisi görünür ve
@@ -202,12 +202,12 @@ test("PNL-A22 · ayar kapalıyken dosya gezgininde Dur ve Dikkat taşıyan dosya
 
 test("PNL-A22 · ayar açılınca pencere yeniden yüklenmeden koleksiyon kayıpsız dolar ve editör katmanı susar; kapanınca koleksiyon boşalır ve katman geri gelir", async () => {
   const a = alanKur();
-  const baştanAcik = await etkin(a, { sorunlarPaneli: true });
+  const baştanAcik = await etkin(a, { problemsPanel: true });
   const e = await etkin(a);
   const ozet = (x: EtkinEklenti) => [...x.kayit.tanilar].filter(([, l]) => l.length).map(([y, l]) => [y, l.map((t) => [
     t.code, t.severity, t.message, t.source, t.range.start.line, t.range.start.character, t.range.end.character])]).sort();
   const isaretler = cizilen(e, RENK.hata).length;
-  e.ayarDegistir("sorunlarPaneli", true);
+  e.ayarDegistir("problemsPanel", true);
   await new Promise((r) => setTimeout(r, 20));
   assert.deepEqual(ozet(e), ozet(baştanAcik), "ayar açılınca koleksiyon, ayar baştan açıkken dolacağı listeden ayrıştı (kayıp ya da fazlalık)");
   assert.equal(cizilen(e, RENK.hata).length, 0, "ayar açıkken editör katmanı da çiziyor (iki dalgalı çizgi)");
@@ -215,7 +215,7 @@ test("PNL-A22 · ayar açılınca pencere yeniden yüklenmeden koleksiyon kayıp
   const hover = await Promise.all(e.kayit.hoverSaglayicilari.map((s) => s.provideHover(e.etkinBelge, (baştanAcik.kayit.tanilar.get(a.plan) ?? [])[0]!.range.start)));
   assert.ok(!hover.some((h) => /`bilinmeyen-tip`/.test(JSON.stringify(h ?? ""))), "ayar açıkken editör katmanının hover'ı da çıkıyor");
   assert.deepEqual(durumMetinleri(e), durumMetinleri(baştanAcik), "ayar açılınca durum çubuğu sayaçları değişti");
-  e.ayarDegistir("sorunlarPaneli", false);
+  e.ayarDegistir("problemsPanel", false);
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(toplamTani(e), 0, "ayar kapanınca koleksiyon boşalmadı");
   assert.equal(sinyalGirdisi(e), beklenenSinyalGirdisi(e), "ayar kapanınca Dur ve Dikkat girdisi geri gelmedi (PNL-A08)");
