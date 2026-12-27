@@ -111,7 +111,7 @@ test("automatic follows VS Code and a forced language wins, in all four combinat
   try {
     for (const [display, setting, expected] of [["en", undefined, "en"], ["tr", undefined, "tr"], ["tr", "en", "en"], ["en", "tr", "tr"], ["de", "otomatik", "en"], ["tr-TR", "otomatik", "tr"]] as const) {
       env.language = display;
-      if (setting) settings["dil"] = setting; else delete settings["dil"];
+      if (setting) settings["language"] = setting; else delete settings["language"];
       assert.equal(etkinDil(), expected, `${display} + ${setting}`);
     }
   } finally { env.language = old; }
@@ -122,10 +122,10 @@ test("the engine reads a forced language, and automatic takes only our own choic
   const state = { get: (k: string) => memory.get(k), update: async (k: string, v: unknown) => { memory.set(k, v); } } as never;
   await storeLanguageForEngine(state, environment);
   assert.equal(existsSync(environment.HOME), false, "automatic must not touch the home folder");
-  settings["dil"] = "en";
+  settings["language"] = "en";
   await storeLanguageForEngine(state, environment);
   assert.equal(readerLanguage({ environment, project: "tr" }), "en");
-  settings["dil"] = "otomatik";
+  settings["language"] = "auto";
   await storeLanguageForEngine(state, environment);
   assert.equal(readerLanguage({ environment, project: "tr" }), "tr");
 });
@@ -544,7 +544,7 @@ test("the real entry asks once in English VS Code, stays silent in Restricted Mo
     assert.equal(read(root, "is/plan.sar"), PLAN);
     for (const command of ["sarmal.translateProjectFiles", "sarmal.stopTranslatingProject"]) assert.ok(editor.kayit.komutlar.has(command), command);
     // Dil Türkçeye dönünce Türkçe dosya için ne soru ne işaret vardır. / Back in Turkish there is neither a question nor a sign.
-    editor.ayarDegistir("dil", "tr");
+    editor.ayarDegistir("language", "tr");
     await until(() => editor.kayit.durumOgeleri.every((o) => o.text !== "Turkish files" || !o.gorunur));
     assert.ok(editor.kayit.durumOgeleri.every((o) => o.text !== "Turkish files" || !o.gorunur));
     assert.equal(editor.kayit.bilgiler.length, 1);

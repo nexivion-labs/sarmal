@@ -107,6 +107,7 @@ import { dilAyariDegistiMi, etkinDil, storeLanguageForEngine } from "./dil.ts";
 import { LanguageSwitch, REAL_GIT_FILTER, STOP_COMMAND, TRANSLATE_COMMAND } from "./language-switch.ts";   // dosyaların dili / the language of the files
 import { languageOnSave } from "./language-on-save.ts";
 import { translationIsRunning } from "./project-translation.ts";
+import { readSwitch, settingChanged } from "./settings.ts";
 import { attachToFile, sozDizimTanisi, taniDilineCevir } from "../../cekirdek/src/tani-metinleri.ts";
 import { fileLanguage, sourceLanguage } from "../../cekirdek/src/file-language.ts";
 import {
@@ -468,7 +469,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     vscode.window.registerFileDecorationProvider(editorSinyalleri),
     vscode.window.onDidChangeVisibleTextEditors(() => editorSinyalleri?.cizHepsi()),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration(`sarmal.${SORUNLAR_PANELI_AYARI}`)) sorunlarPaneliGecis();
+      if (settingChanged(e, SORUNLAR_PANELI_AYARI)) sorunlarPaneliGecis();
     }),
   );
 
@@ -644,7 +645,7 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
   const mercek = new PerformansMercegi((s) => perfKanal.appendLine(s));
 
   const denetimAcik = (): boolean =>
-    vscode.workspace.getConfiguration("sarmal").get<boolean>("denetim", true);
+    readSwitch("validation", true);
 
   // 📦 EKL-F6-A09: paketin kanon kopyası. Derleme kayıt ile rehberi buraya
   // kopyalar; tam denetim hiçbir gerçek kanon ve işaretçi bulamadığında buna düşer.
@@ -1096,8 +1097,8 @@ export function activate(context: vscode.ExtensionContext): SarmalEklentiYuzu {
     }),
     // Ayar değişince tüm çalışma-alanını yeniden değerlendir.
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("sarmal.denetim")) denetimKilidi.iste("ayar");
-      if (e.affectsConfiguration("sarmal.aktifVarlikOdagi")) hepsiniYenidenYayinla();   // MIM-1.1 ③
+      if (settingChanged(e, "validation")) denetimKilidi.iste("ayar");
+      if (settingChanged(e, "activeProjectFocus")) hepsiniYenidenYayinla();   // MIM-1.1 ③
       if (dilAyariDegistiMi(e)) {
         yuzeyDiliniAyarla(etkinDil());
         hatirlaticilar?.diliTazele();
@@ -1561,7 +1562,7 @@ function sorunlarPaneliGecis(): void {
 }
 
 function odakAcik(): boolean {
-  return vscode.workspace.getConfiguration("sarmal").get<boolean>("aktifVarlikOdagi", true);
+  return readSwitch("activeProjectFocus", true);
 }
 
 function panelDeGorunur(fsPath: string): boolean {

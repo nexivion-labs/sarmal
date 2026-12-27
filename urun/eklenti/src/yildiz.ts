@@ -21,6 +21,7 @@ import { inlineMessages, moveMarks } from "./satirici.ts";
 import { nearScreen } from "./dallar.ts";
 import { satirSonuSecenekleri, type SatirSonuNotu, type NabizEvresi } from "./simge-cizelgesi.ts";   // VIT-KIMLIK-A07: satır sonu notunun aile simgesi
 import { canonicalOf } from "../../cekirdek/src/vocabulary.ts";
+import { settingChanged } from "./settings.ts";
 
 function susYap(baglam: vscode.ExtensionContext, dosya: string): vscode.TextEditorDecorationType {
   return vscode.window.createTextEditorDecorationType({
@@ -198,7 +199,7 @@ export function kuzeyYildiziKaydi(baglam: vscode.ExtensionContext): void {
       clearTimeout(scrolling);
       scrolling = setTimeout(boya, 60);
     }),
-    vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration("sarmal.satirIciTani")) { audited = true; hesapla(); } }),
+    vscode.workspace.onDidChangeConfiguration((e) => { if (settingChanged(e, "inlineDiagnostics")) { audited = true; hesapla(); } }),
     sorunTanilariDegisince(() => { audited = true; bekletici.cagir(); }),
     { dispose: () => clearTimeout(scrolling) },
     parlak, orta, sonuk, terfiParlak, terfiSonuk, uyariParlak, uyariSonuk, rozetIpucu,

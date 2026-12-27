@@ -59,7 +59,7 @@ async function look(text: string, lang: Lang, move: (line: number, column: numbe
   mkdirSync(join(folder, "is/plan/faz"), { recursive: true });
   const file = join(folder, "is/plan/faz/1_x.sar");
   writeFileSync(file, text);
-  const e = etkinlestir({ klasorler: [folder], etkinDosya: file, ayarlar: { dil: "tr" } });
+  const e = etkinlestir({ klasorler: [folder], etkinDosya: file, ayarlar: { language: "tr" } });
   try {
     await e.turBekle();
     await new Promise((r) => setTimeout(r, 500));   // gecikmeli boyacılar / delayed painters

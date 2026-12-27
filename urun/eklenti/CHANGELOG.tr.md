@@ -5,9 +5,9 @@ Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada
 ## Yayımlanmadı (İki dil)
 
 - **Sarmal Türkçeyi ve İngilizceyi eşit konuşur.** Dilin her sözcüğünün iki yazımı vardır: `Adım` ve `Step`, `sınır` ve `boundary`. İki yazım aynı ağaca çıkar. Tanılar, ipuçları, tamamlama, paneller, komutlar ve karşılama rehberi iki dilde gelir.
-- **Eklenti VS Code'un dilini izler.** VS Code Türkçeyse Sarmal Türkçe, değilse İngilizce konuşur. Tek bir ayar ikisinden birini sabitler.
+- **Eklenti VS Code'un dilini izler.** VS Code Türkçeyse Sarmal Türkçe, değilse İngilizce konuşur. `sarmal.language` ayarı ikisinden birini sabitler.
 - **Dosyalarınız da dilinize geçebilir.** Bir proje öteki dilde yazılmışsa Sarmal, `.sar` dosyalarını sizin dilinizde göstermek isteyip istemediğinizi bir kez sorar. Yalnız Sarmal'ın kendi sözcükleri değişir; cümleleriniz, kodlarınız ve yorumlarınız yerinde kalır. Git dosyaları yazıldıkları dilde saklamayı sürdürür. "Sarmal: Bu Projede Çeviriyi Kapat" komutu her şeyi geri koyar; eklentiyi kaldırmadan önce onu çalıştırın.
-- **Panel ayarlarının adları İngilizce oldu.** VS Code bir ayarın başlığını adından kurar ve çeviremez; bu yüzden `sarmal.miniGraf` artık `sarmal.miniGraph` adını taşır, ötekiler de böyledir. Kullanıcı ayarınızdaki değer yeni ada kendiliğinden taşınır, eski adlar okunmaya devam eder.
+- **Ayarların adları İngilizce oldu.** VS Code bir ayarın başlığını adından kurar ve çeviremez; bu yüzden `sarmal.dil` artık `sarmal.language` adını taşır, öteki ayarlar da böyledir. Kullanıcı ayarınızdaki değer yeni ada kendiliğinden taşınır, eski adlar okunmaya devam eder.
 - **Pakete İngilizce değişiklik günlüğü girdi.** Bu Türkçe günlük depoda kalır.
 
 ## 0.9.208 — 2026-12-26 (Panel editör sekmesinde)

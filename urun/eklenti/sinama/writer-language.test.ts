@@ -115,7 +115,7 @@ test("the waiting note at the end of the line changes its language with the sett
   takdirKaydi(context as never);
   try {
     yuzeyDiliniAyarla("en");
-    configurationChanged.fire({ affectsConfiguration: (k: string) => k === "sarmal.dil" });
+    configurationChanged.fire({ affectsConfiguration: (k: string) => k === "sarmal.language" });
     assert.deepEqual(notes.map((n) => n.replace(/^\P{L}+/u, "")), ["geribildirimini bekliyor", "awaiting your feedback"]);
   } finally { yuzeyDiliniAyarla("tr"); }
 });

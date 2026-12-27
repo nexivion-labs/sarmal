@@ -36,6 +36,7 @@ import type { Program } from "../../cekirdek/src/sozdizim.ts";
 import { isIn, onSarmalEditors, type Rows } from "./first-paint.ts";
 import { sarmalEditors } from "./visible-editors.ts";
 import { dalIzgarasi, satirDizesi, blokAraliklari, continuationColumns, rowAfterEdit, gridAfterEdit, type Izgara, type TextChange } from "./dallar-cekirdek.ts";   // KPS-SIR-A02: sütun yapı derinliğinden
+import { readSwitch, settingChanged } from "./settings.ts";
 
 // Tek taban tür — glif/renk/konum her aralıkta ayrıca (renderOptions) verilir.
 const glifTuru = vscode.window.createTextEditorDecorationType({});
@@ -43,17 +44,17 @@ const etiketTuru = vscode.window.createTextEditorDecorationType({});
 
 const ETIKET_ESIGI = 4;      // (kapanış − açılış) satır farkı bu değerden küçükse etiket yok
 
-/** `sarmal.girintiRenkleri` ayarının varsayılanı (PNL-A24): kapalıdır, yani editör 0.9.194'ün mor tül
+/** `sarmal.indentColors` ayarının varsayılanı (PNL-A24): kapalıdır, yani editör 0.9.194'ün mor tül
  *  derinliğiyle açılır. PNL-A06 bu değeri true yapmıştı; Founder'ın istediği görünüm ise
  *  0.9.194'teki mor tüldür. Paketin ilanıyla (package.json) aynı olmak zorundadır; birim nöbeti ikisini
  *  karşılaştırır. */
 export const GIRINTI_RENKLERI_VARSAYILANI = false;
 
-/** İnce stil (tül derinlik): `sarmal.girintiRenkleri` açıkça true verilmedikçe geçerlidir. Ayar
+/** İnce stil (tül derinlik): `sarmal.indentColors` açıkça true verilmedikçe geçerlidir. Ayar
  *  verilmemişse, okunamazsa ya da boolean değilse varsayılan görünüm, yani mor tül çizilir; gökkuşağı
  *  bantları yalnız ayar açıkken çizilir (girinti.ts). */
 export function inceStilMi(): boolean {
-  try { return vscode.workspace.getConfiguration("sarmal").get<boolean>("girintiRenkleri", GIRINTI_RENKLERI_VARSAYILANI) !== true; }
+  try { return readSwitch("indentColors", GIRINTI_RENKLERI_VARSAYILANI) !== true; }
   catch { return !GIRINTI_RENKLERI_VARSAYILANI; }
 }
 
@@ -227,7 +228,7 @@ function moveDrawing(editor: vscode.TextEditor, changes: readonly TextChange[]):
 /** Etkin editöre dalları çizer; dosya ayrıştırılamadıysa false döner. / Draws the lines; false when the file does not parse. */
 export function dallariCiz(editor: vscode.TextEditor | undefined, rows?: Rows): boolean {
   if (!editor || editor.document.languageId !== "sarmal") return true;
-  const açık = vscode.workspace.getConfiguration("sarmal").get<boolean>("agacCizgileri") !== false;
+  const açık = readSwitch("treeGuides", true);
   if (!açık) {
     editor.setDecorations(glifTuru, []);
     grids.delete(editor);
@@ -258,7 +259,7 @@ export function dallarKaydi(context: vscode.ExtensionContext): void {
       if (!dallariCiz(editor)) moveDrawing(editor, e.contentChanges);
     })),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("sarmal.agacCizgileri") || e.affectsConfiguration("sarmal.girintiRenkleri")
+      if (settingChanged(e, "treeGuides") || settingChanged(e, "indentColors")
         || e.affectsConfiguration("editor.wrappingIndent") || e.affectsConfiguration("editor.letterSpacing")) paintAll();
     }),
     { dispose: () => { scrolling.forEach((t) => clearTimeout(t)); scrolling.clear(); glifTuru.dispose(); etiketTuru.dispose(); wrapLines.forEach((t) => t.dispose()); wrapLines.clear(); } },

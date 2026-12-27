@@ -9,6 +9,13 @@ interface Renamed {
 }
 
 export const RENAMED_SETTINGS = {
+  language: { old: "dil", values: { auto: "otomatik", tr: "tr", en: "en" } },
+  validation: { old: "denetim" },
+  inlineDiagnostics: { old: "satirIciTani" },
+  activeProjectFocus: { old: "aktifVarlikOdagi" },
+  indentColors: { old: "girintiRenkleri" },
+  glassEffect: { old: "camEfekti" },
+  treeGuides: { old: "agacCizgileri" },
   problemsPanel: { old: "sorunlarPaneli" },
   liveMap: { old: "canliHarita" },
   miniGraph: { old: "miniGraf" },

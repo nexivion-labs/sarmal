@@ -4,7 +4,7 @@ import "./dil-kur.ts";
 import "./kabuk-kur.ts";
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import * as sahte from "./vscode-sahtesi.ts";
 import { RENAMED_SETTINGS, type SettingKey } from "../src/setting-names.ts";
 
@@ -35,6 +35,15 @@ function settings(values: Partial<Record<Scope, Record<string, unknown>>>, broke
   })) as never;
   return files;
 }
+
+test("ayar sayfasında Türkçe addan kurulan başlık kalmaz ve kod her ayarı bu kapıdan okur / no title on the settings page comes from a Turkish name", () => {
+  const old = new Set(KEYS.map((key) => `sarmal.${RENAMED_SETTINGS[key].old}`));
+  for (const [name, setting] of Object.entries(DECLARED)) assert.equal(old.has(name), setting.deprecationMessage !== undefined, name);
+  assert.equal(Object.values(DECLARED).filter((s) => !s.deprecationMessage).length, KEYS.length);
+  const folder = new URL("../src/", import.meta.url);
+  for (const file of readdirSync(folder).filter((f) => f.endsWith(".ts") && f !== "settings.ts"))
+    assert.doesNotMatch(readFileSync(new URL(file, folder), "utf8"), /getConfiguration\("sarmal"\)|affectsConfiguration\([`"]sarmal\./u, file);
+});
 
 test("yeni kurulumda her ayar paketin varsayılanını verir / a new installation gives the defaults of the package", () => {
   settings({});

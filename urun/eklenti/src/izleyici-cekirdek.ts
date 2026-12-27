@@ -327,7 +327,7 @@ const TAM_TUR_TETIKLERI: ReadonlySet<string> = new Set([
  *
  * @param tetik            turu başlatan olayın adı
  * @param aktifVarlik      MIM-1.1 yapışkan odağı (varlık kök dizini)
- * @param odakAcik         `sarmal.aktifVarlikOdagi` ayarı
+ * @param odakAcik         `sarmal.activeProjectFocus` ayarı
  * @param calismaKokleri   çalışma alanı klasörleri
  * @param degisenYollar    turu tetikleyen olayların değiştirdiği MUTLAK yollar;
  *                         `undefined` "değişen bilinmiyor" demektir ve tur tam koşar

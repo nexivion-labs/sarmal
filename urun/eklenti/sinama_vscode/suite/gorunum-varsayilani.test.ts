@@ -169,15 +169,15 @@ describe("EKL-F6-A04 — biçim eklentiden gelir, renk dayatılmaz", () => {
     assert.ok(Array.isArray(simgeler), "belge simgeleri okunamadı — eklenti bu belgeyi hiç görmemiş olabilir");
   });
 
-  it("PNL-A24 · MOR TÜL VARSAYILANDIR: yeni kurulumda sarmal.girintiRenkleri kapalı gelir", () => {
+  it("PNL-A24 · MOR TÜL VARSAYILANDIR: yeni kurulumda sarmal.indentColors kapalı gelir", () => {
     // PNL-A06 varsayılanı yanlış bir okumayla gökkuşağı bantlarına çevirmişti; Founder'ın istediği
     // görünüm 0.9.194'teki mor tül derinliktir. Burada etkin değer ve kaynağı okunur; boyamanın
     // kendisi aşağıdaki sınamada eklentinin son boyama ölçüsünden okunur.
-    const bakis = vscode.workspace.getConfiguration("sarmal").inspect<boolean>("girintiRenkleri");
-    assert.strictEqual(bakis?.globalValue, undefined, "girintiRenkleri kullanıcı ayarından geliyor — yeni kurulum ölçülmüyor");
-    assert.strictEqual(bakis?.workspaceValue, undefined, "girintiRenkleri çalışma alanı ayarından geliyor");
-    assert.strictEqual(bakis?.defaultValue, false, "paketin ilanında girintiRenkleri varsayılan olarak kapalı değil");
-    assert.strictEqual(vscode.workspace.getConfiguration("sarmal").get("girintiRenkleri"), false,
+    const bakis = vscode.workspace.getConfiguration("sarmal").inspect<boolean>("indentColors");
+    assert.strictEqual(bakis?.globalValue, undefined, "indentColors kullanıcı ayarından geliyor — yeni kurulum ölçülmüyor");
+    assert.strictEqual(bakis?.workspaceValue, undefined, "indentColors çalışma alanı ayarından geliyor");
+    assert.strictEqual(bakis?.defaultValue, false, "paketin ilanında indentColors varsayılan olarak kapalı değil");
+    assert.strictEqual(vscode.workspace.getConfiguration("sarmal").get("indentColors"), false,
       "yeni kurulumda girinti bantları açık geliyor; editör mor tülle açılmaz");
   });
 
@@ -201,12 +201,12 @@ describe("EKL-F6-A04 — biçim eklentiden gelir, renk dayatılmaz", () => {
     try {
       await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(yol)));
       await bekle(() => boyandi("tul"), "yeni kurulumda editör mor tülle boyanmadı");
-      await ayar().update("girintiRenkleri", true, vscode.ConfigurationTarget.Global);
+      await ayar().update("indentColors", true, vscode.ConfigurationTarget.Global);
       await bekle(() => boyandi("bant"), "ayar açılınca gökkuşağı bantlarına geçilmedi");
-      await ayar().update("girintiRenkleri", false, vscode.ConfigurationTarget.Global);
+      await ayar().update("indentColors", false, vscode.ConfigurationTarget.Global);
       await bekle(() => boyandi("tul"), "ayar kapanınca mor tüle dönülmedi");
     } finally {
-      await ayar().update("girintiRenkleri", undefined, vscode.ConfigurationTarget.Global);
+      await ayar().update("indentColors", undefined, vscode.ConfigurationTarget.Global);
     }
     await bekle(() => boyandi("tul"), "ayar silinince varsayılan (mor tül) çizilmedi");
   });

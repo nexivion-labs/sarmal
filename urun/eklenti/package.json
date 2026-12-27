@@ -294,10 +294,10 @@
     "configuration": {
       "title": "%sarmal.category%",
       "properties": {
-        "sarmal.dil": {
+        "sarmal.language": {
           "type": "string",
           "enum": [
-            "otomatik",
+            "auto",
             "tr",
             "en"
           ],
@@ -311,10 +311,10 @@
             "%config.language.tr%",
             "%config.language.en%"
           ],
-          "default": "otomatik",
+          "default": "auto",
           "description": "%config.language%"
         },
-        "sarmal.denetim": {
+        "sarmal.validation": {
           "type": "boolean",
           "default": true,
           "description": "%config.validation%"
@@ -324,22 +324,22 @@
           "default": false,
           "description": "%config.problemsPanel%"
         },
-        "sarmal.satirIciTani": {
+        "sarmal.inlineDiagnostics": {
           "type": "boolean",
           "default": true,
           "description": "%config.inlineDiagnostics%"
         },
-        "sarmal.aktifVarlikOdagi": {
+        "sarmal.activeProjectFocus": {
           "type": "boolean",
           "default": true,
           "description": "%config.activeEntityFocus%"
         },
-        "sarmal.girintiRenkleri": {
+        "sarmal.indentColors": {
           "type": "boolean",
           "default": false,
           "description": "%config.indentColors%"
         },
-        "sarmal.camEfekti": {
+        "sarmal.glassEffect": {
           "type": "boolean",
           "default": true,
           "description": "%config.glassEffect%"
@@ -399,7 +399,7 @@
           "default": "standard",
           "description": "%config.driverView%"
         },
-        "sarmal.agacCizgileri": {
+        "sarmal.treeGuides": {
           "type": "boolean",
           "default": true,
           "description": "%config.treeGuides%"
@@ -433,6 +433,53 @@
             "settings"
           ],
           "description": "%config.tabOrder%"
+        },
+        "sarmal.dil": {
+          "type": "string",
+          "enum": [
+            "otomatik",
+            "tr",
+            "en"
+          ],
+          "default": "otomatik",
+          "description": "%config.renamed.language%",
+          "deprecationMessage": "%config.renamed.language%"
+        },
+        "sarmal.denetim": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.renamed.validation%",
+          "deprecationMessage": "%config.renamed.validation%"
+        },
+        "sarmal.satirIciTani": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.renamed.inlineDiagnostics%",
+          "deprecationMessage": "%config.renamed.inlineDiagnostics%"
+        },
+        "sarmal.aktifVarlikOdagi": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.renamed.activeProjectFocus%",
+          "deprecationMessage": "%config.renamed.activeProjectFocus%"
+        },
+        "sarmal.girintiRenkleri": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.renamed.indentColors%",
+          "deprecationMessage": "%config.renamed.indentColors%"
+        },
+        "sarmal.camEfekti": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.renamed.glassEffect%",
+          "deprecationMessage": "%config.renamed.glassEffect%"
+        },
+        "sarmal.agacCizgileri": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.renamed.treeGuides%",
+          "deprecationMessage": "%config.renamed.treeGuides%"
         },
         "sarmal.sorunlarPaneli": {
           "type": "boolean",

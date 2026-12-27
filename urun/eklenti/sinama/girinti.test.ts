@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // girinti.test.ts — 🟣 EDİTÖR GİRİNTİ BOYASININ VARSAYILANI (PNL-A24 · PNL-A06)
 //
-//   PNL-A06 `sarmal.girintiRenkleri` ayarının varsayılanını yanlış bir okumayla
+//   PNL-A06 `sarmal.indentColors` ayarının varsayılanını yanlış bir okumayla
 //   true yapmış ve editör gökkuşağı bantlarıyla açılmaya başlamıştı. Founder'ın
 //   istediği görünüm 0.9.194'teki mor tül derinliktir (ee20285). PNL-A24 varsayılanı
 //   yeniden false yapar. Bu nöbet üç şeyi ölçer: ayar hiç verilmemişken (yeni kurulum)
@@ -59,8 +59,8 @@ const tulTurleri = kurulanlar.filter((t) => "light" in t.secenek);
 function paketVarsayilani(): unknown {
   const paket = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const bloklar = [paket.contributes.configuration].flat() as Array<{ properties?: Record<string, { default?: unknown }> }>;
-  const ilan = bloklar.map((b) => b.properties?.["sarmal.girintiRenkleri"]).find((p) => p !== undefined);
-  assert.ok(ilan, "paket sarmal.girintiRenkleri ayarını ilan etmiyor");
+  const ilan = bloklar.map((b) => b.properties?.["sarmal.indentColors"]).find((p) => p !== undefined);
+  assert.ok(ilan, "paket sarmal.indentColors ayarını ilan etmiyor");
   return ilan!.default;
 }
 
@@ -70,7 +70,7 @@ function ayarKur(deger: boolean | undefined | "okunamaz"): void {
   sahte.workspace.getConfiguration = (() => {
     if (deger === "okunamaz") throw new Error("ayar okunamadı");
     return {
-      get: <T>(ad: string, v?: T) => (ad === "girintiRenkleri" ? (deger === undefined ? paketVarsayilani() : deger) as T : v),
+      get: <T>(ad: string, v?: T) => (ad === "indentColors" ? (deger === undefined ? paketVarsayilani() : deger) as T : v),
       has: () => false, inspect: () => undefined, update: async () => {},
     };
   }) as never;
@@ -101,7 +101,7 @@ const sayilar = (araliklar: sahte.Range[][]): number[] => araliklar.map((r) => r
 const BANT_SAYILARI = [5, 3, 1, 0, 0, 0, 0];
 
 test("PNL-A24 · ayarın varsayılanı mor tül derinliktir: paketin ilanı ile kodun düşüş değeri aynıdır; ayar okunamazsa da tül çizilir", () => {
-  assert.equal(paketVarsayilani(), false, "sarmal.girintiRenkleri paketin ilanında varsayılan olarak kapalı değil");
+  assert.equal(paketVarsayilani(), false, "sarmal.indentColors paketin ilanında varsayılan olarak kapalı değil");
   assert.equal(GIRINTI_RENKLERI_VARSAYILANI, paketVarsayilani(), "kodun düşüş değeri paketin varsayılanından ayrılmış");
   ayarKur(undefined);
   assert.equal(inceStilMi(), true, "ayar verilmemişken (yeni kurulum) tül derinlik seçilmiyor");

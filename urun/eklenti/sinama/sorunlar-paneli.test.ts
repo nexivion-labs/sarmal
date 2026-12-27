@@ -178,7 +178,7 @@ test("İngilizce okuyan tanının adını balonda ve Sorunlar panelinde İngiliz
     for (const kod of wordTable("diagnostic")!.toEn.keys())
       assert.match(sinyalHoverMetni({ kod, duzey: "hata", mesaj: "x", satir: 1, sutun: 1 } as never), new RegExp(`^\\*\\*Stop\\*\\* · \`${wordFor(kod, "diagnostic", "en")}\``, "u"));
   } finally { yuzeyDiliniAyarla("tr"); }
-  const a = alanKur(), e = await etkin(a, { sorunlarPaneli: true, dil: "en" });
+  const a = alanKur(), e = await etkin(a, { sorunlarPaneli: true, language: "en" });
   const codes = (e.kayit.tanilar.get(a.plan) ?? []).map((d) => String(d.code));
   assert.ok(codes.includes("unknown-type"), codes.join(", "));
   assert.deepEqual(codes.filter((c) => wordFor(c, "diagnostic", "en") !== c), []);

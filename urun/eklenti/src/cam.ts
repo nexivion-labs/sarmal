@@ -13,7 +13,7 @@
 //   border kullanılmaz. Işıma renkleri KANONDAN okunur (tip adları altın
 //   sadeRenkler.kod · anahtarlar mavi sadeRenkler.parametre · meyve moru
 //   agacRenkleri.meyve · gradyan renkPaleti.gradyan) — elle boya yazılmaz,
-//   tema/kanon değişirse cam onunla değişir. Kapatma: sarmal.camEfekti = false.
+//   tema/kanon değişirse cam onunla değişir. Kapatma: sarmal.glassEffect = false.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import * as vscode from "vscode";
@@ -23,6 +23,7 @@ import { wordFor } from "../../cekirdek/src/vocabulary.ts";
 import { isIn, onSarmalEditors, type Rows } from "./first-paint.ts";
 import { sarmalEditors } from "./visible-editors.ts";
 import { outsideTexts } from "./dallar-cekirdek.ts";
+import { readSwitch, settingChanged } from "./settings.ts";
 
 const PALET = (GOMULU_KAYIT as {
   renkPaleti?: {
@@ -71,7 +72,7 @@ const MEYVE_DESENI = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${FILE_WORDS})\\s*:\\s*(
 
 export function camBoya(editor: vscode.TextEditor | undefined, rows?: Rows): void {
   if (!editor || editor.document.languageId !== "sarmal") return;
-  const acik = vscode.workspace.getConfiguration("sarmal").get<boolean>("camEfekti") !== false;
+  const acik = readSwitch("glassEffect", true);
   const tipler: vscode.Range[] = [];
   const anahtarlar: vscode.Range[] = [];
   const meyveler: vscode.Range[] = [];
@@ -115,7 +116,7 @@ export function camKaydi(context: vscode.ExtensionContext): void {
       if (sarmalEditors(e.document).length) bekletici.cagir();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("sarmal.camEfekti")) paintAll();
+      if (settingChanged(e, "glassEffect")) paintAll();
     }),
   );
 }

@@ -412,7 +412,7 @@ test("IKD-EDT-A03 ④ paket metinleri iki dilde aynı anahtarları taşır ve İ
   assert.deepEqual(kusurDokumu(Object.entries(en).map(([k, v]) => ({ yer: `package.nls.json:${k}`, metin: v,
     // MCP araç adı, ayar kimliği, ayarın saklanan değeri ve dilin kendi adı çevrilmez.
     // An MCP tool name, a setting id, a stored setting value and a language's own name stay.
-    izin: ["gezin", "sarmal.denetim", "sarmal.onizleme", "tren", "makinist", "sinyaller", "ayarlar", "Türkçe"] }))), []);
+    izin: ["gezin", "sarmal.onizleme", "tren", "makinist", "sinyaller", "ayarlar", "Türkçe"] }))), []);
   for (const key of ["config.language", "command.translateProjectFiles", "command.stopTranslatingProject"]) assert.ok(en[key] && tr[key], `${key} metni yok`);
   assert.doesNotMatch(`${en["config.language"]} ${tr["config.language"]}`, /remain Turkish|Türkçe kalır/u, "dil ayarı kaynakların Türkçe kaldığını söylüyor");
 });

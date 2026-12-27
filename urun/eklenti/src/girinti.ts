@@ -13,7 +13,7 @@
 //       her kademe için 1 piksellik soluk çizgi ve tek renkte (mor), içeri
 //       girdikçe çok az koyulaşan bir tül; renkleri ve çizimi 0.9.194 ile
 //       aynıdır (PNL-A24 · dallar.ts inceStilMi).
-//     • sarmal.girintiRenkleri = true → yukarıdaki gökkuşağı bantları;
+//     • sarmal.indentColors = true → yukarıdaki gökkuşağı bantları;
 //       renkleri ve çizimi 0.9.193 ile aynıdır.
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -22,6 +22,7 @@ import { inceStilMi } from "./dallar.ts";
 import { tulRengi } from "./tul-rengi.ts";
 import { isIn, onSarmalEditors, type Rows } from "./first-paint.ts";
 import { sarmalEditors } from "./visible-editors.ts";
+import { settingChanged } from "./settings.ts";
 
 /** GERÇEK GÖKKUŞAĞI (Founder 2026-07-18: "gerçek gökkuşağı renkleri gibi olsa,
  *  hafiften glow'lu") — yedi seviye doğal tayf sırasında (kırmızı → mor); her
@@ -171,7 +172,7 @@ export function girintiKaydi(context: vscode.ExtensionContext): void {
       if (sarmalEditors(e.document).length) yazimBoya();
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("sarmal.girintiRenkleri")) paintAll();
+      if (settingChanged(e, "indentColors")) paintAll();
     }),
     { dispose: () => {
       yazimBoya.iptal();

@@ -154,15 +154,15 @@ const codeWord = (id: string, value: string): string => toCode(id.replace("sarma
 
 test("her açılır liste iki dilde okunur ad gösterir, saklanan değer değişmez / every list shows readable names in both languages", () => {
   const lists = Object.entries(SETTINGS).filter(([, s]) => s.enum && !s.deprecationMessage);
-  assert.deepEqual(lists.map(([id]) => id), ["sarmal.dil", "sarmal.miniGraphView", "sarmal.trainChartView", "sarmal.driverView"]);
+  assert.deepEqual(lists.map(([id]) => id), ["sarmal.language", "sarmal.miniGraphView", "sarmal.trainChartView", "sarmal.driverView"]);
   for (const [id, setting] of lists) {
     assert.equal(setting.enumItemLabels?.length, setting.enum!.length, `${id}: değer sayısı kadar ad yok`);
     for (const lang of LANGUAGES) for (const label of setting.enumItemLabels!) assert.ok(resolve(label, lang), `${id}: ${label} ${lang} metni yok`);
   }
   const names = (id: string, lang: "tr" | "en"): unknown[] => SETTINGS[id]!.enumItemLabels!.map((l) => resolve(l, lang));
-  assert.deepEqual(names("sarmal.dil", "en"), ["Automatic", "Türkçe", "English"]);
-  assert.deepEqual(names("sarmal.dil", "tr"), ["Otomatik", "Türkçe", "English"]);
-  assert.deepEqual(SETTINGS["sarmal.dil"]!.enum, ["otomatik", "tr", "en"]);
+  assert.deepEqual(names("sarmal.language", "en"), ["Automatic", "Türkçe", "English"]);
+  assert.deepEqual(names("sarmal.language", "tr"), ["Otomatik", "Türkçe", "English"]);
+  assert.deepEqual(SETTINGS["sarmal.language"]!.enum, ["auto", "tr", "en"]);
 });
 
 test("ayar sayfası ile panel aynı adı söyler / the settings page and the panel use one name", () => {

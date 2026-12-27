@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // dil.ts — VS Code yüzeyleri için TEK etkin dil kapısı
 //
-//   `sarmal.dil = otomatik` iken yalnız VS Code'un görüntü dili okunur.
+//   `sarmal.language = auto` iken yalnız VS Code'un görüntü dili okunur.
 //   Açık `tr`/`en` seçimi bu değeri ezer. Başka bir ortam, işletim sistemi,
 //   dosya ya da süreç dili okunmaz. Dosyaların dilini language-switch.ts yönetir.
 //   Automatic follows only the display language of VS Code; an explicit choice wins.
@@ -19,6 +19,7 @@ import {
 } from "../../cekirdek/src/cevir.ts";
 import { languageFile, type Environment } from "../../cekirdek/src/reader-language.ts";
 import { writeFileAtomic } from "./language-project.ts";
+import { readSetting, readUserSetting, settingChanged } from "./settings.ts";
 
 // Paketleyici JSON'u eklenti gövdesine alır; kurulu VSIX depo dışına çıkıp dosya aramaz.
 dilSozlugunuBagla(DIL_SOZLUGU as unknown as DilSozlugu);
@@ -27,14 +28,12 @@ export type DilAyari = "otomatik" | CiktiDili;
 
 /** Ayar anahtarı da etkin dil okumasıyla aynı kapıda yaşar. */
 export function dilAyariDegistiMi(olay: vscode.ConfigurationChangeEvent): boolean {
-  return olay.affectsConfiguration("sarmal.dil");
+  return settingChanged(olay, "language");
 }
 
 /** Eklentinin bütün okuma yüzeylerinin kullandığı tek etkin dil çözümleyicisi. */
 export function etkinDil(): CiktiDili {
-  const ayar = vscode.workspace
-    .getConfiguration("sarmal")
-    .get<DilAyari>("dil", "otomatik");
+  const ayar = readSetting("language");
   if (ayar === "tr" || ayar === "en") return ayar;
   return vscode.env.language.toLocaleLowerCase().startsWith("tr") ? "tr" : "en";
 }
@@ -48,7 +47,7 @@ const STORED = "sarmal.language.stored";
  * Only the user setting counts: the choice of one workspace must not leak into other projects.
  */
 export async function storeLanguageForEngine(state: vscode.Memento, environment: Environment = process.env): Promise<void> {
-  const file = languageFile(environment), choice = vscode.workspace.getConfiguration("sarmal").inspect<DilAyari>("dil")?.globalValue;
+  const file = languageFile(environment), choice = readUserSetting("language").user;
   const forced = choice === "tr" || choice === "en" ? choice : undefined;
   if (file === undefined || (!forced && !state.get<boolean>(STORED))) return;
   const text = `${JSON.stringify({ language: forced ?? "auto" })}\n`;

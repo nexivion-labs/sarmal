@@ -7,7 +7,7 @@
 //   `after` decoration olarak düzeye göre renkli basıyoruz — üçüncü-partiye
 //   gerek kalmadan aynı "canlı panel" hissi.
 //     🔴 hata · 🟠 uyarı · 🔵 bilgi (kanon rozet renkleri).
-//   Kapatma: sarmal.satirIciTani = false.
+//   Kapatma: sarmal.inlineDiagnostics = false.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import * as vscode from "vscode";
@@ -17,6 +17,7 @@ import { sorunTanilari, sorunTanilariDegisince } from "./sorun-tanilari.ts";
 // PNL-A33: satır sonu metni en çok altmış harf gösterir; sınırı ve kısaltmayı saf çekirdek taşır.
 import { kisalt } from "./sinyaller-cekirdek.ts";
 import { rowAfterEdit, type TextChange } from "./dallar-cekirdek.ts";
+import { readSwitch, settingChanged } from "./settings.ts";
 
 // Kanon rozet renkleri (settings.json workbench.colorCustomizations ile aynı).
 //
@@ -89,7 +90,7 @@ function tekSatır(mesaj: string): string {
  *  The rows that show a message at their end, each with its most severe Sarmal diagnostic; empty when switched off. */
 export function inlineMessages(uri: vscode.Uri): Map<number, vscode.Diagnostic> {
   const worst = new Map<number, vscode.Diagnostic>();
-  if (vscode.workspace.getConfiguration("sarmal").get<boolean>("satirIciTani") === false) return worst;
+  if (!readSwitch("inlineDiagnostics", true)) return worst;
   for (const t of sorunTanilari(uri)) {
     if (!sarmalKaynakli(t.source)) continue;
     const s = t.range.start.line;
@@ -173,7 +174,7 @@ export function satiriciKaydi(context: vscode.ExtensionContext): void {
       hataSonukDekor = moveMarks(hataSonukDekor, e.document, e.contentChanges);
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("sarmal.satirIciTani")) satiriciCiz(vscode.window.activeTextEditor);
+      if (settingChanged(e, "inlineDiagnostics")) satiriciCiz(vscode.window.activeTextEditor);
     }),
     nabiz,
     { dispose: () => { tur.dispose(); turHataParlak.dispose(); turHataSonuk.dispose(); } },
