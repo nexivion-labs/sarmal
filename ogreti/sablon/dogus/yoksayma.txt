@@ -28,6 +28,15 @@ build/
 # ve ham yanıtı kısaltmadan taşır; bu yüzden klasör depoya hiç girmez.
 .sarmal/
 
+# ── KÖKÜN KAPILARI (silme) ───────────────────────────────────────────────────
+# `.claude/` klasörü kökün kapılarını taşır: kanca ayarı, doğuş kilidi ve denetim
+# kapısı. Küresel yok sayma kuralı bu klasörü dışarıda bırakıyorsa kapılar depoya
+# girmez ve depoyu indiren kişinin bilgisayarında hiçbiri çalışmaz. İlk satır
+# klasörü geri alır; ikinci satır kişiye özel ayar dosyasını her derinlikte
+# dışarıda tutar, çünkü o dosya yalnız yazan kişinin iznini ve yolunu taşır.
+!.claude/
+**/.claude/settings.local.json
+
 # ── KÜRESEL YOK SAYMA KURALININ İSTİSNASI (silme) ────────────────────────────
 # Aşağıdaki üç satır projenin hafızasını korur. `.sar` dosyaları bu projede
 # KAYNAK KODUDUR; yürütücü yönergesi ikizi (CLAUDE.md ≡ AGENTS.md) ise ajanın

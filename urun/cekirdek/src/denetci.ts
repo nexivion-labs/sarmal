@@ -178,10 +178,18 @@ export function beyansizYapiDenetle(plan: IskeletPlan, diskUstKlasorler: readonl
   const ilanli = new Set(
     plan.ogeler.filter((o) => o.tur === "dizin" && !o.yol.includes("/")).map((o) => o.yol.toLowerCase()),
   );
+  // MIM-1.4 ③ simetrisi: bir teknolojinin `ayakizi` olarak sahiplendiği üst düzey klasör ilan edilmiş omurga dışıdır.
+  // Yetim dosya kapısı izi zaten tanıyordu; bu kapı tanımadığı için başka bir deponun klonunu taşıyan klasör
+  // (ürün deposunun indirildiği `kod/` gibi) Kitaplık ilan edilince klonu olmayan bilgisayarda, ilan edilmeyince
+  // klonu olan bilgisayarda hata veriyordu. Yalnız klasörün kendisini gösteren iz sayılır; klasörün içindeki tek
+  // bir dosyanın izi klasörü ilan etmez.
+  // The symmetry of MIM-1.4 ③: a top-level folder that a technology owns as its `footprint` is declared off-spine.
+  // Only a footprint that names the folder itself counts; the footprint of a single file inside it does not.
+  const izKlasorleri = new Set((plan.ayakIzleri ?? []).filter((i) => !i.yol.includes("/")).map((i) => i.yol.toLowerCase()));
   const out: Array<{ dosya: string; tani: Tani }> = [];
   for (const ad of diskUstKlasorler) {
     if (ad.startsWith(".") || YAPI_VENDOR.has(ad)) continue;   // gizli + gerçek build/vendor drift değil
-    if (ilanli.has(ad.toLowerCase())) continue;
+    if (ilanli.has(ad.toLowerCase()) || izKlasorleri.has(ad.toLowerCase())) continue;
     // MGZ-A06: kayıt giriş dosyasında kalır; anlattığı klasör, giriş dosyasının
     // klasörüne göreli ve eğik çizgiyle biten bir hedef olarak taşınır.
     out.push({

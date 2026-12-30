@@ -55,7 +55,7 @@ import { findProjectLanguage } from "./project-language.ts";
 import { findSourceLanguage } from "./file-language.ts";
 import { readerLanguage, type Environment } from "./reader-language.ts";
 import { canonicalOf, toLower, wordFor, type Lang } from "./vocabulary.ts";
-import { yokSaymaIstisnaSatirlari, yokSaymaIstisnasiEksikleri, izKlasoruSatiriEksigi } from "./yonerge-ikizi.ts";   // BKM-DNT-A15: küresel yok sayma tuzağının desen listesi TEK kaynaktadır
+import { yokSaymaIstisnaSatirlari, yokSaymaIstisnasiEksikleri, izKlasoruSatiriEksigi, kapiKlasoruSatirlariEksigi, KAPI_KLASORU_ISTISNASI } from "./yonerge-ikizi.ts";   // BKM-DNT-A15: küresel yok sayma tuzağının desen listesi TEK kaynaktadır
 
 const DOGUS_SABLON_KOK = fileURLToPath(new URL("../../../ogreti/sablon/dogus/", import.meta.url));
 
@@ -143,6 +143,8 @@ interface BirthLayout {
   readonly fallbackName: string;
   readonly firstProject: string;
   readonly traceHeading: string;
+  /** Var olan yok sayma dosyasına eklenen kapı klasörü satırlarının başlığı (IKD-DIL-A10). / The heading of the gate lines added to an existing ignore file. */
+  readonly gateHeading: string;
   readonly exceptionHeading: string;
   /** Şirket binasının düzeni (IKD-DIL-A09). / The layout of a company building. */
   readonly company: CompanyLayout;
@@ -171,6 +173,7 @@ interface CompanyLayout {
 
 const TRACE_HEADING_EN = "# ── Sarmal: run traces of the engine (they contain the full prompt and never go into the repository) ──";
 const EXCEPTION_HEADING_EN = "# ── Sarmal: exceptions to the global ignore file (do not delete) ──";
+const GATE_HEADING_EN = "# ── Sarmal: the gates of the root travel with the repository; the personal settings file does not (do not delete) ──";
 
 const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
   project: [
@@ -191,7 +194,7 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
   ],
   auditHook: ".claude/hooks/audit-gate.mjs", pointer: "core/taxonomy/pointer.json",
   fallbackName: "project", firstProject: "first_project",
-  traceHeading: TRACE_HEADING_EN, exceptionHeading: EXCEPTION_HEADING_EN,
+  traceHeading: TRACE_HEADING_EN, gateHeading: GATE_HEADING_EN, exceptionHeading: EXCEPTION_HEADING_EN,
   company: {
     roofTemplate: "en/company_main.sar", management: "management",
     managementRoot: "en/management_main.sar", managementPlan: "en/management_1_foundation.sar",
@@ -226,7 +229,7 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
   ],
   auditHook: ".claude/kanca/denetim-kapisi.mjs", pointer: "oz/siniflama/isaretci.json",
   fallbackName: "proje", firstProject: VARSAYILAN_ILK_PROJE,
-  traceHeading: IZ_KLASORU_BASLIGI, exceptionHeading: YOKSAYMA_ISTISNA_BASLIGI,
+  traceHeading: IZ_KLASORU_BASLIGI, gateHeading: KAPI_KLASORU_BASLIGI, exceptionHeading: YOKSAYMA_ISTISNA_BASLIGI,
   company: {
     roofTemplate: "sirket_anadizin.sar", management: "kurum",
     managementRoot: "yonetim_anadizin.sar", managementPlan: "yonetim_1_dogus.sar",
@@ -454,12 +457,13 @@ function kokKapilari(ad: string, tarih: string, lang: Lang): DogusDosya[] {
         // Eksikler iki blokta eklenir ve istisna bloğu en sonda kalır: şablonda
         // olduğu gibi küresel kuralın istisnası dosyanın son sözüdür.
         const izKlasoru = izKlasoruSatiriEksigi(mevcut);
+        const kapiKlasoru = kapiKlasoruSatirlariEksigi(mevcut);
         const istisnalar = yokSaymaIstisnasiEksikleri(mevcut);
-        if (izKlasoru.length === 0 && istisnalar.length === 0) return undefined;
+        if (izKlasoru.length === 0 && kapiKlasoru.length === 0 && istisnalar.length === 0) return undefined;
         const ayrac = mevcut.endsWith("\n") || mevcut.length === 0 ? "" : "\n";
         const blok = (baslik: string, satirlar: readonly string[]): string =>
           satirlar.length === 0 ? "" : `\n${baslik}\n${satirlar.join("\n")}\n`;
-        return `${mevcut}${ayrac}${blok(layout.traceHeading, izKlasoru)}${blok(layout.exceptionHeading, istisnalar)}`;
+        return `${mevcut}${ayrac}${blok(layout.traceHeading, izKlasoru)}${blok(layout.gateHeading, kapiKlasoru)}${blok(layout.exceptionHeading, istisnalar)}`;
       },
     },
     ...layout.gates.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(sablon, d) })),
@@ -495,6 +499,13 @@ const YOKSAYMA_ISTISNA_BASLIGI =
  */
 const IZ_KLASORU_BASLIGI =
   "# ── Sarmal doğuş paketi: motorun koşu izleri (ham istem taşır, depoya girmez) ──";
+
+/**
+ * Var olan bir yok sayma dosyasına eklenen kapı klasörü satırlarının başlığı (IKD-DIL-A10). İki satır birlikte anlam
+ * taşır: biri kapıları depoya alır, öteki kişiye özel ayarı dışarıda tutar; başlık ikisinin de silinmemesini söyler.
+ */
+const KAPI_KLASORU_BASLIGI =
+  "# ── Sarmal doğuş paketi: kökün kapıları depoyla gider, kişiye özel ayar dosyası gitmez (silme) ──";
 
 /** Tek projenin paketi (saf). Manifest DPK-A01 Founder onaylıdır. */
 function projePaketi(ad: string, tarih: string, lang: Lang): DogusDosya[] {
@@ -815,7 +826,7 @@ export function dogusRaporu(s: DogusSonuc, hedef: string, dil: CiktiDili = "tr")
         `   As soon as the first ${type("Teknoloji")} or ${type("Takım")} is declared, the check reports it (\`${wordFor("yersiz-teknoloji-kaçışı", "diagnostic", "en")}\`). Delete the line before the foundation ${type("Adım")} is finished and tie the ${type("Katman")} to its ${type("Takım")} with \`${field("takım")}\`. Do not copy it into new layers; the kind of work belongs in the \`${field("departman")}\` field of the ${type("AltKatman")}.`));
   }
   if (s.yazilan.length) {
-    const exceptions = yokSaymaIstisnaSatirlari().join(" · ");
+    const exceptions = [...yokSaymaIstisnaSatirlari(), KAPI_KLASORU_ISTISNASI].join(" · ");
     satirlar.push(
       t(`🚪 Kökün kapıları kuruldu: yok sayma istisnası (${exceptions}), yürütücü ayarı, yönerge ikizi, doğuş kilidi ile denetim kancası ve kanon işaretçisi.`,
         `🚪 The gates of the root are in place: the exceptions in .gitignore (${exceptions}), the MCP settings, two identical instruction files, the birth lock, the audit gate and the pointer to the types.`),

@@ -51,6 +51,22 @@ test("beyansız-yapı: tüm klasörler ilanlı → 0 tanı (yanlış-pozitif yok
   assert.deepEqual(beyansizYapiDenetle(p, ["plan", ".git", "node_modules", "out"]), []);
 });
 
+// 🇹🇷 Başka bir deponun klonunu taşıyan klasör teknolojinin ayak izidir: klon varken de yokken de denetim temiz kalır.
+// 🇬🇧 A folder that holds the clone of another repository is the footprint of a technology: the check stays clean with and without the clone.
+test("beyansız-yapı: teknolojinin ayak izi olan üst düzey klasör ilansız sayılmaz", () => {
+  const p = yapiPlani(`Raf( kod: RAF-A, yol: "plan/", ne: "y" )\n  Teknoloji( kod: TEK-URUN-DEPOSU, ne: "ürün deposunun klonu", ayakizi: [ "kod/" ] )`);
+  assert.deepEqual(beyansizYapiDenetle(p, ["plan", "kod"]), [], "klonu olan bilgisayarda ayak izi klasörü hata verdi");
+  assert.deepEqual(beyansizYapiDenetle(p, ["plan"]), [], "klonu olmayan bilgisayarda hata çıktı");
+  assert.deepEqual(beyansizYapiDenetle(p, ["plan", "KOD"]), [], "harf farkı ayak izini düşürdü");
+});
+
+test("beyansız-yapı: klasörün içindeki tek dosyanın izi klasörü ilan etmez, başka klasör de muaf olmaz", () => {
+  const p = yapiPlani(`Raf( kod: RAF-A, yol: "plan/", ne: "y" )\n  Araç( kod: ARC-PAKET, ne: "paket yöneticisi", ayakizi: [ "kod/package.json" ] )`);
+  const t = beyansizYapiDenetle(p, ["plan", "kod", "baska"]);
+  assert.deepEqual(t.map((x) => x.tani.kod), ["beyansız-yapı", "beyansız-yapı"]);
+  assert.ok(t[0].tani.mesaj.includes("kod") && t[1].tani.mesaj.includes("baska"), JSON.stringify(t.map((x) => x.tani.mesaj)));
+});
+
 test("kayıp-yapı: ilan edilmiş ama diskte olmayan öğe hata verir", () => {
   const disk = aynasi();
   disk.girdiler = disk.girdiler.filter((g) => !g.yol.endsWith("giris_ekrani.md"));

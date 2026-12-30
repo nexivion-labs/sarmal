@@ -782,16 +782,26 @@ export function binaAgaci<T extends { kokDizin: string }>(
   // The building reading gives the folders of the core library: the Turkish `oz`, and the English `core` when it declares the pointer shelf.
   const ozlar = new Set(bina.ozDizinleri ?? [`${kok}/${OZ_KLASORU}`]);
   const dislar = kitapliklar.filter((k) => ust.get(k) === undefined && k.kendiKati === undefined && !ozlar.has(yolDuzle(k.dizin))).sort(siraIle);
+  // Ofisleri tek klasörde toplayan sarmalayıcı (IKD-EDT-A08): katı olmayan bir Kitaplık, içinde kendi katını ilan eden
+  // Kitaplıklar taşıyor ve bina dışında gösterecek başka hiçbir şeyi yoksa bina dışı satırında anılmaz. İçindeki ofisler
+  // zaten kat bandında görünür; klasörün kendisi yalnız dosya düzenidir. Katsız içeriği olan sarmalayıcı eskisi gibi görünür.
+  // The wrapper that gathers the offices in one folder: a library without a floor that holds libraries with their own floor
+  // and has nothing else to show is not named in the row outside the building. Its offices already stand in their floor band.
+  const katliTasir = (k: BinaKitapligi): boolean =>
+    kitapliklar.some((c) => c !== k && c.kendiKati !== undefined && dizinKapsar(k.dizin, c.dizin));
+  const anilanlar: BinaKitapligi[] = [];
   const disCocuk: BinaDugumu<T>[] = [];
   for (const k of dislar) {
     const v = kimlik.get(k);
-    if (v) { disCocuk.push({ tur: "varlik", varlik: v, rol: "proje" }); continue; }
+    if (v) { anilanlar.push(k); disCocuk.push({ tur: "varlik", varlik: v, rol: "proje" }); continue; }
     const cocuklar = icerik(k, "proje", false, true);
+    if (!cocuklar.length && katliTasir(k)) continue;
+    anilanlar.push(k);
     if (cocuklar.length) disCocuk.push({ tur: "grup", kitaplik: k, disari: true, cocuklar, birim: binaBirimi(cocuklar) });
     else disCocuk.push({ tur: "klasor", kitaplik: k });   // projesiz Kitaplık klasör sayısıyla görünür
   }
   for (const v of (serbest.get(undefined) ?? []).sort(dizinIle)) disCocuk.push({ tur: "varlik", varlik: v, rol: "proje" });
-  if (dislar.length || disCocuk.length) dugumler.push({ tur: "disari", kitapliklar: dislar, cocuklar: disCocuk });
+  if (anilanlar.length || disCocuk.length) dugumler.push({ tur: "disari", kitapliklar: anilanlar, cocuklar: disCocuk });
   return dugumler;
 }
 

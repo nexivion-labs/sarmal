@@ -232,6 +232,7 @@ import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import {
   KURESEL_YOK_SAYMA_DESENLERI, yokSaymaIstisnaSatirlari, yokSaymaIstisnasiEksikleri, yokSaymaRaporu,
+  kapiKlasoruSatirlariEksigi, KAPI_KLASORU_ISTISNASI, KISISEL_AYAR_SATIRI,
 } from "../src/yonerge-ikizi.ts";
 import {
   MCP_GORELI_YOLU, MOTOR_GORELI_YOLU, SARMAL_KOK_DEGISKENI, SARMAL_KOK_ONEKI,
@@ -669,9 +670,9 @@ test("HST-MTR-A14 · çalışma alanında çatının ve ilk projenin iz klasör�
 test("HST-MTR-A14 · eski yok sayma dosyası genişletilir: iz klasörü satırı eklenir, kullanıcının satırları bayt bayt korunur, ikinci koşu dokunmaz", () => {
   const { kok, sil } = kureselYokSaymaliDepo([]);
   try {
-    // Bu onarımdan önce doğmuş bir kökün dosyası: istisnalar tam, iz klasörü satırı yok.
+    // Bu onarımdan önce doğmuş bir kökün dosyası: istisnalar ve kapı klasörü satırları tam, iz klasörü satırı yok.
     // Son satırın satır sonu da yok; genişletme ayracı kendisi koymalıdır.
-    const emek = `# kullanıcının kendi kuralları\n*.log\ngizli/\n${yokSaymaIstisnaSatirlari().join("\n")}`;
+    const emek = `# kullanıcının kendi kuralları\n*.log\ngizli/\n${[KAPI_KLASORU_ISTISNASI, KISISEL_AYAR_SATIRI, ...yokSaymaIstisnaSatirlari()].join("\n")}`;
     writeFileSync(join(kok, ".gitignore"), emek, "utf8");
     const sonuc = dogusYaz(kok, "eski", "2026-10-10");
     assert.deepEqual(sonuc.genisletilen, [".gitignore"], "iz klasörü satırı eksik olan dosya genişletilmeli, atlanmamalı");
@@ -696,7 +697,7 @@ test("HST-MTR-A14 · eski yok sayma dosyası genişletilir: iz klasörü satır�
 test("HST-MTR-A14 · klasör hakkında kararı olan dosyaya satır eklenmez: eşdeğer yazım yeterlidir, olumsuzlama kullanıcının kararıdır", () => {
   const dizin = geciciDizin();
   try {
-    const istisnalar = yokSaymaIstisnaSatirlari().join("\n");
+    const istisnalar = [KAPI_KLASORU_ISTISNASI, KISISEL_AYAR_SATIRI, ...yokSaymaIstisnaSatirlari()].join("\n");
     const kararlar = [".sarmal", "/.sarmal/", "**/.sarmal", ".sarmal/**", "  .sarmal/*  ", "!.sarmal/", "!/.sarmal", "!.sarmal/trace/"];
     for (const karar of kararlar) {
       const emek = `${karar}\n${istisnalar}\n`;
@@ -732,5 +733,81 @@ test("addaki tırnak ve ters bölü doğan projeyi bozmaz / a quotation mark in 
       const node = ayristir(belirtecle(readFileSync(join(root, main), "utf8"))).bildirimler.find((d) => ["Proje", "ÇalışmaAlanı"].includes(d.ad))!;
       assert.equal(node.parametreler.find((p) => p.ad === "ad")?.deger.metin, shown, `${lang} ${kind}`);
     } finally { rmSync(root, { recursive: true, force: true }); }
+  }
+});
+
+// ── IKD-DIL-A10 · KÖKÜN KAPILARI DEPOYLA GİDER ──────────────────────────────
+//   2026-12-30 ölçümü: doğan bir kökün klonunda `.claude/` klasörü yoktu, çünkü kullanıcının küresel yok sayma kuralı
+//   klasörü dışarıda bırakıyordu ve doğan yok sayma dosyası yalnız `.sar` ile yönerge ikizi için istisna taşıyordu.
+//   Kapılar (kanca ayarı, doğuş kilidi, denetim kapısı) depoyu indiren kişiye hiç ulaşmıyordu.
+
+test("IKD-DIL-A10 · küresel kural kapı klasörünü yok saysa bile doğan kökün kapıları izlenir, kişiye özel ayar izlenmez", () => {
+  for (const dil of ["tr", "en"] as const) {
+    const { kok, sil } = kureselYokSaymaliDepo([".claude/", ...KURESEL_YOK_SAYMA_DESENLERI]);
+    try {
+      const sonuc = dogusYaz(kok, "fikstur", "2026-12-30", "proje", undefined, dil);
+      const kapilar = sonuc.yazilan.filter((y) => y.startsWith(".claude/"));
+      assert.equal(kapilar.length, 3, `${dil}: kanca ayarı ile iki kanca doğmalı: ${kapilar.join(", ")}`);
+      for (const kapi of kapilar) assert.equal(yokSayiliyorMu(kok, kapi), false, `${dil}: ${kapi} küresel kurala takıldı`);
+      // Kişiye özel ayar dosyası kökte de alt projenin klasöründe de dışarıda kalır.
+      for (const ozel of [".claude/settings.local.json", "alt/proje/.claude/settings.local.json"]) {
+        mkdirSync(join(kok, dirname(ozel)), { recursive: true });
+        writeFileSync(join(kok, ozel), "{}\n", "utf8");
+        assert.equal(yokSayiliyorMu(kok, ozel), true, `${dil}: ${ozel} depoya girebilir durumda`);
+      }
+      // Alt projenin kapı klasörü de geri alınır: istisna her derinlikte geçerlidir.
+      mkdirSync(join(kok, "alt/proje/.claude/hooks"), { recursive: true });
+      writeFileSync(join(kok, "alt/proje/.claude/hooks/audit-gate.mjs"), "\n", "utf8");
+      assert.equal(yokSayiliyorMu(kok, "alt/proje/.claude/hooks/audit-gate.mjs"), false, `${dil}: alt projenin kapısı yok sayıldı`);
+      // Git'in kendi gözünden: toplu eklemede kapılar sahnelenir, kişiye özel ayar sahnelenmez.
+      git(kok, "add", "-A");
+      const sahne = git(kok, "diff", "--cached", "--name-only").split("\n").filter(Boolean);
+      for (const kapi of kapilar) assert.ok(sahne.includes(kapi), `${dil}: ${kapi} sahnelenmedi`);
+      assert.equal(sahne.some((y) => y.endsWith("settings.local.json")), false, `${dil}: kişiye özel ayar sahnelendi`);
+    } finally {
+      sil();
+    }
+  }
+});
+
+test("IKD-DIL-A10 · kapiKlasoruSatirlariEksigi: klasör hakkındaki karar kullanıcınındır, yorum karar kurmaz", () => {
+  assert.deepEqual(kapiKlasoruSatirlariEksigi(undefined), [KAPI_KLASORU_ISTISNASI, KISISEL_AYAR_SATIRI], "dosya yoksa ikisi de eksiktir");
+  assert.deepEqual(kapiKlasoruSatirlariEksigi("*.log\n"), [KAPI_KLASORU_ISTISNASI, KISISEL_AYAR_SATIRI]);
+  assert.deepEqual(kapiKlasoruSatirlariEksigi("# !.claude/\n# .claude/settings.local.json\n"), [KAPI_KLASORU_ISTISNASI, KISISEL_AYAR_SATIRI], "yorum satırı karar kurmaz");
+  // Klasörün tamamı hakkındaki karar iki yönde de kullanıcınındır; sona eklenecek istisna onu geri çevirirdi.
+  for (const karar of [".claude", ".claude/", "/.claude/", "**/.claude", ".claude/**", "!.claude/", "  !/.claude  "]) {
+    assert.deepEqual(kapiKlasoruSatirlariEksigi(`${karar}\n`), [KISISEL_AYAR_SATIRI], `"${karar.trim()}" klasör hakkında karar sayılmadı`);
+  }
+  // Yalnız bir alt yolu anan satır klasörün tamamı hakkında karar değildir.
+  assert.deepEqual(kapiKlasoruSatirlariEksigi(".claude/worktrees/\n"), [KAPI_KLASORU_ISTISNASI, KISISEL_AYAR_SATIRI]);
+  for (const ayar of [".claude/settings.local.json", "**/.claude/settings.local.json", "settings.local.json"]) {
+    assert.deepEqual(kapiKlasoruSatirlariEksigi(`${ayar}\n`), [KAPI_KLASORU_ISTISNASI], `"${ayar}" kişiye özel ayar kararı sayılmadı`);
+  }
+  assert.deepEqual(kapiKlasoruSatirlariEksigi(`${KAPI_KLASORU_ISTISNASI}\n${KISISEL_AYAR_SATIRI}\n`), []);
+});
+
+test("IKD-DIL-A10 · eski yok sayma dosyası kapı klasörü satırlarıyla genişletilir, ikinci koşu dokunmaz, kullanıcının yok sayma kararı çiğnenmez", () => {
+  const dizin = geciciDizin();
+  try {
+    // Bu onarımdan önce doğmuş bir kök: iz klasörü satırı ve üç istisna tam, kapı klasörü satırları yok.
+    const emek = `*.log\n.sarmal/\n${yokSaymaIstisnaSatirlari().join("\n")}\n`;
+    writeFileSync(join(dizin, ".gitignore"), emek, "utf8");
+    const sonuc = dogusYaz(dizin, "eski", "2026-12-30");
+    assert.deepEqual(sonuc.genisletilen, [".gitignore"]);
+    const yeni = readFileSync(join(dizin, ".gitignore"), "utf8");
+    assert.ok(yeni.startsWith(emek), "kullanıcının satırları bayt bayt korunmadı");
+    const ekler = yeni.slice(emek.length).split("\n").map((s) => s.trim()).filter((s) => s.length > 0 && !s.startsWith("#"));
+    assert.deepEqual(ekler, [KAPI_KLASORU_ISTISNASI, KISISEL_AYAR_SATIRI], "genişletme yalnız eksik iki satırı eklemeli");
+    const tekrar = dogusYaz(dizin, "eski", "2026-12-30");
+    assert.deepEqual(tekrar.genisletilen, []);
+    assert.equal(readFileSync(join(dizin, ".gitignore"), "utf8"), yeni, "ikinci koşu dosyayı değiştirdi");
+    // Klasörü kendi dosyasında bilerek yok sayan kullanıcının dosyasına istisna eklenmez.
+    const kararli = `.claude/\n.sarmal/\n${yokSaymaIstisnaSatirlari().join("\n")}\n`;
+    writeFileSync(join(dizin, ".gitignore"), kararli, "utf8");
+    dogusYaz(dizin, "eski", "2026-12-30");
+    const sonra = readFileSync(join(dizin, ".gitignore"), "utf8");
+    assert.equal(sonra.split("\n").some((s) => s.trim() === KAPI_KLASORU_ISTISNASI), false, "kullanıcının yok sayma kararı geri çevrildi");
+  } finally {
+    rmSync(dizin, { recursive: true, force: true });
   }
 });

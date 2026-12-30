@@ -29,6 +29,16 @@ build/
 # and the full answer, so this folder never goes into the repository.
 .sarmal/
 
+# ── THE GATES OF THE ROOT (do not delete) ────────────────────────────────────
+# The folder `.claude/` holds the gates of the root: the hook settings, the birth
+# lock and the audit gate. A global ignore file may exclude this folder; then the
+# gates never reach the repository, and none of them runs on the machine of the
+# person who clones it. The first line takes the folder back. The second line
+# keeps the personal settings file out at every depth, because that file holds
+# only the permissions and the paths of the person who wrote it.
+!.claude/
+**/.claude/settings.local.json
+
 # ── EXCEPTIONS TO THE GLOBAL IGNORE FILE (do not delete) ─────────────────────
 # These three lines protect the memory of the project. The `.sar` files are
 # SOURCE CODE here, and the two identical instruction files (CLAUDE.md and

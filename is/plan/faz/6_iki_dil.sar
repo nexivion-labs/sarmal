@@ -278,10 +278,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Denetlenen klasörün dışındaki projeler taranmaz. Uyarının düzeyi ve öteki karar denetimleri değişmez."
         }
 
-        /// 2026-12-29 durum notu: bu Adımın uygulaması çalışma ağacında yazılmıştır ve henüz işlenmemiştir. Çekirdek süiti
-        /// 2331 sınamanın 2326'sında yeşil, 5'inde ertelenmiş ve düşensiz koşmuş; proje ile çalışma alanı doğuşunun bir bayt
-        /// değişmediği ayrı bir taban ağacıyla ölçülmüştür. Bağımsız denetimin bulduğu kusurlar düzeltilmiş, düzeltmeler
-        /// yeniden denetlenmemiştir. Adımın durumu Founder'ın sözünü bekler: işleme ve bağımsız yeniden denetim.
+        /// 2026-12-30 durum notu: bu Adımın uygulaması f0fe000 işlemesiyle yerelde işlenmiştir. Çekirdek süiti 2331 sınamanın
+        /// 2326'sında yeşil, 5'inde ertelenmiş ve düşensiz koşmuş; proje ile çalışma alanı doğuşunun bir bayt değişmediği
+        /// ayrı bir taban ağacıyla ölçülmüştür. Bağımsız denetimin bulduğu kusurlar düzeltilmiş, düzeltmeler yeniden
+        /// denetlenmemiştir. Adımın durumu bağımsız yeniden denetimi ve Founder'ın kabulünü bekler.
         Adım( kod: IKD-DIL-A09, ad: "Şirket Binasının Doğuş Aracıyla Kurulması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A06 ],
           referans: [ PNL-A31 ],
           üretir: [
@@ -309,6 +309,48 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Aynı klasöre ya da aynı koda inen, harf ve rakam taşımayan ya da çok uzun olan ofis adı yazılmaz ve rapor onu adıyla söyler; doğan bina yine sıfır hata ve sıfır uyarı verir."
           ]
           sınır: "Var olan bir çalışma alanı şirket binasına dönüştürülmez. Araç ofislerin içine proje doğurmaz; her proje kendi doğuş çağrısıyla eklenir. Doğan dosyaların cümleleri tek dildedir; iki dilli cümle yazımı bu Adımın işi değildir."
+        }
+
+        /// 2026-12-30 durum notu: bu Adımın uygulaması çalışma ağacında yazılmış ve sınamalarıyla birlikte yerelde işlenmiştir.
+        /// Yeni sınama gerçek bir git deposunda, küresel yok sayma kuralının taklidiyle ölçer. Bağımsız denetim yapılmamıştır;
+        /// Adımın durumu bağımsız denetimi ve Founder'ın kabulünü bekler.
+        Adım( kod: IKD-DIL-A10, ad: "Doğan Kökün Kapı Klasörünün Küresel Yok Sayma Kuralından Korunması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A09 ],
+          referans: [ IKD-DIL-A09 ],
+          üretir: [ KOD-YONERGE-IKIZI, KOD-DOGUS, KOD-SNM-DOGUS ],
+          ne: "🚪 Doğan kökün kapılarının depoyla birlikte taşınması. 2026-12-30 ölçümünde doğuş aracıyla kurulmuş bir kökün klonunda kanca ayarı, doğuş kilidi ve denetim kapısı bulunmamıştır: kullanıcının küresel yok sayma kuralı kapıların yaşadığı klasörü dışarıda bırakmış, doğan yok sayma dosyası ise yalnız kaynak dosyaları ile yönerge ikizi için istisna taşımıştır. Kapılar depoyu indiren kişiye ulaşmadığı için o bilgisayarda hiçbir denetim kendiliğinden koşmaz." ) {
+          görev: [
+            "Doğan yok sayma dosyasına kapı klasörünü geri alan istisna satırını ve kişiye özel ayar dosyasını her derinlikte dışarıda tutan satırı ekle; iki dilin şablonunu elle yaz ve satırların gerekçesini yanlarına koy.",
+            "Var olan bir yok sayma dosyasını genişletirken eksik olan satırları kendi başlığıyla ekle; klasörün tamamı hakkında karar taşıyan dosyaya istisna ekleme, çünkü klasörü kendi dosyasında yok sayan kullanıcının kararı sessizce geri çevrilmemelidir.",
+            "Satırları ve eksik ölçümünü tek kaynakta tut; doğuş raporundaki kapı cümlesi istisnayı adıyla saysın.",
+            "Düzeltmeyi gerçek bir git deposunda, küresel yok sayma kuralının taklidiyle ölçen sınamayı yaz."
+          ]
+          kabul: [
+            "Küresel kural kapı klasörünü yok sayan bir depoda doğan kökün kanca ayarı ile iki kancası yok sayılmaz ve toplu eklemede sahnelenir; ölçüm iki dilde yapılır.",
+            "Kişiye özel ayar dosyası kökte ve alt projenin klasöründe yok sayılır ve toplu eklemede sahnelenmez.",
+            "Eski bir yok sayma dosyası yalnız eksik iki satırla genişletilir, kullanıcının satırları bayt bayt korunur ve ikinci koşu dosyaya dokunmaz.",
+            "Klasörü kendi dosyasında yok sayan kullanıcının dosyasına istisna eklenmez."
+          ]
+          sınır: "Kök kapısının eski kökleri ölçen raporu bu Adımda değişmez; önceden doğmuş bir kökte iki satır elle eklenir ya da doğuş yeniden koşturulur. Kancaların içeriği ve yürütücü ayarı değişmez."
+        }
+
+        /// 2026-12-30 durum notu: bu Adımın uygulaması çalışma ağacında yazılmış ve sınamalarıyla birlikte yerelde işlenmiştir.
+        /// Kusur düzeltmeden önce gerçek bir proje ağacında ölçülmüş, düzeltmeden sonra aynı ağaçta yeniden ölçülmüştür.
+        /// Bağımsız denetim yapılmamıştır; Adımın durumu bağımsız denetimi ve Founder'ın kabulünü bekler.
+        Adım( kod: IKD-DIL-A11, ad: "Ayak İzi Klasörünün İlansız Yapı Sayılmaması", durum: beklemede, öncelik: p1, bağımlı: [],
+          referans: [ MIM-1.4, MIM-3 ],
+          üretir: [ KOD-DENETCI, KOD-SNM-DENETCI ],
+          ne: "🧭 Başka bir deponun klonunu taşıyan klasörün iki bilgisayarda da temiz denetlenmesi. 2026-12-30 ölçümünde, kodu ayrı bir depoda yaşayan bir projenin klon klasörü için temiz kalan hiçbir yazım bulunamamıştır: klasör Kitaplık olarak ilan edildiğinde klonu olmayan bilgisayarda kayıp yapı hatası, hiç ilan edilmediğinde klonu olan bilgisayarda ilansız yapı hatası doğmuştur. Klasör bir teknolojinin ayak izi olarak yazıldığında yetim dosya kapısı izi tanımış, ilansız yapı kapısı ise tanımamıştır; iki kapı aynı beyanı iki ayrı biçimde okumuştur." ) {
+          görev: [
+            "İlansız yapı kapısının, bir teknolojinin ayak izi olarak sahiplendiği üst düzey klasörü ilan edilmiş omurga dışı saymasını sağla; harf farkı izi düşürmesin.",
+            "Yalnız klasörün kendisini gösteren izi say; klasörün içindeki tek bir dosyanın izi klasörü ilan etmiş sayılmasın.",
+            "İki durumu ölçen sınamaları yaz ve düzeltmeyi kusurun ölçüldüğü proje ağacında klonlu ve klonsuz olarak yeniden ölç."
+          ]
+          kabul: [
+            "Ayak izi olarak yazılmış klasör diskte varken de yokken de ilansız yapı ya da kayıp yapı hatası doğmaz.",
+            "Klasörün içindeki tek bir dosyanın izi klasörü muaf tutmaz ve ayak izi olmayan ilansız klasör eskisi gibi hata verir.",
+            "Denetçinin bugünkü sınamaları yeşil kalır."
+          ]
+          sınır: "Dosya zorunlu türdeki Meyvenin dosyasının diskte aranması değişmez: kodu başka depoda yaşayan iş, plan deposunda dış çıktı türündeki Meyveyle kapatılır. Kitaplık ilanının kayıp yapı hükmü ve ayak izinin yetim dosya kapısındaki okunuşu değişmez."
         }
       }
 
@@ -600,10 +642,9 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Renk paleti, simge ailesi ve tanıların anlamı değişmez. İngilizce sözcüklerin tanınması IKD-EDT-A01'in işidir; bu Adım yalnız çizginin yerini ve boyanın zamanını düzeltir. Bu Adımın kod işi IKD-EDT-A01 bittikten sonra tamamlanır ve IKD-CEV-A03 başlamadan işlenir, çünkü çeviri aynı dosyaları baştan sona değiştirir; sonradan yalnız Founder'ın bakışı açık kalabilir."
         }
 
-        /// 2026-12-29 durum notu: bu Adımın uygulaması çalışma ağacında yazılmıştır ve henüz işlenmemiştir. Yeni sınama
-        /// düzeltmeden önceki kodda kırmızı, düzeltmeden sonra yeşil ölçülmüştür. Eklenti süitinde düşen iki paket sınaması
-        /// bu Adımdan değildir: çalışma ağacındaki derlenmiş gövde 2026-12-26 tarihlidir ve kaynaktan eskidir. Düzeltmenin
-        /// panelde görünmesi eklentinin yeniden paketlenmesini ister; paketleme Founder'ın sözünü bekler.
+        /// 2026-12-30 durum notu: bu Adımın uygulaması f0fe000 işlemesiyle yerelde işlenmiştir. Yeni sınama düzeltmeden
+        /// önceki kodda kırmızı, düzeltmeden sonra yeşil ölçülmüştür; eklenti süiti işleme kapısında düşensiz geçmiştir.
+        /// Düzeltmenin panelde görünmesi eklentinin yeniden paketlenmesini ister; paketleme Founder'ın sözünü bekler.
         Adım( kod: IKD-EDT-A07, ad: "İngilizce Binada Öz Kitaplığının ve Adsız Kitaplığın Doğru Görünmesi", durum: beklemede, öncelik: p1, bağımlı: [],
           referans: [ PNL-A31, IKD-DIL-A09 ],
           üretir: [
@@ -623,6 +664,29 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "İngilizce binada aynı adı taşıyan fakat tip işaretçisinin rafını ilan etmeyen kitaplık bina dışı satırında görünmeye devam eder."
           ]
           sınır: "Kat bantlarının adı, simgeler ve yasa gruplarının düzeni değişmez. Kitaplığa görünen ad yazmak kullanıcının işidir; bu Adım yalnız ad yokken basılan metni kısaltır."
+        }
+
+        /// 2026-12-30 durum notu: bu Adımın uygulaması çalışma ağacında yazılmış ve sınamalarıyla birlikte yerelde işlenmiştir.
+        /// Kusur düzeltmeden önce panelin bina ağacını kuran işlevle ölçülmüştür. Düzeltmenin panelde görünmesi eklentinin
+        /// yeniden paketlenmesini ister; paketleme Founder'ın sözünü bekler. Bağımsız denetim yapılmamıştır.
+        Adım( kod: IKD-EDT-A08, ad: "Ofisleri Toplayan Katsız Kitaplığın Bina Dışı Satırında Anılmaması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-EDT-A07 ],
+          referans: [ PNL-A31, MIM-3.2 ],
+          üretir: [
+            KOD-YOLHARITA-CEKIRDEK,
+            Kod( kod: KOD-SNM-OFIS-SARMALAYICI, dosya: "urun/eklenti/sinama/office-wrapper.test.ts", ne: "🍎 Ofisleri toplayan katsız kitaplığın bina dışı satırında anılmadığını ve içindeki ofislerin kendi katında göründüğünü iki dilde ölçer" )
+          ],
+          ne: "🏢 Ofislerin tek bir klasörde toplanabilmesi. Kat klasörün değil ilanın niteliğidir; bu yüzden ofisler tek bir klasörün altına alınabilir, sarmalayan kitaplık katsız kalır ve içindeki her ofis kendi katını ilan eder. 2026-12-30 ölçümünde bu yazımda ofisler kat bandında doğru görünmüş, fakat sarmalayan kitaplık bina dışı satırında ayrıca anılmıştır; sarmalayanı katlı yazmak ise bütün ofisleri tek bir ofisin içine gömmüştür." ) {
+          görev: [
+            "Katı olmayan bir kitaplık, içinde kendi katını ilan eden kitaplıklar taşıyorsa ve bina dışında gösterecek başka hiçbir şeyi yoksa bina dışı satırında anılmasın.",
+            "Katsız içerik de taşıyan sarmalayıcı ile hiç ofis taşımayan katsız kitaplık eskisi gibi görünsün.",
+            "Kusuru gösteren sınamayı iki dilde yaz."
+          ]
+          kabul: [
+            "Ofisleri toplayan katsız kitaplığın içindeki ofisler kendi katında görünür, ofisin içindeki proje o ofisin projesi olarak durur ve bina dışı satırı doğmaz; ölçüm iki dilde yapılır.",
+            "Katsız iş de taşıyan sarmalayıcı bina dışı satırında anılmaya devam eder.",
+            "Hiç ofis taşımayan katsız kitaplık eskisi gibi bina dışı satırında görünür ve bugünkü bina sınamaları yeşil kalır."
+          ]
+          sınır: "Kat alanının hükmü değişmez: katlı bir kitaplığın içindeki kitaplık kendi katını ilan edemez. Kat bantlarının adı, simgeler ve yasa gruplarının düzeni değişmez. Doğuş aracı ofisleri bugünkü gibi köke doğurur."
         }
       }
     }

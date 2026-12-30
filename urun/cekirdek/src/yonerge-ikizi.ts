@@ -223,6 +223,37 @@ export function izKlasoruSatiriEksigi(icerik: string | undefined): string[] {
 }
 
 /**
+ * KAPI KLASÖRÜ (IKD-DIL-A10). Doğan kökün kapıları `.claude/` klasöründe yaşar: kanca ayarı, doğuş kilidi ve denetim
+ * kapısı. Kullanıcı düzeyindeki küresel yok sayma kuralı bu klasörü dışarıda bırakıyorsa kapılar depoya hiç girmez ve
+ * depoyu indiren kişinin bilgisayarında hiçbiri çalışmaz; kusur 2026-12-30 tarihinde doğan bir kökün klonunda ölçülmüştür.
+ * İlk satır klasörü geri alır. İkinci satır kişiye özel ayar dosyasını her derinlikte dışarıda tutar, çünkü o dosya
+ * yalnız yazan kişinin iznini ve yolunu taşır; desen başında `**` ve eğik çizgi taşır, çünkü ortasında eğik çizgi olan bir desen
+ * yalnız yok sayma dosyasının kendi klasörüne göre okunur ve binadaki alt projelerin klasörünü kapsamaz.
+ * The gates of a root live in `.claude/`. When a global ignore file excludes that folder, the gates never reach the
+ * repository. The first line takes the folder back; the second keeps the personal settings file out at every depth.
+ */
+export const KAPI_KLASORU_ISTISNASI = "!.claude/";
+export const KISISEL_AYAR_SATIRI = "**/.claude/settings.local.json";
+
+/**
+ * Var olan bir yok sayma dosyasında kapı klasörünün satırları EKSİK mi (SAF)? Dosya klasörün tamamı hakkında bir karar
+ * taşıyorsa (yok sayan ya da geri alan bir satır) istisna eklenmez: klasörü kendi dosyasında yok sayan kullanıcı bunu
+ * bilerek yapmıştır ve sona eklenecek bir istisna o kararı sessizce geri çevirirdi. Kişiye özel ayar dosyasını anan
+ * bir satır varsa ikinci satır eklenmez. Yorum satırı karar kurmaz. Dosya hiç yoksa iki satır da eksiktir.
+ * Which of the two gate lines an existing ignore file lacks. A line that already decides about the whole folder, in
+ * either direction, is the user's decision and is left alone.
+ */
+export function kapiKlasoruSatirlariEksigi(icerik: string | undefined): string[] {
+  if (icerik === undefined) return [KAPI_KLASORU_ISTISNASI, KISISEL_AYAR_SATIRI];
+  const yalin = (satir: string): string =>
+    satir.replace(/^!/u, "").replace(/^\//u, "").replace(/^\*\*\//u, "").replace(/\/(\*\*?)?$/u, "");
+  const satirlar = icerik.split("\n").map((s) => s.trim()).filter((s) => s.length > 0 && !s.startsWith("#")).map(yalin);
+  const klasorKarari = satirlar.some((s) => s === ".claude");
+  const ayarKarari = satirlar.some((s) => s === "settings.local.json" || s.endsWith(".claude/settings.local.json"));
+  return [...(klasorKarari ? [] : [KAPI_KLASORU_ISTISNASI]), ...(ayarKarari ? [] : [KISISEL_AYAR_SATIRI])];
+}
+
+/**
  * Kökün yok sayma dosyasını okuyup eksik istisnaları raporlar (etkili katman).
  * Rapor tek satırdır ve ölçtüğü dosyayı adıyla söyler; eksik varsa onarımın
  * ne olduğunu da yazar, çünkü bu kusurun onarımı üç satır eklemekten ibarettir
