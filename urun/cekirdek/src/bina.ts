@@ -27,7 +27,7 @@
 
 import type { Dugum, Param, Program } from "./sozdizim.ts";
 import { degerMetni } from "./yolcoz.ts";
-import { toUpper } from "./vocabulary.ts";
+import { toUpper, wordFor } from "./vocabulary.ts";
 import type { Lang } from "./vocabulary.ts";
 
 /** Binanın bir Kitaplık ilanı: çözülmüş dizini, kendi katı ve etkin katı. */
@@ -103,6 +103,15 @@ export interface Bina {
   ad: string;
   /** Giriş dosyasının dizini (ÇalışmaAlanı kökü). */
   kokDizin: string;
+  /**
+   * Çalışma alanının kendi öz kitaplığının dizinleri; bina görünümünde yer almazlar (IKD-EDT-A07). Türkçe klasör her zaman
+   * sayılır; İngilizce klasör yalnız tip işaretçisinin rafını ilan ediyorsa sayılır, böylece aynı adı taşıyan sıradan bir
+   * kitaplık gizlenmez.
+   * The folders of the workspace's own core library; they are not part of the building view. The Turkish folder always
+   * counts; the English one only when it declares the shelf of the type pointer, so an ordinary library with the same
+   * name is never hidden.
+   */
+  ozDizinleri?: string[];
   /** `logo:` alanı yazılmışsa ham değeri ve konumu. */
   logo?: { yol: string; satir: number; sutun: number };
   kitapliklar: BinaKitapligi[];
@@ -149,11 +158,39 @@ export function katDegeri(ham: string): number | undefined {
   return /^\d+$/.test(ham) && Number(ham) > 0 ? Number(ham) : undefined;
 }
 
-/** İlanın görünen adı (Tren departman adıyla aynı kural: ad → `ne`nin ilk cümlesi → kod). */
+/**
+ * Çalışma alanının kendi öz kitaplığının klasörü ve tip işaretçisinin rafı, iki dilde (IKD-EDT-A07). Türkçe adlar doğuş
+ * düzeninin işaretçi yolundan, İngilizceleri ortak sözlükteki karşılığından okunur; ad başka hiçbir yerde yazılmaz.
+ * The folder of the workspace's own core library and the shelf of its type pointer, in both languages. The Turkish names
+ * come from the pointer path of the birth layout, the English ones from its entry in the shared vocabulary.
+ */
+export const OWN_CORE_POINTER = "oz/siniflama/isaretci.json";
+const coreParts = (pointer: string): { folder: string; shelf: string } => { const [folder, shelf] = pointer.split("/"); return { folder: folder!, shelf: shelf! }; };
+export const OWN_CORE: Readonly<Record<Lang, { folder: string; shelf: string }>> = {
+  tr: coreParts(OWN_CORE_POINTER),
+  en: coreParts(wordFor(OWN_CORE_POINTER, "birthPath", "en")),
+};
+
+/** Görünen ad yazılmamışken iki noktada kesilecek en kısa satır; bundan kısa satır zaten bir addır. / The shortest first line that is cut at a colon; a shorter line is a name already. */
+const UZUN_AD_SINIRI = 40;
+
+/**
+ * İlanın görünen adı (Tren departman adıyla aynı kural: ad → `ne`nin başı → kod). Baştaki simgeler ve bayraklar ayıklanır
+ * ve yalnız ilk satır okunur. Ad uzun çizgide biter; uzun çizgi yoksa ve satır uzunsa iki noktada biter, çünkü İngilizce
+ * şablonlar açıklamayı addan iki noktayla ayırır. Noktada kesilmez: kısaltmalar (Dr., A.Ş., 2. kat) adı ortasından böler
+ * (IKD-EDT-A07).
+ * The name shown for a declaration: `ad`, else the start of `ne`, else the id. Leading symbols and flags are dropped and
+ * only the first line is read. The name ends at the long dash; without one, a long line ends at the colon, because the
+ * English templates separate the description from the name with a colon. A full stop never cuts: abbreviations would
+ * split the name in the middle.
+ */
 export function binaIlanAdi(d: Dugum, kod: string): string {
   const ad = metin(d, "ad");
   if (ad) return ad;
-  const ilk = metin(d, "ne").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").split(/\s+—\s+/)[0]!.replace(/\s+/g, " ").trim();
+  const satir = metin(d, "ne").replace(/^[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\s]+/u, "").split(/\r?\n/u)[0]!;
+  const parca = /\s+—\s+/u.test(satir) ? satir.split(/\s+—\s+/u)[0]!
+    : satir.length > UZUN_AD_SINIRI ? satir.split(/:\s/u)[0]! : satir;
+  const ilk = parca.replace(/\s+/g, " ").trim();
   return ilk || kod;
 }
 
@@ -204,8 +241,12 @@ export function binaOku(program: Program, dosya: string, kusurlar?: KatKusuru[])
   const logoP = alan(kok, "logo");
   const logoYolu = logoP ? degerMetni(logoP.deger).trim() : "";
   const kod = metin(kok, "kod");
+  const klasor = (d: Dugum): string => metin(d, "yol").replace(/\/+$/u, "");
+  const ingilizceOz = kok.cocuklar.some((c) => c.tur === "widget" && c.ad === "Kitaplık" && klasor(c) === OWN_CORE.en.folder
+    && c.cocuklar.some((r) => r.tur === "widget" && r.ad === "Raf" && klasor(r) === OWN_CORE.en.shelf));
+  const ozDizinleri = [OWN_CORE.tr.folder, ...(ingilizceOz ? [OWN_CORE.en.folder] : [])].map((ad) => yolDuzle(`${kokDizin}/${ad}`));
   return {
-    kod, ad: metin(kok, "ad") || kod || kokDizin.replace(/^.*\//, ""), kokDizin,
+    kod, ad: metin(kok, "ad") || kod || kokDizin.replace(/^.*\//, ""), kokDizin, ozDizinleri,
     ...(logoP ? { logo: { yol: logoYolu, satir: logoP.satir, sutun: logoP.sutun } } : {}),
     kitapliklar,
     katlar: [...new Set(kitapliklar.map((k) => k.kat).filter((k): k is number => k !== undefined))].sort((a, b) => a - b),

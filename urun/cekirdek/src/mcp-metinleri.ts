@@ -53,7 +53,7 @@ export interface McpMetinBaglami {
   readonly birthKinds?: readonly string[];
 }
 
-const BIRTH_KINDS: readonly string[] = ["proje", "calisma-alani"];
+const BIRTH_KINDS: readonly string[] = ["proje", "calisma-alani", "sirket"];
 
 type AciklamaKurucu = (baglam: McpMetinBaglami) => string;
 type ParametreTuru = "string" | "boolean";
@@ -275,6 +275,9 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "işaretçisi; hepsi doğan kökün KENDİ dosyalarında yaşar, küresel ayara dokunulmaz. " +
         "ÖNCE SORAR: tur alanı proje ise hedef doğrudan Proje kökü olur; " +
         "calisma-alani ise hedef ÇalışmaAlanı kökü olur ve ilk proje onun altında kendi köküyle doğar (MIM-1.1); " +
+        "sirket ise hedef bir şirket binası olur: birinci katta yasa raflarıyla (anayasa, yönetmelikler, kararlar, arayüz dili) " +
+        "yönetim katı, ikinci katta ofisler alanında adı verilen ofisler doğar ve logo alanında verilen SVG çekirdeğin " +
+        "süzgecinden geçerse marka rafına kopyalanır; " +
         "tur verilmezse araç yazmadan soruyu döndürür. Doğan proje denetle'den sıfır hata ile çıkar; her dosya " +
         "kendi doldurma öğretisini taşır. Var olan dosya ASLA ezilmez — atlanır ve raporlanır; tek istisna yok " +
         "sayma dosyasıdır ve orada da hiçbir satır silinmez, yalnız eksik satırlar sona eklenir: küresel " +
@@ -289,6 +292,9 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "all of them are files of the new root, and no global setting is touched. " +
         "IT ASKS FIRST: with tur = project the target becomes the ⟦Proje⟧ root; " +
         "with tur = workspace the target becomes the ⟦ÇalışmaAlanı⟧ root and the first project is created inside it with its own root file; " +
+        "with tur = company the target becomes a company building: the management floor with its law shelves (constitution, regulations, " +
+        "decisions, interface language) on floor 1 and the offices named in ofisler on floor 2, and the SVG given in logo is copied " +
+        "to the brand shelf when it passes the filter of the engine; " +
         "when tur is omitted the tool returns the question without writing. The new project passes denetle-proje with zero errors, " +
         "and every file says how to fill it in. Existing files are NEVER overwritten; they are skipped and reported. " +
         "The one exception is the ignore file: no line in it is deleted, only missing lines are added at the end " +
@@ -298,10 +304,12 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
     inputSchema: {
       type: "object",
       properties: {
-        hedef: parametre("string", "Projenin ya da çalışma alanının doğacağı dizin (yoksa oluşturulur)", "folder where the project or workspace will be created (created if absent)"),
-        tur: parametre("string", "Ne doğacak: proje (hedef doğrudan Proje kökü olur) ya da calisma-alani (hedef ÇalışmaAlanı kökü olur, ilk proje altında kendi köküyle doğar); verilmezse araç hiçbir dosya yazmadan bu soruyu sorar", "what to create: project (the target becomes the ⟦Proje⟧ root) or workspace (the target becomes the ⟦ÇalışmaAlanı⟧ root and the first project is created inside it with its own root file); when omitted the tool asks this question without writing any file", (b) => b.birthKinds ?? BIRTH_KINDS),
-        ad: parametre("string", "Proje ya da çalışma alanı adı (verilmezse hedef dizinin adı kullanılır)", "project or workspace name (when omitted, uses the target folder name)"),
+        hedef: parametre("string", "Projenin, çalışma alanının ya da şirket binasının doğacağı dizin (yoksa oluşturulur)", "folder where the project, the workspace or the company building will be created (created if absent)"),
+        tur: parametre("string", "Ne doğacak: proje (hedef doğrudan Proje kökü olur) · calisma-alani (hedef ÇalışmaAlanı kökü olur, ilk proje altında kendi köküyle doğar) · sirket (hedef katları, yönetim katı ve ofisleri olan bir şirket binası olur); verilmezse araç hiçbir dosya yazmadan bu soruyu sorar", "what to create: project (the target becomes the ⟦Proje⟧ root) · workspace (the target becomes the ⟦ÇalışmaAlanı⟧ root and the first project is created inside it with its own root file) · company (the target becomes a company building with floors, a management floor and offices); when omitted the tool asks this question without writing any file", (b) => b.birthKinds ?? BIRTH_KINDS),
+        ad: parametre("string", "Projenin, çalışma alanının ya da şirketin adı (verilmezse hedef dizinin adı kullanılır)", "name of the project, the workspace or the company (when omitted, uses the target folder name)"),
         proje: parametre("string", "Çalışma alanı seçildiğinde altında doğacak ilk projenin adı (verilmezse ilk_proje)", "name of the first project in the workspace (when omitted, first_project)"),
+        ofisler: parametre("string", "Şirket binası seçildiğinde ikinci katta doğacak ofislerin görünen adları, virgülle ayrılmış (örnek: \"Ürün, Satış\"); verilmezse bina ofissiz doğar", "names of the offices on floor 2 of a company building, separated by commas (for example \"Product, Sales\"); when omitted the building has no office yet"),
+        logo: parametre("string", "Şirket binasının logosu: bir SVG dosyasının yolu; dosya çekirdeğin süzgecinden geçerse marka rafına kopyalanır ve bina planına yazılır, geçmezse yazılmaz ve nedeni raporda söylenir", "logo of the company building: the path of an SVG file; it is copied to the brand shelf and written into the building plan when it passes the filter of the engine, otherwise it is not written and the report says why"),
         lang: parametre("string", "Doğacak dosyaların, klasörlerin ve yönergelerin dili: tr ya da en (verilmezse okuyanın dili)", "language of the new files, folders and instructions: tr or en (defaults to the language of the reader)", ["tr", "en"]),
       },
       required: ["hedef"],

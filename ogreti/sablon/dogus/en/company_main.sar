@@ -1,0 +1,57 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// {{FILE}}_main.sar — 🏢 THE BUILDING PLAN OF THE COMPANY (created by Sarmal on {{DATE}})
+//
+//   This file is the building plan of the company: the building is the company
+//   itself. Floor 1 is the management floor and holds the law of the company; the
+//   floors above it hold the offices, and every project lives inside an office, in
+//   its own folder, with its own root file and its own repository. A floor is
+//   written with the `floor` field of a Library; a Library without a floor stays
+//   outside the building.
+//
+//   ⛔ THE TIME AXIS DOES NOT LIVE HERE. A building cannot contain a phase
+//   directly: a phase belongs to one project and lives in the plan files of that
+//   project.
+//
+//   🧭 START HERE: work through the foundation step in
+//   {{PROJECT}}/work/plan/phase/1_foundation.sar. The management floor has its
+//   own root there, and the step describes how the law is written.
+// ═══════════════════════════════════════════════════════════════════════════
+
+-->|
+  ## Purpose
+  🏢 Describe in one paragraph what the company does and why all of its work
+  lives in one building. Sarmal leaves this text as an instruction on purpose,
+  because only the people who build the company know the answer.
+
+  ## Scope
+  📦 Write down which offices are in the building today AND which work stays
+  outside on purpose. Floor 1 is the management floor; the offices are on the
+  floors above it, and every project lives inside an office with its own root.
+
+  ## Outcome
+  ✅ The building is built correctly when nothing lives under the root except
+  the management floor, the offices and their projects, when every project
+  passes the check with its own root file and without errors, and when this
+  plan matches the disk exactly.
+|<--
+
+Workspace( id: WSP-{{ID}}, name: "{{NAME}}",
+  what: "One sentence that says what this company is. Replace this instruction with your own sentence" ) {
+
+  // ── 🏛️ FLOOR 1 · MANAGEMENT ────────────────────────────────────────────────
+  // The law of the company lives here: the constitution, the regulations, the decisions and the interface language.
+  Library( id: LIB-{{PROJECT_ID}}, name: "Management", path: "{{PROJECT}}/", floor: 1,
+    what: "The management floor: the law of the company (constitution, regulations, decisions, interface language). Its root file is {{PROJECT}}/{{PROJECT}}_main.sar" )
+
+  // ── 🏢 FLOOR 2 · OFFICES ───────────────────────────────────────────────────
+  // Every office is declared with a name and `floor: 2`, and it holds only projects.
+  // To open an office, create its folder and add one Library line here; to create a
+  // project inside an office, call the birth tool in that folder with the kind project.
+  // {{OFFICES}}
+
+  Library( id: LIB-CORE, name: "Core", path: "core/",
+    what: "The library of the core: the building's own identity and type records, with the pointer to Sarmal's types" ) {
+    Shelf( id: SHF-TAXONOMY, path: "taxonomy/", what: "Pointer to the type system: the editor extension finds the type registry from this shelf; the registry itself is not copied here" )
+    // {{BRAND}}
+  }
+}

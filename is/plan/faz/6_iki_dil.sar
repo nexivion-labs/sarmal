@@ -277,6 +277,39 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Denetlenen klasörün dışındaki projeler taranmaz. Uyarının düzeyi ve öteki karar denetimleri değişmez."
         }
+
+        /// 2026-12-29 durum notu: bu Adımın uygulaması çalışma ağacında yazılmıştır ve henüz işlenmemiştir. Çekirdek süiti
+        /// 2331 sınamanın 2326'sında yeşil, 5'inde ertelenmiş ve düşensiz koşmuş; proje ile çalışma alanı doğuşunun bir bayt
+        /// değişmediği ayrı bir taban ağacıyla ölçülmüştür. Bağımsız denetimin bulduğu kusurlar düzeltilmiş, düzeltmeler
+        /// yeniden denetlenmemiştir. Adımın durumu Founder'ın sözünü bekler: işleme ve bağımsız yeniden denetim.
+        Adım( kod: IKD-DIL-A09, ad: "Şirket Binasının Doğuş Aracıyla Kurulması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-DIL-A06 ],
+          referans: [ PNL-A31 ],
+          üretir: [
+            KOD-DOGUS, KOD-MCP-METINLERI, KOD-MCP, KOD-CLI, KOD-KOMUT-METINLERI, KOD-SOZCUK-VERISI,
+            Kod( kod: KOD-SNM-SIRKET-DOGUSU, dosya: "urun/cekirdek/sinama/company-birth.test.ts", ne: "🍎 Şirket binası doğuşunun iki dilde denetimden temiz geçtiğini, katlarını, yasa raflarını ve logo kararını ölçer" )
+          ],
+          ne: "🏢 Katları, yönetim katı, yasa rafları ve ofisleri olan bir şirket binasının doğuş aracıyla tek çağrıda kurulması. 2026-12-29 ölçümünde araç yalnız düz bir çalışma alanı ile hazır metinli bir ilk proje doğurmuş; kat ilanı, logo alanı, yasa rafları ve kitaplıkların görünen adları elle yazılmak zorunda kalmış ve bina ilk denemede üç yerinden yanlış kurulmuştur. Founder aynı gün şu hükmü vermiştir: bu yapı doğrudan Sarmal ile kurulabilmelidir ve depoyu kendi bilgisayarına indiren kişi aynı şirket yapısını görmelidir." ) {
+          görev: [
+            "Doğuş aracına üçüncü bir tür ekle: şirket binası. Tür komut satırında, MCP çağrısında ve tür sorusunda iki dilde seçilebilsin; ofis adları ve logo dosyası aynı çağrıda verilebilsin.",
+            "Şirket binası doğduğunda çatı ilanı birinci katta yönetim katını, ikinci katta verilen ofisleri kat alanı ve görünen adlarıyla taşısın; öz kitaplığı da görünen adıyla doğsun.",
+            "Yönetim katını kendi kökü olan bir proje olarak doğur: yasa kitaplığı anayasa, yönetmelik, karar ve arayüz raflarıyla gelsin ve her raf kendi dosyasıyla doğsun, çünkü boş klasör depoya girmez ve depoyu indiren kişide kaybolur.",
+            "Yönetim katında Sarmal teknolojisini ve yasa takımını ilan et; kuruluş Katmanı geçici kaçış satırı yerine bu takıma bağlansın ve kuruluş Adımı bir ürün projesini değil yasanın yazılmasını anlatsın.",
+            "Logo verilmişse dosyayı çekirdeğin logo süzgecinden geçir, marka rafına kopyala ve çalışma alanına logo alanını yaz; süzgeçten geçmeyen logoyu yazma ve nedenini raporda söyle.",
+            "Şablonların Türkçe ve İngilizce hâllerini elle yaz; tür sorusunu, araç açıklamasını, hata iletilerini ve doğuş raporunu üç türe göre güncelle.",
+            "Kök dosyası bulunan bir klasörde şirket binası doğuşunu hiçbir dosya yazmadan reddet; binanın kendi klasörüne düşen ofis adını da reddet ve yazılamayan öteki ofis adlarını raporda adlarıyla say."
+          ]
+          kabul: [
+            "Türkçe ve İngilizce doğan şirket binası denetimden sıfır hata ve sıfır uyarıyla geçer; bu bir sınamayla ölçülür.",
+            "Doğan çatının bina okuması birinci katta yönetim katını, ikinci katta verilen ofislerin her birini görünen adıyla verir.",
+            "Doğan dört yasa rafının her biri diskte en az bir dosya taşır ve yönetim katının kuruluş Katmanı kaçış satırı taşımaz.",
+            "Betik taşıyan ya da SVG olmayan logo yazılmaz ve rapor nedenini söyler; geçerli logo marka rafına kopyalanır ve denetim geçersiz logo tanısı vermez.",
+            "İngilizce doğan binanın hiçbir dosyasında Türkçe sözcük yoktur.",
+            "Proje ve çalışma alanı türlerinin doğurduğu dosyalar bir bayt değişmez.",
+            "Kök dosyası olan bir klasörde şirket binası doğuşu reddedilir ve klasöre hiçbir dosya yazılmaz; bu, var olan bir proje, çalışma alanı ve bina için ayrı ayrı ölçülür.",
+            "Aynı klasöre ya da aynı koda inen, harf ve rakam taşımayan ya da çok uzun olan ofis adı yazılmaz ve rapor onu adıyla söyler; doğan bina yine sıfır hata ve sıfır uyarı verir."
+          ]
+          sınır: "Var olan bir çalışma alanı şirket binasına dönüştürülmez. Araç ofislerin içine proje doğurmaz; her proje kendi doğuş çağrısıyla eklenir. Doğan dosyaların cümleleri tek dildedir; iki dilli cümle yazımı bu Adımın işi değildir."
+        }
       }
 
       AltKatman( kod: ALT-IKD-DIL-KNN, departman: planlama, ad: "Kanon ve Kılavuzlar",
@@ -565,6 +598,31 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Eklenti süiti yeşildir; depo denetimi sıfır hata ve sıfır uyarı verir ve Founder plan dosyasını kendi penceresinde görmüştür."
           ]
           sınır: "Renk paleti, simge ailesi ve tanıların anlamı değişmez. İngilizce sözcüklerin tanınması IKD-EDT-A01'in işidir; bu Adım yalnız çizginin yerini ve boyanın zamanını düzeltir. Bu Adımın kod işi IKD-EDT-A01 bittikten sonra tamamlanır ve IKD-CEV-A03 başlamadan işlenir, çünkü çeviri aynı dosyaları baştan sona değiştirir; sonradan yalnız Founder'ın bakışı açık kalabilir."
+        }
+
+        /// 2026-12-29 durum notu: bu Adımın uygulaması çalışma ağacında yazılmıştır ve henüz işlenmemiştir. Yeni sınama
+        /// düzeltmeden önceki kodda kırmızı, düzeltmeden sonra yeşil ölçülmüştür. Eklenti süitinde düşen iki paket sınaması
+        /// bu Adımdan değildir: çalışma ağacındaki derlenmiş gövde 2026-12-26 tarihlidir ve kaynaktan eskidir. Düzeltmenin
+        /// panelde görünmesi eklentinin yeniden paketlenmesini ister; paketleme Founder'ın sözünü bekler.
+        Adım( kod: IKD-EDT-A07, ad: "İngilizce Binada Öz Kitaplığının ve Adsız Kitaplığın Doğru Görünmesi", durum: beklemede, öncelik: p1, bağımlı: [],
+          referans: [ PNL-A31, IKD-DIL-A09 ],
+          üretir: [
+            KOD-YOLHARITA-CEKIRDEK, KOD-BINA, KOD-SNM-BINA,
+            Kod( kod: KOD-SNM-INGILIZCE-BINA, dosya: "urun/eklenti/sinama/english-building.test.ts", ne: "🍎 İngilizce doğan binada öz kitaplığının bina dışında görünmediğini ölçer" )
+          ],
+          ne: "🏢 İngilizce doğan bir çalışma alanında bina görünümünün Türkçe binadaki gibi görünmesi. 2026-12-29 ölçümünde iki kusur görülmüştür: eklenti öz kitaplığını yalnız Türkçe klasör adıyla tanıdığı için İngilizce binanın öz kitaplığı bina dışı satırına düşmüş; görünen adı yazılmamış kitaplığın satırına açıklama cümlesinin tamamı, başındaki bayrakla birlikte basılmış ve satır ekrana sığmamıştır." ) {
+          görev: [
+            "Bina okumasının öz kitaplığını iki dilde tanımasını sağla: Türkçe klasör her zaman, İngilizce klasör ise tip işaretçisinin rafını ilan ediyorsa öz kitaplığı sayılır; İngilizce adlar ortak sözlükteki doğuş yolundan okunur ve başka bir yerde yazılmaz.",
+            "Görünen adı olmayan ilanın adını üretirken başındaki bayrak işaretlerini de ayıkla ve yalnız ilk satırı oku; ad uzun çizgide, uzun çizgi yoksa uzun satırın iki noktasında bitsin. Noktada kesme, çünkü kısaltmalar adı ortasından böler.",
+            "İki kusuru gösteren sınamaları düzeltmeden önce yaz."
+          ]
+          kabul: [
+            "İngilizce doğan binada öz kitaplığı bina dışı satırında görünmez; sınama düzeltmeden önce kırmızı, sonra yeşildir.",
+            "Türkçe binanın görünümü değişmez; bugünkü bina sınamaları yeşil kalır.",
+            "Adı yazılmamış ve açıklaması bayrakla başlayan kitaplığın görünen adı bayrak taşımaz ve ilk satırı aşmaz; kısaltma taşıyan bugünkü adlar değişmez.",
+            "İngilizce binada aynı adı taşıyan fakat tip işaretçisinin rafını ilan etmeyen kitaplık bina dışı satırında görünmeye devam eder."
+          ]
+          sınır: "Kat bantlarının adı, simgeler ve yasa gruplarının düzeni değişmez. Kitaplığa görünen ad yazmak kullanıcının işidir; bu Adım yalnız ad yokken basılan metni kısaltır."
         }
       }
     }

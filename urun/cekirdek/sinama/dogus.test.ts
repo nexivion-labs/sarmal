@@ -136,8 +136,9 @@ import { dogusTuruCoz, dogusSorusu, DOGUS_TURLERI } from "../src/dogus.ts";
 // Beklenen metinler Türkçedir; komut satırı ise okuyanın dilinde konuşur (VS Code, ev klasörü). / The expected texts are Turkish, so the reader's language is fixed.
 process.env["SARMAL_DIL"] = "tr";
 
-test("GOC-A10: dogusTuruCoz — serbest cevap iki türe iner, tanınmayan cevap tanımsız kalır", () => {
-  assert.deepEqual(DOGUS_TURLERI, ["proje", "calisma-alani"]);
+test("GOC-A10: dogusTuruCoz — serbest cevap bilinen türe iner, tanınmayan cevap tanımsız kalır", () => {
+  // Üçüncü tür şirket binasıdır (IKD-DIL-A09); kendi sınaması company-birth.test.ts dosyasındadır. / The third kind is the company building.
+  assert.deepEqual(DOGUS_TURLERI, ["proje", "calisma-alani", "sirket"]);
   for (const c of ["proje", "1", "tek", "Tek Proje"]) assert.equal(dogusTuruCoz(c), "proje", c);
   for (const c of ["calisma-alani", "2", "alan", "Çalışma Alanı", "çatı"]) assert.equal(dogusTuruCoz(c), "calisma-alani", c);
   assert.equal(dogusTuruCoz("bahçe"), undefined);
@@ -209,7 +210,7 @@ test("GOC-A10: CLI — uçbirim yokken --tur verilmezse tek proje varsayılır v
     assert.ok(readFileSync(join(b, "ilk", "ilk_anadizin.sar"), "utf8").includes("Proje( kod: PRJ-ILK"));
     const s3 = spawnSync(process.execPath, [join(KOK, "src", "sarmal.ts"), "doğuş", join(b, "yok"), "--tur", "bahçe"], { encoding: "utf8" });
     assert.equal(s3.status, 1);
-    assert.match(s3.stderr, /--tur yalnız "proje" ya da "calisma-alani"/u);
+    assert.match(s3.stderr, /--tur yalnız "proje", "calisma-alani" ya da "sirket"/u);
   } finally {
     rmSync(a, { recursive: true, force: true });
     rmSync(b, { recursive: true, force: true });

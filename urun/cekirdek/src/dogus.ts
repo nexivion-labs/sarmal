@@ -47,6 +47,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ayristir } from "./ayristirici.ts";
 import { belirtecle } from "./belirtec.ts";
+import { LOGO_EN_BUYUK, svgSuzgeci, type LogoKusuru } from "./bina.ts";   // IKD-DIL-A09: logonun güvenlik kararı motorla aynı / the same decision about a logo as the engine
 import { dilBaglami } from "./dil-baglami.ts";   // DPK-A03: ajan dil bağlamı — kanondan üretilir
 import { dilHanesi, type CiktiDili } from "./cevir.ts";   // MGZ-A11: rapor ve sorunun İngilizce hanesi
 import { girisSinifi } from "./kimlik.ts";
@@ -98,9 +99,26 @@ export const TASINABILIR_MCP_YOLU = `${SARMAL_KOK_ONEKI}/${MCP_GORELI_YOLU}`;
 /** Doğan kökün kapı kancasına yazılan taşınabilir motor adresi. */
 export const TASINABILIR_MOTOR_YOLU = `${SARMAL_KOK_ONEKI}/${MOTOR_GORELI_YOLU}`;
 
-/** Doğuş türü: hedef dizin doğrudan Proje kökü mü, yoksa ÇalışmaAlanı kökü mü olur. */
-export type DogusTuru = "proje" | "calisma-alani";
-export const DOGUS_TURLERI: readonly DogusTuru[] = ["proje", "calisma-alani"];
+/**
+ * Doğuş türü: hedef dizin doğrudan Proje kökü mü, ÇalışmaAlanı kökü mü, yoksa bir şirket binası mı olur. Şirket binası
+ * katları olan bir çalışma alanıdır: birinci katta yönetim katı ve yasa rafları, ikinci katta ofisler (IKD-DIL-A09).
+ * The kind of a birth: a project root, a workspace root or a company building. A company building is a workspace with
+ * floors: the management floor with its law shelves on floor 1 and the offices on floor 2.
+ */
+export type DogusTuru = "proje" | "calisma-alani" | "sirket";
+export const DOGUS_TURLERI: readonly DogusTuru[] = ["proje", "calisma-alani", "sirket"];
+/** Şirket binasının çağrıda verilen parçaları. / What a call may give for a company building. */
+export interface SirketSecenekleri {
+  /** İkinci katın ofislerinin görünen adları. / The names of the offices on floor 2. */
+  ofisler?: readonly string[];
+  /** Logonun dosya yolu; yalnız süzgeçten geçen SVG yazılır. / The path of the logo; only an SVG that passes the filter is written. */
+  logo?: string;
+}
+/** Manifestin okuduğu parçalar: logo burada çözülmüş hâliyle durur. / The parts the manifest reads: the logo is already resolved here. */
+export interface SirketParcalari {
+  ofisler?: readonly string[];
+  logo?: { dosya: string; svg: string };
+}
 /** Çalışma alanı seçilip proje adı verilmediğinde ilk projenin adı. */
 export const VARSAYILAN_ILK_PROJE = "ilk_proje";
 
@@ -126,6 +144,29 @@ interface BirthLayout {
   readonly firstProject: string;
   readonly traceHeading: string;
   readonly exceptionHeading: string;
+  /** Şirket binasının düzeni (IKD-DIL-A09). / The layout of a company building. */
+  readonly company: CompanyLayout;
+}
+
+/** Şirket binasında iki dilin farkı. / What differs between the two languages in a company building. */
+interface CompanyLayout {
+  readonly roofTemplate: string;
+  /** Yönetim katının adı; klasörü de bu addan türer. / The name of the management floor; its folder comes from this name. */
+  readonly management: string;
+  readonly managementRoot: string;
+  readonly managementPlan: string;
+  /** Projenin durum kaydı şablonu ve yönetim katında onun yerine geçen şablon. / The handover template of a project and the one that replaces it on the management floor. */
+  readonly handover: string;
+  readonly managementHandover: string;
+  /** Yasa raflarının başlangıç dosyaları: şablon → yönetim katına göreli yol. / The starter files of the law shelves. */
+  readonly law: ReadonlyArray<readonly [template: string, path: string]>;
+  /** Marka rafı, köke göreli. / The brand shelf, from the root. */
+  readonly brandShelf: string;
+  /** Şablonda ofislerin ve marka rafının yerini tutan yorum satırları. / The comment lines that hold the place of the offices and of the brand shelf. */
+  readonly officeMark: string;
+  readonly brandMark: string;
+  readonly office: (id: string, name: string, folder: string) => string;
+  readonly brand: string;
 }
 
 const TRACE_HEADING_EN = "# ── Sarmal: run traces of the engine (they contain the full prompt and never go into the repository) ──";
@@ -151,6 +192,21 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
   auditHook: ".claude/hooks/audit-gate.mjs", pointer: "core/taxonomy/pointer.json",
   fallbackName: "project", firstProject: "first_project",
   traceHeading: TRACE_HEADING_EN, exceptionHeading: EXCEPTION_HEADING_EN,
+  company: {
+    roofTemplate: "en/company_main.sar", management: "management",
+    managementRoot: "en/management_main.sar", managementPlan: "en/management_1_foundation.sar",
+    handover: "en/handover.sar", managementHandover: "en/management_handover.sar",
+    law: [
+      ["en/constitution.sar", "law/constitution/constitution.sar"],
+      ["en/regulations.sar", "law/regulations/regulations.sar"],
+      ["en/decisions.sar", "law/decisions/decisions.sar"],
+      ["en/interface.sar", "law/interface/interface.sar"],
+    ],
+    brandShelf: "core/brand", officeMark: "{{OFFICES}}", brandMark: "{{BRAND}}",
+    office: (id, name, folder) => `  Library( id: LIB-OFFICE-${id}, name: "${quoted(name)}", path: "${folder}/", floor: 2,\n`
+      + `    what: "Office ${quoted(name)}: its projects live inside it, each in its own folder and with its own root file" )`,
+    brand: `    Shelf( id: SHF-BRAND, path: "brand/", what: "The company logo: the SVG file that the panel shows at the top of the building" )`,
+  },
 } : {
   project: [
     ["durum_devir.sar", "is/durum/durum_devir.sar"],
@@ -171,6 +227,21 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
   auditHook: ".claude/kanca/denetim-kapisi.mjs", pointer: "oz/siniflama/isaretci.json",
   fallbackName: "proje", firstProject: VARSAYILAN_ILK_PROJE,
   traceHeading: IZ_KLASORU_BASLIGI, exceptionHeading: YOKSAYMA_ISTISNA_BASLIGI,
+  company: {
+    roofTemplate: "sirket_anadizin.sar", management: "kurum",
+    managementRoot: "yonetim_anadizin.sar", managementPlan: "yonetim_1_dogus.sar",
+    handover: "durum_devir.sar", managementHandover: "yonetim_durum_devir.sar",
+    law: [
+      ["anayasa.sar", "yasa/anayasa/anayasa.sar"],
+      ["yonetmelik.sar", "yasa/yonetmelik/yonetmelik.sar"],
+      ["kararlar.sar", "yasa/kararlar/kararlar.sar"],
+      ["arayuz.sar", "yasa/arayuz/arayuz.sar"],
+    ],
+    brandShelf: "oz/marka", officeMark: "{{OFISLER}}", brandMark: "{{MARKA}}",
+    office: (id, name, folder) => `  Kitaplık( kod: KTP-OFIS-${id}, ad: "${quoted(name)}", yol: "${folder}/", kat: 2,\n`
+      + `    ne: "Ofis: ${quoted(name)} — projeleri bu ofisin içinde, her biri kendi klasöründe ve kendi anadiziniyle yaşar" )`,
+    brand: `    Raf( kod: RAF-MARKA, yol: "marka/", ne: "Şirket logosu — panelin binanın tepesinde gösterdiği SVG dosyası" )`,
+  },
 });
 
 /**
@@ -223,8 +294,16 @@ export interface DogusSonuc {
   languageKept?: boolean;
   ad: string;
   kod: string;
-  /** çalışma alanı türünde altında doğan ilk projenin adı; proje türünde tanımsız. */
+  /** çalışma alanı türünde altında doğan ilk projenin, şirket binasında yönetim katının adı; proje türünde tanımsız. */
   proje?: string;
+  /** Şirket binasında ikinci katın ofisleri. / The offices of floor 2 in a company building. */
+  ofisler?: string[];
+  /** Verildiği hâlde yazılmayan ofis adları: yinelenen, klasör adına çevrilemeyen ya da çok uzun ad. / Office names that were given and not written. */
+  atlananOfisler?: string[];
+  /** Yazılan logonun köke göreli yolu. / The path of the written logo, from the root. */
+  logo?: string;
+  /** Logo verildi fakat yazılmadı: çekirdeğin süzgecinin nedeni. / A logo was given and not written: the reason of the filter. */
+  logoReddi?: LogoKusuru;
   yazilan: string[];
   atlanan: string[];
   /** var olduğu hâlde eksiği tamamlanan dosyalar (bugün yalnız yok sayma dosyası). */
@@ -268,8 +347,10 @@ export function dogusTuruCoz(ham: string | undefined): DogusTuru | undefined {
   if (["single", "one", "single project", "one project"].includes(english)) return "proje";
   const kind = canonicalOf(english.replace("work space", "workspace"), "callWord");
   if (kind === "proje" || kind === "calisma-alani") return kind;
+  if (kind === "sirket" || ["company building", "building"].includes(english)) return "sirket";
   if (["proje", "1", "tek", "tek proje", "tek-proje"].includes(t)) return "proje";
   if (["calisma-alani", "calisma alani", "çalışma alanı", "çalışma-alanı", "alan", "2", "çatı", "cati"].includes(t)) return "calisma-alani";
+  if (["sirket", "şirket", "sirket binasi", "şirket binası", "şirket-binası", "sirket-binasi", "bina", "3"].includes(t)) return "sirket";
   return undefined;
 }
 
@@ -281,17 +362,24 @@ export function dogusSorusu(dil: CiktiDili = "tr"): string {
       "   ① one project  — the target folder becomes the root of the project: root file, handover, learning shelf and first plan.",
       "   ② workspace    — the target folder becomes a roof for several projects; the first project is created inside it with its",
       "                    own root file. A workspace needs at least one project and never merges their identities.",
-      "   On the command line choose with --kind project | --kind workspace, in the MCP call with tur: \"project\" | \"workspace\".",
+      "   ③ company      — the target folder becomes a company building: floor 1 is the management floor with its law shelves",
+      "                    (constitution, regulations, decisions, interface language), floor 2 holds the offices you name.",
+      "   On the command line choose with --kind project | --kind workspace | --kind company, in the MCP call with",
+      "   tur: \"project\" | \"workspace\" | \"company\".",
       "   In a workspace, --project <name> (MCP: proje) names the first project; without it the name is " + birthLayout("en").firstProject + ".",
+      "   In a company, --offices <a,b,c> (MCP: ofisler) names the offices and --logo <file.svg> (MCP: logo) gives the logo.",
     ].join("\n");
   }
   return [
-    "❓ Ne doğsun? Doğuş komutu iki kademe bilir:",
+    "❓ Ne doğsun? Doğuş komutu üç tür bilir:",
     "   ① tek proje      — hedef dizin doğrudan Proje kökü olur: anadizin, durum devri, öğrenme rafı ve ilk plan.",
     "   ② çalışma alanı  — hedef dizin ÇalışmaAlanı kökü olur; ilk proje onun altında kendi köküyle doğar",
     "                      (MIM-1.1: çalışma alanı en az bir bağımsız Proje kökünü sarar, kimlikleri birleştirmez).",
-    "   Seçim komut satırında --tur proje | --tur calisma-alani, MCP çağrısında tur alanıyla verilir;",
-    "   çalışma alanında ilk projenin adı --proje <ad> (MCP: proje) ile seçilir, verilmezse " + VARSAYILAN_ILK_PROJE + " olur.",
+    "   ③ şirket binası  — hedef dizin bir şirket binası olur: birinci kat yasa raflarıyla (anayasa, yönetmelikler,",
+    "                      kararlar, arayüz dili) yönetim katıdır, ikinci katta adını verdiğin ofisler durur.",
+    "   Seçim komut satırında --tur proje | --tur calisma-alani | --tur sirket, MCP çağrısında tur alanıyla verilir;",
+    "   çalışma alanında ilk projenin adı --proje <ad> (MCP: proje) ile seçilir, verilmezse " + VARSAYILAN_ILK_PROJE + " olur;",
+    "   şirket binasında ofisler --ofisler <a,b,c> (MCP: ofisler), logo --logo <dosya.svg> (MCP: logo) ile verilir.",
   ].join("\n");
 }
 
@@ -440,8 +528,9 @@ const firstProjectName = (name: string | undefined, lang: Lang): string => oneLi
  * ilk projenin kendi klasöründe doğan tam paketidir (her proje bağımsız kök · MIM-3).
  * `lang` klasör ve dosya adlarının, şablonların ve yönergenin dilidir. / the language of names, templates and instructions.
  */
-export function dogusManifesti(ad: string, tarih: string, tur: DogusTuru = "proje", projeAdi?: string, lang: Lang = "tr"): DogusDosya[] {
+export function dogusManifesti(ad: string, tarih: string, tur: DogusTuru = "proje", projeAdi?: string, lang: Lang = "tr", sirket?: SirketParcalari): DogusDosya[] {
   if (tur === "proje") return projePaketi(ad, tarih, lang);
+  if (tur === "sirket") return sirketPaketi(ad, tarih, lang, sirket);
   const layout = birthLayout(lang);
   const proje = firstProjectName(projeAdi, lang);
   const projeDosya = dogusDosyaAdi(proje, lang);
@@ -462,6 +551,130 @@ export function dogusManifesti(ad: string, tarih: string, tur: DogusTuru = "proj
   ];
 }
 
+// ── ŞİRKET BİNASI / THE COMPANY BUILDING (IKD-DIL-A09) ───────────────────────
+
+/** Bir ofis klasörünün adı bundan uzun olamaz; dosya sistemi daha uzun adı yazımın ortasında reddeder. / An office folder cannot be longer than this; the file system would refuse it in the middle of the writing. */
+const OFIS_KLASORU_SINIRI = 80;
+
+/**
+ * Ofislerin adı, kodu ve klasörü. Boş ad sessizce geçilir. Yazılamayan adlar `dropped` listesine girer ve raporda söylenir:
+ * klasörü ya da kodu daha önce gelen bir ofisle aynı olan ad (Türkçede "Satış" ile "Satis" aynı koda iner), harf ve rakam
+ * taşımadığı için klasör adına çevrilemeyen ad ve klasörü sınırı aşan ad.
+ * Name, id and folder of every office. An empty name is passed over. A name that cannot be written goes into `dropped`
+ * and the report names it: one whose folder or id equals that of an earlier office, one without a letter or digit that
+ * a folder name could be made of, and one whose folder would be too long.
+ */
+function officeList(names: readonly string[] | undefined, lang: Lang): { list: Array<{ ad: string; kod: string; klasor: string }>; dropped: string[] } {
+  const folders = new Set<string>(), ids = new Set<string>();
+  const list: Array<{ ad: string; kod: string; klasor: string }> = [];
+  const dropped: string[] = [];
+  for (const raw of names ?? []) {
+    const ad = oneLine(raw);
+    if (!ad) continue;
+    const harfli = lang === "en"
+      ? /[a-z0-9]/u.test(toLower(ad.normalize("NFD").replace(/\p{M}+/gu, "").replace(/ı/g, "i"), "en"))
+      : /[a-zçğıöşü0-9]/u.test(ad.toLocaleLowerCase("tr"));
+    const klasor = dogusDosyaAdi(ad, lang), kod = dogusKodu(ad, lang);
+    if (!harfli || klasor.length > OFIS_KLASORU_SINIRI || folders.has(klasor) || ids.has(kod)) { dropped.push(ad); continue; }
+    folders.add(klasor);
+    ids.add(kod);
+    list.push({ ad, kod, klasor });
+  }
+  return { list, dropped };
+}
+
+/** Yer tutucu yorum satırını verilen satırlarla değiştirir; satır yoksa yorum satırı silinir. / Replaces the comment line of a placeholder with the given lines, or removes it. */
+function replaceMarkLine(text: string, mark: string, lines: string): string {
+  const at = text.indexOf(`// ${mark}`);
+  if (at < 0) throw new Error(`doğuş şablonunda ${mark} satırı yok / the birth template has no ${mark} line`);
+  const start = text.lastIndexOf("\n", at) + 1, end = text.indexOf("\n", at) + 1;
+  return text.slice(0, start) + (lines ? `${lines}\n` : "") + text.slice(end);
+}
+
+/** Yönetim katının paketi: yasa kitaplığı ve rafları ile kendi kökü olan proje. / The management floor: a project with its own root, its law library and its shelves. */
+function yonetimPaketi(tarih: string, lang: Lang): DogusDosya[] {
+  const layout = birthLayout(lang), c = layout.company;
+  const d = { ...englishNames(c.management, tarih), AD: c.management, KOD: dogusKodu(c.management), TARIH: tarih };
+  const yonerge = dilBaglami(tarih, lang);
+  return [
+    { yol: `${dogusDosyaAdi(c.management, lang)}${layout.rootEnding}`, icerik: sablonDoldur(c.managementRoot, d) },
+    // Planın ve durum kaydının yönetim katına özgü şablonları vardır; ikisi de yasanın yazımını anlatır.
+    // The plan and the handover have templates of their own on the management floor; both speak of writing the law.
+    ...layout.project.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(yol === layout.plan ? c.managementPlan : sablon === c.handover ? c.managementHandover : sablon, d) })),
+    // Her yasa rafı bir dosyayla doğar: boş klasör depoya girmez ve depoyu indiren kişide kaybolur.
+    // Every law shelf is born with a file: an empty folder does not enter a repository and is lost for whoever downloads it.
+    ...c.law.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(sablon, d) })),
+    { yol: "AGENTS.md", icerik: yonerge },
+    { yol: "CLAUDE.md", icerik: yonerge },
+    ...kokKapilari(c.management, tarih, lang),
+  ];
+}
+
+/** Şirket binasının paketi (saf): bina planı, kökün kapıları, yönetim katı, ofislerin klasörleri ve verilmişse logo. / The package of a company building. */
+function sirketPaketi(ad: string, tarih: string, lang: Lang, parcalar?: SirketParcalari): DogusDosya[] {
+  const layout = birthLayout(lang), c = layout.company;
+  const yonetim = dogusDosyaAdi(c.management, lang);
+  const alan = {
+    ...englishNames(ad, tarih), PROJECT: yonetim, PROJECT_ID: dogusKodu(c.management, "en"),
+    AD: ad, KOD: dogusKodu(ad), TARIH: tarih, PROJE: yonetim, PROJEKOD: dogusKodu(c.management),
+  };
+  const ofisler = officeList(parcalar?.ofisler, lang).list;
+  // Ofis binanın kendi klasörüne düşemez: yönetim katı ile öz kitaplığının klasörleri ayrılmıştır.
+  // An office cannot take a folder of the building itself: those of the management floor and of the core library are reserved.
+  const ayrilmis = new Set([yonetim, layout.pointer.split("/")[0]!]);
+  const cakisan = ofisler.find((o) => ayrilmis.has(o.klasor));
+  if (cakisan) {
+    throw new Error(lang === "en"
+      ? `the office "${cakisan.ad}" would use the folder ${cakisan.klasor}/, which belongs to the building itself; choose another name`
+      : `"${cakisan.ad}" ofisi binanın kendi klasörü olan ${cakisan.klasor}/ klasörüne düşer; başka bir ad seç`);
+  }
+  const logo = parcalar?.logo;
+  let plan = sablonDoldur(c.roofTemplate, alan);
+  plan = replaceMarkLine(plan, c.officeMark, ofisler.map((o) => c.office(o.kod, o.ad, o.klasor)).join("\n\n"));
+  plan = replaceMarkLine(plan, c.brandMark, logo ? c.brand : "");
+  // Logo alanı çalışma alanının ilk satırına, addan sonra yazılır. / The logo field goes on the first line of the workspace, after the name.
+  if (logo) plan = plan.replace(/^((?:Workspace|ÇalışmaAlanı)\(.*,)$/mu, (line: string) => `${line} logo: "${c.brandShelf}/${logo.dosya}",`);
+  const yonerge = dilBaglami(tarih, lang);
+  return [
+    { yol: `${dogusDosyaAdi(ad, lang)}${layout.rootEnding}`, icerik: plan },
+    { yol: "AGENTS.md", icerik: yonerge },
+    { yol: "CLAUDE.md", icerik: yonerge },
+    ...kokKapilari(ad, tarih, lang),
+    ...yonetimPaketi(tarih, lang).map((d) => ({ ...d, yol: `${yonetim}/${d.yol}` })),
+    // Ofis boş doğar; klasörü depoda kalsın diye içinde tek bir boş dosya durur. / An office is born empty; one empty file keeps its folder in the repository.
+    ...ofisler.map((o) => ({ yol: `${o.klasor}/.gitkeep`, icerik: "" })),
+    ...(logo ? [{ yol: `${c.brandShelf}/${logo.dosya}`, icerik: logo.svg }] : []),
+  ];
+}
+
+/** Logonun yazılmama nedeninin okuyanın dilindeki cümlesi. / Why a logo was not written, in the language of the reader. */
+export function logoRedMetni(neden: LogoKusuru, dil: CiktiDili = "tr"): string {
+  const metin: Readonly<Record<LogoKusuru, { tr: string; en: string }>> = {
+    "boş": { tr: "logo yolu boş", en: "the path of the logo is empty" },
+    "kök-dışı": { tr: "logo kökün dışına çıkıyor", en: "the logo leaves the root" },
+    "svg-değil": { tr: "dosya bir SVG değil", en: "the file is not an SVG" },
+    "yok": { tr: "dosya bulunamadı ya da okunamadı", en: "the file was not found or could not be read" },
+    "büyük": { tr: "dosya izin verilen boydan büyük", en: "the file is larger than allowed" },
+    "betik": { tr: "dosya betik taşıyor", en: "the file carries a script" },
+    "dış-kaynak": { tr: "dosya dış kaynak yüklüyor", en: "the file loads an outside resource" },
+  };
+  return dilHanesi(metin[neden], dil);
+}
+
+/** Verilen logoyu okur ve çekirdeğin süzgecinden geçirir; geçmeyen logo yazılmaz. / Reads the given logo and passes it through the filter of the engine. */
+function logoCozumu(yol: string): { logo?: { dosya: string; svg: string }; red?: LogoKusuru } {
+  if (!yol.trim()) return { red: "boş" };
+  if (!/\.svg$/iu.test(yol)) return { red: "svg-değil" };
+  let svg: string;
+  try { svg = readFileSync(resolve(yol), "utf8"); } catch { return { red: "yok" }; }
+  if (Buffer.byteLength(svg, "utf8") > LOGO_EN_BUYUK) return { red: "büyük" };
+  const kusur = svgSuzgeci(svg);
+  if (kusur) return { red: kusur };
+  const ad = toLower(basename(yol).replace(/\.svg$/iu, "").normalize("NFD").replace(/\p{M}+/gu, "").replace(/ı/g, "i"), "en")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "logo";
+  return { logo: { dosya: `${ad}.svg`, svg } };
+}
+
 /**
  * Paketi hedef dizine yazar. Var olan dosyayı EZMEZ — atlar ve raporlar
  * (dolu-dizin sözleşmesi: mevcut kayıt sahibinindir, komut ne yapmadığını söyler).
@@ -469,17 +682,41 @@ export function dogusManifesti(ad: string, tarih: string, tur: DogusTuru = "proj
  * `lang` doğacak dosyaların dilidir ve onu `birthLanguage` seçer; hedefte zaten bir proje varsa onun dili korunur.
  * `lang` is the language of the new files, chosen by `birthLanguage`; a project that is already in the target keeps its own.
  */
-export function dogusYaz(hedefKok: string, ad?: string, tarih?: string, tur: DogusTuru = "proje", projeAdi?: string, lang: Lang = "tr"): DogusSonuc {
+export function dogusYaz(hedefKok: string, ad?: string, tarih?: string, tur: DogusTuru = "proje", projeAdi?: string, lang: Lang = "tr",
+  sirket?: SirketSecenekleri): DogusSonuc {
   const kok = resolve(hedefKok);
   const language = existingLanguage(kok) ?? lang;
   const isim = oneLine(ad ?? basename(kok)) || birthLayout(language).fallbackName;
   const gun = tarih ?? new Date().toISOString().slice(0, 10);
-  const proje = tur === "calisma-alani" ? firstProjectName(projeAdi, language) : undefined;
+  const proje = tur === "calisma-alani" ? firstProjectName(projeAdi, language) : tur === "sirket" ? birthLayout(language).company.management : undefined;
+  // Şirket binası yalnız kök dosyası olmayan bir klasörde doğar: var olan bir çalışma alanı, proje ya da bina dönüştürülmez
+  // ve ikinci çağrı yazılmamış bir ofisi ya da logoyu yazılmış gibi bildiremez (IKD-DIL-A09 sınırı).
+  // A company building is only created in a folder without a root file: an existing workspace, project or building is not
+  // converted, and a second call can never report an office or a logo that it did not write.
+  if (tur === "sirket") {
+    let adlar: string[] = [];
+    try { adlar = readdirSync(kok); } catch { /* klasör yok: doğuş açar / no folder yet: the birth creates it */ }
+    const kokDosya = adlar.find((n) => girisSinifi(n) !== undefined);
+    if (kokDosya) {
+      throw new Error(language === "en"
+        ? `this folder already has a root file (${kokDosya}). A company building is only created in a folder without one; an existing workspace, project or building is not turned into a new building`
+        : `bu klasörde zaten bir kök dosya var (${kokDosya}). Şirket binası yalnız kök dosyası olmayan bir klasörde doğar; var olan bir çalışma alanı, proje ya da bina yeni bir binaya dönüştürülmez`);
+    }
+  }
+  const liste = tur === "sirket" ? officeList(sirket?.ofisler, language) : undefined;
+  // Logo yazılmadan önce çözülür: süzgeçten geçmeyen logo ne kopyalanır ne de bina planına yazılır (IKD-DIL-A09).
+  // The logo is resolved before anything is written: one that does not pass the filter is neither copied nor declared.
+  const cozum = tur === "sirket" && sirket?.logo !== undefined ? logoCozumu(sirket.logo) : {};
+  const parcalar: SirketParcalari = { ...(sirket?.ofisler ? { ofisler: sirket.ofisler } : {}), ...(cozum.logo ? { logo: cozum.logo } : {}) };
   const sonuc: DogusSonuc = {
     tur, language, ...(language === lang ? {} : { languageKept: true }), ad: isim, kod: dogusKodu(isim, language), ...(proje ? { proje } : {}),
+    ...(liste ? { ofisler: liste.list.map((o) => o.ad) } : {}),
+    ...(liste?.dropped.length ? { atlananOfisler: liste.dropped } : {}),
+    ...(cozum.logo ? { logo: `${birthLayout(language).company.brandShelf}/${cozum.logo.dosya}` } : {}),
+    ...(cozum.red ? { logoReddi: cozum.red } : {}),
     yazilan: [], atlanan: [], genisletilen: [],
   };
-  const files = dogusManifesti(isim, gun, tur, proje, language);
+  const files = dogusManifesti(isim, gun, tur, proje, language, parcalar);
   // Tek bir dosya yazılmadan önce hepsi okunur: ayrıştırılamayan bir kök dosyasıyla başlayan proje ilk dakikasında bozuktur.
   // Every file is read once before the first one is written: a root file that does not parse would break the project at once.
   for (const { yol, icerik } of files) {
@@ -518,7 +755,21 @@ export function dogusRaporu(s: DogusSonuc, hedef: string, dil: CiktiDili = "tr")
   const satirlar: string[] = [];
   // Seçilen dil ilk satırda söylenir; yanlışsa hemen görülür. / The chosen language stands in the first line, so a wrong one is seen at once.
   const files = t(`dosyaların dili: ${s.language === "en" ? "İngilizce" : "Türkçe"}`, `language of the files: ${s.language === "en" ? "English" : "Turkish"}`);
-  if (s.tur === "calisma-alani") {
+  if (s.tur === "sirket") {
+    const offices = s.ofisler?.length ? s.ofisler.join(", ") : t("yok", "none");
+    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — şirket binası "${s.ad}" (${field("kod")} kısaltması: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) · birinci kat: yönetim katı "${s.proje}" · ikinci kat ofisleri: ${offices} → ${hedef} · ${files}`,
+      `🎁 NEW COMPANY BUILDING — "${s.ad}" (${field("kod")}: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) · floor 1: the management floor "${s.proje}" · offices on floor 2: ${offices} → ${hedef} · ${files}`));
+    if (s.atlananOfisler?.length) {
+      const names = s.atlananOfisler.map((n) => `"${n}"`).join(", ");
+      satirlar.push(t(`⚠️ Şu ofis adları yazılmadı: ${names}. Ad daha önce gelen bir ofisle aynı klasöre ya da koda iniyor, harf ve rakam taşımıyor ya da çok uzun.`,
+        `⚠️ These office names were not written: ${names}. The name gives the same folder or id as an earlier office, has no letter or digit, or is too long.`));
+    }
+    if (s.logo) satirlar.push(t(`🖼️ Logo ${s.logo} dosyasına kopyalandı ve bina planına yazıldı.`, `🖼️ The logo was copied to ${s.logo} and written into the building plan.`));
+    if (s.logoReddi) {
+      satirlar.push(t(`⚠️ Logo yazılmadı: ${logoRedMetni(s.logoReddi, "tr")}. Bina logosuz doğdu; panelde yalnız adı görünür.`,
+        `⚠️ The logo was not written: ${logoRedMetni(s.logoReddi, "en")}. The building was created without a logo; the panel shows only its name.`));
+    }
+  } else if (s.tur === "calisma-alani") {
     satirlar.push(t(`🎁 DOĞUŞ PAKETİ — çalışma alanı "${s.ad}" (${field("kod")} kısaltması: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) ve altında ilk proje "${s.proje}" → ${hedef} · ${files}`,
       `🎁 NEW WORKSPACE — "${s.ad}" (${field("kod")}: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) with the first project "${s.proje}" → ${hedef} · ${files}`));
   } else {
@@ -542,17 +793,21 @@ export function dogusRaporu(s: DogusSonuc, hedef: string, dil: CiktiDili = "tr")
       "🛡️ Left as they are (these files were already here and belong to you):"));
     for (const y of s.atlanan) satirlar.push(`   = ${y}`);
   }
-  const planYolu = s.tur === "calisma-alani"
+  const planYolu = s.tur === "calisma-alani" || s.tur === "sirket"
     ? `${dogusDosyaAdi(s.proje ?? layout.firstProject, s.language)}/${layout.plan}` : layout.plan;
   satirlar.push(
     "",
     s.yazilan.length || s.genisletilen.length
-      ? t(`🧭 Sıradaki iş: ${planYolu} içindeki kuruluş Adımı (mimari diyalog). Doğrulama: sarmal denetle <dizin> — sıfır hata beklenir.`,
+      ? s.tur === "sirket"
+        ? t(`🧭 Sıradaki iş: ${planYolu} içindeki kuruluş Adımı (şirketin yasasının yazımı). Doğrulama: sarmal denetle <dizin> — sıfır hata beklenir.`,
+          `🧭 Next: the foundation ${type("Adım")} in ${planYolu} (writing the law of the company). To check the result run \`sarmal check <folder>\`; it should report zero errors.`)
+        : t(`🧭 Sıradaki iş: ${planYolu} içindeki kuruluş Adımı (mimari diyalog). Doğrulama: sarmal denetle <dizin> — sıfır hata beklenir.`,
         `🧭 Next: the foundation ${type("Adım")} in ${planYolu} (the architecture dialogue). To check the result run \`sarmal check <folder>\`; it should report zero errors.`)
       : t("📪 Yazılacak yeni dosya yoktu — paket daha önce kurulmuş görünüyor.", "📪 There was nothing new to write; everything is already here."));
   // BKM-OLG-A11 (MIM-1.4): Kuruluş Katmanının teknoloji kaçışı yalnız doğuş anı içindir;
   // rapor bunu açıkça söyler ki ajan kaçışı kalıcı bir üçüncü yol gibi kopyalamasın.
-  if (s.yazilan.some((y) => y.endsWith(layout.plan))) {
+  // Şirket binasında yönetim katının yığını ilanlıdır ve kuruluş Katmanı kaçış taşımaz. / In a company building the stack of the management floor is declared, so there is no escape to explain.
+  if (s.tur !== "sirket" && s.yazilan.some((y) => y.endsWith(layout.plan))) {
     satirlar.push(
       t(`⏳ Kuruluş Katmanındaki ${field("teknolojiBağımsız")} satırı GEÇİCİDİR: yalnız projede henüz hiçbir Teknoloji ve Takım yokken meşrudur.`,
         `⏳ The \`${field("teknolojiBağımsız")}\` line in the foundation ${type("Katman")} is TEMPORARY: it is only for the start, while the project has no ${type("Teknoloji")} and no ${type("Takım")} yet.`),

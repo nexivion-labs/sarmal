@@ -778,8 +778,10 @@ export function binaAgaci<T extends { kokDizin: string }>(
     dugumler.push({ tur: "kat", kat, cocuklar: ofisler });
   }
   // Bina dışı: katı olmayan üst Kitaplıklar (öz kitaplığı hariç) ve hiçbir Kitaplığa düşmeyen varlıklar.
-  const oz = `${kok}/${OZ_KLASORU}`;
-  const dislar = kitapliklar.filter((k) => ust.get(k) === undefined && k.kendiKati === undefined && yolDuzle(k.dizin) !== oz).sort(siraIle);
+  // Öz kitaplığının dizinlerini bina okuması verir: Türkçe `oz` ve tip işaretçisinin rafını ilan eden İngilizce `core` (IKD-EDT-A07).
+  // The building reading gives the folders of the core library: the Turkish `oz`, and the English `core` when it declares the pointer shelf.
+  const ozlar = new Set(bina.ozDizinleri ?? [`${kok}/${OZ_KLASORU}`]);
+  const dislar = kitapliklar.filter((k) => ust.get(k) === undefined && k.kendiKati === undefined && !ozlar.has(yolDuzle(k.dizin))).sort(siraIle);
   const disCocuk: BinaDugumu<T>[] = [];
   for (const k of dislar) {
     const v = kimlik.get(k);

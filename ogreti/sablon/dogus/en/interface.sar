@@ -1,0 +1,9 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// law/interface/interface.sar — 🎨 THE INTERFACE LANGUAGE (created by Sarmal on {{DATE}})
+//
+//   The theme contract that carries the shared look of the company's products lives here.
+//   It starts empty; no filler record is written.
+//   Before you write the first theme, ask the tool `siniflama` for the schema of the
+//   theme type; colour and size values are not written here but in the technology
+//   file that the theme points to.
+// ═══════════════════════════════════════════════════════════════════════════

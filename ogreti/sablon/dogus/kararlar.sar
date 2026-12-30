@@ -1,0 +1,8 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// yasa/kararlar/kararlar.sar — ✅ KARARLAR (doğuş paketi üretti: {{TARIH}})
+//
+//   Her kuralın dayandığı hüküm burada tarihi ve gerekçesiyle yaşar.
+//   Boş doğar; süs kayıt yazılmaz (YAS-3.4).
+//   İlk kararı yazmadan önce `siniflama` aracına Karar tipinin şemasını sor;
+//   gerekçesiz karar geçersizdir.
+// ═══════════════════════════════════════════════════════════════════════════

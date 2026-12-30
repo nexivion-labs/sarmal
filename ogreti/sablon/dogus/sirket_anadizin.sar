@@ -1,0 +1,53 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// {{AD}}_anadizin.sar — 🏢 ŞİRKET BİNASININ PLANI (MIM-1.1 · MIM-3 · doğuş paketi üretti: {{TARIH}})
+//
+//   Bu dosya şirketin bina planıdır: bina şirketin kendisidir. Birinci kat
+//   yönetim katıdır ve şirketin yasasını taşır; üst katlarda ofisler durur ve her
+//   proje bir ofisin içinde, kendi klasöründe, kendi anadiziniyle ve kendi
+//   deposunda yaşar (MIM-3). Kat, Kitaplık ilanının `kat:` alanıyla yazılır; kat
+//   yazılmamış Kitaplık binanın dışında kalır.
+//
+//   ⛔ ZAMAN EKSENİ BURADA YAŞAMAZ. Bina doğrudan Faz içeremez: mevsim ilanı bir
+//   projenin işidir ve o projenin plan dosyasında yaşar.
+//
+//   🧭 İLK İŞİN: {{PROJE}}/is/plan/faz/1_dogus.sar içindeki kuruluş Adımını koş —
+//   yönetim katı kendi kökünde doğmuştur ve yasanın yazımı orada tarif edilir.
+// ═══════════════════════════════════════════════════════════════════════════
+
+-->|
+  ## Amaç
+  🏢 Bu bölüm şirketin ne iş yaptığını ve bütün işin neden tek binada
+  yaşadığını tek paragrafla anlatmalıdır. Doğuş paketi bu metni bilerek
+  yönerge olarak bırakır: binayı kuran yazar.
+
+  ## Kapsam
+  📦 Binada bugün hangi ofislerin bulunduğunu VE hangi işlerin bilinçli olarak
+  dışarıda kaldığını yaz. Birinci kat yönetim katıdır; ofisler üst katlarda
+  durur ve her proje bir ofisin içinde kendi köküyle yaşar.
+
+  ## Sonuç
+  ✅ Bina ne olduğunda doğru kurulmuş sayılır — kökün altında yönetim katı,
+  ofisler ve projeleri dışında bir şey yoktur, her proje kendi anadiziniyle
+  denetimden sıfır hata ile çıkar ve bina planı diskle birebir örtüşür.
+|<--
+
+ÇalışmaAlanı( kod: CAL-{{KOD}}, ad: "{{AD}}",
+  ne: "Bu alan şirketin tek cümlelik tanımıdır — doğuş paketinin bıraktığı bu yönergeyi kendi cümlenle değiştir" ) {
+
+  // ── 🏛️ BİRİNCİ KAT · YÖNETİM ────────────────────────────────────────────────
+  // Şirketin yasası burada yaşar: anayasa, yönetmelikler, kararlar ve arayüz dili.
+  Kitaplık( kod: KTP-{{PROJEKOD}}, ad: "Yönetim", yol: "{{PROJE}}/", kat: 1,
+    ne: "Yönetim katı — şirketin yasası (anayasa, yönetmelikler, kararlar, arayüz dili); kendi kökü {{PROJE}}/{{PROJE}}_anadizin.sar dosyasındadır" )
+
+  // ── 🏢 İKİNCİ KAT · OFİSLER ─────────────────────────────────────────────────
+  // Her ofis görünen adı ve `kat: 2` ile ilan edilir; içinde yalnız projeler durur.
+  // Yeni ofis açmak için klasörünü aç ve buraya bir Kitaplık satırı ekle; ofisin
+  // içine proje doğurmak için doğuş aracını o klasörde proje türüyle çağır.
+  // {{OFISLER}}
+
+  Kitaplık( kod: KTP-OZ, ad: "Öz", yol: "oz/",
+    ne: "Özün kitaplığı — binanın kendi kimlik ve tip kayıtları; ürünün kanonuna açılan işaretçi buradadır" ) {
+    Raf( kod: RAF-SINIFLAMA, yol: "siniflama/", ne: "Tip sistemi işaretçisi — eklenti kanon kaydını bu raftan çözer, kanonun kopyası buraya yazılmaz" )
+    // {{MARKA}}
+  }
+}

@@ -180,6 +180,15 @@ const SABLON_MUAF = new Set([
   "ogreti/sablon/dogus/en/main.sar",
   "ogreti/sablon/dogus/en/workspace_main.sar",
   "ogreti/sablon/dogus/en/handover.sar",
+  // IKD-DIL-A09: şirket binasının yer tutucu taşıyan şablonları / the templates of the company building that carry placeholders
+  "ogreti/sablon/dogus/sirket_anadizin.sar",
+  "ogreti/sablon/dogus/yonetim_anadizin.sar",
+  "ogreti/sablon/dogus/yonetim_1_dogus.sar",
+  "ogreti/sablon/dogus/en/company_main.sar",
+  "ogreti/sablon/dogus/en/management_main.sar",
+  "ogreti/sablon/dogus/en/management_1_foundation.sar",
+  "ogreti/sablon/dogus/yonetim_durum_devir.sar",
+  "ogreti/sablon/dogus/en/management_handover.sar",
 ]);
 
 // BKM-DNT-A10 deseni: korpus diskten dolduğu için alt sınırı ölçülmezse raf

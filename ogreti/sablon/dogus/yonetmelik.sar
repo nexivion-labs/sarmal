@@ -1,0 +1,10 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// yasa/yonetmelik/yonetmelik.sar — 📓 YÖNETMELİKLER (doğuş paketi üretti: {{TARIH}})
+//
+//   Her yönetmelik bu rafta kendi dosyasında yaşar ve bir alanın çalışma
+//   kurallarını taşır.
+//   Boş doğar; süs kayıt yazılmaz (YAS-3.4).
+//   İlk yönetmeliği yazmadan önce `siniflama` aracına Mekanizma ve Kural
+//   tiplerinin şemasını sor; yönetmeliği kendi dosyasında aç ve her kuralı
+//   dayandığı karara bağla.
+// ═══════════════════════════════════════════════════════════════════════════

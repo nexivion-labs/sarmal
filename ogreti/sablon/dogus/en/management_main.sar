@@ -1,0 +1,65 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// {{FILE}}_main.sar — 🏛️ ROOT FILE OF THE MANAGEMENT FLOOR (created by Sarmal on {{DATE}})
+//
+//   This file declares the architecture of the management floor: its folder tree
+//   (Library → Shelf) and its technology. The rules of the company are NOT written
+//   here; their place is the shelves of the law library. The plan does not go into
+//   this file either: it lives in its own files on the plan shelf.
+//
+//   🧭 START HERE: work through the step STP-FOUNDATION-01 in
+//   work/plan/phase/1_foundation.sar. It describes how the law of the company is
+//   written.
+// ═══════════════════════════════════════════════════════════════════════════
+
+-->|
+  ## Purpose
+  🎯 Describe in one paragraph which pain the management floor ends: where the
+  rules that bind the whole building are kept in one source, and which copies
+  it keeps from appearing. Sarmal leaves this text as an instruction on
+  purpose, because only the people who build the floor know the answer.
+
+  ## Scope
+  📦 Write down what the management floor covers AND what it deliberately
+  leaves out. A rule that binds the whole building lives here; a rule that
+  binds one project lives in the root of that project, and code lives in the
+  projects of the offices.
+
+  ## Outcome
+  ✅ The floor is in order when every rule that binds the whole building lives
+  here as a decision with its date and its reason, when every rule is tied to
+  the decision it rests on, and when the check reports zero errors.
+|<--
+
+// MODE — this must be declared, there is no silent default. `strict` is the
+// norm: the full chain Layer → Sublayer → Step, and every sublayer names its department.
+Project( id: PRJ-{{ID}}, name: "{{NAME}}", mode: strict,
+  what: "The management floor of the company: the single dated source of the law that binds the whole building. Replace this instruction with your own sentence" ) {
+
+  // ① TECHNOLOGY — the only stack of the management floor is the Sarmal language:
+  //    the law carries no code, it is written in .sar files and checked by the engine.
+  Technology( id: TEC-SARMAL, what: "The Sarmal plan language and engine: the only stack in which the law is written and checked" )
+  Team( id: TEAM-LAW, what: "The team that writes the law: decisions, rules and the interface language, in .sar files", dependsOn: [ TEC-SARMAL ] )
+
+  // ② ARCHITECTURE — the folder tree. The library level is required: shelves live
+  //    INSIDE libraries, and no bare shelf is written directly under the root.
+  Library( id: LIB-LAW, path: "law/",
+    what: "The library of the law: the constitution that binds the whole building, the regulations, the decisions they rest on and the shared interface language" ) {
+    Shelf( id: SHF-CONSTITUTION, path: "constitution/", what: "The constitution of the company: the rules that bind the whole building live in one Constitution node" )
+    Shelf( id: SHF-REGULATIONS,  path: "regulations/",  what: "The regulations: each one lives in its own file and carries the working rules of one area; every rule is tied to the decision it rests on" )
+    Shelf( id: SHF-DECISIONS,    path: "decisions/",    what: "The decisions: the ruling that every rule rests on lives here with its date and its reason" )
+    Shelf( id: SHF-INTERFACE,    path: "interface/",    what: "The interface language: the theme contract that carries the shared look of the company's products" )
+  }
+  Library( id: LIB-WORK, path: "work/",
+    what: "The library of the work: the shelves for plan and status live here, and this is where you read how things stand today" ) {
+    Shelf( id: SHF-PLAN,   path: "plan/",   what: "The plan tree: every phase lives in phase/ in its own numbered file, and blocks grow inside the body of their phase" )
+    Shelf( id: SHF-STATUS, path: "status/", what: "The handover: the record of where we left off, written at the end of every session and kept in the repository" )
+  }
+  Library( id: LIB-LEARNING, path: "learning/",
+    what: "The library of what we learn: the building's own memory and the feedback it collects" ) {
+    Shelf( id: SHF-NOTES, path: "notes/", what: "From memory to skill: lessons and collected feedback gather here" )
+  }
+  Library( id: LIB-CORE, path: "core/",
+    what: "The library of the core: the floor's own identity and type records, with the pointer to Sarmal's types" ) {
+    Shelf( id: SHF-TAXONOMY, path: "taxonomy/", what: "Pointer to the type system: the editor extension finds the type registry from this shelf; the registry itself is not copied here" )
+  }
+}

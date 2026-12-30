@@ -16,11 +16,14 @@
 //   olsa bile projenin yaşı görünür kalmalıdır.
 // ═══════════════════════════════════════════════════════════════════════════
 
-DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-28", oturum: 127,
-            neredeyiz: IKI-DILLI-SURUM-0.9.209-PAKETLENDI-FOUNDER-HUKMU-BEKLENIYOR,
+DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-29", oturum: 128,
+            neredeyiz: SIRKET-BINASI-DOGUSU-YAZILDI-YERELDE-ISLENDI-YENIDEN-DENETIM-VE-PAKET-BEKLIYOR,
             sıradaki: IKD-DIL-A03-KAYIPSIZ-DIL-DONUSTURUCUSU,
             kilitler: [ STR-3-ACIK-ARAC-GIZLI-URUN, STR-3.1-SIFIR-BAGIMLILIK, STR-3.2-MODEL-BAGIMSIZLIK, MIM-1-DORT-EKSEN, MIM-1.1-CALISMA-ALANI-PROJE-KOKLERI, MIM-3-YAPI-ONCE, DIL-1-TEK-KAYNAK-TURKCE, DIL-1.5-ANLATIM-BUTUNLUGU, ORK-3.4-ONCELIK-KADEMELERI, ORK-6.1-URETICI-DENETCI-AYRILIGI, ORK-8-MEVSIM-RITUELI, YUZ-1.2-ELLE-IKIZ-YASAK, YUZ-7-YUZEY-GUNCELLIGI, YAS-4.1-TAM-YESIL, TEK-YETKILI-YASA-KANON-RAFI, TEK-DURUM-KAYNAGI-BU-DOSYA, TARIH-TAHRIF-EDILMEZ, HERSEY-SAR, MCP-ONCE, OLCULEMEYEN-KANIT-KANIT-SAYILMAZ, KANON-MADDESI-FOUNDER-KAPISIDIR, HER-PAKETLEME-SURUMU-ILERLETIR, DENETLE-CIKTISI-KIRPILMAZ, ASGARI-DOKUNUSLA-DUZENLE ],
-            açıkİşler: [ IKI-DIL-ADIMLARINDA-DEGISEN-TURKCE-METINLER-FOUNDER-HUKMU-BEKLIYOR,
+            açıkİşler: [ IKD-DIL-A09-VE-IKD-EDT-A07-BAGIMSIZ-YENIDEN-DENETIM-VE-FOUNDER-KABULU-BEKLIYOR,
+                         EKLENTI-YENIDEN-PAKETLENMEDI-BINA-DUZELTMESI-KURULU-EKLENTIDE-YOK,
+                         DURUM-KAYDI-SISTI-BITMIS-ISLER-CIKARILACAK-FOUNDER-SOZU-2026-12-29,
+                         IKI-DIL-ADIMLARINDA-DEGISEN-TURKCE-METINLER-FOUNDER-HUKMU-BEKLIYOR,
                          SUIT-INGILIZCE-CALISMA-AGACINDA-38-SINAMADA-DUSUYOR,
                          FOUNDER-BAKISI-BEKLEYEN-ISLER-BLK-IKD-BAKIS-BLOKUNDA,
                          UZAK-DEPOYA-GONDERIM-FOUNDER-SOZUNU-BEKLIYOR,
@@ -52,7 +55,27 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-28", oturum: 127,
                          TASARIM-SISTEMI-PLAN-BEKCISI-KANON-MADDESI-FOUNDER-KAPISI,
                          FOTO-HASADI-TEK-SAYFADA-FOUNDER-DEGERLENDIRMESINE-SUNULACAK ] ) {
   özet: """
-        🧭 BUGÜN NEREDEYİZ (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak
+        🧭 OTURUM 128 (2026-12-29). Doğuş aracına üçüncü tür eklenmiştir: şirket binası. Tek çağrı birinci katta yasa
+        raflarıyla yönetim katını, ikinci katta adı verilen ofisleri ve verilmişse logoyu doğurur; Türkçe ve İngilizce
+        doğan bina denetimden sıfır hata ve sıfır uyarıyla çıkar (IKD-DIL-A09). İngilizce binada öz kitaplığının bina
+        dışı satırına düşmesi ve adsız kitaplığın satırına açıklamanın tamamının basılması düzeltilmiştir
+        (IKD-EDT-A07). İş Founder'ın 2026-12-29 hükmünden doğmuştur: şirket binası doğrudan Sarmal ile kurulabilmeli
+        ve depoyu indiren kişi aynı yapıyı görmelidir. Ölçüm: çekirdek süiti 2331 sınamanın 2326'sında yeşil, 5'inde
+        ertelenmiş ve düşensiz; iki paketin tip denetimi temiz; eklenti süiti 1547 sınamanın 1545'inde yeşil
+        ölçülmüş, düşen iki paket sınaması eski derlenmiş gövdeden kaynaklanmış ve gövde yeniden derlendikten sonra
+        üç paket sınaması düşensiz geçmiştir.
+        Bağımsız denetim on iki kusur bulmuş, önemlileri düzeltilmiş ve sınamaya bağlanmıştır; düzeltmeler yeniden
+        denetlenmemiştir. AÇIK KALANLAR: iki Adım planda beklemede durur ve durumları araçla ilerletilmemiştir;
+        eklenti yeniden paketlenmediği için düzeltme kurulu eklentide görünmez; İngilizce hata iletilerindeki Türkçe
+        yer tutucular ve doğan doğuş kilidinin iletisindeki tür listesi düzeltilmemiştir. Bütün süitin art arda
+        koşturulması bilgisayarı ısıtmıştır: süit işin sonunda bir kez koşturulur, arada yalnız değişen dosyaların
+        sınamaları çalıştırılır. Founder aynı gün bu kaydın şiştiğini ve bitmiş işlerin kayıttan çıkarılması
+        gerektiğini söylemiştir; sadeleştirme ayrı bir oturumun işidir. İŞLEME: değişiklik yerelde, işleme
+        kapısından geçirilerek işlenmiş ve uzak depoya gönderilmemiştir. Kapı çekirdek kodu değiştiğinde iki süiti
+        baştan koşturur ve eklentinin derlenmiş gövdesi kaynaktan eskiyse paket sınamalarında durur; bu yüzden
+        işlemeden önce eklenti derlenir ve kapı bir kez koşturulur.
+
+        🧭 ÖNCEKİ OTURUM (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak
         paketlenmiştir. Founder sürümü 2026-12-28 gecesi kendi penceresinde denemiştir: dil değişimi, dosyaların
         İngilizceye çevrilmesi, geri alınması ve git'in temiz kalması görülmüştür. İki Dil Mevsiminin on dört Adımı
         kapanmıştır: IKD-DIL-A01 ile IKD-DIL-A08 arasındaki sekiz motor Adımı ve IKD-EDT-A01 ile IKD-EDT-A06

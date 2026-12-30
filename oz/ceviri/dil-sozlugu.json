@@ -837,7 +837,8 @@
   },
   "callWords": {
     "proje": {"en":"project"},
-    "calisma-alani": {"en":"workspace"}
+    "calisma-alani": {"en":"workspace"},
+    "sirket": {"en":"company"}
   },
   "closingLabel": {
     "// ── {type} {id} kapanışı ──": {"en":"// ── {type} {id} end ──"}

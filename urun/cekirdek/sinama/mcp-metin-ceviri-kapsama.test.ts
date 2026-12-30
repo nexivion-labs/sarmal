@@ -33,7 +33,7 @@ function sunucuAraclari(dil: "tr" | "en") {
   return (JSON.parse(ham.trim()) as { result: { tools: ReturnType<typeof mcpAracSemalari> } }).result.tools;
 }
 
-test("CDL-A05 nöbeti: 18 araç/36 parametre eksiksiz çevrilir; kimlik ve şema sabit kalır; mutasyon yakalanır", () => {
+test("CDL-A05 nöbeti: 18 araç/38 parametre eksiksiz çevrilir; kimlik ve şema sabit kalır; mutasyon yakalanır", () => {
   // SARMAL_DIL her zaman kazanır; hiçbir şey bilinmiyorsa sistemin dili konuşur. / SARMAL_DIL always wins; the system language speaks when nothing else is known.
   assert.equal(etkinCiktiDili({}), "tr");
   assert.equal(etkinCiktiDili({ LANG: "en_US.UTF-8" }), "en");
@@ -51,7 +51,7 @@ test("CDL-A05 nöbeti: 18 araç/36 parametre eksiksiz çevrilir; kimlik ve şema
       (toplam, arac) => toplam + Object.keys(arac.inputSchema.properties).length,
       0,
     ),
-    36,   // GOC-A10: dogus aracına tur ve proje parametreleri eklendi (32 → 34) · IKD-DIL-A06: dogus aracına lang (34 → 35) · basla aracına lang (35 → 36)
+    38,   // GOC-A10: dogus aracına tur ve proje parametreleri eklendi (32 → 34) · IKD-DIL-A06: dogus aracına lang (34 → 35) · basla aracına lang (35 → 36) · IKD-DIL-A09: dogus aracına ofisler ve logo (36 → 38)
   );
 
   const tr = mcpAracSemalari("tr", BAGLAM);
@@ -67,7 +67,7 @@ test("CDL-A05 nöbeti: 18 araç/36 parametre eksiksiz çevrilir; kimlik ve şema
     kavram: ["kelime", "baglam"],
     karne: ["dizin"],
     basla: ["tur"],
-    dogus: ["hedef", "tur", "ad", "proje", "lang"],   // GOC-A10: tür sorusu ve ilk proje adı
+    dogus: ["hedef", "tur", "ad", "proje", "ofisler", "logo", "lang"],   // GOC-A10: tür sorusu ve ilk proje adı
     graf: ["dizin", "kok"],
     gezin: ["kod", "dizin"],
     denetle: ["kaynak", "yol", "dizin", "agac"],

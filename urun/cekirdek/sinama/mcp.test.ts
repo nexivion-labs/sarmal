@@ -425,6 +425,28 @@ test("MCP-DIKSIYON: sef Adım kodu olmadan çağrılınca kullanım örneği iç
 });
 
 // ═══ GOC-A10 (Founder 2026-08-23): dogus aracı türü sorar — tur verilmezse YAZMAZ ═══
+test("IKD-DIL-A09: dogus aracı — sirket türü ofisleri metin ya da liste olarak alır, logoyu yazar ve var olan kökte reddeder", () => {
+  const kok = mkdtempSync(join(tmpdir(), "sarmal-mcp-sirket-"));
+  try {
+    const logo = join(kok, "isaret.svg");
+    writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>\n');
+    const metinle = mcpAraciTam("dogus", { hedef: join(kok, "a"), tur: "sirket", ad: "Örnek", ofisler: "Ürün, Satış", logo });
+    assert.equal(metinle.isError, false, metinle.metin);
+    assert.match(metinle.metin, /şirket binası "Örnek"/u);
+    assert.match(metinle.metin, /ikinci kat ofisleri: Ürün, Satış/u);
+    assert.ok(existsSync(join(kok, "a", "kurum", "yasa", "anayasa", "anayasa.sar")), "yasa rafı dosyasıyla doğar");
+    assert.ok(existsSync(join(kok, "a", "oz", "marka", "isaret.svg")), "logo marka rafına kopyalanır");
+    const listeyle = mcpAraciTam("dogus", { hedef: join(kok, "b"), tur: "company", ad: "Example", ofisler: ["Product", "Sales"], lang: "en" });
+    assert.equal(listeyle.isError, false, listeyle.metin);
+    assert.ok(existsSync(join(kok, "b", "management", "law", "constitution", "constitution.sar")));
+    assert.ok(existsSync(join(kok, "b", "product", ".gitkeep")) && existsSync(join(kok, "b", "sales", ".gitkeep")));
+    const ikinci = mcpAraciTam("dogus", { hedef: join(kok, "a"), tur: "sirket", ad: "Örnek", ofisler: "Hukuk" });
+    assert.equal(ikinci.isError, true, "var olan binanın üstüne ikinci bina doğmaz");
+    assert.match(ikinci.metin, /zaten bir kök dosya var/u);
+    assert.equal(existsSync(join(kok, "a", "hukuk")), false, "reddedilen çağrı ofis klasörü açmaz");
+  } finally { rmSync(kok, { recursive: true, force: true }); }
+});
+
 test("GOC-A10: dogus aracı — tur verilmezse soruyu döndürür ve dosya yazmaz; calisma-alani çatı doğurur; geçersiz tür hata döner", () => {
   const kok = mkdtempSync(join(tmpdir(), "sarmal-mcp-dogus-"));
   try {
@@ -443,7 +465,7 @@ test("GOC-A10: dogus aracı — tur verilmezse soruyu döndürür ve dosya yazma
     assert.ok(existsSync(join(kok, "c", "tekil_anadizin.sar")));
     const bozuk = mcpAraciTam("dogus", { hedef: join(kok, "d"), tur: "bahçe" });
     assert.equal(bozuk.isError, true);
-    assert.match(bozuk.metin, /tur yalnız "proje" ya da "calisma-alani"/u);
+    assert.match(bozuk.metin, /tur yalnız "proje", "calisma-alani" ya da "sirket"/u);
   } finally {
     rmSync(kok, { recursive: true, force: true });
   }

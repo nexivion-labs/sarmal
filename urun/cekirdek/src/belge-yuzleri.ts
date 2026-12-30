@@ -438,7 +438,7 @@ ${gizlilikBolumu()}
 
 ## İlk beş dakika
 
-1. \`sarmal doğuş <klasör> --tur proje --ad <Ad>\` boş bir klasörde giriş dosyasını, ilk planı, durum kaydını ve ajan yönergesini doğurur.
+1. \`sarmal doğuş <klasör> --tur proje --ad <Ad>\` boş bir klasörde giriş dosyasını, ilk planı, durum kaydını ve ajan yönergesini doğurur. Birden çok ofisi olan bir şirket için \`--tur sirket --ofisler <a,b>\` bir şirket binası doğurur: birinci katta yasa raflarıyla yönetim katı, ikinci katta ofisler.
 2. \`sarmal denetle <klasör>\` ilk hükmü verir; doğan proje sıfır hata ile başlar ve tek açık Adımı kuruluş diyaloğudur.
 3. Kuruluş Adımı kod yazmaz: teknolojiyi ve takımı giriş dosyasına ilan eder, doğuş paketinin bıraktığı yönerge metinlerini kendi cümlelerinle doldurur.
 4. \`sarmal sef <ADIM-KOD> <klasör>\` bir Adımın konisini ajana verilecek istem olarak basar; \`sarmal sonraki <klasör>\` koşulabilir Adımları listeler.
@@ -478,7 +478,7 @@ ${gizlilikBolumuEn()}
 
 | Command | What it does |
 |---|---|
-| \`sarmal new <folder> --kind project --lang en\` | Creates a project; \`--kind workspace\` creates a workspace with a first project in it |
+| \`sarmal new <folder> --kind project --lang en\` | Creates a project; \`--kind workspace\` creates a workspace with a first project in it; \`--kind company --offices <a,b>\` creates a company building with a management floor and offices |
 | \`sarmal check <folder>\` | Checks the whole project and gives advice for every finding |
 | \`sarmal next <folder>\` | Lists the steps that can be done now |
 | \`sarmal brief <STEP-ID> <folder>\` | Prints everything an agent needs for one step |

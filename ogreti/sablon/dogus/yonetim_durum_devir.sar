@@ -1,0 +1,23 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// is/durum/durum_devir.sar — 🧭 YÖNETİM KATININ DURUM KAYDI (doğuş paketi üretti: {{TARIH}})
+//
+//   "Nerede kaldık" tek dosyada yaşar: her oturum sonunda ÜZERİNE YAZILIR,
+//   tarih arşivi git geçmişidir. Devir güvenli olur, bağlam kaybolmaz —
+//   oturum kapanmadan bu kaydı güncelle ve değişiklikleri commit'le.
+// ═══════════════════════════════════════════════════════════════════════════
+
+DurumKaydı( kod: DRM-{{KOD}}, tarih: "{{TARIH}}", oturum: 1,
+            neredeyiz: SIRKET-BINASI-KURULDU,
+            sıradaki: YASANIN-YAZIMI-ADM-KURULUS-01 ) {
+  özet: """
+        🌱 OTURUM 1 ({{TARIH}}) — şirket binası doğuş paketiyle doğdu: bina
+        planı, bu yönetim katı, dört yasa rafı (anayasa, yönetmelikler,
+        kararlar, arayüz dili), durum devri, öğrenme rafı, ilk plan ve kökün
+        kapıları hazır. Yasa rafları boştur; katın yığını Sarmal dili olarak
+        ilan edilmiştir. Sıradaki iş: is/plan/faz/1_dogus.sar'daki
+        ADM-KURULUS-01 — ilk kararlar ve anayasa yazılır, bina planının ve bu
+        katın anadizininin yönerge metinleri gerçek cümlelerle değiştirilir.
+        Bu özeti her oturum sonunda güncelle: ne bitti, ne açık, sıradaki ilk
+        iş ne.
+        """
+}

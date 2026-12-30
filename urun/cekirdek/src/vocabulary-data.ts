@@ -663,6 +663,7 @@ const fileSeals: Table = {
 const callWords: Table = {
   "proje": "project",
   "calisma-alani": "workspace",
+  "sirket": "company",
 };
 
 const closingLabel: Table = {

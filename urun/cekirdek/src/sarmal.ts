@@ -360,7 +360,7 @@ if (yol === "denetle") {
   process.exit(denetleKomutu(dizin, anaYolu));
 }
 
-// ── `doğuş <hedef> [--tur proje|calisma-alani] [--ad <ad>] [--proje <ilk-proje>]` (DPK-A02 · GOC-A10) ──
+// ── `doğuş <hedef> [--tur proje|calisma-alani|sirket] [--ad <ad>] [--proje <ilk-proje>] [--ofisler <a,b>] [--logo <dosya.svg>]` (DPK-A02 · GOC-A10 · IKD-DIL-A09) ──
 //    Boş dizinde çalışır proje doğurur: anadizin + durum devri + öğrenme rafı +
 //    ilk plan (MIM-1). Tür sorusu (Founder 2026-08-23): tek proje mi, çalışma alanı mı?
 //    --tur verilmezse etkileşimli uçbirimde sorulur; uçbirim yoksa tek proje varsayılır
@@ -384,6 +384,8 @@ if (yol === "doğuş" || yol === "dogus") {
   const ad = secenek("--ad", "ad");
   const proje = secenek("--proje", "ilk-proje-adı");
   const turHam = secenek("--tur", "tür");
+  const ofisler = secenek("--ofisler", "ofis-adları");   // IKD-DIL-A09
+  const logo = secenek("--logo", "dosya.svg");
   const { dogusYaz, dogusRaporu, dogusTuruCoz, dogusSorusu, birthLanguage } = await import("./dogus.ts");
   const birthLang = birthLanguage(hedef, langArgument);   // IKD-DIL-A06
   let tur = dogusTuruCoz(turHam === undefined ? undefined : canonicalOf(turHam, "callWord") ?? turHam);
@@ -408,7 +410,16 @@ if (yol === "doğuş" || yol === "dogus") {
       console.error(T.kindAssumed);
     }
   }
-  const sonuc = dogusYaz(hedef, ad, undefined, tur, proje, birthLang);
+  // Ofis ve logo yalnız şirket binasında anlamlıdır; başka türde verilirse yok sayıldığı söylenir. / Offices and a logo only mean something for a company building; with another kind the command says that it ignored them.
+  if (tur !== "sirket" && (ofisler !== undefined || logo !== undefined)) console.error(T.companyOnly);
+  let sonuc;
+  try {
+    sonuc = dogusYaz(hedef, ad, undefined, tur, proje, birthLang,
+      { ...(ofisler !== undefined ? { ofisler: ofisler.split(",") } : {}), ...(logo !== undefined ? { logo } : {}) });
+  } catch (e) {
+    console.error(T.birthFailed((e as Error).message));
+    process.exit(1);
+  }
   console.log(dogusRaporu(sonuc, hedef, LANG));
   process.exit(0);
 }

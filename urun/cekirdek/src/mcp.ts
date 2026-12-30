@@ -1093,23 +1093,27 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
   }
   if (ad === MCP_ARAC_ADI.dogus) {
     if (typeof arg0.hedef !== "string" || !arg0.hedef.trim()) {
-      return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: y("✖ dogus için hedef dizin gerekli: { hedef: \"<dizin>\", tur: \"proje\" | \"calisma-alani\", ad?: \"<ad>\", proje?: \"<ilk-proje-adı>\" }",
-        "✖ dogus needs a target folder: { hedef: \"<folder>\", tur: \"project\" | \"workspace\", ad?: \"<name>\", proje?: \"<first-project-name>\" }") }], isError: true } };
+      return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: y("✖ dogus için hedef dizin gerekli: { hedef: \"<dizin>\", tur: \"proje\" | \"calisma-alani\" | \"sirket\", ad?: \"<ad>\", proje?: \"<ilk-proje-adı>\", ofisler?: \"<a, b>\", logo?: \"<dosya.svg>\" }",
+        "✖ dogus needs a target folder: { hedef: \"<folder>\", tur: \"project\" | \"workspace\" | \"company\", ad?: \"<name>\", proje?: \"<first-project-name>\", ofisler?: \"<a, b>\", logo?: \"<file.svg>\" }") }], isError: true } };
     }
     // GOC-A10 (Founder 2026-08-23): tür verilmemişse araç YAZMAZ, soruyu sorar — ajan aynı çağrıyı tur alanıyla yineler.
     const turHam = typeof arg0.tur === "string" ? arg0.tur : undefined;
     const tur = dogusTuruCoz(turHam === undefined ? undefined : canonicalOf(turHam.trim().toLowerCase(), "callWord") ?? turHam);
     if (turHam === undefined) {
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: dogusSorusu(current.lang) + y("\n\n🧭 Hiçbir dosya yazılmadı. Yazım için aynı çağrıyı tur alanıyla yinele: { hedef: \"",
-        "\n\n🧭 No file was written. To write, repeat the same call with the tur field: { hedef: \"") + arg0.hedef + y("\", tur: \"proje\" | \"calisma-alani\", ad?, proje? }", "\", tur: \"project\" | \"workspace\", ad?, proje? }") }], isError: false } };
+        "\n\n🧭 No file was written. To write, repeat the same call with the tur field: { hedef: \"") + arg0.hedef + y("\", tur: \"proje\" | \"calisma-alani\" | \"sirket\", ad?, proje?, ofisler?, logo? }", "\", tur: \"project\" | \"workspace\" | \"company\", ad?, proje?, ofisler?, logo? }") }], isError: false } };
     }
     if (!tur) {
-      return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: y(`✖ tur yalnız "proje" ya da "calisma-alani" olabilir; verilen: "${turHam}".\n`,
-        `✖ tur can only be "project" or "workspace"; given: "${turHam}".\n`) + dogusSorusu(current.lang) }], isError: true } };
+      return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: y(`✖ tur yalnız "proje", "calisma-alani" ya da "sirket" olabilir; verilen: "${turHam}".\n`,
+        `✖ tur can only be "project", "workspace" or "company"; given: "${turHam}".\n`) + dogusSorusu(current.lang) }], isError: true } };
     }
     try {
+      // IKD-DIL-A09: ofis adları virgüllü metin ya da liste olarak gelir. / The office names come as a text with commas or as a list.
+      const ofisler = typeof arg0.ofisler === "string" ? arg0.ofisler.split(",")
+        : Array.isArray(arg0.ofisler) ? arg0.ofisler.filter((o: unknown): o is string => typeof o === "string") : undefined;
       const s = dogusYaz(arg0.hedef, typeof arg0.ad === "string" ? arg0.ad : undefined, undefined, tur, typeof arg0.proje === "string" ? arg0.proje : undefined,
-        birthLanguage(arg0.hedef, typeof arg0.lang === "string" ? arg0.lang : undefined));   // IKD-DIL-A06
+        birthLanguage(arg0.hedef, typeof arg0.lang === "string" ? arg0.lang : undefined),   // IKD-DIL-A06
+        { ...(ofisler ? { ofisler } : {}), ...(typeof arg0.logo === "string" ? { logo: arg0.logo } : {}) });
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: dogusRaporu(s, arg0.hedef, current.lang) }], isError: false } };
     } catch (e) {
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: y("✖ Doğuş paketi yazılamadı: ", "✖ The birth package could not be written: ") + (e as Error).message }], isError: true } };

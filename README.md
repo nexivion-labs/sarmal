@@ -251,7 +251,7 @@ Sarmal's local parts collect no data: the engine runs on your machine, your plan
 
 | Command | What it does |
 |---|---|
-| `sarmal new <folder> --kind project --lang en` | Creates a project; `--kind workspace` creates a workspace with a first project in it |
+| `sarmal new <folder> --kind project --lang en` | Creates a project; `--kind workspace` creates a workspace with a first project in it; `--kind company --offices <a,b>` creates a company building with a management floor and offices |
 | `sarmal check <folder>` | Checks the whole project and gives advice for every finding |
 | `sarmal next <folder>` | Lists the steps that can be done now |
 | `sarmal brief <STEP-ID> <folder>` | Prints everything an agent needs for one step |

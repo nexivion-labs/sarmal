@@ -1,0 +1,63 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// {{AD}}_anadizin.sar — 🏛️ YÖNETİM KATININ GİRİŞ DOSYASI (MIM-3 · doğuş paketi üretti: {{TARIH}})
+//
+//   Bu dosya yönetim katının mimari ilanıdır: Kitaplık → Raf → klasör ağacını ve
+//   teknolojiyi İLAN eder. Şirketin kuralları buraya yazılmaz; onların yeri yasa
+//   kitaplığının raflarıdır. Plan da buraya gömülmez; plan rafındaki kendi
+//   dosyalarında yaşar (MIM-1.2 · MIM-3.5).
+//
+//   🧭 İLK İŞİN: is/plan/faz/1_dogus.sar → ADM-KURULUS-01 kuruluş Adımını koş —
+//   Adım şirketin yasasının yazımını tarif eder.
+// ═══════════════════════════════════════════════════════════════════════════
+
+-->|
+  ## Amaç
+  🎯 Bu bölüm yönetim katının hangi acıyı dindirdiğini tek paragrafla
+  anlatmalıdır: bütün binayı bağlayan hükümler nerede tek kaynakta toplanır ve
+  hangi kopyaların doğmasını önler. Doğuş paketi bu metni bilerek yönerge olarak
+  bırakır: katı kuran yazar.
+
+  ## Kapsam
+  📦 Yönetim katının neyi kapsadığını VE bilinçli olarak neyi kapsamadığını
+  yaz. Bütün binayı bağlayan kural burada yaşar; tek bir projeyi bağlayan kural
+  o projenin kendi kökünde, kod ise ofislerdeki projelerde yaşar.
+
+  ## Sonuç
+  ✅ Kat ne olduğunda düzenindedir — bütün binayı bağlayan her hüküm burada bir
+  Karar olarak tarihi ve gerekçesiyle yaşar, her kural dayandığı karara
+  bağlıdır ve denetim sıfır hata verir.
+|<--
+
+// REJİM — zorunlu beyandır; sessiz varsayılan yoktur (YAS-1). `katı` normdur:
+// tam zincir (Katman → AltKatman → Adım) ve departman beyanı gerekir.
+Proje( kod: PRJ-{{KOD}}, ad: "{{AD}}", rejim: katı,
+  ne: "Şirketin yönetim katı: bütün binayı bağlayan yasanın tek ve tarihli kaynağı — bu yönergeyi kendi cümlenle değiştir" ) {
+
+  // ① TEKNOLOJİ — yönetim katının tek yığını Sarmal dilidir: yasa kod taşımaz,
+  //    yalnız .sar kaynağında yazılır ve Sarmal motoruyla denetlenir.
+  Teknoloji( kod: TEK-SARMAL, ne: "Sarmal plan dili ve motoru — yasanın yazıldığı ve denetlendiği tek yığın" )
+  Takım( kod: TAKIM-YASA, ne: "Yasa yazım takımı — kararları, kuralları ve arayüz dilini .sar kaynağında yazar", bağımlı: [ TEK-SARMAL ] )
+
+  // ② MİMARİ — klasör ağacı. Kitaplık kademesi zorunludur: raflar Kitaplıkların
+  //    İÇİNDE yaşar ve kökün altına çıplak Raf yazılmaz.
+  Kitaplık( kod: KTP-YASA, yol: "yasa/",
+    ne: "Yasanın kitaplığı — bütün binayı bağlayan anayasa, yönetmelikler, bunların dayandığı kararlar ve ortak arayüz dili burada yaşar" ) {
+    Raf( kod: RAF-ANAYASA,    yol: "anayasa/",    ne: "Şirket anayasası — bütün binayı bağlayan kurallar tek bir Anayasa düğümünde yaşar" )
+    Raf( kod: RAF-YONETMELIK, yol: "yonetmelik/", ne: "Yönetmelikler — her biri kendi dosyasında yaşar ve bir alanın çalışma kurallarını taşır; her kural dayandığı karara bağlanır" )
+    Raf( kod: RAF-KARAR,      yol: "kararlar/",   ne: "Kararlar — her kuralın dayandığı hüküm tarihi ve gerekçesiyle burada yaşar" )
+    Raf( kod: RAF-ARAYUZ,     yol: "arayuz/",     ne: "Arayüz dili — şirketin ürünlerinin ortak görünümünü taşıyan tema sözleşmesi" )
+  }
+  Kitaplık( kod: KTP-IS, yol: "is/",
+    ne: "İşin kitaplığı — planın ve durumun rafları burada yaşar; işin bugünkü hâli buradan okunur" ) {
+    Raf( kod: RAF-PLAN,  yol: "plan/",  ne: "Plan ağacı — her Faz faz/ klasöründe sıra önekli kendi dosyasında yaşar, Bloklar Faz gövdesinde büyür (MIM-1.2)" )
+    Raf( kod: RAF-DURUM, yol: "durum/", ne: "Durum devri — oturum sonu 'nerede kaldık' kaydı (kaynak-gerçek repo'da)" )
+  }
+  Kitaplık( kod: KTP-OGRETI, yol: "ogreti/",
+    ne: "Öğretinin kitaplığı — binanın kendi belleği ve geribildirim hasadı burada birikir" ) {
+    Raf( kod: RAF-OGRENME, yol: "ogrenme/", ne: "Bellek→Beceri döngüsü — dersler ve geribildirim hasadı burada birikir" )
+  }
+  Kitaplık( kod: KTP-OZ, yol: "oz/",
+    ne: "Özün kitaplığı — katın kendi kimlik ve tip kayıtları; ürünün kanonuna açılan işaretçi buradadır" ) {
+    Raf( kod: RAF-SINIFLAMA, yol: "siniflama/", ne: "Tip sistemi işaretçisi — eklenti kanon kaydını bu raftan çözer, kanonun kopyası buraya yazılmaz" )
+  }
+}

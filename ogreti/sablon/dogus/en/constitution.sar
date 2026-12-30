@@ -1,0 +1,8 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// law/constitution/constitution.sar — ⚖️ THE CONSTITUTION OF THE COMPANY (created by Sarmal on {{DATE}})
+//
+//   The rules that bind the whole building live here, in one Constitution node.
+//   It starts empty; no filler record is written.
+//   Before you write the first rule, ask the tool `siniflama` for the schema of the
+//   constitution and rule types, and tie every rule to the decision it rests on.
+// ═══════════════════════════════════════════════════════════════════════════

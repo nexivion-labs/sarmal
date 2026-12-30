@@ -1,0 +1,8 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// yasa/anayasa/anayasa.sar — ⚖️ ŞİRKET ANAYASASI (doğuş paketi üretti: {{TARIH}})
+//
+//   Bütün binayı bağlayan kurallar burada tek bir Anayasa düğümünde yaşar.
+//   Boş doğar; süs kayıt yazılmaz (YAS-3.4).
+//   İlk kuralı yazmadan önce `siniflama` aracına Anayasa ve Kural tiplerinin
+//   şemasını sor ve her kuralı dayandığı karara bağla.
+// ═══════════════════════════════════════════════════════════════════════════

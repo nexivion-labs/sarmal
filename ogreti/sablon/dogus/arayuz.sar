@@ -1,0 +1,8 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// yasa/arayuz/arayuz.sar — 🎨 ARAYÜZ DİLİ (doğuş paketi üretti: {{TARIH}})
+//
+//   Şirketin ürünlerinin ortak görünümünü taşıyan tema sözleşmesi burada yaşar.
+//   Boş doğar; süs kayıt yazılmaz (YAS-3.4).
+//   İlk temayı yazmadan önce `siniflama` aracına Tema tipinin şemasını sor; renk
+//   ve ölçü değerleri buraya değil, temanın gösterdiği teknoloji dosyasına yazılır.
+// ═══════════════════════════════════════════════════════════════════════════

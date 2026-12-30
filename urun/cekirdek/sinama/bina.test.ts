@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { binaOku, binalariBul, katBul, logoCoz, svgSuzgeci, logoVeriAdresi, LOGO_EN_BUYUK, projeProfili } from "../src/bina.ts";
+import { binaIlanAdi, binaOku, binalariBul, katBul, logoCoz, OWN_CORE, svgSuzgeci, logoVeriAdresi, LOGO_EN_BUYUK, projeProfili } from "../src/bina.ts";
 import { ayristir } from "../src/ayristirici.ts";
 import { belirtecle } from "../src/belirtec.ts";
 
@@ -106,4 +106,35 @@ test("Profil okuması: Kitaplığın içindeki Profil ilana bağlanır, proje k�
   assert.deepEqual(projeProfili(p(`Proje( kod: PRJ-X, ad: "x" ) {\n  Profil( kod: PFL-X, ad: "Örnek Fırın", ne: "n", sektör: "s", şehir: "ş" )\n}`)),
     { kod: "PFL-X", ad: "Örnek Fırın" }, "kişi yazılmamışsa yalnız ad okunur");
   assert.equal(projeProfili(p(`Proje( kod: PRJ-Y, ad: "y" )`)), undefined);
+});
+
+// ── IKD-EDT-A07 · görünen ad ve öz kitaplığı / the shown name and the core library ──
+test("Görünen adı yazılmamış ilanın adı bayrak taşımaz ve ilk satırı aşmaz; uzun satır iki noktada biter", () => {
+  const ilan = (ne: string) => p(`Kitaplık( kod: KTP-X, yol: "x/", ne: ${ne} )`).bildirimler[0]!;
+  assert.equal(binaIlanAdi(ilan('"""\n🇺🇸 The library of the core: the own records of the building.\n🇹🇷 Özün kitaplığı\n"""'), "KTP-X"), "The library of the core");
+  assert.equal(binaIlanAdi(ilan('"🇹🇷 Özün kitaplığı"'), "KTP-X"), "Özün kitaplığı");
+  // Bugünkü yazım değişmez: ad uzun çizgide biter ve kısaltmalar adı bölmez. / Today's spelling is unchanged: the name ends at the long dash, and abbreviations do not split it.
+  for (const [ne, ad] of [
+    ["📦 Depo kitaplığı — eski işler burada durur", "Depo kitaplığı"],
+    ["Dr. Ayşe Kliniği — randevu ve hasta kayıtları burada yaşar", "Dr. Ayşe Kliniği"],
+    ["A.Ş. ortak işleri — iki şirketin birlikte yürüttüğü projeler", "A.Ş. ortak işleri"],
+    ["Atölye 2. kat ekibi — üretim planları ve günlük kayıtlar", "Atölye 2. kat ekibi"],
+    ["Müşteri: Atılım — şantiye kayıtları ve hakediş dosyaları burada", "Müşteri: Atılım"],
+    ["Müşteri: Atılım", "Müşteri: Atılım"],
+  ] as const) assert.equal(binaIlanAdi(ilan(JSON.stringify(ne)), "KTP-X"), ad, ne);
+  assert.equal(binaIlanAdi(p(`Kitaplık( kod: KTP-X, ad: "Depo", yol: "x/", ne: "Uzun bir açıklama: ayrıntı" )`).bildirimler[0]!, "KTP-X"), "Depo");
+});
+
+test("Öz kitaplığı yapıdan tanınır: Türkçe klasör her zaman, İngilizce klasör tip işaretçisinin rafını ilan ediyorsa", () => {
+  assert.deepEqual(OWN_CORE, { tr: { folder: "oz", shelf: "siniflama" }, en: { folder: "core", shelf: "taxonomy" } });
+  const ingilizce = (govde: string) => p(`ÇalışmaAlanı( kod: CAL-X, ad: "X" ) {\n  Kitaplık( kod: KTP-KAT, yol: "kat/", kat: 1, ne: "Kat" )\n${govde}\n}`);
+  const dizinler = (program: ReturnType<typeof p>, dosya: string) => binaOku(program, dosya)?.ozDizinleri;
+  assert.deepEqual(dizinler(p(BINA), "/is/ornek/ornek_anadizin.sar"), ["/is/ornek/oz"]);
+  // İşaretçi rafını ilan eden `core` öz kitaplığıdır; kökün adı ne olursa olsun. / A `core` that declares the pointer shelf is the core library, whatever the root is called.
+  const oz = ingilizce(`  Kitaplık( kod: KTP-CORE, yol: "core/", ne: "Core" ) {\n    Raf( kod: RAF-T, yol: "taxonomy/", ne: "Pointer" )\n  }`);
+  assert.deepEqual(dizinler(oz, "/work/x/x_main.sar"), ["/work/x/oz", "/work/x/core"]);
+  assert.deepEqual(dizinler(oz, "/is/x/x_anadizin.sar"), ["/is/x/oz", "/is/x/core"]);
+  // Aynı adı taşıyan sıradan bir kitaplık öz kitaplığı sayılmaz. / An ordinary library with the same name is not the core library.
+  const kod = ingilizce(`  Kitaplık( kod: KTP-ENGINE, ad: "Engine code", yol: "core/", ne: "Engine" ) {\n    Kitaplık( kod: KTP-SDK, yol: "sdk/", ne: "SDK" )\n  }`);
+  assert.deepEqual(dizinler(kod, "/work/x/x_main.sar"), ["/work/x/oz"]);
 });

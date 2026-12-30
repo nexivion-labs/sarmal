@@ -163,7 +163,7 @@ test("① the values offered to a client are the reader's", async () => {
     const tools = (await s.send("tools/list", {})).tools!;
     const values = (tool: string, input: string): string[] | undefined => tools.find((t) => t.name === tool)!.inputSchema.properties[input]!.enum;
     assert.deepEqual(values("durum-guncelle", "durum"), ["pending", "in-progress", "done", "unverified", "blocked"]);
-    assert.deepEqual(values("dogus", "tur"), ["project", "workspace"]);
+    assert.deepEqual(values("dogus", "tur"), ["project", "workspace", "company"]);   // IKD-DIL-A09
     assert.ok(values("basla", "tur")!.includes("step"));
     assert.ok(tools.every((t) => t.inputSchema.properties["lang"]), "her araç dil girdisi taşır / every tool takes a language");
   });

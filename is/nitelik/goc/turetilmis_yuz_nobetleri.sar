@@ -32,7 +32,7 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `oz/siniflama/kayit.json` | `db05176da1dd12f7b4e6e90ca73393c02a6d358eb1dd529d86531112b894557e` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
-| `urun/cekirdek/src/mcp-metinleri.ts` | `234ab5b873d620c8e7edd7c52b8b5e69abd6eeb94c92f7acf81db687c2c02d64` |
+| `urun/cekirdek/src/mcp-metinleri.ts` | `23933f0b5440b824a9cb070a66b581fc09d0926c6e5d9fd9540ebba1613dc1a6` |
 | `urun/cekirdek/src/dil-baglami.ts` | `f9bb7d04ffca3021d0d52c8e5bd84f76d7810afb9f99f81cc1354051af20d07f` |
 | `urun/eklenti/package.nls.tr.json` | `b2e1f0d3cc20dc6f346ca4d6ebf5f78fc3fad242aea32c7dd4e3d41120a423cc` |
 | `urun/eklenti/package.nls.json` | `16eb7541c6b69d01cec11f442503b09305e75839a4a9ee6e6a863fb6f793df69` |
@@ -840,6 +840,16 @@ tazelendi; araç adları, parametreler, şema ve öteki bütün kaynaklar deği�
 Belge yüzleri üreticisi aynı koşuda yeniden koşturuldu ve on altı yüzün hiçbiri
 değişmedi, çünkü üretilen bölgeler araç açıklamalarını değil, yalnız araç
 adlarını, okur ya da yazar beyanını ve başlıklarını okur.
+
+## Şirket binası doğuşu (IKD-DIL-A09 · 2026-12-29)
+
+Doğuş aracına üçüncü tür olan şirket binası eklendi. Aracın Türkçe ve İngilizce
+açıklamasına bu türü anlatan birer cümle, şemasına da `ofisler` ile `logo`
+parametreleri yazıldı; tür, hedef ve ad parametrelerinin açıklamaları üç türü
+sayacak biçimde güncellendi. Bu dönüşüm yalnız `urun/cekirdek/src/mcp-metinleri.ts` dosyasının
+mührünü ilerletti ve yukarıdaki tablodaki satır canlı değerle tazelendi; araç
+adları ve öteki bütün kaynaklar değişmedi. Belge yüzleri üreticisi aynı koşuda
+yeniden koşturuldu ve yalnız iki beniokunun doğuş komutunu anlatan satırı değişti.
 |<--
 
 Sınama( kod: SNM-TUREV-YUZ-01,

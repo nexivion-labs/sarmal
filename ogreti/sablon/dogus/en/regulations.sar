@@ -1,0 +1,10 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// law/regulations/regulations.sar — 📓 THE REGULATIONS (created by Sarmal on {{DATE}})
+//
+//   Every regulation lives on this shelf in its own file and carries the working
+//   rules of one area.
+//   It starts empty; no filler record is written.
+//   Before you write the first regulation, ask the tool `siniflama` for the schema
+//   of the mechanism and rule types; open the regulation in its own file and tie
+//   every rule to the decision it rests on.
+// ═══════════════════════════════════════════════════════════════════════════
