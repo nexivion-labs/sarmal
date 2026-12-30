@@ -227,3 +227,82 @@ const COMPANY_TWINS: Readonly<Record<string, string>> = {
 };
 
 test("every English template of the company building is the same tree as its Turkish twin", () => assertTwins("dogus/", COMPANY_TWINS, ".sar"));
+
+// ── 🧱 IKD-BIN-A07: ZEMİN, OFİSLERİ TOPLAYAN KLASÖR VE ÜÇ KUVVET (Founder kararı 2026-12-30) ─────
+//   Doğuş zemin katını, ofisleri tek klasörde toplamayı ve numaralı ofis klasörlerini isteğe bağlı kurar;
+//   yönetim katı her zaman üç kuvvetin kitaplıklarıyla doğar: yasa, iş ve denetim.
+//   The birth builds the ground floor, a folder that gathers the offices and numbered office folders on request;
+//   the management floor is always born with the libraries of the three powers.
+for (const [lang, ending, management, wrapper, ground, audit] of [
+  ["tr", "_anadizin.sar", "kurum", "ofisler", ["Omurga", "Ortak"], ["denetim/guvenlik", "denetim/hukumler"]],
+  ["en", "_main.sar", "management", "offices", ["Platform", "Shared"], ["audit/security", "audit/verdicts"]],
+] as const) {
+  test(`a building born in ${lang} with a ground floor, gathered and numbered offices passes the audit and reads as floors 0, 1 and 2`, () => {
+    const root = newFolder();
+    const result = dogusYaz(root, "Acme", DATE, "sirket", undefined, lang, { ofisler: OFFICES, zemin: ground, ofisKlasoru: wrapper, numarali: true });
+    assert.deepEqual([result.zemin, result.ofisKlasoru, result.ofisler], [[...ground], wrapper, OFFICES]);
+    assert.deepEqual(findings(root), []);
+    const { read } = building(root, ending);
+    assert.deepEqual(read.katlar, [0, 1, 2]);
+    const floor = (n: number) => read.kitapliklar.filter((k) => k.kendiKati === n);
+    assert.deepEqual(floor(0).map((k) => k.ad), [...ground]);
+    assert.deepEqual(floor(2).map((k) => k.ad), OFFICES);
+    // Toplayan klasörün kendi katı yoktur; ofisler onun içinde, sıra numarasıyla durur.
+    // The gathering folder has no floor of its own; the offices stand inside it with their number.
+    const gathering = read.kitapliklar.find((k) => k.dizin === join(root, wrapper));
+    assert.ok(gathering && gathering.kendiKati === undefined && gathering.kat === undefined, "the gathering folder carries a floor");
+    assert.deepEqual(floor(2).map((k) => k.dizin), [join(root, wrapper, "00_alpha"), join(root, wrapper, "01_beta_works")]);
+    // Boş doğan her klasör depoya girecek bir dosya taşır. / Every folder that is born empty holds a file that goes into the repository.
+    for (const k of [...floor(0), ...floor(2)]) assert.deepEqual(readdirSync(k.dizin), [".gitkeep"], k.dizin);
+    for (const shelf of audit) assert.deepEqual(readdirSync(join(root, management, shelf)), [".gitkeep"], shelf);
+    const report = dogusRaporu(result, root, lang);
+    assert.ok(report.includes(ground.join(", ")) && report.includes(`"${wrapper}"`), "the report does not name the ground floor and the gathering folder");
+  });
+
+  test(`a building born in ${lang} without the new options keeps its offices under the root and still has the audit library`, () => {
+    const root = newFolder();
+    const result = dogusYaz(root, "Acme", DATE, "sirket", undefined, lang, { ofisler: OFFICES });
+    assert.deepEqual([result.zemin, result.ofisKlasoru], [undefined, undefined]);
+    const { read } = building(root, ending);
+    assert.deepEqual(read.katlar, [1, 2]);
+    assert.deepEqual(read.kitapliklar.filter((k) => k.kendiKati === 2).map((k) => k.dizin), [join(root, "alpha"), join(root, "beta_works")]);
+    for (const shelf of audit) assert.ok(existsSync(join(root, management, shelf, ".gitkeep")), `${shelf} is missing`);
+  });
+}
+
+test("a ground library or a gathering folder that would take a folder already in use is refused before anything is written", () => {
+  for (const [options, word] of [
+    [{ zemin: ["Management"] }, "Management"],
+    [{ zemin: ["Core"] }, "Core"],
+    [{ zemin: ["Offices"], ofisKlasoru: "offices" }, "offices"],
+    [{ ofisler: ["Platform"], zemin: ["Platform"] }, "Platform"],
+  ] as const) {
+    const root = newFolder();
+    assert.throws(() => dogusYaz(root, "Acme", DATE, "sirket", undefined, "en", options), new RegExp(word, "u"), JSON.stringify(options));
+    assert.deepEqual(readdirSync(root), [], `something was written for ${JSON.stringify(options)}`);
+  }
+  // Toplayan klasörün içinde ofis adı zemin kitaplığının adıyla aynı olabilir: klasörleri ayrıdır.
+  // Inside a gathering folder an office may share its name with a ground library: their folders differ.
+  const root = newFolder();
+  dogusYaz(root, "Acme", DATE, "sirket", undefined, "en", { ofisler: ["Platform"], zemin: ["Platform"], ofisKlasoru: "offices" });
+  assert.deepEqual(findings(root), []);
+});
+
+test("the command line creates the ground floor, the gathering folder and numbered offices in both languages", () => {
+  for (const [lang, args, ending] of [
+    ["tr", ["doğuş", "--tur", "sirket", "--ad", "Acme", "--ofisler", "Ürün, Satış", "--zemin", "Omurga", "--ofis-klasoru", "ofisler", "--numarali"], "_anadizin.sar"],
+    ["en", ["new", "--kind", "company", "--name", "Acme", "--offices", "Product, Sales", "--ground", "Platform", "--office-folder", "offices", "--numbered"], "_main.sar"],
+  ] as const) {
+    const root = newFolder();
+    const run = spawnSync(process.execPath, [ENGINE, args[0], root, ...args.slice(1), "--lang", lang], { encoding: "utf8", env: { ...process.env, SARMAL_DIL: lang } });
+    assert.equal(run.status, 0, run.stderr);
+    const { read } = building(root, ending);
+    assert.deepEqual(read.katlar, [0, 1, 2], lang);
+    assert.ok(read.kitapliklar.filter((k) => k.kendiKati === 2).every((k) => /\/0[01]_/u.test(k.dizin)), `${lang}: an office folder has no number`);
+    assert.deepEqual(findings(root), [], lang);
+  }
+  const ignored = spawnSync(process.execPath, [ENGINE, "new", newFolder(), "--kind", "project", "--ground", "Platform", "--lang", "en"], { encoding: "utf8", env: { ...process.env, SARMAL_DIL: "en" } });
+  assert.equal(ignored.status, 0, ignored.stderr);
+  assert.match(ignored.stderr, /--ground/u);
+});
+

@@ -54,6 +54,11 @@ Project( id: PRJ-{{ID}}, name: "{{NAME}}", mode: strict,
     Shelf( id: SHF-PLAN,   path: "plan/",   what: "The plan tree: every phase lives in phase/ in its own numbered file, and blocks grow inside the body of their phase" )
     Shelf( id: SHF-STATUS, path: "status/", what: "The handover: the record of where we left off, written at the end of every session and kept in the repository" )
   }
+  Library( id: LIB-AUDIT, path: "audit/",
+    what: "The library of the audit: the judiciary of the company. The independent auditor writes here, and whoever did the work does not" ) {
+    Shelf( id: SHF-SECURITY, path: "security/", what: "Security: threat scenarios and findings; a finding lives inside a mechanism" )
+    Shelf( id: SHF-VERDICTS, path: "verdicts/", what: "Verdicts: the result and the reason of every independent review, one folder for each project; a verdict is added and never rewritten" )
+  }
   Library( id: LIB-LEARNING, path: "learning/",
     what: "The library of what we learn: the building's own memory and the feedback it collects" ) {
     Shelf( id: SHF-NOTES, path: "notes/", what: "From memory to skill: lessons and collected feedback gather here" )

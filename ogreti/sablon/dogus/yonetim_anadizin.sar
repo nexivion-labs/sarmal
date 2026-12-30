@@ -52,6 +52,11 @@ Proje( kod: PRJ-{{KOD}}, ad: "{{AD}}", rejim: katı,
     Raf( kod: RAF-PLAN,  yol: "plan/",  ne: "Plan ağacı — her Faz faz/ klasöründe sıra önekli kendi dosyasında yaşar, Bloklar Faz gövdesinde büyür (MIM-1.2)" )
     Raf( kod: RAF-DURUM, yol: "durum/", ne: "Durum devri — oturum sonu 'nerede kaldık' kaydı (kaynak-gerçek repo'da)" )
   }
+  Kitaplık( kod: KTP-DENETIM, yol: "denetim/",
+    ne: "Denetimin kitaplığı — şirketin yargısı; buraya bağımsız denetçi yazar, işi yapan yazmaz" ) {
+    Raf( kod: RAF-GUVENLIK, yol: "guvenlik/", ne: "Güvenlik — tehdit senaryoları ve bulgular; bulgu bir Mekanizmanın içinde yaşar" )
+    Raf( kod: RAF-HUKUM,    yol: "hukumler/", ne: "Hükümler — her bağımsız incelemenin sonucu ve gerekçesi, her proje için bir klasörde; hüküm eklenir, yeniden yazılmaz" )
+  }
   Kitaplık( kod: KTP-OGRETI, yol: "ogreti/",
     ne: "Öğretinin kitaplığı — binanın kendi belleği ve geribildirim hasadı burada birikir" ) {
     Raf( kod: RAF-OGRENME, yol: "ogrenme/", ne: "Bellek→Beceri döngüsü — dersler ve geribildirim hasadı burada birikir" )

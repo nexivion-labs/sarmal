@@ -360,7 +360,7 @@ if (yol === "denetle") {
   process.exit(denetleKomutu(dizin, anaYolu));
 }
 
-// ── `doğuş <hedef> [--tur proje|calisma-alani|sirket] [--ad <ad>] [--proje <ilk-proje>] [--ofisler <a,b>] [--logo <dosya.svg>]` (DPK-A02 · GOC-A10 · IKD-DIL-A09) ──
+// ── `doğuş <hedef> [--tur proje|calisma-alani|sirket] [--ad <ad>] [--proje <ilk-proje>] [--ofisler <a,b>] [--logo <dosya.svg>] [--zemin <a,b>] [--ofis-klasoru <ad>] [--numarali]` (DPK-A02 · GOC-A10 · IKD-DIL-A09 · IKD-BIN-A07) ──
 //    Boş dizinde çalışır proje doğurur: anadizin + durum devri + öğrenme rafı +
 //    ilk plan (MIM-1). Tür sorusu (Founder 2026-08-23): tek proje mi, çalışma alanı mı?
 //    --tur verilmezse etkileşimli uçbirimde sorulur; uçbirim yoksa tek proje varsayılır
@@ -386,6 +386,10 @@ if (yol === "doğuş" || yol === "dogus") {
   const turHam = secenek("--tur", "tür");
   const ofisler = secenek("--ofisler", "ofis-adları");   // IKD-DIL-A09
   const logo = secenek("--logo", "dosya.svg");
+  // IKD-BIN-A07: zemin katı, ofisleri toplayan klasör ve numaralı ofis klasörleri. / The ground floor, the folder that gathers the offices and numbered office folders.
+  const zemin = secenek("--zemin", "kitaplık-adları");
+  const ofisKlasoru = secenek("--ofis-klasoru", "klasör-adı");
+  const numarali = args.includes("--numarali");
   const { dogusYaz, dogusRaporu, dogusTuruCoz, dogusSorusu, birthLanguage } = await import("./dogus.ts");
   const birthLang = birthLanguage(hedef, langArgument);   // IKD-DIL-A06
   let tur = dogusTuruCoz(turHam === undefined ? undefined : canonicalOf(turHam, "callWord") ?? turHam);
@@ -411,11 +415,12 @@ if (yol === "doğuş" || yol === "dogus") {
     }
   }
   // Ofis ve logo yalnız şirket binasında anlamlıdır; başka türde verilirse yok sayıldığı söylenir. / Offices and a logo only mean something for a company building; with another kind the command says that it ignored them.
-  if (tur !== "sirket" && (ofisler !== undefined || logo !== undefined)) console.error(T.companyOnly);
+  if (tur !== "sirket" && (ofisler !== undefined || logo !== undefined || zemin !== undefined || ofisKlasoru !== undefined || numarali)) console.error(T.companyOnly);
   let sonuc;
   try {
     sonuc = dogusYaz(hedef, ad, undefined, tur, proje, birthLang,
-      { ...(ofisler !== undefined ? { ofisler: ofisler.split(",") } : {}), ...(logo !== undefined ? { logo } : {}) });
+      { ...(ofisler !== undefined ? { ofisler: ofisler.split(",") } : {}), ...(logo !== undefined ? { logo } : {}),
+        ...(zemin !== undefined ? { zemin: zemin.split(",") } : {}), ...(ofisKlasoru !== undefined ? { ofisKlasoru } : {}), ...(numarali ? { numarali: true } : {}) });
   } catch (e) {
     console.error(T.birthFailed((e as Error).message));
     process.exit(1);

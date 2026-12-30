@@ -5,7 +5,8 @@
 //   itself. Floor 1 is the management floor and holds the law of the company; the
 //   floors above it hold the offices, and every project lives inside an office, in
 //   its own folder, with its own root file and its own repository. A floor is
-//   written with the `floor` field of a Library; a Library without a floor stays
+//   written with the `floor` field of a Library; floor 0 is the ground floor, the
+//   backbone that every office stands on, and a Library without a floor stays
 //   outside the building.
 //
 //   ⛔ THE TIME AXIS DOES NOT LIVE HERE. A building cannot contain a phase
@@ -38,10 +39,12 @@
 Workspace( id: WSP-{{ID}}, name: "{{NAME}}",
   what: "One sentence that says what this company is. Replace this instruction with your own sentence" ) {
 
+  // {{GROUND}}
   // ── 🏛️ FLOOR 1 · MANAGEMENT ────────────────────────────────────────────────
-  // The law of the company lives here: the constitution, the regulations, the decisions and the interface language.
+  // The three powers of the company live here: its law (constitution, regulations, decisions,
+  // interface language), its work (plan and status) and its audit (security and verdicts).
   Library( id: LIB-{{PROJECT_ID}}, name: "Management", path: "{{PROJECT}}/", floor: 1,
-    what: "The management floor: the law of the company (constitution, regulations, decisions, interface language). Its root file is {{PROJECT}}/{{PROJECT}}_main.sar" )
+    what: "The management floor: the law of the company, its work and its audit. Its root file is {{PROJECT}}/{{PROJECT}}_main.sar" )
 
   // ── 🏢 FLOOR 2 · OFFICES ───────────────────────────────────────────────────
   // Every office is declared with a name and `floor: 2`, and it holds only projects.

@@ -17,8 +17,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-30", oturum: 128,
-            neredeyiz: BLK-IKD-BINA-ZEMIN-UC-KUVVET-VE-HUKUM-TIPI-YAZILDI-0.9.211-PAKETI-OGRETIM-DOGUS-VE-YAZMA-KAPISI-SIRADA,
-            sıradaki: IKD-BIN-A06-KITAPLIK-ICINDEKI-KITAPLIK-KALIBININ-OGRETILMESI,
+            neredeyiz: BLK-IKD-BINA-DOKUZ-ADIMIN-UYGULAMASI-YAZILDI-0.9.211-KURULDU-YAZMA-KAPISI-TASARIMI-VE-SIMGE-KARARI-SIRADA,
+            sıradaki: IKD-BIN-A03-ROL-BAZLI-YAZMA-BOLGESI-KAPISININ-TASARIMI,
             kilitler: [ STR-3-ACIK-ARAC-GIZLI-URUN, STR-3.1-SIFIR-BAGIMLILIK, STR-3.2-MODEL-BAGIMSIZLIK, MIM-1-DORT-EKSEN, MIM-1.1-CALISMA-ALANI-PROJE-KOKLERI, MIM-3-YAPI-ONCE, DIL-1-TEK-KAYNAK-TURKCE, DIL-1.5-ANLATIM-BUTUNLUGU, ORK-3.4-ONCELIK-KADEMELERI, ORK-6.1-URETICI-DENETCI-AYRILIGI, ORK-8-MEVSIM-RITUELI, YUZ-1.2-ELLE-IKIZ-YASAK, YUZ-7-YUZEY-GUNCELLIGI, YAS-4.1-TAM-YESIL, TEK-YETKILI-YASA-KANON-RAFI, TEK-DURUM-KAYNAGI-BU-DOSYA, TARIH-TAHRIF-EDILMEZ, HERSEY-SAR, MCP-ONCE, OLCULEMEYEN-KANIT-KANIT-SAYILMAZ, KANON-MADDESI-FOUNDER-KAPISIDIR, HER-PAKETLEME-SURUMU-ILERLETIR, DENETLE-CIKTISI-KIRPILMAZ, ASGARI-DOKUNUSLA-DUZENLE ],
             açıkİşler: [ IKD-DIL-A09-VE-IKD-EDT-A07-BAGIMSIZ-YENIDEN-DENETIM-VE-FOUNDER-KABULU-BEKLIYOR,
                          DURUM-KAYDI-SISTI-BITMIS-ISLER-CIKARILACAK-FOUNDER-SOZU-2026-12-29,
@@ -103,8 +103,11 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-30", oturum: 128,
         Hüküm tipi ve üç kuvvet yazılmıştır (IKD-BIN-A02, A05 ve E02): nitelik ailesine Hüküm tipi ve TIP-1.18 maddesi
         eklenmiş, kanon 165 maddeye ve tip sayısı 103'e çıkmıştır; yönetim katı yasama, yürütme ve yargı başlıklarıyla
         okunur ve çizilir, aynı projenin planı yürütme başlığının altında görünür. Denetçinin kartı yetki kademesinden
-        tanınır. Bu sürüm 0.9.211 olarak paketlenir. KALAN: kalıbın öğretilmesi, saran kitaplığın simgesi, doğuşun bu
-        binayı doğurması ve yazma kapısının tasarımı.
+        tanınır. Bu sürüm 0.9.211 olarak paketlenmiş ve kurulmuştur (94cbafb). Kitaplık içindeki kitaplık kalıbı
+        yönergeye ve öğretim kartına yazılmıştır (IKD-BIN-A06). Doğuş aracı zemin katını, ofisleri toplayan klasörü ve
+        numaralı ofis klasörlerini isteğe bağlı kurar; yönetim katı her zaman yasa, iş ve denetim kitaplıklarıyla doğar
+        (IKD-BIN-A07). KALAN: yazma kapısının tasarımı ve saran kitaplığın simgesi; ikisi de Founder'ın kararını ister.
+        Blokun Adımları planda beklemede durur, çünkü hiçbiri bağımsız denetimden ve Founder'ın bakışından geçmemiştir.
 
         🧭 ÖNCEKİ OTURUM (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak
         paketlenmiştir. Founder sürümü 2026-12-28 gecesi kendi penceresinde denemiştir: dil değişimi, dosyaların

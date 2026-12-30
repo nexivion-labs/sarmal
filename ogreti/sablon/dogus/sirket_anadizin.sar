@@ -34,10 +34,12 @@
 ÇalışmaAlanı( kod: CAL-{{KOD}}, ad: "{{AD}}",
   ne: "Bu alan şirketin tek cümlelik tanımıdır — doğuş paketinin bıraktığı bu yönergeyi kendi cümlenle değiştir" ) {
 
+  // {{ZEMIN}}
   // ── 🏛️ BİRİNCİ KAT · YÖNETİM ────────────────────────────────────────────────
-  // Şirketin yasası burada yaşar: anayasa, yönetmelikler, kararlar ve arayüz dili.
+  // Şirketin üç kuvveti burada yaşar: yasası (anayasa, yönetmelikler, kararlar, arayüz
+  // dili), işi (plan ve durum) ve denetimi (güvenlik ve hükümler).
   Kitaplık( kod: KTP-{{PROJEKOD}}, ad: "Yönetim", yol: "{{PROJE}}/", kat: 1,
-    ne: "Yönetim katı — şirketin yasası (anayasa, yönetmelikler, kararlar, arayüz dili); kendi kökü {{PROJE}}/{{PROJE}}_anadizin.sar dosyasındadır" )
+    ne: "Yönetim katı — şirketin yasası, işi ve denetimi; kendi kökü {{PROJE}}/{{PROJE}}_anadizin.sar dosyasındadır" )
 
   // ── 🏢 İKİNCİ KAT · OFİSLER ─────────────────────────────────────────────────
   // Her ofis görünen adı ve `kat: 2` ile ilan edilir; içinde yalnız projeler durur.

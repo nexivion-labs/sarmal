@@ -113,11 +113,20 @@ export interface SirketSecenekleri {
   ofisler?: readonly string[];
   /** Logonun dosya yolu; yalnız süzgeçten geçen SVG yazılır. / The path of the logo; only an SVG that passes the filter is written. */
   logo?: string;
+  /** Ofisleri toplayan klasörün adı; verilirse ofisler onun içinde doğar ve saran kitaplık katsız kalır (IKD-BIN-A07). / The folder that gathers the offices. */
+  ofisKlasoru?: string;
+  /** Ofis klasörlerinin adı sıra numarasıyla başlar (`00_`, `01_`). / Office folders start with their number. */
+  numarali?: boolean;
+  /** Zemin katının kitaplıklarının görünen adları (kat sıfır: ortak omurga). / The names of the libraries on the ground floor. */
+  zemin?: readonly string[];
 }
 /** Manifestin okuduğu parçalar: logo burada çözülmüş hâliyle durur. / The parts the manifest reads: the logo is already resolved here. */
 export interface SirketParcalari {
   ofisler?: readonly string[];
   logo?: { dosya: string; svg: string };
+  ofisKlasoru?: string;
+  numarali?: boolean;
+  zemin?: readonly string[];
 }
 /** Çalışma alanı seçilip proje adı verilmediğinde ilk projenin adı. */
 export const VARSAYILAN_ILK_PROJE = "ilk_proje";
@@ -169,6 +178,14 @@ interface CompanyLayout {
   readonly brandMark: string;
   readonly office: (id: string, name: string, folder: string) => string;
   readonly brand: string;
+  /** Zemin katının yeri, başlığı ve kitaplık ilanı (IKD-BIN-A07 · MIM-3.2). / The place, heading and declaration of the ground floor. */
+  readonly groundMark: string;
+  readonly groundHeading: string;
+  readonly ground: (id: string, name: string, folder: string) => string;
+  /** Ofisleri toplayan katsız kitaplık; `inner` içindeki ofis ilanlarıdır. / The library without a floor that gathers the offices. */
+  readonly wrapper: (id: string, name: string, folder: string, inner: string) => string;
+  /** Denetim kitaplığının boş rafları, yönetim katına göreli; her biri bir yer tutucuyla doğar. / The empty shelves of the audit library. */
+  readonly audit: readonly string[];
 }
 
 const TRACE_HEADING_EN = "# ── Sarmal: run traces of the engine (they contain the full prompt and never go into the repository) ──";
@@ -209,6 +226,14 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
     office: (id, name, folder) => `  Library( id: LIB-OFFICE-${id}, name: "${quoted(name)}", path: "${folder}/", floor: 2,\n`
       + `    what: "Office ${quoted(name)}: its projects live inside it, each in its own folder and with its own root file" )`,
     brand: `    Shelf( id: SHF-BRAND, path: "brand/", what: "The company logo: the SVG file that the panel shows at the top of the building" )`,
+    groundMark: "{{GROUND}}",
+    groundHeading: "  // ── 🧱 GROUND · SHARED BACKBONE ────────────────────────────────────────────\n"
+      + "  // What every office stands on lives here, with `floor: 0`; it is neither management nor an office.",
+    ground: (id, name, folder) => `  Library( id: LIB-GROUND-${id}, name: "${quoted(name)}", path: "${folder}/", floor: 0,\n`
+      + `    what: "Ground floor: ${quoted(name)}, a part of the backbone that every office stands on" )`,
+    wrapper: (id, name, folder, inner) => `  Library( id: LIB-${id}, name: "${quoted(name)}", path: "${folder}/",\n`
+      + `    what: "The folder that gathers the offices: it has no floor of its own, and every office inside it declares its floor" ) {\n${inner}\n  }`,
+    audit: ["audit/security/.gitkeep", "audit/verdicts/.gitkeep"],
   },
 } : {
   project: [
@@ -244,6 +269,14 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
     office: (id, name, folder) => `  Kitaplık( kod: KTP-OFIS-${id}, ad: "${quoted(name)}", yol: "${folder}/", kat: 2,\n`
       + `    ne: "Ofis: ${quoted(name)} — projeleri bu ofisin içinde, her biri kendi klasöründe ve kendi anadiziniyle yaşar" )`,
     brand: `    Raf( kod: RAF-MARKA, yol: "marka/", ne: "Şirket logosu — panelin binanın tepesinde gösterdiği SVG dosyası" )`,
+    groundMark: "{{ZEMIN}}",
+    groundHeading: "  // ── 🧱 ZEMİN · ORTAK OMURGA ─────────────────────────────────────────────────\n"
+      + "  // Bütün ofislerin dayandığı şeyler burada, `kat: 0` ile yaşar; ne yönetimdir ne de bir ofis.",
+    ground: (id, name, folder) => `  Kitaplık( kod: KTP-ZEMIN-${id}, ad: "${quoted(name)}", yol: "${folder}/", kat: 0,\n`
+      + `    ne: "Zemin katı: ${quoted(name)} — bütün ofislerin dayandığı ortak omurganın bir parçası" )`,
+    wrapper: (id, name, folder, inner) => `  Kitaplık( kod: KTP-${id}, ad: "${quoted(name)}", yol: "${folder}/",\n`
+      + `    ne: "Ofisleri toplayan klasör — kendi katı yoktur; içindeki her ofis kendi katını ilan eder" ) {\n${inner}\n  }`,
+    audit: ["denetim/guvenlik/.gitkeep", "denetim/hukumler/.gitkeep"],
   },
 });
 
@@ -301,6 +334,10 @@ export interface DogusSonuc {
   proje?: string;
   /** Şirket binasında ikinci katın ofisleri. / The offices of floor 2 in a company building. */
   ofisler?: string[];
+  /** Zemin katının kitaplıkları, yazılamayanlar ve ofisleri toplayan klasör (IKD-BIN-A07). / The ground libraries, the ones that could not be written and the folder that gathers the offices. */
+  zemin?: string[];
+  atlananZemin?: string[];
+  ofisKlasoru?: string;
   /** Verildiği hâlde yazılmayan ofis adları: yinelenen, klasör adına çevrilemeyen ya da çok uzun ad. / Office names that were given and not written. */
   atlananOfisler?: string[];
   /** Yazılan logonun köke göreli yolu. / The path of the written logo, from the root. */
@@ -371,6 +408,8 @@ export function dogusSorusu(dil: CiktiDili = "tr"): string {
       "   tur: \"project\" | \"workspace\" | \"company\".",
       "   In a workspace, --project <name> (MCP: proje) names the first project; without it the name is " + birthLayout("en").firstProject + ".",
       "   In a company, --offices <a,b,c> (MCP: ofisler) names the offices and --logo <file.svg> (MCP: logo) gives the logo.",
+    "   --ground <a,b> (MCP: zemin) names the libraries of the ground floor, --office-folder <name> (MCP: ofisKlasoru) gathers",
+    "   the offices in one folder, and --numbered (MCP: numarali) puts the number of every office in front of its folder.",
     ].join("\n");
   }
   return [
@@ -383,6 +422,8 @@ export function dogusSorusu(dil: CiktiDili = "tr"): string {
     "   Seçim komut satırında --tur proje | --tur calisma-alani | --tur sirket, MCP çağrısında tur alanıyla verilir;",
     "   çalışma alanında ilk projenin adı --proje <ad> (MCP: proje) ile seçilir, verilmezse " + VARSAYILAN_ILK_PROJE + " olur;",
     "   şirket binasında ofisler --ofisler <a,b,c> (MCP: ofisler), logo --logo <dosya.svg> (MCP: logo) ile verilir.",
+    "   zemin katının kitaplıkları --zemin <a,b> (MCP: zemin), ofisleri toplayan klasör --ofis-klasoru <ad> (MCP: ofisKlasoru)",
+    "   ile verilir; --numarali (MCP: numarali) her ofis klasörünün başına sıra numarasını koyar.",
   ].join("\n");
 }
 
@@ -615,6 +656,9 @@ function yonetimPaketi(tarih: string, lang: Lang): DogusDosya[] {
     // Her yasa rafı bir dosyayla doğar: boş klasör depoya girmez ve depoyu indiren kişide kaybolur.
     // Every law shelf is born with a file: an empty folder does not enter a repository and is lost for whoever downloads it.
     ...c.law.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(sablon, d) })),
+    // Denetim kitaplığının rafları boş doğar: hükmü ve bulguyu yalnız denetçi yazar. Yer tutucu klasörü depoda tutar.
+    // The shelves of the audit library are born empty: only the auditor writes there. A placeholder keeps the folder.
+    ...c.audit.map((yol) => ({ yol, icerik: "" })),
     { yol: "AGENTS.md", icerik: yonerge },
     { yol: "CLAUDE.md", icerik: yonerge },
     ...kokKapilari(c.management, tarih, lang),
@@ -629,19 +673,46 @@ function sirketPaketi(ad: string, tarih: string, lang: Lang, parcalar?: SirketPa
     ...englishNames(ad, tarih), PROJECT: yonetim, PROJECT_ID: dogusKodu(c.management, "en"),
     AD: ad, KOD: dogusKodu(ad), TARIH: tarih, PROJE: yonetim, PROJEKOD: dogusKodu(c.management),
   };
-  const ofisler = officeList(parcalar?.ofisler, lang).list;
-  // Ofis binanın kendi klasörüne düşemez: yönetim katı ile öz kitaplığının klasörleri ayrılmıştır.
-  // An office cannot take a folder of the building itself: those of the management floor and of the core library are reserved.
-  const ayrilmis = new Set([yonetim, layout.pointer.split("/")[0]!]);
-  const cakisan = ofisler.find((o) => ayrilmis.has(o.klasor));
-  if (cakisan) {
+  // Ofis klasörü sıra numarası taşıyabilir; numara ofisin çağrıdaki sırasıdır ve sıfırdan başlar (IKD-BIN-A07).
+  // An office folder may carry its number: the place of the office in the call, counted from zero.
+  const ofisler = officeList(parcalar?.ofisler, lang).list
+    .map((o, i) => (parcalar?.numarali ? { ...o, klasor: `${String(i).padStart(2, "0")}_${o.klasor}` } : o));
+  const saran = parcalar?.ofisKlasoru !== undefined ? officeList([parcalar.ofisKlasoru], lang).list[0] : undefined;
+  if (parcalar?.ofisKlasoru !== undefined && !saran) {
     throw new Error(lang === "en"
-      ? `the office "${cakisan.ad}" would use the folder ${cakisan.klasor}/, which belongs to the building itself; choose another name`
-      : `"${cakisan.ad}" ofisi binanın kendi klasörü olan ${cakisan.klasor}/ klasörüne düşer; başka bir ad seç`);
+      ? `the folder for the offices "${parcalar.ofisKlasoru}" has no letter or digit that a folder name could be made of`
+      : `ofisleri toplayan klasörün adı "${parcalar.ofisKlasoru}" klasör adına çevrilemiyor`);
+  }
+  const zemin = officeList(parcalar?.zemin, lang).list;
+  // Kökün klasörleri birbirine düşemez: yönetim katı, öz kitaplığı, zemin kitaplıkları, ofisleri toplayan klasör ve
+  // (toplayan klasör yoksa) ofislerin kendisi. / The folders of the root cannot collide with each other.
+  const kokKlasorleri: Array<{ ad: string; klasor: string }> = [
+    ...zemin, ...(saran ? [saran] : ofisler),
+  ];
+  const ayrilmis = new Set([yonetim, layout.pointer.split("/")[0]!]);
+  const gorulen = new Set<string>();
+  for (const k of kokKlasorleri) {
+    if (ayrilmis.has(k.klasor)) {
+      throw new Error(lang === "en"
+        ? `"${k.ad}" would use the folder ${k.klasor}/, which belongs to the building itself; choose another name`
+        : `"${k.ad}" binanın kendi klasörü olan ${k.klasor}/ klasörüne düşer; başka bir ad seç`);
+    }
+    if (gorulen.has(k.klasor)) {
+      throw new Error(lang === "en"
+        ? `"${k.ad}" would use the folder ${k.klasor}/, which another library of the root already uses; choose another name`
+        : `"${k.ad}" kökte başka bir kitaplığın kullandığı ${k.klasor}/ klasörüne düşer; başka bir ad seç`);
+    }
+    gorulen.add(k.klasor);
   }
   const logo = parcalar?.logo;
   let plan = sablonDoldur(c.roofTemplate, alan);
-  plan = replaceMarkLine(plan, c.officeMark, ofisler.map((o) => c.office(o.kod, o.ad, o.klasor)).join("\n\n"));
+  const ofisIlanlari = ofisler.map((o) => c.office(o.kod, o.ad, o.klasor)).join("\n\n");
+  plan = replaceMarkLine(plan, c.officeMark, saran
+    ? c.wrapper(saran.kod, saran.ad, saran.klasor, ofisIlanlari.replace(/^(?=.)/gmu, "  "))
+    : ofisIlanlari);
+  plan = replaceMarkLine(plan, c.groundMark, zemin.length
+    ? `${c.groundHeading}\n${zemin.map((z) => c.ground(z.kod, z.ad, z.klasor)).join("\n\n")}\n`
+    : "");
   plan = replaceMarkLine(plan, c.brandMark, logo ? c.brand : "");
   // Logo alanı çalışma alanının ilk satırına, addan sonra yazılır. / The logo field goes on the first line of the workspace, after the name.
   if (logo) plan = plan.replace(/^((?:Workspace|ÇalışmaAlanı)\(.*,)$/mu, (line: string) => `${line} logo: "${c.brandShelf}/${logo.dosya}",`);
@@ -653,7 +724,11 @@ function sirketPaketi(ad: string, tarih: string, lang: Lang, parcalar?: SirketPa
     ...kokKapilari(ad, tarih, lang),
     ...yonetimPaketi(tarih, lang).map((d) => ({ ...d, yol: `${yonetim}/${d.yol}` })),
     // Ofis boş doğar; klasörü depoda kalsın diye içinde tek bir boş dosya durur. / An office is born empty; one empty file keeps its folder in the repository.
-    ...ofisler.map((o) => ({ yol: `${o.klasor}/.gitkeep`, icerik: "" })),
+    ...ofisler.map((o) => ({ yol: `${saran ? `${saran.klasor}/` : ""}${o.klasor}/.gitkeep`, icerik: "" })),
+    // Ofissiz doğan toplayıcı klasör ve zemin kitaplıkları da birer yer tutucuyla depoda kalır.
+    // A gathering folder without offices and the ground libraries also keep their folders with a placeholder.
+    ...(saran && !ofisler.length ? [{ yol: `${saran.klasor}/.gitkeep`, icerik: "" }] : []),
+    ...zemin.map((z) => ({ yol: `${z.klasor}/.gitkeep`, icerik: "" })),
     ...(logo ? [{ yol: `${c.brandShelf}/${logo.dosya}`, icerik: logo.svg }] : []),
   ];
 }
@@ -718,11 +793,20 @@ export function dogusYaz(hedefKok: string, ad?: string, tarih?: string, tur: Dog
   // Logo yazılmadan önce çözülür: süzgeçten geçmeyen logo ne kopyalanır ne de bina planına yazılır (IKD-DIL-A09).
   // The logo is resolved before anything is written: one that does not pass the filter is neither copied nor declared.
   const cozum = tur === "sirket" && sirket?.logo !== undefined ? logoCozumu(sirket.logo) : {};
-  const parcalar: SirketParcalari = { ...(sirket?.ofisler ? { ofisler: sirket.ofisler } : {}), ...(cozum.logo ? { logo: cozum.logo } : {}) };
+  const zeminListesi = tur === "sirket" ? officeList(sirket?.zemin, language) : undefined;
+  const parcalar: SirketParcalari = {
+    ...(sirket?.ofisler ? { ofisler: sirket.ofisler } : {}), ...(cozum.logo ? { logo: cozum.logo } : {}),
+    ...(tur === "sirket" && sirket?.ofisKlasoru !== undefined ? { ofisKlasoru: sirket.ofisKlasoru } : {}),
+    ...(tur === "sirket" && sirket?.numarali ? { numarali: true } : {}),
+    ...(zeminListesi?.list.length ? { zemin: zeminListesi.list.map((z) => z.ad) } : {}),
+  };
   const sonuc: DogusSonuc = {
     tur, language, ...(language === lang ? {} : { languageKept: true }), ad: isim, kod: dogusKodu(isim, language), ...(proje ? { proje } : {}),
     ...(liste ? { ofisler: liste.list.map((o) => o.ad) } : {}),
     ...(liste?.dropped.length ? { atlananOfisler: liste.dropped } : {}),
+    ...(zeminListesi?.list.length ? { zemin: zeminListesi.list.map((z) => z.ad) } : {}),
+    ...(zeminListesi?.dropped.length ? { atlananZemin: zeminListesi.dropped } : {}),
+    ...(tur === "sirket" && sirket?.ofisKlasoru !== undefined ? { ofisKlasoru: oneLine(sirket.ofisKlasoru) } : {}),
     ...(cozum.logo ? { logo: `${birthLayout(language).company.brandShelf}/${cozum.logo.dosya}` } : {}),
     ...(cozum.red ? { logoReddi: cozum.red } : {}),
     yazilan: [], atlanan: [], genisletilen: [],
@@ -774,6 +858,19 @@ export function dogusRaporu(s: DogusSonuc, hedef: string, dil: CiktiDili = "tr")
       const names = s.atlananOfisler.map((n) => `"${n}"`).join(", ");
       satirlar.push(t(`⚠️ Şu ofis adları yazılmadı: ${names}. Ad daha önce gelen bir ofisle aynı klasöre ya da koda iniyor, harf ve rakam taşımıyor ya da çok uzun.`,
         `⚠️ These office names were not written: ${names}. The name gives the same folder or id as an earlier office, has no letter or digit, or is too long.`));
+    }
+    if (s.zemin?.length) {
+      satirlar.push(t(`🧱 Zemin katı (kat 0): ${s.zemin.join(", ")}. Bütün ofislerin dayandığı ortak omurga burada yaşar.`,
+        `🧱 Ground floor (floor 0): ${s.zemin.join(", ")}. The backbone that every office stands on lives here.`));
+    }
+    if (s.atlananZemin?.length) {
+      const names = s.atlananZemin.map((n) => `"${n}"`).join(", ");
+      satirlar.push(t(`⚠️ Şu zemin kitaplıkları yazılmadı: ${names}. Ad daha önce gelen bir adla aynı klasöre ya da koda iniyor, harf ve rakam taşımıyor ya da çok uzun.`,
+        `⚠️ These ground libraries were not written: ${names}. The name gives the same folder or id as an earlier one, has no letter or digit, or is too long.`));
+    }
+    if (s.ofisKlasoru) {
+      satirlar.push(t(`📁 Ofisler "${s.ofisKlasoru}" klasöründe toplandı: klasörün kendi katı yoktur, içindeki her ofis kendi katını ilan eder.`,
+        `📁 The offices are gathered in the folder "${s.ofisKlasoru}": the folder has no floor of its own, and every office inside it declares its floor.`));
     }
     if (s.logo) satirlar.push(t(`🖼️ Logo ${s.logo} dosyasına kopyalandı ve bina planına yazıldı.`, `🖼️ The logo was copied to ${s.logo} and written into the building plan.`));
     if (s.logoReddi) {

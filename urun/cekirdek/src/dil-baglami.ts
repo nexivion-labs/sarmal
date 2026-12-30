@@ -408,6 +408,42 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
   }
   b.push("");
 
+  // Kitaplık içinde kitaplık kalıbı (IKD-BIN-A06 · Founder kararı 2026-12-30): tip aynı kalır, kalıp örnekle öğretilir.
+  // The pattern of a library inside a library: the type stays the same and the pattern is taught with an example.
+  ekle([
+    "### Kitaplık içinde kitaplık",
+    "",
+    "Dallanan klasör Kitaplıktır, dallanmayan klasör Raftır. Bir Kitaplık bölümlerini toplamak için içinde başka",
+    "Kitaplıklar taşıyabilir: saran Kitaplık üst klasördür, içindeki her Kitaplık onun bir bölümüdür. İkisi aynı",
+    "sözcükle yazılır ve hangisinin üst olduğu sarmadan okunur; bu bir hata değildir.",
+    "",
+    "```sar",
+    'Kitaplık( kod: KTP-URUNLER, yol: "urunler/", ne: "Ürünlerin toplandığı klasör" ) {',
+    '  Kitaplık( kod: KTP-URUN-A, yol: "a/", ne: "A ürünü: kendi klasörleri vardır" ) {',
+    '    Raf( kod: RAF-URUN-A-PLAN, yol: "plan/", ne: "A ürününün planı" )',
+    "  }",
+    '  Raf( kod: RAF-URUNLER-ORTAK, yol: "ortak/", ne: "Dallanmayan klasör raftır" )',
+    "}",
+    "```",
+    "",
+  ], [
+    "### A library inside a library",
+    "",
+    "A folder that branches is a library, and a folder that does not branch is a shelf. A library may hold other",
+    "libraries as its sections: the outer library is the parent folder, and every library inside it is one of its",
+    "parts. Both are written with the same word, and the nesting shows which one is the parent; this is not a mistake.",
+    "",
+    "```sar",
+    'Library( id: LIB-PRODUCTS, path: "products/", what: "The folder that gathers the products" ) {',
+    '  Library( id: LIB-PRODUCT-A, path: "a/", what: "Product A: it has folders of its own" ) {',
+    '    Shelf( id: SHF-PRODUCT-A-PLAN, path: "plan/", what: "The plan of product A" )',
+    "  }",
+    '  Shelf( id: SHF-PRODUCTS-SHARED, path: "shared/", what: "A folder that does not branch is a shelf" )',
+    "}",
+    "```",
+    "",
+  ]);
+
   // OGR-3.1 geriye-bağlantısı (EMJ-A03): emoji yazımı — ikinci yüz kanondan derlenir.
   const esle = (tablo: Record<string, string>, read: (name: string) => string): string =>
     Object.entries(tablo).map(([emoji, ad]) => `${emoji}=\`${read(ad)}\``).join(" · ");

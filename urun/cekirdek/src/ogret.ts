@@ -42,6 +42,8 @@ Proje( kod: PRJ-ILK, ad: "ilk_proje", rejim: katı, ne: "Sarmal ile ilk proje" )
   // ⚠️ KİTAPLIK KADEMESİ ZORUNLUDUR (Founder hükmü 2026-09-09): dallanan her klasör
   //    bir Kitaplıktır ve raflar Kitaplıkların İÇİNDE yaşar; kökün altına çıplak Raf
   //    yazılmaz, çünkü kök ağaç büyüdükçe okunamaz bir raf listesine döner.
+  //    Bir Kitaplık bölümlerini toplamak için içinde başka Kitaplıklar taşıyabilir:
+  //    saran Kitaplık üst klasördür, içindeki her Kitaplık onun bir bölümüdür.
   Kitaplık( kod: KTP-IS, yol: "is/", ne: "İşin kitaplığı — planın rafı burada yaşar" ) {
     Raf( kod: RAF-PLAN, yol: "plan/", ne: "plan dosyaları rafı" )
   }
@@ -86,6 +88,8 @@ Project( id: PRJ-FIRST, name: "first_project", mode: strict, what: "First projec
   // ⚠️ THE LIBRARY LEVEL IS MANDATORY: every folder that branches is a Library and the
   //    shelves live INSIDE libraries. A bare Shelf is never written under the root, because
   //    the root would turn into an unreadable list of shelves as the tree grows.
+  //    A Library may hold other Libraries as its sections: the outer Library is the
+  //    parent folder, and every Library inside it is one of its parts.
   Library( id: LIB-WORK, path: "work/", what: "The library of the work; the shelf of the plan lives here" ) {
     Shelf( id: SHF-PLAN, path: "plan/", what: "shelf of the plan files" )
   }

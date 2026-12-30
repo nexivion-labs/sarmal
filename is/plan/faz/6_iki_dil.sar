@@ -836,6 +836,8 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Yasa gruplarının tiplerden türetilme kuralı değişmez. Ofislerdeki projelerin okunuşu değişmez."
         }
 
+        /// 2026-12-30 durum notu: kalıp üretilen yönergenin iki yüzüne örneğiyle, öğretim kartının ilk örneğine notuyla
+        /// yazılmıştır. Kitaplık tipinin açıklaması bölüm sözünü zaten taşır ve değişmemiştir. Adım bağımsız denetimi bekler.
         Adım( kod: IKD-BIN-A06, ad: "Kitaplık İçindeki Kitaplık Kalıbının Öğretilmesi", durum: beklemede, öncelik: p2, bağımlı: [],
           referans: [ MIM-3.2 ],
           ne: "📚 Bir kitaplığın içinde bölüm olarak alt kitaplık yazma kalıbının öğretilmesi. Founder 2026-12-30 tarihinde tipin aynı kalmasına, kalıbın gösterilmesine ve öğretilmesine karar vermiştir. Kural bugün çalışır ve denetim temizdir; fakat saran ile sarılan aynı sözcükle yazıldığı için ilk kez okuyan kişi yazımı hata sanmıştır ve üretilen yönerge yalnız kitaplık ile raf örneğini verir." ) {
@@ -851,6 +853,11 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Tip sistemi ve sarma izinleri değişmez; yeni bir tip açılmaz."
         }
 
+        /// 2026-12-30 durum notu: doğuş zemin katını, ofisleri toplayan klasörü ve numaralı ofis klasörlerini isteğe bağlı
+        /// kurar; yönetim katı her zaman yasa, iş ve denetim kitaplıklarıyla doğar. Seçenek verilmeden doğan binanın
+        /// tek farkı denetim kitaplığının iki boş rafıdır. İki dilde doğan bina denetimden sıfır hata ve sıfır uyarıyla
+        /// çıkar. KARŞILANMAYAN ÖLÇÜT: doğan binanın klonu ölçülmemiştir; kapıların depoya girdiği IKD-DIL-A10
+        /// sınamasında ayrı ölçülür. Adım bağımsız denetimi bekler.
         Adım( kod: IKD-BIN-A07, ad: "Şirket Binası Doğuşunun Zemini ve Üç Kuvveti Doğurması", durum: beklemede, öncelik: p2, bağımlı: [ IKD-DIL-A09, IKD-BIN-A04, IKD-BIN-A05 ],
           referans: [ IKD-DIL-A09, IKD-EDT-A08 ],
           ne: "🏗️ Doğuş aracının zemini, ofisleri toplayan klasörü ve üç kuvvetli yönetim katını tek çağrıda kurması. Bugün şirket binası türü ofisleri köke doğurur, zemin kitaplığı doğurmaz ve yönetim katında yalnız yasa, iş ve öğrenme kitaplıklarını kurar; bu düzen elle yeniden yazılmak zorunda kalmıştır." ) {
@@ -915,6 +922,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Ofis projelerinin ve bina dışı satırının çizimi değişmez. Yeni bir panel ya da sekme açılmaz."
         }
 
+        /// 2026-12-30 durum notu: bu Adım YAZILMAMIŞTIR. Ölçüm: editörde bugün yalnız plan tiplerinin satır simgesi vardır;
+        /// kitaplık satırı simge taşımaz ve kitaplığın kodunun üzerine gelindiğinde ipucu alt ağacı zaten çizer. Saran
+        /// kitaplığa simge vermek yeni bir satır simgesi ailesi açmak demektir ve Founder'ın görsel örnek üzerinden
+        /// kararını ister; öğretim (IKD-BIN-A06) yeterli görülürse bu Adım kaldırılabilir.
         Adım( kod: IKD-BIN-E03, ad: "Saran Kitaplığın Editörde ve Panelde Ayırt Edilmesi", durum: beklemede, öncelik: p2, bağımlı: [],
           referans: [ IKD-BIN-A06 ],
           ne: "📚 İçinde bölüm olarak kitaplık taşıyan kitaplığın, sarılan kitaplıktan bakışta ayırt edilmesi. Bugün ikisi editörde aynı simgeyle ve aynı sözcükle görünür; hangisinin üst, hangisinin alt olduğu yalnız girintiden anlaşılır." ) {

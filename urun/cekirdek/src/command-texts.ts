@@ -34,7 +34,7 @@ export const COMMAND_ALIASES: Readonly<Record<string, string>> = {
 export const FLAG_ALIASES: Readonly<Record<string, string>> = {
   "--skeleton": "--iskelet", "--write": "--yaz", "--id": "--kod", "--root": "--kok", "--export": "--dışa",
   "--main": "--ana", "--full-list": "--tam-liste", "--diagnostic": "--tanı", "--date": "--tarih", "--staged": "--sahnelenmiş",
-  "--kind": "--tur", "--name": "--ad", "--project": "--proje", "--offices": "--ofisler",
+  "--kind": "--tur", "--name": "--ad", "--project": "--proje", "--offices": "--ofisler", "--ground": "--zemin", "--office-folder": "--ofis-klasoru", "--numbered": "--numarali",
   "--contracts": "--sozlesme", "--real": "--gercek", "--trace": "--iz", "--security": "--guvenlik", "--ordered": "--sirali",
   "--watch": "--izle", "--interval": "--aralik", "--file": "--dosya", "--decision": "--karar", "--models": "--modeller",
 };
@@ -121,8 +121,8 @@ export function commandTexts(lang: Lang, project: Lang = lang) {
     needs: {
       denetle: y("✖ denetle için proje dizini gerekli: sarmal denetle <dizin> [--ana <spec.sar>] [--tam-liste]", "✖ check needs a project folder: sarmal check <folder> [--main <spec.sar>] [--full-list]"),
       ana: y("✖ --ana için spec dosyası gerekli: --ana <spec.sar>", "✖ --main needs a file: --main <spec.sar>"),
-      dogus: y("✖ doğuş için hedef dizin gerekli: sarmal doğuş <hedef> [--tur proje|calisma-alani|sirket] [--ad <ad>] [--proje <ilk-proje-adı>] [--ofisler <a,b>] [--logo <dosya.svg>]",
-        "✖ new needs a target folder: sarmal new <target> [--kind project|workspace|company] [--name <name>] [--project <first-project>] [--offices <a,b>] [--logo <file.svg>] [--lang en|tr]"),
+      dogus: y("✖ doğuş için hedef dizin gerekli: sarmal doğuş <hedef> [--tur proje|calisma-alani|sirket] [--ad <ad>] [--proje <ilk-proje-adı>] [--ofisler <a,b>] [--logo <dosya.svg>] [--zemin <a,b>] [--ofis-klasoru <ad>] [--numarali]",
+        "✖ new needs a target folder: sarmal new <target> [--kind project|workspace|company] [--name <name>] [--project <first-project>] [--offices <a,b>] [--logo <file.svg>] [--ground <a,b>] [--office-folder <name>] [--numbered] [--lang en|tr]"),
       donguKos: y("✖ dongu-kos için Döngü KOD gerekli: sarmal dongu-kos <DNG-KOD> [dizin] [--izle] [--aralik <ms>]", "✖ run-loop needs the id of a loop: sarmal run-loop <LOOP-ID> [folder] [--watch] [--interval <ms>]"),
       gezin: y("✖ gezin için KOD gerekli: sarmal gezin <KOD> [dizin]", "✖ find needs an id: sarmal find <ID> [folder]"),
       sef: y("✖ sef için Adım KOD gerekli: sarmal sef <ADIM-KOD> [dizin]", "✖ brief needs the id of a step: sarmal brief <STEP-ID> [folder]"),
@@ -156,8 +156,8 @@ export function commandTexts(lang: Lang, project: Lang = lang) {
       return y(`✖ ${flag} için ${what} gerekli: ${flag} <${what}>`, `✖ ${en} needs a value: ${en} <${name}>`);
     },
     badKind: (value: string, question: string) => y(`✖ --tur yalnız "proje", "calisma-alani" ya da "sirket" olabilir; verilen: "${value}".\n${question}`, `✖ --kind takes "project", "workspace" or "company", not "${value}".\n${question}`),
-    companyOnly: y("ℹ️ --ofisler ve --logo yalnız şirket binasında kullanılır (--tur sirket); bu türde yok sayıldı.",
-      "ℹ️ --offices and --logo are only used for a company building (--kind company); they were ignored for this kind."),
+    companyOnly: y("ℹ️ --ofisler, --logo, --zemin, --ofis-klasoru ve --numarali yalnız şirket binasında kullanılır (--tur sirket); bu türde yok sayıldı.",
+      "ℹ️ --offices, --logo, --ground, --office-folder and --numbered are only used for a company building (--kind company); they were ignored for this kind."),
     birthFailed: (reason: string) => y(`✖ Doğuş paketi yazılamadı: ${reason}`, `✖ Nothing was created: ${reason}`),
     kindPrompt: y("   Seçimin [1 = tek proje · 2 = çalışma alanı · 3 = şirket binası]: ", "   Your choice [1 = one project · 2 = workspace · 3 = company]: "),
     kindUnclear: (answer: string) => y(`✖ Cevap anlaşılmadı: "${answer}". 1, 2 ya da 3 yaz, ya da --tur bayrağını ver.`, `✖ I did not understand "${answer}". Type 1, 2 or 3, or use --kind.`),
@@ -384,7 +384,7 @@ function helpText(lang: Lang, mcpTools: readonly string[]): string {
     "",
     group("🌱 DOĞUŞ VE ŞABLON", [
       "başla [tür]                                Kanonik şablon kütüphanesini listeler; tür verilirse o şablonun tam metnini basar.",
-      "doğuş <hedef> [--tur proje|calisma-alani|sirket] Boş bir dizinde yeni proje, çalışma alanı ya da şirket binası doğurur; tür verilmezse sorar. Ek: --ad <ad> --proje <ilk-proje-adı> --ofisler <a,b> --logo <dosya.svg>.",
+      "doğuş <hedef> [--tur proje|calisma-alani|sirket] Boş bir dizinde yeni proje, çalışma alanı ya da şirket binası doğurur; tür verilmezse sorar. Ek: --ad <ad> --proje <ilk-proje-adı> --ofisler <a,b> --logo <dosya.svg> --zemin <a,b> --ofis-klasoru <ad> --numarali.",
     ]),
     "",
     group("🌳 TEKİL DOSYA YÜZLERİ (Prizma — kaynak asla değişmez)", [
@@ -449,7 +449,7 @@ function helpText(lang: Lang, mcpTools: readonly string[]): string {
 
   const groups: ReadonlyArray<readonly [string, readonly HelpRow[]]> = [
     ["🌱 START A PROJECT", [
-      ["new <target> [--kind project|workspace|company]", "Creates a new project, a workspace or a company building in an empty folder; asks when no kind is given. Also: --name <name> --project <first-project> --offices <a,b> --logo <file.svg> --lang en|tr."],
+      ["new <target> [--kind project|workspace|company]", "Creates a new project, a workspace or a company building in an empty folder; asks when no kind is given. Also: --name <name> --project <first-project> --offices <a,b> --logo <file.svg> --ground <a,b> --office-folder <name> --numbered --lang en|tr."],
       ["start [kind]", "Lists the templates; with a kind it prints that template in full."],
     ]],
     ["🌳 ONE FILE (the source is never changed)", [
