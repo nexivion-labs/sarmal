@@ -784,7 +784,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         /// 2026-12-30 durum notu: ölçümün belge yarısı yapılmıştır. Yürütücünün güncel belgesine göre araç çağrısı
         /// kancalarının girdisi, çağrı bir alt ajandan ya da adıyla başlatılmış bir ajandan geldiğinde o ajanın kimliğini
         /// ve türünü taşır; ana oturumda bu alanlar bulunmaz. Kanca dolayısıyla rolü okuyabilir. Bu bilgi gerçek bir
-        /// koşuyla ölçülmemiştir ve seçenekler Founder'a henüz sunulmamıştır; Adım beklemede durur.
+        /// koşuyla ölçülmemiştir. KARAR (2026-12-30): Founder üç seçeneği görmüş, kararı binayı kuran oturumla istişare
+        /// edilmek üzere kontrolcüye bırakmıştır. İstişareden sonra üçüncü yol seçilmiştir: bölgeler var olan tiplerle,
+        /// yasanın içinde tek bir yetki tablosu olarak yazılır ve tip sistemi değişmez. Gerekçe: bölge bir yasadır;
+        /// rol kartına yazılsaydı yürütme kendi bölgesini genişletebilirdi. Uygulama IKD-BIN-A08 Adımındadır.
         Adım( kod: IKD-BIN-A03, ad: "Rol Bazlı Yazma Bölgesi Kapısının Tasarımı", durum: beklemede, öncelik: p2, bağımlı: [],
           referans: [ ORK-6.1 ],
           ne: "🚧 Bir ajanın rolüne göre yalnız kendi bölgesine yazabilmesini tutan kapının tasarlanması. Doğan kökün bugünkü iki kancası doğuş sırasını ve denetimi tutar; yazma bölgesini tutan kapı yoktur ve bir kancanın çalışan ajanın rolünü nereden okuyacağı ölçülmemiştir." ) {
@@ -878,6 +881,25 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Ofislerin içine proje doğurulmaz. Niyet cümlelerinin iki dilde yan yana yazılması kullanıcının kendi düzenidir ve doğuş bunu üretmez."
         }
+
+        Adım( kod: IKD-BIN-A08, ad: "Yazma Bölgesi Kapısının Birinci Sürümü", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A03 ],
+          referans: [ IKD-BIN-A03, ORK-6.1 ],
+          ne: "🚧 Bir ajanın rolüne göre yalnız kendi bölgesine yazabilmesini tutan kapının ilk sürümü. Bölge tablosu yasanın içinde, var olan tiplerle yazılır: bir kural kapsam alanıyla bir kitaplığı gösterir ve rol kartı uyguladığı kuralı sayar; böylece kim nereye yazar bilgisi kart, kural ve kitaplık zinciri olarak graftan okunur. Kapı yalnız bu zinciri okur ve yol listesi başka hiçbir yerde ikinci kez yazılmaz." ) {
+          görev: [
+            "Yürütücünün kancaya çalışan alt ajanın türünü verdiğini gerçek bir koşuyla ölç; belgede okunan alanlar gelmiyorsa işi durdur ve bulguyu yaz.",
+            "Bölge tablosunu okuyan saf bir çekirdek işlevi yaz: rol kartının uyguladığı kurallardan ve kuralların kapsam gösterdiği kitaplıklardan, bir rolün yazabildiği dizinleri türetsin; kart rol sınıfını tür ve yetki alanlarından, alt ajan adını kartta ilan edilen addan okusun.",
+            "Doğan köke üçüncü bir kanca ekle: rolü bilinen bir ajan bölgesinin dışındaki sabit bir duvara yazmak isterse yazımı durdursun ve hangi kuralın tuttuğunu söylesin; ad tanınmıyorsa, girdi okunamıyorsa ya da yol belirsizse durdurmasın, uyarsın ve kayda geçsin.",
+            "Türü verilmeyen çağrıyı ana oturum say ve lider kartının bölgesiyle ölç; lider de yalnız denetçinin yazdığı kitaplığa yazamasın.",
+            "Kancayı iki dilde, kabuksuz ve işletim sisteminden bağımsız yaz; motor bulunamadığında denetim kapısı gibi tek satırla söylesin ve aracı durdurmasın."
+          ]
+          kabul: [
+            "Bölge tablosu yalnız yasanın içindeki düğümlerden okunur; kanca dosyasında ya da ayarda hiçbir yol listesi yoktur.",
+            "Rolü bilinen ajanın bölge dışı yazımı durdurulur ve ileti tutan kuralın kodunu taşır; tanınmayan ad ve okunamayan girdi aracı durdurmaz.",
+            "Bölge tablosu yazılmamış bir kökte kapı hiçbir yazımı durdurmaz ve tablonun bulunmadığını bir kez söyler.",
+            "Kanca gerçek bir alt ajan koşusunda ölçülmüştür ve sınamalar iki dilde yeşildir."
+          ]
+          sınır: "Göreve özgü dosya listesi bu sürümün işi değildir; onu denetçi görev emriyle karşılaştırır. Hassas yolların zorunlu denetime işaretlenmesi ayrı bir karardır. Kapı bir insanın elle yaptığı değişikliği tutmaz ve yasanın Kurucu onayıyla değişmesi şartını ölçemez."
+        }
       }
     }
 
@@ -929,7 +951,9 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         /// 2026-12-30 durum notu: bu Adım YAZILMAMIŞTIR. Ölçüm: editörde bugün yalnız plan tiplerinin satır simgesi vardır;
         /// kitaplık satırı simge taşımaz ve kitaplığın kodunun üzerine gelindiğinde ipucu alt ağacı zaten çizer. Saran
         /// kitaplığa simge vermek yeni bir satır simgesi ailesi açmak demektir ve Founder'ın görsel örnek üzerinden
-        /// kararını ister; öğretim (IKD-BIN-A06) yeterli görülürse bu Adım kaldırılabilir.
+        /// kararını ister; öğretim (IKD-BIN-A06) yeterli görülürse bu Adım kaldırılabilir. KARAR (2026-12-30): simge
+        /// şimdilik yapılmaz. Founder'ın asıl sorusu yazımın hata olup olmadığıydı ve cevap yönergeye yazılmıştır;
+        /// yeniden üretilen yönergeyle okurken yine duraklanırsa bu Adım görsel örnekle açılır.
         Adım( kod: IKD-BIN-E03, ad: "Saran Kitaplığın Editörde ve Panelde Ayırt Edilmesi", durum: beklemede, öncelik: p2, bağımlı: [],
           referans: [ IKD-BIN-A06 ],
           ne: "📚 İçinde bölüm olarak kitaplık taşıyan kitaplığın, sarılan kitaplıktan bakışta ayırt edilmesi. Bugün ikisi editörde aynı simgeyle ve aynı sözcükle görünür; hangisinin üst, hangisinin alt olduğu yalnız girintiden anlaşılır." ) {
