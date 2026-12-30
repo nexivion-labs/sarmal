@@ -738,7 +738,11 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       AltKatman( kod: ALT-IKD-BIN-KNN, departman: planlama, ad: "Yasa, Tip ve Tasarım",
         ne: "☘️ Zemin katının ve hüküm tipinin yasaya ve tip sistemine yazılması; yazma kapısının tasarımı" ) {
 
-        Adım( kod: IKD-BIN-A01, ad: "Zemin Katının Yasaya Yazılması", durum: beklemede, öncelik: p1, bağımlı: [],
+        /// 2026-12-30 durum notu: madde, şema açıklaması, sözlük ve tanı cümleleri yazılmış; makine envanteri, kanon
+        /// tutarlılık kaydı ve on dört öğretim kartının künyesi yeniden üretilmiş, iki mühür tazelenmiştir. Ölçülen bir
+        /// olgu: ayrıştırıcı eksi işaretli sayıyı kabul etmediği için sıfırdan küçük kat yalnız tırnak içinde yazılabilir.
+        /// Adım Founder'ın maddenin yeni cümlesini okumasını ve bağımsız denetimi bekler.
+        Adım( kod: IKD-BIN-A01, ad: "Zemin Katının Yasaya Yazılması", durum: geliştirmede, öncelik: p1, bağımlı: [],
           referans: [ MIM-3.2, PNL-A31 ],
           ne: "🧱 Kat kuralının zemin katını tanıyacak biçimde genişletilmesi. Founder 2026-12-30 tarihinde şu kararı vermiştir: bütün ofislerin dayandığı ortak omurga binanın zeminidir ve kat sıfır olarak yazılır. Bugün yasa katı pozitif bir tam sayı olarak tanımladığı için ortak omurganın kitaplıkları katsız kalır ve bina dışı satırında görünür." ) {
           görev: [
@@ -754,8 +758,15 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Katlı bir kitaplığın içindeki kitaplığın kendi katını ilan edememesi ve logo hükmü değişmez. Negatif kat geçersiz kalır."
         }
 
+        /// 2026-12-30 durum notu: Hüküm tipi tip kaydına, TIP-1.18 maddesi yasaya yazılmış; tip iki dilde bir rafın içinde
+        /// bulgusuz doğrulanır. Kanon 165 maddeye, tip sayısı 103'e çıkmış; envanter, tutarlılık kaydı, belge yüzleri ve
+        /// öğretim kartları yeniden üretilmiş, iki mühür tazelenmiştir. Hükmün sonradan değiştirilmediği ölçülmez; bu
+        /// kuralda açıkça yazılıdır. Adım Founder'ın maddeyi okumasını ve bağımsız denetimi bekler.
         Adım( kod: IKD-BIN-A02, ad: "Hüküm Tipinin Tip Sistemine Eklenmesi", durum: beklemede, öncelik: p1, bağımlı: [],
           referans: [ ORK-6.1 ],
+          üretir: [
+            Kod( kod: KOD-SNM-HUKUM, dosya: "urun/cekirdek/sinama/verdict.test.ts", ne: "🍎 Hüküm tipinin rafın içinde iki dilde bulgusuz doğrulandığını, kapalı sonuç kümesini ve gerekçe şartını ölçer" )
+          ],
           ne: "⚖️ Bağımsız denetçinin hükmünün kendi tipiyle yazılması. Founder 2026-12-30 tarihinde yeni bir tip açılmasına karar vermiştir. Bugün hüküm için tip yoktur: Karar tipiyle yazılan hüküm panelde yasa kararlarıyla aynı gruba karışır, Değerlendirme tipi hiçbir kapsayıcıya konamaz ve alanları kabul ya da ret sonucunu taşımaz." ) {
           görev: [
             "Nitelik ailesine Hüküm tipini ekle: zorunlu alanları kod, ne ve sonuç olsun; sonuç kabul, ret ve şartlı kabul değerlerinden birini alsın; gerekçe, tarih ve incelenen işe atıf isteğe bağlı kalsın. Tip rafa konabilsin.",
@@ -789,6 +800,8 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       AltKatman( kod: ALT-IKD-BIN-CEK-KOD, departman: kodlama, ad: "Bina Motoru",
         ne: "☘️ Zemin katının ve üç kuvvetin motorca okunması, kalıbın öğretilmesi ve binanın doğurulması" ) {
 
+        /// 2026-12-30 durum notu: bina okuması kat sıfırı zemin olarak tanır; sınamalar iki dilde yeşildir ve ölçüm gerçek
+        /// bir bina ilanının kopyasında yinelenmiştir. Öncülü kapanmadığı için durumu beklemede kalır; bağımsız denetimi bekler.
         Adım( kod: IKD-BIN-A04, ad: "Motorun Zemin Katını Okuması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A01 ],
           referans: [ MIM-3.2 ],
           ne: "🧱 Bina okumasının kat sıfırı zemin katı olarak tanıması. Bugün sıfır değeri geçersiz kat uyarısı verir ve kitaplık katsız sayılır." ) {
@@ -804,6 +817,9 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Panelin çizimi bu Adımın işi değildir. Katı olmayan binanın bugünkü görünümü değişmez."
         }
 
+        /// 2026-12-30 durum notu: üç kuvvet okuması çekirdekte yazılmıştır ve yalnız tiplerden türer. Denetçinin kartı
+        /// klasör adından değil yetki kademesinden tanınır: kanon L5 kademesini yalnız denetçiye verir. Yasama bölümü
+        /// yasa okumasının kendisidir. Adım bağımsız denetimi bekler.
         Adım( kod: IKD-BIN-A05, ad: "Yönetim Katının Üç Kuvvetle Okunması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A02 ],
           referans: [ PNL-A31 ],
           ne: "🏛️ Yönetim katındaki projenin yasama, yürütme ve yargı olarak üç başlıkta okunması. Founder 2026-12-30 tarihinde üç başlığa karar vermiş ve bir Faz ya da Blok varsa panelde mutlaka görünmesi gerektiğini söylemiştir. Bugün yönetim katında yalnız dört yasa grubu okunur; aynı projenin planı ve durum kaydı hiçbir yerde görünmez." ) {
@@ -860,6 +876,9 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
       AltKatman( kod: ALT-IKD-BIN-EKL-KOD, departman: kodlama, ad: "Panel ve Editör",
         ne: "☘️ Binanın yeni okumasının panelde ve editörde çizilmesi" ) {
 
+        /// 2026-12-30 durum notu: zemin bandı yol haritasında ve Tren şemasında çizilir; Tren şeması yönetim katını artık
+        /// listenin ilk katı olarak değil birinci kat olarak tanır. Düzeltmenin panelde görünmesi yeni paketi ister
+        /// (IKD-BIN-E04). Adım Founder'ın bandı kendi penceresinde görmesini ve bağımsız denetimi bekler.
         Adım( kod: IKD-BIN-E01, ad: "Zemin Bandının Panelde Çizilmesi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A04 ],
           referans: [ PNL-A31 ],
           ne: "🧱 Zemin katının yol haritasında kendi bandıyla görünmesi. Bugün ortak omurganın kitaplıkları bina dışı satırında, klasör sayılarıyla görünür." ) {
@@ -876,6 +895,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Kat bantlarının bugünkü adları ve yönetim katının çizimi bu Adımda değişmez."
         }
 
+        /// 2026-12-30 durum notu: yönetim katı üç başlıkla çizilir; plan ağacı yürütme başlığının altında, ofis
+        /// projelerindeki plan ögelerinin kendisiyle görünür. Eski şemayı ölçen üç sınama yeni karara göre yeniden
+        /// yazılmıştır. KARŞILANMAYAN ÖLÇÜT: Adımlar kökün sayacına sayılmaz; kök bugün proje sayısını gösterir ve
+        /// yönetim katı proje sayılmaz, sayaç yürütme başlığının kendisinde durur. Adım Founder'ın bakışını bekler.
         Adım( kod: IKD-BIN-E02, ad: "Yönetim Katının Üç Başlıkla Çizilmesi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A05 ],
           referans: [ PNL-A31 ],
           ne: "🏛️ Yönetim katının yol haritasında yasama, yürütme ve yargı başlıklarıyla görünmesi. Bugün yönetim katı açıldığında yalnız dört yasa grubu görünür ve aynı projenin planı panelde hiç görünmez." ) {

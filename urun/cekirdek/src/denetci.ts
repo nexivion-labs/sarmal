@@ -2334,7 +2334,7 @@ export function profilTanilari(
  * isteğe bağlı `kat:` alanıyla binanın katını, ÇalışmaAlanı isteğe bağlı `logo:` alanıyla
  * köke göreli bir SVG dosyasını ilan eder. İki tanı doğar ve ikisi de UYARI düzeyindedir:
  *   `geçersiz-kat`   katlı bir Kitaplık başka bir katlı Kitaplığın içinde yaşıyor ya da kat
- *                    değeri pozitif değil (tam sayı olmayan değer şemanın `geçersiz-tür`
+ *                    değeri sıfırdan küçük (tam sayı olmayan değer şemanın `geçersiz-tür`
  *                    uyarısına kalır; aynı olgu iki tanıyla bildirilmez · YUZ-3.3).
  *   `geçersiz-logo`  logo yolu boş, kökün dışında, SVG değil, diskte yok, çok büyük ya da
  *                    içeriği betik veya dış kaynak taşıyor; panel böyle bir logoyu göstermez.
@@ -2371,7 +2371,7 @@ export function binaTanilari(
           const kat = katP ? katDegeri(ham) : undefined;
           const kimlik = [...c.parametreler, ...c.ozellikler].find((x) => x.ad === "kod")?.deger.metin ?? c.ad;
           if (katP && kat === undefined && /^-?\d+$/.test(ham)) {
-            out.push({ dosya, tani: yeniTani("geçersiz-kat", { kimlik, kat: ham, neden: "pozitif-değil", üst: "", üstKat: "" }, { satir: katP.satir, sutun: katP.sutun }) });
+            out.push({ dosya, tani: yeniTani("geçersiz-kat", { kimlik, kat: ham, neden: "negatif", üst: "", üstKat: "" }, { satir: katP.satir, sutun: katP.sutun }) });
           }
           if (kat !== undefined && ustKatli) {
             out.push({ dosya, tani: yeniTani("geçersiz-kat", { kimlik, kat: ham, neden: "iç-içe", üst: ustKatli.kod, üstKat: String(ustKatli.kat) }, { satir: katP!.satir, sutun: katP!.sutun }) });

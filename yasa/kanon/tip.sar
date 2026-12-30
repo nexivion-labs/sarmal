@@ -153,7 +153,7 @@ Kural süreçTipleri( kod: TIP-1.10,
 
 -->|
 ### TIP-1.11 · Nitelik Tipleri [BİLGİ]
-**Hüküm:** `Sınama`, `Değerlendirme`, `Metrik`, `Log`, `Güvenlik` ve `Kapsama`, nitelik ailesinin doğrulama, yorumlu yargı, nicel ölçüm, olay gözlemi, koruma ve erişim alanı tipleri olarak korunur; kanıtın niteliği açık tipinden okunabilir olmalıdır; dayanak: TIP-1; ilgili: [TIP-0, YAS-0, ORK-0].
+**Hüküm:** `Sınama`, `Değerlendirme`, `Metrik`, `Log`, `Güvenlik`, `Kapsama` ve `Hüküm`, nitelik ailesinin doğrulama, yorumlu yargı, nicel ölçüm, olay gözlemi, koruma, erişim alanı ve bağımsız hüküm tipleri olarak korunur; kanıtın niteliği açık tipinden okunabilir olmalıdır; dayanak: TIP-1; ilgili: [TIP-0, YAS-0, ORK-0].
 **Gerekçe:** Ölçüm ile yorumu, sınama ile çalışma günlüğünü aynı kanıt saymak kabul kapılarını karşılaştırılamaz ve güvenlik kapsamını örtük kılar.
 **Örnek:** Tekrarlanabilir kontrol `Sınama`, sayısal sonuç `Metrik`, yorumlu hüküm `Değerlendirme`, olay dizisi `Log` olarak tutulur.
 **Zorlama:** Zorlanmaz — tanım/katalog/muafiyet.
@@ -235,6 +235,18 @@ Kural profilTipi( kod: TIP-1.17,
        otorite: anayasa, katman: niyet, kapsam: bilgi,
        dayanak: TIP-1,
        tanı: [ profil-eksik-alan, profil-kişisel-veri, profil-çift ] )
+
+-->|
+### TIP-1.18 · Hüküm Tipi [BİLGİ]
+**Hüküm:** Bağımsız denetçinin bir teslim hakkındaki yargısı nitelik ailesindeki `Hüküm` düğümünde yaşar; düğüm sonucunu kabul, ret ya da şartlı kabul değerlerinden biriyle ve gerekçesiyle birlikte zorunlu alan olarak taşır, incelenen işi `referans` kenarıyla gösterir, bir Rafın içinde yaşayan bir yapraktır ve gerekçesiz hüküm geçerli sayılmaz. Hüküm eklenir ve yeniden yazılmaz: değişen görüş eski hükmün metni düzeltilerek değil yeni bir Hüküm düğümüyle kaydedilir. Hükmü işi üreten değil denetçi yazar; dayanak: TIP-1; ilgili: [TIP-0, ORK-0, YAS-0].
+**Gerekçe:** Founder 2026-12-30 tarihinde hüküm için ayrı bir tip açılmasına karar vermiştir. O güne kadar denetçinin yargısı Karar tipiyle yazılabiliyor ve yönetim katında yasa kararlarıyla aynı grupta görünüyordu; oysa bir yasa kararı ile bir teslimin kabul ya da ret edilmesi ayrı kuvvetlerin işidir ve aynı tipte yaşadıklarında hangisinin kural koyduğu, hangisinin bir işi yargıladığı tipten okunamaz. Değerlendirme tipi ise puanlama içindir: boyut ve eşik taşır, kabul ya da ret sonucunu taşımaz. Hükmün yeniden yazılmaması, yargının tarihçesinin sonradan düzeltilerek kaybolmasını önler.
+**Örnek:** Doğru: `Hüküm( kod: HKM-ORNEK-01, ne: "Giriş formunun teslimi", sonuç: şartlı-kabul, gerekçe: "Boş form sınaması eksik; öteki ölçütler karşılandı.", tarih: "2026-12-30", referans: [ ADM-GIRIS-01 ] )`. Yanlış: sonucu serbest bir cümleyle yazmak, gerekçeyi boş bırakmak ya da görüş değiştiğinde aynı düğümün sonucunu düzeltmek.
+**Zorlama:** Bu madde yeni bir tanı İLAN ETMEZ. Zorunlu alanın yazılmaması genel eksik alan uyarısını, kapalı kümenin dışındaki sonuç değeri `geçersiz-enum` uyarısını, izin verilmeyen kapsayıcı `izinsiz-sarma` hatasını doğurur. Hükmün sonradan değiştirilmemesi bugün motorca ölçülmez; bu ölçüm ayrı bir zorlama işidir ve yazıldığında bu paragraf tanı ilanıyla birlikte tazelenir. Ders dünyası OGR-5 uyarınca muaftır.
+|<--
+Kural hükümTipi( kod: TIP-1.18,
+       ne: "TIP-1.18 · Hüküm Tipi [BİLGİ]",
+       otorite: anayasa, katman: niyet, kapsam: nitelik,
+       dayanak: TIP-1 )
 
 -->|
 ### TIP-2 · Şema Sözleşmesi [HATA]

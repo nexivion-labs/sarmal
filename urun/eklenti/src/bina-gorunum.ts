@@ -27,6 +27,8 @@ export const BINA_SIMGESI = {
   kok: "organization",
   yonetim: "law",
   ofis: "briefcase",
+  // Zemin katının satırı: ofislerin dayandığı ortak omurga (Founder kararı 2026-12-30 · IKD-BIN-E01).
+  zemin: "layers",
   proje: "rocket",
   musteri: "person",
   disari: "archive",
@@ -36,6 +38,9 @@ export const BINA_SIMGESI = {
   karar: "verified",
   arayuz: "symbol-color",
   klasor: "folder",
+  // Yönetim katının üç kuvveti (Founder kararı 2026-12-30 · IKD-BIN-E02): yasama `yonetim` simgesini taşır.
+  yurutme: "checklist",
+  yargi: "shield",
 } as const;
 
 /**

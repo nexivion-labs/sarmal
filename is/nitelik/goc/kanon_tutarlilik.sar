@@ -1,6 +1,6 @@
 // is/nitelik/goc/kanon_tutarlilik.sar — göç belge turu A03 kapanışı
 // Bu dosya türetilmiş ölçüm yüzüdür; kanon değildir ve hüküm değiştiremez.
-// KAYNAK-MUHRU kanon-demeti-sha256:5548ccf51251b792a0084a3161a2a12bda7bd0971865c39326baa1dfdb9d94f9
+// KAYNAK-MUHRU kanon-demeti-sha256:530ecc4e52d6e525760a3c3a4de3603117e78bbf29f345d52c29be6ad973371a
 
 -->|
 # Kanon tutarlılık yüzü
@@ -12,16 +12,16 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | Kaynak | SHA-256 |
 |---|---|
 | `yasa/kanon/dil.sar` | `d304dafb4b8ff607e02123c5a686c95abcc387d28e54a5a86bd0be4d24f3e72b` |
-| `yasa/kanon/mim.sar` | `60f9a844ac3ba8524e51e8bd261d60424579f3d60eb8275ca862f521a5ef2e7f` |
+| `yasa/kanon/mim.sar` | `320047998cf011d51be91e6fa0b0c072f48b3a14eff4556b4e2e1871db345cf7` |
 | `yasa/kanon/ogr.sar` | `ed91c13959ae35594b225b5fe066389fc20b10cbb43f888bb563c02e72cd0d67` |
 | `yasa/kanon/ork.sar` | `1040891c95d9001644cd39fe577821b59557ebd11f652df72da1da14ca8881d3` |
 | `yasa/kanon/str.sar` | `2146dd7647c0d06738de30e4e73ce0c38b0019ad9ca5aeb9b4e75e767635784e` |
-| `yasa/kanon/tip.sar` | `9e50275c279b1253c6f16bdf7e0e3352e463170fab70ce851db03fc025a062e3` |
+| `yasa/kanon/tip.sar` | `e589897553a8f6289da7128016c877440605da89730c693b7eaa577717eadc0d` |
 | `yasa/kanon/yas.sar` | `bd8f1b5466b4ce2a689c0caa232b461e28c2a42f810b0650f7bb472f5c4cfe55` |
 | `yasa/kanon/yuz.sar` | `4cf6145848fe3407ef828ced35e3bf3fcfbe0a218d07941e1f30a1a885d8e96f` |
-| kanon demeti | `5548ccf51251b792a0084a3161a2a12bda7bd0971865c39326baa1dfdb9d94f9` |
+| kanon demeti | `530ecc4e52d6e525760a3c3a4de3603117e78bbf29f345d52c29be6ad973371a` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
-| `oz/siniflama/kayit.json` | `db05176da1dd12f7b4e6e90ca73393c02a6d358eb1dd529d86531112b894557e` |
+| `oz/siniflama/kayit.json` | `dc7640eae4dc13cef2cd73e7cea849f60cfe1f7cefb92bef0c8f2d4bce979c30` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 
 ## Resmi kanon ölçümü ve değişmezler
@@ -29,11 +29,11 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | Ölçü | Beklenen | Gerçek | Sonuç |
 |---|---:|---:|---|
 | Resmi kaynak dosyası | 8 | 8 | GEÇTİ |
-| Kanon maddesi | 164 tekil | 164 | GEÇTİ |
-| Rol dağılımı | 38 Karar + 126 Kural | 38 Karar + 126 Kural | GEÇTİ |
-| Dört parçalı madde | 164/164 | 164/164 | GEÇTİ |
-| Kanonik örnek | 164/164 | 164/164 | GEÇTİ |
-| Taşıyıcı ile belge metni eşitliği | 164/164 | 164/164 | GEÇTİ |
+| Kanon maddesi | 165 tekil | 165 | GEÇTİ |
+| Rol dağılımı | 38 Karar + 127 Kural | 38 Karar + 127 Kural | GEÇTİ |
+| Dört parçalı madde | 165/165 | 165/165 | GEÇTİ |
+| Kanonik örnek | 165/165 | 165/165 | GEÇTİ |
+| Taşıyıcı ile belge metni eşitliği | 165/165 | 165/165 | GEÇTİ |
 | Çözülemeyen dayanak | 0 | 0 | GEÇTİ |
 | Yeni tanı→madde eşleşme eksiği | 0 | 0 | GEÇTİ |
 | Canlı-emekli kesişimi | 0 | 0 | GEÇTİ |
@@ -43,15 +43,15 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | Uygulanmış emekli tanı kümesi | 16 | 16 | GEÇTİ |
 | Emeklilik borcu | 37 | 37 | GEÇTİ |
 
-Resmi sonuç 164/164 maddedir. Tek adres `yasa/kanon/`; bu türev hüküm metni kurmaz.
+Resmi sonuç 165/165 maddedir. Tek adres `yasa/kanon/`; bu türev hüküm metni kurmaz.
 
 ## Taşıyıcı ile belge metni
 
-Kanon dosyalarının başlığı, Karar düğümündeki `karar` ve `gerekçe` alanlarını belge bloğundaki Hüküm ile Gerekçe metninin makine-okur taşıyıcısı olarak ilan eder; her maddenin `ne` alanı da belge başlığını taşır. Bu ölçüm 240 taşıyıcı alanı belge metniyle eşitlik üzerinden karşılaştırır; boşluk ve satır kırılımı fark sayılmaz, harf, noktalama ve sözcük farkı sayılır.
+Kanon dosyalarının başlığı, Karar düğümündeki `karar` ve `gerekçe` alanlarını belge bloğundaki Hüküm ile Gerekçe metninin makine-okur taşıyıcısı olarak ilan eder; her maddenin `ne` alanı da belge başlığını taşır. Bu ölçüm 241 taşıyıcı alanı belge metniyle eşitlik üzerinden karşılaştırır; boşluk ve satır kırılımı fark sayılmaz, harf, noktalama ve sözcük farkı sayılır.
 
 Belge metninden ayrışan taşıyıcı alan yoktur.
 
-## Kanonik örnekler — 164/164
+## Kanonik örnekler — 165/165
 
 | Madde | Rol | Resmi dosya | Kanondan ölçülen Örnek bölümü |
 |---|---|---|---|
@@ -171,6 +171,7 @@ Belge metninden ayrışan taşıyıcı alan yoktur.
 | `TIP-1.15` | Kural | `tip.sar` | `Adım( kod: ADM-01, üretir: [ MEY-01 ] )`, `Meyve( kod: MEY-01, tür: Kod )` ve `KimlikKökü( kod: KMK-01 ) { KimlikSağlayıcısı( kod: KMS-01 ) }` ayrı sözleşmeleri kurar. |
 | `TIP-1.16` | Kural | `tip.sar` | `Sözleşme` ürün kimliğini korurken Yüzey ve Arkayüz rol sorgularında bulunur; ikinci bir `ArkayüzSözleşmesi` tipi türetilmez. |
 | `TIP-1.17` | Kural | `tip.sar` | Doğru: `Profil( kod: PFL-ORNEK, ad: "Örnek Fırın", ne: "Mahalle fırını.", sektör: "gıda", şehir: "Ankara", kişiler: [ { hitap: "Hanım", rol: "muhatap" } ], uygular: ANY-ORNEK )`. Yanlış: aynı düğüme bir telefon numarası, bir e-posta adresi ya da mahalle ve sokak adıyla açık bir adres yazmak, kişi kaydına soyadı eklemek ya da aynı proje kökünde ikinci bir Profil açmak. |
+| `TIP-1.18` | Kural | `tip.sar` | Doğru: `Hüküm( kod: HKM-ORNEK-01, ne: "Giriş formunun teslimi", sonuç: şartlı-kabul, gerekçe: "Boş form sınaması eksik; öteki ölçütler karşılandı.", tarih: "2026-12-30", referans: [ ADM-GIRIS-01 ] )`. Yanlış: sonucu serbest bir cümleyle yazmak, gerekçeyi boş bırakmak ya da görüş değiştiğinde aynı düğümün sonucunu düzeltmek. |
 | `TIP-2` | Karar | `tip.sar` | `Beceri` için `belgeZorunlu`, `Durum` için `enum`, tarih alanı için `tür: tarih`, alternatif kimlik için `birindenBiri: [ ne, ad ]` aynı şema sözleşmesinde ilan edilir. |
 | `TIP-2.1` | Kural | `tip.sar` | `durum: [ *beklemede, geliştirmede, tamamlandı, bloklu ]` kümesinin varsayılanı bütün yüzlerde `beklemede` olarak görünür. |
 | `TIP-2.2` | Kural | `tip.sar` | Şema `durum` beklerken `durrum: tamamlandı` yazmak yanlış; alan düğümde görünse bile kanonik anlam taşımaz. |
@@ -461,7 +462,7 @@ Emekli kararı bulunduğu hâlde uyumluluk için sabit veya sınıflama-türevli
 
 | Bulgu | Ölçüm | Hüküm |
 |---|---:|---|
-| Kanon sayımı kaydından ayrışma | 164 / 164 | YOK |
+| Kanon sayımı kaydından ayrışma | 165 / 165 | YOK |
 | Tanı kümesi sayımı kaydından ayrışma | 208 / 208 | YOK |
 | Planın 69 yeni tanı damgası ile canlı sicil | 69 taban + 29 sonradan doğan kimlik = 98 | ÇÖZÜLDÜ · güncel sayı 98 |
 | Yeni tanının resmi maddesi eksik | 0 | YOK |
@@ -477,7 +478,7 @@ Kanon dosyalarının hiçbir baytı bu üretimde değiştirilmez. Kaynak mühür
 |<--
 
 Veri( kod: VR-GOC-KANON-TUTARLILIK-MUHRU,
-      ne: "Resmi yasa/kanon sekizlisinin 164/164 maddesi, 38 Karar ve 126 Kural rolüyle ölçüldü; sekiz kaynak SHA-256 değeri ve demet mührü bu türevde kayıtlıdır." )
+      ne: "Resmi yasa/kanon sekizlisinin 165/165 maddesi, 38 Karar ve 127 Kural rolüyle ölçüldü; sekiz kaynak SHA-256 değeri ve demet mührü bu türevde kayıtlıdır." )
 
 Veri( kod: VR-GOC-TANI-MADDE-HARITASI,
       ne: "Planın 69 yeni tanı tabanı YUZ-3.3 tanısıyla, iki gözlemle, ORK-8 mevsim vadesi ile mühür dürüstlüğüyle, MIM-1.7 AltKatman tekilliğiyle, MIM-3.4 dosya mühürlerinin üç tanısıyla, MIM-1.2 projesiz Faz gözlemiyle, MIM-3.2 Kitaplık kademesiyle, Faz sırası ile Blok yapısının altı tanısıyla, Faz dosyası düzeninin dört gözlemiyle, DIL-2.2 girinti gözlemiyle ve DIL-1.8 düğüm kodu standardının iki uyarısıyla 98 canlı yeni kimliğe ulaşır; önceki 101 sabit kimlik, 9 sınıflama-türevli kimlik, 16 uygulanmış emekli kimlik ve 37 açık emeklilik borcu ayrı kümeler olarak ölçülür." )

@@ -28,8 +28,8 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 
 | Kaynak | SHA-256 |
 |---|---|
-| `yasa/kanon demeti (A03 formülü)` | `5548ccf51251b792a0084a3161a2a12bda7bd0971865c39326baa1dfdb9d94f9` |
-| `oz/siniflama/kayit.json` | `db05176da1dd12f7b4e6e90ca73393c02a6d358eb1dd529d86531112b894557e` |
+| `yasa/kanon demeti (A03 formülü)` | `530ecc4e52d6e525760a3c3a4de3603117e78bbf29f345d52c29be6ad973371a` |
+| `oz/siniflama/kayit.json` | `dc7640eae4dc13cef2cd73e7cea849f60cfe1f7cefb92bef0c8f2d4bce979c30` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
 | `urun/cekirdek/src/mcp-metinleri.ts` | `23933f0b5440b824a9cb070a66b581fc09d0926c6e5d9fd9540ebba1613dc1a6` |
@@ -859,6 +859,27 @@ biçimde yeniden yazıldı: tip, alan ve sabit değer adları dosyanın yazımı
 tırnak içindeki metin her dilde, iki dilde de yazılabilir. Türkçe yüz bayt bayt
 aynıdır; yalnız `urun/cekirdek/src/dil-baglami.ts` mührü ilerlemiş ve yukarıdaki
 tablodaki satır canlı değerle tazelenmiştir.
+
+## Zemin katı (IKD-BIN-A01 · 2026-12-30)
+
+Founder'ın 2026-12-30 tarihli kararıyla MIM-3.2 maddesinde kat tanımı genişlemiştir:
+kat sıfır ya da pozitif bir tam sayıdır ve sıfır zemin katıdır. Maddenin hüküm,
+gerekçe ve zorlama cümleleri ile Kitaplık şemasındaki kat alanının açıklaması bu
+hükme uydurulmuştur. Madde sayısı, tanı kimlikleri ve düzeyleri değişmemiştir.
+Kaynak mühürlerinden kanon demeti ile `oz/siniflama/kayit.json` ilerlemiş ve
+tablodaki iki satır canlı değerle tazelenmiştir; makine envanteri, kanon
+tutarlılık kaydı ve on dört öğretim kartının künyesi aynı koşuda yeniden üretilmiştir.
+
+## Hüküm tipi (IKD-BIN-A02 · 2026-12-30)
+
+Founder'ın 2026-12-30 tarihli kararıyla nitelik ailesine Hüküm tipi eklenmiş ve
+TIP-1.18 maddesi doğmuştur; TIP-1.11 maddesinin tip sayımı aynı hükme uydurulmuştur.
+Kanon 164 maddeden 165 maddeye, Kural kümesi 126'dan 127'ye, tip sayısı 102'den
+103'e çıkmıştır; Karar sayısı ve tanı kimlikleri değişmemiştir, çünkü madde yeni
+bir tanı ilan etmez. Kaynak mühürlerinden kanon demeti ile
+`oz/siniflama/kayit.json` ilerlemiş ve tablodaki iki satır canlı değerle
+tazelenmiştir; makine envanteri, kanon tutarlılık kaydı, belge yüzleri ve öğretim
+kartları aynı koşuda yeniden üretilmiştir.
 |<--
 
 Sınama( kod: SNM-TUREV-YUZ-01,

@@ -3291,9 +3291,18 @@ export const SINYAL_METINLERI = {
 // ── 🏢 PNL-A31: ÇALIŞMA ALANININ KATLARI VE LOGOSU ──────────────────────────
 /** Bina görünümünün metinleri: yol haritasının kat bantları ve Tren şemasının bantları. */
 export const BINA_METINLERI = {
-  /** Kat bandının adı; birinci kat yönetim katı, üst katlar ofislerdir (bina modeli · Founder şeması 2026-11-04). */
+  /**
+   * Kat bandının adı; birinci kat yönetim katı, üst katlar ofislerdir (bina modeli · Founder şeması 2026-11-04).
+   * Kat sıfır zemin katıdır ve ofislerin dayandığı ortak omurgayı taşır (Founder kararı 2026-12-30 · IKD-BIN-E01).
+   * The name of a floor band; floor zero is the ground floor and holds the backbone every office stands on.
+   */
   katAdi(kat: number): string {
+    if (kat === 0) return yuzeyMetni("Zemin · Ortak Omurga", "Ground · Shared Backbone");
     return kat === 1 ? yuzeyMetni("1. Kat · Yönetim", "Floor 1 · Management") : yuzeyMetni(`${kat}. Kat · Ofisler`, `Floor ${kat} · Offices`);
+  },
+  /** Zemin katındaki kitaplığın ipucu. / The tip of a library on the ground floor. */
+  zeminIpucu(ad: string, dizin: string): string {
+    return yuzeyMetni(`${ad}\nZemin katı: ofislerin dayandığı ortak omurga\n${dizin}`, `${ad}\nGround floor: the backbone every office stands on\n${dizin}`);
   },
   katIpucu(ad: string): string {
     return yuzeyMetni(`${ad}\nBu kat, kat alanı taşıyan kitaplıklardan okunur.`, `${ad}\nThis floor is read from the libraries that carry a floor field.`);
@@ -3334,8 +3343,36 @@ export const BINA_METINLERI = {
     return [String(toplam), ...durumlar.map(([d, n]) => `${n} ${stateName(d)}`)].join(" · ");
   },
   get yasaIpucu(): string {
-    return yuzeyMetni("Yönetim katı proje çağırmaz; yalnız yasası görünür: anayasa, yönetmelikler, kararlar ve arayüz dili. Tıklayınca anayasa açılır.",
-      "The management floor holds no projects; only its laws are shown: constitution, regulations, decisions and interface language. Select to open the constitution.");
+    return yuzeyMetni("Yönetim katı üç kuvvetiyle görünür: yasama, yürütme ve yargı. Tıklayınca anayasa açılır.",
+      "The management floor is shown with its three powers: legislature, executive and judiciary. Select to open the constitution.");
+  },
+  // Yönetim katının üç kuvveti (Founder kararı 2026-12-30 · IKD-BIN-E02).
+  get kuvvetYasama(): string { return yuzeyMetni("Yasama", "Legislature"); },
+  get kuvvetYurutme(): string { return yuzeyMetni("Yürütme", "Executive"); },
+  get kuvvetYargi(): string { return yuzeyMetni("Yargı", "Judiciary"); },
+  kuvvetIpucu(ad: string): string {
+    return yuzeyMetni(`${ad}\nBu başlık düğüm tiplerinden türer.`, `${ad}\nThis heading is built from the types of the nodes.`);
+  },
+  /** Yürütme başlığının açıklaması: plan sayacı, durum kaydı ve kart sayıları; sıfır olan söylenmez. */
+  yurutmeAciklamasi(sayac: string, durum: number, kart: number): string {
+    const c = (n: number, t: string, e: string): string => (n ? yuzeyMetni(`${n} ${t}`, `${n} ${e}${n === 1 ? "" : "s"}`) : "");
+    return [sayac, c(durum, "durum kaydı", "status record"), c(kart, "kart", "card")].filter(Boolean).join(" · ");
+  },
+  get yurutmeDurumlar(): string { return yuzeyMetni("Durum Kayıtları", "Status Records"); },
+  get yurutmeKartlar(): string { return yuzeyMetni("Kartlar", "Cards"); },
+  get yurutmeGorevler(): string { return yuzeyMetni("Görev Emirleri", "Task Orders"); },
+  get yurutmeBicimler(): string { return yuzeyMetni("Biçimler", "Templates"); },
+  /** Yargı başlığının açıklaması: hüküm ve bulgu sayıları; sıfır olan söylenmez. */
+  yargiAciklamasi(hukum: number, bulgu: number): string {
+    const c = (n: number, t: string, e: string): string => (n ? yuzeyMetni(`${n} ${t}`, `${n} ${e}${n === 1 ? "" : "s"}`) : "");
+    return [c(hukum, "hüküm", "verdict"), c(bulgu, "bulgu", "finding")].filter(Boolean).join(" · ") || yuzeyMetni("yalnız kart", "card only");
+  },
+  get yargiHukumler(): string { return yuzeyMetni("Hükümler", "Verdicts"); },
+  get yargiBulgular(): string { return yuzeyMetni("Güvenlik Bulguları", "Security Findings"); },
+  get yargiDenetci(): string { return yuzeyMetni("Denetçi", "Auditor"); },
+  /** Sözcükleri çağıranın verdiği dağılım (`3 · 2 kabul · 1 ret`). / A spread whose words the caller supplies. */
+  kararDagilimiSozcuklu(toplam: number, dagilim: ReadonlyArray<readonly [string, number]>): string {
+    return [String(toplam), ...dagilim.map(([d, n]) => `${n} ${d}`)].join(" · ");
   },
   yasaGrubuIpucu(ad: string): string {
     return yuzeyMetni(`${ad}\nBu grup düğüm tiplerinden türer.`, `${ad}\nThis group is built from the types of the nodes.`);

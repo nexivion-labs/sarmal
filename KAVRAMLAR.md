@@ -12,7 +12,7 @@ Bu giriş elle korunur; aşağıdaki gezinme indeksi canlı kaynaklardan üretil
 
 | Aranan kavram | Tek kaynak | Okuma yüzü |
 |---|---|---|
-| Kanonik hüküm | `yasa/kanon/` içindeki sekiz dosya | `164` madde; metin burada yinelenmez |
+| Kanonik hüküm | `yasa/kanon/` içindeki sekiz dosya | `165` madde; metin burada yinelenmez |
 | Tip, alan, enum ve sarma | `oz/siniflama/kayit.json` | [tam Reference tablosu](oz/siniflama/kayit.md) |
 | Tanı kimliği ve düzeyi | `urun/cekirdek/src/tani-sicili.ts` | 50 hata · 27 uyarı · 21 bilgi |
 | Araç metni | `urun/cekirdek/src/mcp-metinleri.ts` | 18 iki dilli MCP aracı |

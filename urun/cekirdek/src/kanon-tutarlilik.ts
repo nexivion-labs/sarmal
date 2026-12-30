@@ -78,8 +78,11 @@ export interface OlculenKanonSayimi extends KanonSayimi {
   readonly tekil: number;
 }
 
+//   2026-12-30 (IKD-BIN-A02 · Founder kararı): TIP-1.18 Hüküm tipi maddesi Kural olarak doğdu ve Kural kümesi
+//   yüz yirmi altıdan yüz yirmi yediye, kanon yüz altmış dörtten yüz altmış beşe çıktı; Karar sayısı ve tanı
+//   kümeleri değişmedi, çünkü madde yeni bir tanı ilan etmez.
 /** TEK KAYIT. Kanon meşru biçimde büyüdüğünde ya da küçüldüğünde yalnız burası değişir. */
-export const KANON_SAYIMI: KanonSayimi = { dosya: 8, karar: 38, kural: 126 };
+export const KANON_SAYIMI: KanonSayimi = { dosya: 8, karar: 38, kural: 127 };
 
 /** Kaydın depo köküne göre yeri; bulgu ve belge metinleri bu adresi verir. */
 export const KANON_SAYIMI_KAYDI = "urun/cekirdek/src/kanon-tutarlilik.ts";

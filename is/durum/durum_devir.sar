@@ -17,8 +17,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-30", oturum: 128,
-            neredeyiz: FOUNDERIN-DORT-BINA-KARARI-BLK-IKD-BINA-OLARAK-PLANA-YAZILDI-UYGULAMA-SIRADA,
-            sıradaki: IKD-BIN-A01-ZEMIN-KATININ-YASAYA-YAZILMASI,
+            neredeyiz: BLK-IKD-BINA-ZEMIN-UC-KUVVET-VE-HUKUM-TIPI-YAZILDI-0.9.211-PAKETI-OGRETIM-DOGUS-VE-YAZMA-KAPISI-SIRADA,
+            sıradaki: IKD-BIN-A06-KITAPLIK-ICINDEKI-KITAPLIK-KALIBININ-OGRETILMESI,
             kilitler: [ STR-3-ACIK-ARAC-GIZLI-URUN, STR-3.1-SIFIR-BAGIMLILIK, STR-3.2-MODEL-BAGIMSIZLIK, MIM-1-DORT-EKSEN, MIM-1.1-CALISMA-ALANI-PROJE-KOKLERI, MIM-3-YAPI-ONCE, DIL-1-TEK-KAYNAK-TURKCE, DIL-1.5-ANLATIM-BUTUNLUGU, ORK-3.4-ONCELIK-KADEMELERI, ORK-6.1-URETICI-DENETCI-AYRILIGI, ORK-8-MEVSIM-RITUELI, YUZ-1.2-ELLE-IKIZ-YASAK, YUZ-7-YUZEY-GUNCELLIGI, YAS-4.1-TAM-YESIL, TEK-YETKILI-YASA-KANON-RAFI, TEK-DURUM-KAYNAGI-BU-DOSYA, TARIH-TAHRIF-EDILMEZ, HERSEY-SAR, MCP-ONCE, OLCULEMEYEN-KANIT-KANIT-SAYILMAZ, KANON-MADDESI-FOUNDER-KAPISIDIR, HER-PAKETLEME-SURUMU-ILERLETIR, DENETLE-CIKTISI-KIRPILMAZ, ASGARI-DOKUNUSLA-DUZENLE ],
             açıkİşler: [ IKD-DIL-A09-VE-IKD-EDT-A07-BAGIMSIZ-YENIDEN-DENETIM-VE-FOUNDER-KABULU-BEKLIYOR,
                          DURUM-KAYDI-SISTI-BITMIS-ISLER-CIKARILACAK-FOUNDER-SOZU-2026-12-29,
@@ -97,6 +97,14 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-30", oturum: 128,
         içindeki kitaplıkta tip aynı kalır, kalıp gösterilir ve öğretilir. Founder ayrıca işin önce plana yazılmasını,
         sonra uygulanmasını söylemiştir. Kararlar BLK-IKD-BINA Blokunda on bir Adım olarak yazılmıştır; doğuşun bu binayı
         doğurması ve rol bazlı yazma kapısının tasarımı aynı Bloktadır. Çalışma alanı ad alanlı atıf bu Blokun dışındadır.
+        Zemin katı yazılmıştır (IKD-BIN-A01, A04 ve E01): MIM-3.2 kat sıfırı zemin katı olarak tanımlar, motor onu okur,
+        yol haritası ve Tren şeması kendi bandında çizer. Yasa Adımı geliştirmededir; öteki iki Adım, öncülü
+        kapanmadığı için planda beklemede durur ve uygulamaları yazılmıştır. Üçü de Founder'ın bakışını bekler.
+        Hüküm tipi ve üç kuvvet yazılmıştır (IKD-BIN-A02, A05 ve E02): nitelik ailesine Hüküm tipi ve TIP-1.18 maddesi
+        eklenmiş, kanon 165 maddeye ve tip sayısı 103'e çıkmıştır; yönetim katı yasama, yürütme ve yargı başlıklarıyla
+        okunur ve çizilir, aynı projenin planı yürütme başlığının altında görünür. Denetçinin kartı yetki kademesinden
+        tanınır. Bu sürüm 0.9.211 olarak paketlenir. KALAN: kalıbın öğretilmesi, saran kitaplığın simgesi, doğuşun bu
+        binayı doğurması ve yazma kapısının tasarımı.
 
         🧭 ÖNCEKİ OTURUM (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak
         paketlenmiştir. Founder sürümü 2026-12-28 gecesi kendi penceresinde denemiştir: dil değişimi, dosyaların

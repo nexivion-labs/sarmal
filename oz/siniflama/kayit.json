@@ -530,6 +530,14 @@
       "ne": "test kapsaması / mutation"
     },
     {
+      "ad": "Hüküm",
+      "aile": "nitelik",
+      "ne": "bağımsız denetçinin bir teslim hakkındaki hükmü — incelenen iş, sonuç (kabul · ret · şartlı kabul) ve gerekçe; eklenir, yeniden yazılmaz",
+      "koken": [
+        "TIP-1.18"
+      ]
+    },
+    {
       "ad": "Sınıflama",
       "aile": "oz",
       "ne": "bu tip sistemi"
@@ -956,7 +964,8 @@
       "Yasa",
       "Zamanlayıcı",
       "Önbellek",
-      "Profil"
+      "Profil",
+      "Hüküm"
     ],
     "Kitaplık": [
       "Kitaplık",
@@ -1950,7 +1959,7 @@
         "ne"
       ],
       "opsiyonel": [
-        "kat (binanın katı: pozitif tam sayı; birinci kat yönetim katıdır, katlı bir Kitaplığın içindeki Kitaplık atasının katını taşır ve kendi katını ilan edemez, katsız Kitaplık bina dışında kalır)"
+        "kat (binanın katı: sıfır ya da pozitif tam sayı; sıfır zemin katıdır ve ofislerin dayandığı ortak omurgayı taşır, birinci kat yönetim katıdır, katlı bir Kitaplığın içindeki Kitaplık atasının katını taşır ve kendi katını ilan edemez, katsız Kitaplık bina dışında kalır)"
       ],
       "tür": {
         "kat": "sayı"
@@ -2681,6 +2690,34 @@
         "ne"
       ]
     },
+    "Hüküm": {
+      "zorunlu": [
+        "kod",
+        "ne",
+        "sonuç",
+        "gerekçe"
+      ],
+      "enum": {
+        "sonuç": [
+          "kabul",
+          "ret",
+          "şartlı-kabul"
+        ]
+      },
+      "opsiyonel": [
+        "tarih",
+        "referans",
+        "görünürlük"
+      ],
+      "tür": {
+        "tarih": "tarih"
+      },
+      "kural": "Hüküm, bağımsız denetçinin bir teslim hakkındaki yargısıdır ve bir yapraktır: bir Rafın içinde yaşar, çocuk taşımaz. İncelenen iş `referans:` kenarıyla gösterilir; sonuç kabul, ret ya da şartlı kabul değerlerinden biridir ve GEREKÇESİZ HÜKÜM GEÇERSİZDİR. HÜKÜM EKLENİR, YENİDEN YAZILMAZ: değişen görüş eski hükmün metni düzeltilerek değil yeni bir Hüküm düğümüyle kaydedilir. Hükmü işi üreten değil denetçi yazar (ORK-6.1). Motor bugün yalnız şemayı ölçer; bir hükmün sonradan değiştirilip değiştirilmediğini ölçmez.",
+      "koken": [
+        "TIP-1.18",
+        "ORK-6.1"
+      ]
+    },
     "Kapsama": {
       "zorunlu": [
         "kod",
@@ -3129,7 +3166,8 @@
     "GenelKural": "Canlı kullanım 2026-07-18 tarihinde kazanılmıştı; genel kural gövdesinin 2026-07-31 tarihinde arşive inmesiyle kayboldu. Tip motor vatandaşıdır ve kanon yürürlüktedir, kullanıcısı ise arşivdedir.",
     "Yasa": "Canlı kanon, kanon rafında madde tipinde yaşar ve Yasa düğümü olarak beyan edilmez; üç kovadan hiçbiri bu duruma dürüstçe oturmadığı için gerekçe düz yazıyla beyan edilmektedir.",
     "Fikir": "Founder hükmü 2026-08-28: deponun üç fikri kapalı tarafa indirildi ve açık depoda canlı Fikir düğümü kalmadı. Tip ürün için gerçektir ve kullanıcı bahçelerinde yaşar; muafiyet bu deponun kendi bahçesiyle sınırlıdır. Hüküm yalnız o üç fikri bağladığı için açık depoya yeni bir fikir yazıldığı gün bu satır düşer.",
-    "Profil": "Profil, işletme, kurum ve müşteri projelerinin kimlik kartıdır; Sarmal'ın kendi deposu bir işletmeyi temsil etmediği için açık depoda canlı Profil düğümü bulunmaz ve tip kullanıcı bahçelerinde yaşar."
+    "Profil": "Profil, işletme, kurum ve müşteri projelerinin kimlik kartıdır; Sarmal'ın kendi deposu bir işletmeyi temsil etmediği için açık depoda canlı Profil düğümü bulunmaz ve tip kullanıcı bahçelerinde yaşar.",
+    "Hüküm": "Hüküm, bağımsız denetçinin kullanıcı bahçesinde yazdığı kayıttır; Sarmal'ın kendi deposunda teslimin hükmü koşum sicilinde ve Adımın koşu alanında yaşadığı için açık depoda canlı Hüküm düğümü bulunmaz."
   },
   "emojiYazimi": {
     "not": "EMOJİ TAKMA ADLARI (Founder onaylı kanon, 2026-07-17): her emoji, karşılık geldiği Türkçe yazımın EŞDEĞER takma adıdır. Belirteçleyici tek yönlü normalleştirir, yani emojiyi kanonik ada çevirir; böylece iki yazım yüzü de aynı grafı üretir. Tek anlam kuralı gereği bir emoji tek bir kavrama bağlıdır. Çekirdekteki eşi src/emoji-yazim.ts dosyasıdır ve eşitliği nöbet testiyle korunur.",

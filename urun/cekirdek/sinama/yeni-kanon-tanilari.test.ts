@@ -1240,7 +1240,7 @@ test("proje: çalışma alanının katları ve logosu MIM-3.2 uyarılarını do�
   const programlar = harita({
     "w/w_anadizin.sar": `ÇalışmaAlanı( kod: CAL-W, ad: "Örnek Atölye", logo: "oz/logo.svg" ) {\n`
       + `  Kitaplık( kod: KTP-YON, yol: "yon/", ne: "yönetim", kat: 1 ) { Kitaplık( kod: KTP-IC, yol: "ic/", ne: "iç", kat: 2 ) }\n`
-      + `  Kitaplık( kod: KTP-SIFIR, yol: "sifir/", ne: "sıfır", kat: 0 )\n}\n`,
+      + `  Kitaplık( kod: KTP-SIFIR, yol: "sifir/", ne: "sıfırın altı", kat: "-1" )\n}\n`,
     "v/v_anadizin.sar": `ÇalışmaAlanı( kod: CAL-V, logo: "../disari.svg" )\n`,
   });
   const t = binaTanilari(programlar, "/bina", new Set(), (y) => (y === "/bina/w/oz/logo.svg" ? "<svg><script>x()</script></svg>" : undefined), (y) => y);

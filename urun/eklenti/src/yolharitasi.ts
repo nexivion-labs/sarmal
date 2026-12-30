@@ -51,8 +51,8 @@ import {
   IZ_METINLERI, YOL_METINLERI, YUZEY_BOS_DURUM, BINA_METINLERI,
 } from "./yuzey-metinleri.ts";
 import {
-  binaOku, logoCoz, projeKitapliklari, projeProfili, yasaKuralSayisi, yasaOku, yolDuzle,
-  type Bina, type BinaKitapligi, type BinaProfili, type Yasa, type YasaDugumu,
+  binaOku, logoCoz, projeKitapliklari, projeProfili, yasaKuralSayisi, ucKuvvetOku, yolDuzle, ZEMIN_KATI,
+  type Bina, type BinaKitapligi, type BinaProfili, type UcKuvvet, type Yasa, type YasaDugumu,
 } from "../../cekirdek/src/bina.ts";   // PNL-A31: binanın katları ve yönetim katının yasası motorun kendi okumasından
 import { panelLanguage, statusWord, typeWord, valueWord } from "./panel-words.ts";   // Sarmal sözcükleri okuyanın dilinde / Sarmal's words in the reader's language
 import { canonicalOf, wordFor } from "../../cekirdek/src/vocabulary.ts";
@@ -160,6 +160,8 @@ interface KatOge {
  */
 interface YasaGorunumu {
   yasa: Yasa;
+  /** Projenin üç kuvveti; yasama bölümü `yasa` ile aynı okumadır (IKD-BIN-E02). / The three powers of the project. */
+  kuvvet: UcKuvvet;
   /** Kat başlığına (ya da projenin yasa başlığına) tıklanınca açılan Anayasa düğümü. */
   hedef?: { dosya: string; satir: number };
   /** Yönetmelik satırı sayısı (Mekanizma, Politika ve Mevzuat). */
@@ -783,8 +785,13 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
           ? { tur: "kat", bicim: "kat", anahtar: `bina:${cati.kokDizin}:kat:${d.kat}`, ad: BINA_METINLERI.katAdi(d.kat),
               aciklama: "", ipucu: BINA_METINLERI.katIpucu(BINA_METINLERI.katAdi(d.kat)), cocuklar: [], ust }
           : d.tur === "ofis"
-            ? { tur: "kat", bicim: "ofis", anahtar: `bina:${d.kitaplik.dizin}`, ad: d.kitaplik.ad, ikon: BINA_SIMGESI.ofis,
-                aciklama: YOL_METINLERI.kumeAciklama(d.birim), ipucu: BINA_METINLERI.ofisIpucu(d.kitaplik.ad, d.kitaplik.dizin), cocuklar: [], ust }
+            ? { tur: "kat", bicim: "ofis", anahtar: `bina:${d.kitaplik.dizin}`, ad: d.kitaplik.ad,
+                // Zemin katının kitaplığı ofis değildir: kendi simgesini ve ipucunu taşır (IKD-BIN-E01).
+                // A library on the ground floor is not an office: it carries its own icon and tip.
+                ikon: d.kitaplik.kendiKati === ZEMIN_KATI ? BINA_SIMGESI.zemin : BINA_SIMGESI.ofis,
+                aciklama: YOL_METINLERI.kumeAciklama(d.birim),
+                ipucu: d.kitaplik.kendiKati === ZEMIN_KATI ? BINA_METINLERI.zeminIpucu(d.kitaplik.ad, d.kitaplik.dizin) : BINA_METINLERI.ofisIpucu(d.kitaplik.ad, d.kitaplik.dizin),
+                cocuklar: [], ust }
             : d.tur === "grup"
               ? { tur: "kat", bicim: "grup", anahtar: `bina:${d.kitaplik.dizin}`, ad: d.kitaplik.ad,
                   ...(d.disari ? { ikon: BINA_SIMGESI.disari } : {}),
@@ -834,7 +841,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     const ilk = gorunumler.find((g) => g.hedef)?.hedef;
     if (ilk) { bant.hedef = ilk; bant.ipucu = `${bant.ipucu}\n${M.yasaIpucu}`; }
     if (projeler.length === 1) {
-      bant.cocuklar = this.yasaGruplari(projeler[0]!, gorunumler[0]!, bant);
+      bant.cocuklar = this.kuvvetBasliklari(projeler[0]!, gorunumler[0]!, bant);
     } else {
       bant.cocuklar = projeler.map((v, i) => {
         const g = gorunumler[i]!;
@@ -843,7 +850,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
           aciklama: M.yasaAciklamasi(g.yasa.kuralSayisi, g.yonetmelik, g.yasa.karar.length), ipucu: `${ad}\n${M.yasaIpucu}`,
           cocuklar: [], ust: bant, ...(g.hedef ? { hedef: g.hedef } : {}) };
         this.binaUst.set(bas, bant);
-        bas.cocuklar = this.yasaGruplari(v, g, bas);
+        bas.cocuklar = this.kuvvetBasliklari(v, g, bas);
         return bas;
       });
     }
@@ -861,10 +868,73 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
       if (kapsamIcinde(yol, v.kokDizin) && enDerinVarlik(this.varliklar, yol) === v) dosyalar.push([yol, p]);
     }
     const ana = v.anaSar ? programlar.get(v.anaSar) : undefined;
-    const yasa = yasaOku(dosyalar, ana ? projeKitapliklari(ana, v.anaSar!) : []);
+    const kuvvet = ucKuvvetOku(dosyalar, ana ? projeKitapliklari(ana, v.anaSar!) : []);
+    const yasa = kuvvet.yasama;
     const ilk = yasa.anayasa.find((d) => d.tip === "Anayasa") ?? yasa.anayasa[0];
-    return { yasa, yonetmelik: yasa.yonetmelik.filter((d) => d.tip !== "Kural").length,
+    return { yasa, kuvvet, yonetmelik: yasa.yonetmelik.filter((d) => d.tip !== "Kural").length,
       ...(ilk ? { hedef: { dosya: ilk.dosya, satir: ilk.satir } } : {}) };
+  }
+
+  /**
+   * 🏛️ IKD-BIN-E02 (Founder kararı 2026-12-30): yönetim katı projesinin üç başlığı. Yasama bugünkü dört yasa
+   * grubunu, yürütme projenin plan ağacını, durum kayıtlarını, kartlarını, görev emirlerini ve biçimlerini,
+   * yargı hükümleri, güvenlik bulgularını ve denetçinin kartını taşır. Üçü de çekirdeğin tiplerden türeyen
+   * okumasından gelir (`ucKuvvetOku`); boş başlık yerini korur ve boş olduğunu söyler. Plan ağacı ofis
+   * projelerindeki plan ögelerinin kendisidir: kutucuk, sayaç ve tanıma gitme davranışı aynıdır.
+   * The three headings of a management project: legislature, executive and judiciary. An empty heading keeps its place.
+   */
+  private kuvvetBasliklari(v: Varlik, g: YasaGorunumu, ust: PanelOge): KatOge[] {
+    const M = BINA_METINLERI;
+    const { yurutme, yargi } = g.kuvvet;
+    const baslik = (anahtar: string, ad: string, ikon: string, aciklama: string, ek: Partial<KatOge> = {}): KatOge => {
+      const k: KatOge = { tur: "kat", bicim: "yasa", anahtar: `kuvvet:${v.kokDizin}:${anahtar}`, ad, ikon, aciklama,
+        ipucu: M.kuvvetIpucu(ad), cocuklar: [], ust, ...ek };
+      this.binaUst.set(k, ust);
+      return k;
+    };
+    const satir = (d: YasaDugumu, ustSatir: PanelOge, aciklama = ""): KatOge => {
+      const o: KatOge = { tur: "kat", bicim: "yasa", anahtar: `kuvvet:${d.dosya}:${d.satir}:${d.kod}`, ad: d.ad, aciklama,
+        ipucu: M.yasaSatiriIpucu(typeWord(d.tip), d.kod), cocuklar: [], ust: ustSatir, hedef: { dosya: d.dosya, satir: d.satir }, kapali: true };
+      this.binaUst.set(o, ustSatir);
+      return o;
+    };
+    const grup = (ustBaslik: KatOge, anahtar: string, ad: string, ikon: string, uyeler: readonly YasaDugumu[], aciklama: string, satirAciklamasi: (d: YasaDugumu) => string = () => ""): KatOge[] => {
+      if (!uyeler.length) return [];
+      const k: KatOge = { tur: "kat", bicim: "yasa", anahtar: `kuvvet:${v.kokDizin}:${anahtar}`, ad, ikon, aciklama,
+        ipucu: M.yasaGrubuIpucu(ad), cocuklar: [], ust: ustBaslik, kapali: true,
+        ...(uyeler.every((d) => d.dosya === uyeler[0]!.dosya) ? { hedef: { dosya: uyeler[0]!.dosya, satir: uyeler[0]!.satir } } : {}) };
+      k.cocuklar = uyeler.map((d) => satir(d, k, satirAciklamasi(d)));
+      this.binaUst.set(k, ustBaslik);
+      return [k];
+    };
+    // ── Yasama: bugünkü dört grup, içeriği değişmeden.
+    const yasama = baslik("yasama", M.kuvvetYasama, BINA_SIMGESI.yonetim,
+      M.yasaAciklamasi(g.yasa.kuralSayisi, g.yonetmelik, g.yasa.karar.length), g.hedef ? { hedef: g.hedef } : {});
+    yasama.cocuklar = this.yasaGruplari(v, g, yasama);
+    // ── Yürütme: plan ağacı önce, kayıtlar sonra.
+    const sayac = v.cocuklar.length ? `[${v.tamam}/${v.toplam}]` : "";
+    const yurutmeBos = !v.cocuklar.length && !yurutme.durumlar.length && !yurutme.kartlar.length && !yurutme.gorevler.length && !yurutme.bicimler.length;
+    const yurutmeBasligi = baslik("yurutme", M.kuvvetYurutme, BINA_SIMGESI.yurutme,
+      yurutmeBos ? M.yasaBos : M.yurutmeAciklamasi(sayac, yurutme.durumlar.length, yurutme.kartlar.length));
+    yurutmeBasligi.cocuklar = [
+      ...v.cocuklar,
+      ...grup(yurutmeBasligi, "durumlar", M.yurutmeDurumlar, BINA_SIMGESI.yonetmelik, yurutme.durumlar, String(yurutme.durumlar.length)),
+      ...grup(yurutmeBasligi, "kartlar", M.yurutmeKartlar, BINA_SIMGESI.musteri, yurutme.kartlar, String(yurutme.kartlar.length)),
+      ...grup(yurutmeBasligi, "gorevler", M.yurutmeGorevler, BINA_SIMGESI.yurutme, yurutme.gorevler, String(yurutme.gorevler.length)),
+      ...grup(yurutmeBasligi, "bicimler", M.yurutmeBicimler, BINA_SIMGESI.klasor, yurutme.bicimler, String(yurutme.bicimler.length)),
+    ];
+    // ── Yargı: hükümler, güvenlik bulguları ve denetçinin kartı.
+    const yargiBos = !yargi.hukumler.length && !yargi.bulgular.length && !yargi.kartlar.length;
+    const yargiBasligi = baslik("yargi", M.kuvvetYargi, BINA_SIMGESI.yargi,
+      yargiBos ? M.yasaBos : M.yargiAciklamasi(yargi.hukumler.length, yargi.bulgular.length));
+    yargiBasligi.cocuklar = [
+      ...grup(yargiBasligi, "hukumler", M.yargiHukumler, BINA_SIMGESI.karar, yargi.hukumler,
+        M.kararDagilimiSozcuklu(yargi.hukumler.length, yargi.sonuclar.map(([s, n]) => [valueWord("sonuç", s, "Hüküm"), n] as const)),
+        (d) => [d.sonuc ? valueWord("sonuç", d.sonuc, "Hüküm") : "", d.klasor ?? ""].filter(Boolean).join(" · ")),
+      ...grup(yargiBasligi, "bulgular", M.yargiBulgular, BINA_SIMGESI.yargi, yargi.bulgular, String(yargi.bulgular.length)),
+      ...grup(yargiBasligi, "denetci", M.yargiDenetci, BINA_SIMGESI.musteri, yargi.kartlar, String(yargi.kartlar.length)),
+    ];
+    return [yasama, yurutmeBasligi, yargiBasligi];
   }
 
   /** 🏢 PNL-A31: yasa okumasının dört grubu (Anayasa, Yönetmelikler, Kararlar, Arayüz Dili); boş grup yerini korur. */

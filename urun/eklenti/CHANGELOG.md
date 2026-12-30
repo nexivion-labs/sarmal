@@ -2,6 +2,12 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.211 (2026-12-30): ground floor and three powers
+
+- **A building has a ground floor.** A library with `floor: 0` stands in the band "Ground · Shared Backbone", before the management floor. It is the place of what every office stands on, such as a shared account or a shared engine.
+- **The management floor shows three powers.** Legislature holds the four law groups as before. Executive shows the plan of the management project, its status records and its cards. Judiciary shows verdicts, security findings and the card of the auditor.
+- **Verdicts have a type of their own.** `Verdict` holds the result (`accepted`, `rejected` or `conditional`) and the reason of an independent review. It lives inside a shelf, and it no longer mixes with the decisions of the law.
+
 ## 0.9.210 (2026-12-30): the company building
 
 - **An English building looks like a Turkish one.** The workspace's own `core/` library no longer appears in the row "Outside the building", and a library without a name is shown with a short name instead of its whole description.

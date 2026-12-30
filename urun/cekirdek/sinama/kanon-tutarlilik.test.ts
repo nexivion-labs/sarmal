@@ -42,11 +42,11 @@ process.env["SARMAL_DIL"] = "tr";
 const KOK = fileURLToPath(new URL("../../..", import.meta.url));
 const KANON_SHA = [
   "dil.sar:d304dafb4b8ff607e02123c5a686c95abcc387d28e54a5a86bd0be4d24f3e72b",   // IKD-DIL-A07: DIL-1.9 doğdu; DIL-1, DIL-1.1, DIL-1.2 ve DIL-1.6 iki dile uydu
-  "mim.sar:60f9a844ac3ba8524e51e8bd261d60424579f3d60eb8275ca862f521a5ef2e7f",   // IKD-DIL-A07: MIM-1.2 klasörün, MIM-3.4 etiketlerin İngilizce yazımını sayar (önce PNL-A31: MIM-3.2 kat ve logo)
+  "mim.sar:320047998cf011d51be91e6fa0b0c072f48b3a14eff4556b4e2e1871db345cf7",   // IKD-DIL-A07: MIM-1.2 klasörün, MIM-3.4 etiketlerin İngilizce yazımını sayar (önce PNL-A31: MIM-3.2 kat ve logo)
   "ogr.sar:ed91c13959ae35594b225b5fe066389fc20b10cbb43f888bb563c02e72cd0d67",
   "ork.sar:1040891c95d9001644cd39fe577821b59557ebd11f652df72da1da14ca8881d3",
   "str.sar:2146dd7647c0d06738de30e4e73ce0c38b0019ad9ca5aeb9b4e75e767635784e",
-  "tip.sar:9e50275c279b1253c6f16bdf7e0e3352e463170fab70ce851db03fc025a062e3",   // BKM-OLG-A13: TIP-1.3 Profil ile genişledi, TIP-1.17 doğdu
+  "tip.sar:e589897553a8f6289da7128016c877440605da89730c693b7eaa577717eadc0d",   // BKM-OLG-A13: TIP-1.3 Profil ile genişledi, TIP-1.17 doğdu
   "yas.sar:bd8f1b5466b4ce2a689c0caa232b461e28c2a42f810b0650f7bb472f5c4cfe55",   // PNL-A20: YAS-3.3 ile YAS-3.4 Sinyaller yüzünü anar (OZK-14)
   "yuz.sar:4cf6145848fe3407ef828ced35e3bf3fcfbe0a218d07941e1f30a1a885d8e96f",   // PNL-A20: YUZ-3.1 ile YUZ-3.3 Sinyaller ve Makinist yüzlerini yazar (OZK-14)
 ] as const;

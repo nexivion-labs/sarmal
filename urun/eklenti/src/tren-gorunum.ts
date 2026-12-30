@@ -33,7 +33,7 @@ import {
 import { BINA_METINLERI, PANEL_METINLERI, TREN_METINLERI } from "./yuzey-metinleri.ts";
 import { binaBasligiHtml, type BinaBasligi } from "./bina-gorunum.ts";   // PNL-A31: binanın tepesi
 import { fieldWord, panelLanguage, textLanguageAttribute, typeWord, valueWord } from "./panel-words.ts";
-import { katBul } from "../../cekirdek/src/bina.ts";
+import { katBul, YONETIM_KATI, ZEMIN_KATI } from "../../cekirdek/src/bina.ts";
 
 /** HTML metni ve nitelik değeri için kaçırma (panel-cekirdek.ts `kacir` ile aynı kural; döngüsel bağımlılık olmasın diye burada). */
 function kac(s: unknown): string {
@@ -387,7 +387,9 @@ export const IS_AKISI_YUVA_SAYISI = 3;
  */
 function bantliGovde(o: TrenOzeti, s: TrenSemasi, apex: string, depHtml: (d: SemaDepartmani, i: number) => string): string {
   const bina = o.bina!;
-  const yonetimKati = bina.katlar[0]!;
+  // Yönetim katı birinci kattır; zemin katı (kat sıfır) listenin başında dursa da yönetim katı sayılmaz (IKD-BIN-E01).
+  // The management floor is floor one; the ground floor stands first in the list but is never taken for it.
+  const yonetimKati = bina.katlar.includes(YONETIM_KATI) ? YONETIM_KATI : (bina.katlar.find((k) => k !== ZEMIN_KATI) ?? bina.katlar[0]!);
   const akisSet = new Set(s.isAkisi.map((g) => g.etmen.kod));
   // Departmanlar iş akışı ajanlarından arındırılır ve ilk ajanın katına göre bantlara dağılır.
   const sayG = (g: SemaGrubu): number => 1 + g.astlar.reduce((n, a) => n + sayG(a), 0);

@@ -221,10 +221,15 @@ test("①' ⑤ bina ağacı onaylı şemayla aynı kademe ve sırada: Kök › K
   assert.deepEqual(dokum(yol), [
     "[dosya:logo.svg] Örnek Atölye — 8 proje",
     "  [-] 1. Kat · Yönetim — 3 kural · 2 yönetmelik · 3 karar",
-    "    [book] Anayasa · Örnek Atölye Anayasası — 2 kural",
-    "    [notebook] Yönetmelikler — 2",
-    "    [verified] Kararlar — 3 · 2 kilitli · 1 bekliyor",
-    "    [symbol-color] Arayüz Dili",
+    // Yönetim katının üç kuvveti (Founder kararı 2026-12-30 · IKD-BIN-E02): yasama, yürütme, yargı.
+    "    [law] Yasama — 3 kural · 2 yönetmelik · 3 karar",
+    "      [book] Anayasa · Örnek Atölye Anayasası — 2 kural",
+    "      [notebook] Yönetmelikler — 2",
+    "      [verified] Kararlar — 3 · 2 kilitli · 1 bekliyor",
+    "      [symbol-color] Arayüz Dili",
+    "    [checklist] Yürütme — [0/1]",
+    "      [dosya:faz-bekliyor-acik.svg] Kuruluş — [0/1]",
+    `    [shield] Yargı — ${BINA_METINLERI.yasaBos}`,
     "  [-] 2. Kat · Ofisler",
     "    [briefcase] Atölye — 2 proje",
     "      [marka] Zeta — ray döşendi — vagon bekleniyor",
@@ -471,31 +476,46 @@ function yonetimKati(yol: InstanceType<typeof YolHaritasi>) {
   return tum.slice(i, son < 0 ? undefined : son);
 }
 
-test("⑥ yönetim katında proje satırı, roket, sayaç ya da plan satırı yoktur; yasa grupları tiplerden türer ve tanımına gider", () => {
+// Founder kararı 2026-12-30 (IKD-BIN-E02): yönetim katı üç kuvvetiyle görünür. 2026-11-04 şeması katta yalnız
+// yasayı gösteriyor ve aynı projenin planını gizliyordu; karar şudur: bir Faz ya da Blok varsa panelde görünür.
+test("⑥ yönetim katı üç başlıkla görünür: yasama dört yasa grubunu, yürütme projenin planını taşır; proje satırı ve roket yoktur", () => {
   const kat = yonetimKati(yolHaritasiDepolu(binaDosyalari()));
-  const Y = "/yonetim/kurallar/yasa";
+  const Y = "/yonetim/kurallar/yasa", P = "/yonetim/kurallar/is/plan.sar";
   assert.deepEqual(kat.map((x) => x.metin), [
     `  [-] 1. Kat · Yönetim — 3 kural · 2 yönetmelik · 3 karar {vscode.open ${Y}/anayasa.sar:1}`,
-    `    [book] Anayasa · Örnek Atölye Anayasası — 2 kural {vscode.open ${Y}/anayasa.sar:1}`,
-    `      [-] Birinci Ilke {vscode.open ${Y}/anayasa.sar:2}`,
-    `      [-] İkinci İlke {vscode.open ${Y}/anayasa.sar:3}`,
-    "    [notebook] Yönetmelikler — 2",
-    `      [-] Boş Yönetmelik — ${BINA_METINLERI.yasaBos} {vscode.open ${Y}/yonetmelik/bos.sar:1}`,
-    `      [-] Dolu Yönetmelik — 1 kural {vscode.open ${Y}/yonetmelik/dolu.sar:1}`,
-    `        [-] Ucuncu Ilke {vscode.open ${Y}/yonetmelik/dolu.sar:2}`,
-    `    [verified] Kararlar — 3 · 2 kilitli · 1 bekliyor {vscode.open ${Y}/kararlar.sar:1}`,
-    `      [-] Örnek ASCII Kararı {vscode.open ${Y}/kararlar.sar:1}`,
-    `      [-] Bekleyen Öneri {vscode.open ${Y}/kararlar.sar:2}`,
-    `      [-] Üçüncü Karar ve Ekleri {vscode.open ${Y}/kararlar.sar:3}`,
-    `    [symbol-color] Arayüz Dili {vscode.open ${Y}/tema.sar:1}`,
-    `      [-] Örnek Arayüz Dili {vscode.open ${Y}/tema.sar:1}`,
+    `    [law] Yasama — 3 kural · 2 yönetmelik · 3 karar {vscode.open ${Y}/anayasa.sar:1}`,
+    `      [book] Anayasa · Örnek Atölye Anayasası — 2 kural {vscode.open ${Y}/anayasa.sar:1}`,
+    `        [-] Birinci Ilke {vscode.open ${Y}/anayasa.sar:2}`,
+    `        [-] İkinci İlke {vscode.open ${Y}/anayasa.sar:3}`,
+    "      [notebook] Yönetmelikler — 2",
+    `        [-] Boş Yönetmelik — ${BINA_METINLERI.yasaBos} {vscode.open ${Y}/yonetmelik/bos.sar:1}`,
+    `        [-] Dolu Yönetmelik — 1 kural {vscode.open ${Y}/yonetmelik/dolu.sar:1}`,
+    `          [-] Ucuncu Ilke {vscode.open ${Y}/yonetmelik/dolu.sar:2}`,
+    `      [verified] Kararlar — 3 · 2 kilitli · 1 bekliyor {vscode.open ${Y}/kararlar.sar:1}`,
+    `        [-] Örnek ASCII Kararı {vscode.open ${Y}/kararlar.sar:1}`,
+    `        [-] Bekleyen Öneri {vscode.open ${Y}/kararlar.sar:2}`,
+    `        [-] Üçüncü Karar ve Ekleri {vscode.open ${Y}/kararlar.sar:3}`,
+    `      [symbol-color] Arayüz Dili {vscode.open ${Y}/tema.sar:1}`,
+    `        [-] Örnek Arayüz Dili {vscode.open ${Y}/tema.sar:1}`,
+    "    [checklist] Yürütme — [0/1]",
+    `      [dosya:faz-bekliyor-acik.svg] Kuruluş — [0/1] {vscode.open ${P}:1}`,
+    `        [dosya:blok-bekliyor-acik.svg] BLK-K — [0/1] {vscode.open ${P}:2}`,
+    `          [dosya:katman-bekliyor-acik.svg] KAT-K — [0/1] {vscode.open ${P}:3}`,
+    `            [-] ADM-K1 {vscode.open ${P}:4}`,
+    `    [shield] Yargı — ${BINA_METINLERI.yasaBos}`,
   ]);
-  // Kanıt: katın hiçbir satırı varlık değildir, hiçbiri roket ya da sayaç taşımaz, plan düğümü (Faz) girmez.
-  for (const x of kat) {
+  // Kanıt: katın hiçbir satırı varlık değildir ve hiçbiri roket taşımaz; plan satırları yalnız yürütme
+  // başlığının altındadır ve yasama ile yargı başlıklarına plan düğümü girmez.
+  const metinler = kat.map((x) => x.metin);
+  const yurutme = metinler.findIndex((m) => m.includes(`] ${BINA_METINLERI.kuvvetYurutme} `));
+  const yargi = metinler.findIndex((m) => m.includes(`] ${BINA_METINLERI.kuvvetYargi} `));
+  assert.ok(yurutme > 0 && yargi > yurutme);
+  kat.forEach((x, i) => {
     assert.notEqual((x.u.oge as { tur?: string }).tur, "varlık", `${x.metin} bir proje satırı`);
-    assert.notEqual((x.u.oge as { tur?: string }).tur, "oge", `${x.metin} bir plan satırı`);
-    assert.ok(!/\[rocket\]|\[law\]|\[\d+\/\d+\]|Kuruluş|İş Mekanizması/.test(x.metin), x.metin);
-  }
+    assert.ok(!/\[rocket\]|İş Mekanizması/.test(x.metin), x.metin);
+    const planSatiri = (x.u.oge as { tur?: string }).tur === "oge";
+    assert.equal(planSatiri, i > yurutme && i < yargi, `${x.metin}: plan satırı yalnız yürütme başlığının altında durur`);
+  });
   // Gruplar ve yasa satırları kapalı doğar; bant açıktır.
   const yol = yolHaritasiDepolu(binaDosyalari());
   const kapali = satirlariUret(yol as never, { acikMi: (_i: string, v: boolean) => v, ikonCoz: () => undefined, dekor: () => undefined,
@@ -504,7 +524,7 @@ test("⑥ yönetim katında proje satırı, roket, sayaç ya da plan satırı yo
   assert.equal(grup.satir.durum, "kapali");
 });
 
-test("⑥ birden çok yönetim projesi kendi roketsiz yasa başlığıyla durur; boş yasa grupları yerini korur", () => {
+test("⑥ birden çok yönetim projesi kendi roketsiz başlığıyla durur; her biri üç kuvvetini taşır ve boş kuvvet yerini korur", () => {
   const dosyalar = {
     [`${BINA}/bina_anadizin.sar`]: `ÇalışmaAlanı( kod: CAL-IKI, ad: "İki Yönetimli" ) {
   Kitaplık( kod: KTP-Y1, ad: "Birinci", yol: "y1/", kat: 1 )
@@ -521,16 +541,23 @@ test("⑥ birden çok yönetim projesi kendi roketsiz yasa başlığıyla durur;
   assert.deepEqual(kat.map((x) => x.metin.replace(/ \{.*\}$/, "")), [
     "  [-] 1. Kat · Yönetim — 1 kural · 0 yönetmelik · 0 karar",
     "    [law] Birinci Yönetim — 1 kural · 0 yönetmelik · 0 karar",
-    "      [book] Anayasa · Birinci Anayasa — 1 kural",
-    "        [-] Bir",
-    `      [notebook] Yönetmelikler — ${BINA_METINLERI.yasaBos}`,
-    `      [verified] Kararlar — ${BINA_METINLERI.yasaBos}`,
-    `      [symbol-color] Arayüz Dili — ${BINA_METINLERI.yasaBos}`,
+    "      [law] Yasama — 1 kural · 0 yönetmelik · 0 karar",
+    "        [book] Anayasa · Birinci Anayasa — 1 kural",
+    "          [-] Bir",
+    `        [notebook] Yönetmelikler — ${BINA_METINLERI.yasaBos}`,
+    `        [verified] Kararlar — ${BINA_METINLERI.yasaBos}`,
+    `        [symbol-color] Arayüz Dili — ${BINA_METINLERI.yasaBos}`,
+    // Boş kuvvet yerini korur ve boş olduğunu söyler (IKD-BIN-E02).
+    `      [checklist] Yürütme — ${BINA_METINLERI.yasaBos}`,
+    `      [shield] Yargı — ${BINA_METINLERI.yasaBos}`,
     "    [law] İkinci Yönetim — 0 kural · 0 yönetmelik · 0 karar",
-    `      [book] Anayasa — ${BINA_METINLERI.yasaBos}`,
-    `      [notebook] Yönetmelikler — ${BINA_METINLERI.yasaBos}`,
-    `      [verified] Kararlar — ${BINA_METINLERI.yasaBos}`,
-    `      [symbol-color] Arayüz Dili — ${BINA_METINLERI.yasaBos}`,
+    "      [law] Yasama — 0 kural · 0 yönetmelik · 0 karar",
+    `        [book] Anayasa — ${BINA_METINLERI.yasaBos}`,
+    `        [notebook] Yönetmelikler — ${BINA_METINLERI.yasaBos}`,
+    `        [verified] Kararlar — ${BINA_METINLERI.yasaBos}`,
+    `        [symbol-color] Arayüz Dili — ${BINA_METINLERI.yasaBos}`,
+    `      [checklist] Yürütme — ${BINA_METINLERI.yasaBos}`,
+    `      [shield] Yargı — ${BINA_METINLERI.yasaBos}`,
   ]);
   assert.ok(kat.every((x) => (x.u.oge as { tur?: string }).tur !== "varlık"), "yasa başlığı proje satırı değildir");
   assert.match(kat[1]!.metin, /\{vscode\.open \/y1\/yasa\.sar:1\}$/, "başlık kendi anayasasına gider");
@@ -566,3 +593,96 @@ test("⑦ bina dışındaki projesiz Kitaplık klasör sayısıyla görünür ve
   assert.equal((disari.u.item as { command?: unknown }).command, undefined);
   assert.notEqual(disari.u.satir.durum, "yaprak");
 });
+
+// ── 🧱 IKD-BIN-E01: ZEMİN KATI (Founder kararı 2026-12-30 · MIM-3.2) ─────────────────────────────
+//   Kat sıfır zemin katıdır: bütün ofislerin dayandığı ortak omurga kendi bandında durur ve bina dışı
+//   satırında anılmaz. Bantlar artan sırayla gelir: zemin, yönetim katı, üst katlar.
+//   Floor zero is the ground floor: the shared backbone stands in its own band and is not named outside the building.
+const zeminliBina = (): Record<string, string> => {
+  const d = binaDosyalari();
+  const kok = `${BINA}/bina_anadizin.sar`;
+  const ek = `  Kitaplık( kod: KTP-OMURGA, ad: "Omurga", yol: "omurga/", ne: "Ortak omurga", kat: 0 ) {
+    Kitaplık( kod: KTP-OMURGA-KIMLIK, yol: "kimlik/", ne: "Kimlik" )
+  }
+  Kitaplık( kod: KTP-ORTAK, ad: "Ortak", yol: "ortak/", ne: "Ortak fişler", kat: 0 )
+  Kitaplık( kod: KTP-KISISEL,`;
+  assert.ok(d[kok]!.includes("  Kitaplık( kod: KTP-KISISEL,"));
+  return { ...d, [kok]: d[kok]!.replace("  Kitaplık( kod: KTP-KISISEL,", ek),
+    [`${BINA}/omurga/kimlik/kimlik_anadizin.sar`]: 'Proje( kod: PRJ-KIMLIK, ad: "Kimlik", rejim: esnek ) { Kitaplık( kod: KTP-KM-IS, yol: "is/", ne: "İş" ) }\n' };
+};
+
+test("IKD-BIN-E01 · zemin katı kendi bandında durur: bantlar zemin, yönetim, ofisler sırasıyla gelir ve omurga bina dışında anılmaz", () => {
+  const cikti = dokum(yolHaritasiDepolu(zeminliBina()));
+  const bantlar = cikti.filter((s) => /^ {2}\[/u.test(s)).map((s) => s.replace(/ — .*$/u, ""));
+  assert.deepEqual(bantlar, [
+    `  [-] ${BINA_METINLERI.katAdi(0)}`,
+    `  [-] ${BINA_METINLERI.katAdi(1)}`,
+    `  [-] ${BINA_METINLERI.katAdi(2)}`,
+    "  [archive] Bina dışı · Kişisel · Depo",
+  ]);
+  const i = cikti.findIndex((s) => s.includes(BINA_METINLERI.katAdi(0)));
+  const j = cikti.findIndex((s) => s.includes(BINA_METINLERI.katAdi(1)));
+  assert.deepEqual(cikti.slice(i + 1, j).map((s) => s.replace(/ — .*$/u, "")), [
+    "    [layers] Omurga",
+    "      [rocket] Kimlik",
+    "    [layers] Ortak",
+  ], "zemin katının kitaplıkları kendi simgesiyle, içindeki proje proje olarak görünmeli");
+  assert.equal(BINA_METINLERI.katAdi(0), "Zemin · Ortak Omurga");
+  // Zemini olmayan binanın dökümü bir bayt değişmez.
+  assert.equal(dokum(yolHaritasiDepolu(binaDosyalari())).some((s) => s.includes("Zemin")), false);
+});
+
+test("IKD-BIN-E01 · Tren şemasında yönetim katı birinci kattır; zemin bandı kanonu ve lideri taşımaz", () => {
+  const d = { ...AJANLAR(false) };
+  const kok = Object.keys(d).find((y) => d[y]!.includes("ÇalışmaAlanı("))!;
+  const ilk = d[kok]!.match(/\n( *)Kitaplık\(/u)!;
+  d[kok] = d[kok]!.replace(ilk[0], `\n${ilk[1]}Kitaplık( kod: KTP-ZEMIN-OMURGA, ad: "Omurga", yol: "omurga/", ne: "Ortak omurga", kat: 0 )${ilk[0]}`);
+  const html = trenSemaHtml(ozet(d), "seritler", { ad: "Örnek Atölye" }).sema;
+  const zemin = bant(html, "0"), yonetim = bant(html, "1");
+  assert.ok(zemin.includes(BINA_METINLERI.katAdi(0)), "zemin bandı çizilmeli");
+  assert.equal(zemin.includes("tr-yonetim"), false, "kanon kutusu ve lider zemin bandına düştü");
+  assert.ok(yonetim.includes("tr-yonetim"), "kanon kutusu ve lider yönetim katında kalmalı");
+});
+
+test("IKD-BIN-E02 · yargı hükümleri sonucu ve klasörüyle, güvenlik bulgularını ve denetçinin kartını gösterir; yürütme kartları ve durum kaydını taşır", () => {
+  const d = {
+    ...binaDosyalari(),
+    [`${BINA}/yonetim/kurallar/is/durum.sar`]: 'DurumKaydı( kod: DRM-K, tarih: "2026-12-30", oturum: 1 ) { özet: "x" }\n',
+    [`${BINA}/yonetim/kurallar/is/kadro.sar`]: `Raf( kod: RAF-KADRO, yol: "kadro/", ne: "Kadro" ) {
+  Etmen( kod: ETM-LIDER-K, ad: "lider", tür: apex, uzmanlık: "yönetim", yetki: L4, bellek: paylaşık, ne: "Lider", uygular: KRL-BIRINCI )
+}
+`,
+    [`${BINA}/yonetim/kurallar/denetim/denetci.sar`]: `Raf( kod: RAF-DENETIM, yol: "denetim/", ne: "Denetim" ) {
+  Etmen( kod: ETM-DENETCI-K, ad: "denetçi", tür: uzman, uzmanlık: "denetim", yetki: L5, bellek: izole, ne: "Bağımsız Denetçi", uygular: KRL-BIRINCI )
+}
+`,
+    [`${BINA}/yonetim/kurallar/denetim/hukumler/alfa/hukumler.sar`]: `Hüküm( kod: HKM-K1, ne: "Giriş formunun teslimi", sonuç: kabul, gerekçe: "g" )
+Hüküm( kod: HKM-K2, ne: "Ödeme ucunun teslimi", sonuç: ret, gerekçe: "g" )
+`,
+    [`${BINA}/yonetim/kurallar/denetim/guvenlik.sar`]: 'Mekanizma( kod: MEK-GVN, ne: "Güvenlik" ) { Güvenlik( kod: GVN-K1, ne: "Oturum çerezi güvenli değil" ) }\n',
+  };
+  const kat = yonetimKati(yolHaritasiDepolu(d)).map((x) => x.metin.replace(/ \{.*\}$/u, ""));
+  const yurutme = kat.findIndex((m) => m.includes(`] ${BINA_METINLERI.kuvvetYurutme} `));
+  const yargi = kat.findIndex((m) => m.includes(`] ${BINA_METINLERI.kuvvetYargi} `));
+  assert.equal(kat[yurutme], "    [checklist] Yürütme — [0/1] · 1 durum kaydı · 1 kart");
+  // Plan ağacı önce, kayıt grupları sonra gelir.
+  assert.deepEqual(kat.slice(yurutme + 1, yargi).filter((m) => /^ {6}\[/u.test(m)).map((m) => m.replace(/^ +\[[^\]]*\] /u, "")), [
+    "Kuruluş — [0/1]", "Durum Kayıtları — 1", "Kartlar — 1",
+  ]);
+  assert.deepEqual(kat.slice(yargi), [
+    "    [shield] Yargı — 2 hüküm · 1 bulgu",
+    "      [verified] Hükümler — 2 · 1 kabul · 1 ret",
+    "        [-] Giriş Formunun Teslimi — kabul · alfa",
+    "        [-] Ödeme Ucunun Teslimi — ret · alfa",
+    "      [shield] Güvenlik Bulguları — 1",
+    "        [-] Oturum Çerezi Güvenli Değil",
+    "      [person] Denetçi — 1",
+    "        [-] denetçi",
+  ]);
+  // Hüküm bir yasa kararı değildir: Kararlar grubunun sayısı değişmez.
+  assert.ok(kat.some((m) => m.includes("Kararlar — 3 · 2 kilitli · 1 bekliyor")));
+  // Denetçinin kartı yürütmenin kartları arasında sayılmaz.
+  assert.equal(kat.slice(yurutme, yargi).some((m) => m.endsWith("] denetçi")), false);
+  assert.ok(kat.slice(yurutme, yargi).some((m) => m.endsWith("] lider")), "liderin kartı yürütmededir");
+});
+

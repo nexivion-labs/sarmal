@@ -1,9 +1,9 @@
 <!-- SARMAL:KART_KUNYESI -->
 # 🔍 nitelik ailesi — öğretim kartı
 
-Bu aile kanonik sınıflama kaydında şöyle tanımlanır: doğrulama & gözlem (sınama·metrik·log·güvenlik). Ailede 6 tip yaşar.
+Bu aile kanonik sınıflama kaydında şöyle tanımlanır: doğrulama & gözlem (sınama·metrik·log·güvenlik). Ailede 7 tip yaşar.
 
-Bu kartın olgusal bölgeleri kanonik sınıflama kaydından üretilmiştir: oz/siniflama/kayit.json · mühür: f1e21ebf
+Bu kartın olgusal bölgeleri kanonik sınıflama kaydından üretilmiştir: oz/siniflama/kayit.json · mühür: 6cf17e1b
 
 Anlatı bölgesi elle yazılır ve üreteç o bölgenin sınırını geçmez. Kartı tazelemek için depo kökünde `node urun/arac/ogretim-uret.ts` çalıştırılır.
 <!-- /SARMAL:KART_KUNYESI -->
@@ -29,6 +29,7 @@ Aşağıdaki iki tablo makine envanteridir. Elle yapılan düzenleme bir sonraki
 |---|---|---|
 | 🔍 Değerlendirme | grader/benchmark/prompt-regression (eval) | kod · hedef · boyutlar · eşikler · ne |
 | 🔍 Güvenlik | güvenlik bulgusu (SAST/pentest/CVE) | kod · ne |
+| 🔍 Hüküm | bağımsız denetçinin bir teslim hakkındaki hükmü — incelenen iş, sonuç (kabul · ret · şartlı kabul) ve gerekçe; eklenir, yeniden yazılmaz | kod · ne · sonuç · gerekçe |
 | 🔍 Kapsama | test kapsaması / mutation | kod · ne |
 | 🔍 Log | yapılandırılmış log / olay-kaydı | kod · ne |
 | 🔍 Metrik | telemetri/performans (OTel) | kod · ne |
@@ -40,6 +41,7 @@ Aşağıdaki iki tablo makine envanteridir. Elle yapılan düzenleme bir sonraki
 |---|---|---|
 | Değerlendirme | — | — |
 | Güvenlik | — | Mekanizma |
+| Hüküm | — | Raf |
 | Kapsama | — | — |
 | Log | — | Mekanizma |
 | Metrik | — | Mekanizma · Raf |

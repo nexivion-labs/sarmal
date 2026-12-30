@@ -11,7 +11,7 @@ Bu giriş elle korunur. Makine envanteri yalnız `oz/siniflama/kayit.json` kayna
 
 ## 📇 Makine Envanteri (kayit.json'dan üretilir — tek gerçek)
 
-**14 aile · 102 widget tipi · 20 kenar tipi**
+**14 aile · 103 widget tipi · 20 kenar tipi**
 
 | Aile | Tip sayısı | Tipler |
 |---|---|---|
@@ -19,7 +19,7 @@ Bu giriş elle korunur. Makine envanteri yalnız `oz/siniflama/kayit.json` kayna
 | **bilgi** | 9 | Karar · Formül · Sözlük · Fikir · Çıkarım · Deney · Felsefe · Mockup · Profil |
 | **davranis** | 2 | Canlandırma · Durum |
 | **etmen** | 5 | Etmen · Yetenek · Beceri · Bellek · Tetikleyici |
-| **nitelik** | 6 | Sınama · Değerlendirme · Metrik · Log · Güvenlik · Kapsama |
+| **nitelik** | 7 | Sınama · Değerlendirme · Metrik · Log · Güvenlik · Kapsama · Hüküm |
 | **orkestrasyon** | 7 | Orkestrasyon · Döngü · Şablon · Politika · İşAkışı · Kanca · Mekanizma |
 | **oz** | 5 | Sınıflama · DurumKaydı · Hatırlatıcı · Raf · Kitaplık |
 | **plan** | 7 | Blok · Faz · Katman · AltKatman · Adım · Kapı · Gereksinim |
@@ -90,6 +90,7 @@ Bu tablo kayıtlı bütün widget tiplerini gösterir. `—`, o tip için ilgili
 | Gövde | ["kod"] | — | — | — | ["ne (kodu üretecek çevirmen için şarttır — tarif-eksik bekçisi henüz beklemededir, alan dürüst beyanla doldurulur)","erişilebilirlik","veriAnahtarı","olaylar"] | — | — | — | — | — | — |
 | Güvenlik | ["kod","ne"] | — | — | — | — | — | — | — | — | — | — |
 | Hatırlatıcı | ["kod","durum","çapa","ne"] | [{"alan":"çapa","deger":"adım","gerekli":["hatırlat"]},{"alan":"durum","deger":"kararlaştı","gerekli":["hatırlat"]},{"alan":"çapa","deger":"mimari","gerekli":["dönüşTetikleyici"]},{"alan":"çapa","deger":"yasa","gerekli":["dönüşTetikleyici"]},{"alan":"çapa","deger":"nitelik","gerekli":["dönüşTetikleyici"]},{"alan":"çapa","deger":"gelecek","gerekli":["dönüşTetikleyici"]}] | — | — | ["öncelik","tarih","dönüşTetikleyici"] | {"durum":["açık","kararlaştı","tamamlandı","gereksiz"],"çapa":["mimari","adım","yasa","nitelik","gelecek"],"öncelik":["p0","p1","p2","p3"]} | {"tarih":"tarih"} | — | — | — | "Çapası adım olan hatırlatıcıda `hatırlat:` KOD'u zorunludur; hedef Adım aktifleştiğinde hatırlatıcı onun konisiyle birlikte gelir; Adım tamamlanır ve hatırlatıcı açık kalırsa motor bunu ateşlemiş-hatırlatıcı tanısıyla bildirir. Çapası adım dışında olanda (mimari · yasa · nitelik · gelecek) `dönüşTetikleyici:` zorunludur, çünkü hatırlatıcının hangi olayla canlanacağı yazılmalıdır. Çapa önem sırası şudur: mimari, adımdan belirgin biçimde önce gelir; adım yasa ve nitelikten, onlar da gelecekten önce gelir. Bu sıra öncelik alanından ayrıdır. Tamamlanan kayıt yerinde kalır, gereksiz olan silinir. Yaşam döngüsü açık, kararlaştı ve tamamlandı ya da gereksiz olarak ilerler; kararlaştı, işin zincire girdiği andır ve o anda `hatırlat:` Adım KOD'u zorunlu olur. Bunun üç meşru yolu vardır: hatırlatıcı mevcut bir Adıma eklenir, araya yeni bir Adım açılır ya da hedef zaten tamamlanmışsa kod aynı anda güncellenir." |
+| Hüküm | ["kod","ne","sonuç","gerekçe"] | — | — | — | ["tarih","referans","görünürlük"] | {"sonuç":["kabul","ret","şartlı-kabul"]} | {"tarih":"tarih"} | — | — | — | "Hüküm, bağımsız denetçinin bir teslim hakkındaki yargısıdır ve bir yapraktır: bir Rafın içinde yaşar, çocuk taşımaz. İncelenen iş `referans:` kenarıyla gösterilir; sonuç kabul, ret ya da şartlı kabul değerlerinden biridir ve GEREKÇESİZ HÜKÜM GEÇERSİZDİR. HÜKÜM EKLENİR, YENİDEN YAZILMAZ: değişen görüş eski hükmün metni düzeltilerek değil yeni bir Hüküm düğümüyle kaydedilir. Hükmü işi üreten değil denetçi yazar (ORK-6.1). Motor bugün yalnız şemayı ölçer; bir hükmün sonradan değiştirilip değiştirilmediğini ölçmez." |
 | İkon | ["kod"] | — | — | — | ["ne (kodu üretecek çevirmen için şarttır — tarif-eksik bekçisi henüz beklemededir, alan dürüst beyanla doldurulur)","erişilebilirlik","veriAnahtarı","olaylar"] | — | — | — | — | — | — |
 | İşAkışı | ["kod","ne"] | — | — | — | — | — | — | — | — | — | — |
 | İz | ["kod","ne"] | — | — | — | — | — | — | — | — | — | — |
@@ -103,7 +104,7 @@ Bu tablo kayıtlı bütün widget tiplerini gösterir. `—`, o tip için ilgili
 | KimlikKökü | ["kod"] | — | — | — | — | — | — | — | — | — | "Kimlik alanı sınırı (MIM-1.1 · ORK-5): tam olarak bir KimlikPolitikası kapsar ve sıfırdan çok KimlikSağlayıcısı sarar; ortak Auth kullanan Projeler bu kökü `kullanır` kenarıyla gösterir ve Proje kimlikleri birleşmez. Köksüz sağlayıcı ve kök dışı politika ihlaldir; motor ikisini de `auth-omurgası-ihlali` tanısıyla bildirir" |
 | KimlikPolitikası | ["kod","ne"] | — | — | — | ["dosya (üretim-yeri: kodun düşeceği dosya yolu — yazılmazsa ağaçtan türetilir; konvansiyon vardır, beyan onu geçersiz kılar)"] | — | — | — | — | — | — |
 | KimlikSağlayıcısı | ["kod","tür"] | — | — | — | — | {"tür":["google","github","linkedin","apple","microsoft","sso"]} | — | — | — | — | "Taban sağlayıcı kataloğu kapalıdır (ORK-5.1): google · github · linkedin · apple · microsoft · sso eksiksiz korunur; yeni sağlayıcı yalnız ÇalışmaAlanı örtüsünün katkılı enum genişletmesiyle eklenir, taban seçenek silinemez veya yeniden adlandırılamaz. Sağlayıcı yalnız bir KimlikKökü altında yaşar" |
-| Kitaplık | ["kod","yol","ne"] | — | — | — | ["kat (binanın katı: pozitif tam sayı; birinci kat yönetim katıdır, katlı bir Kitaplığın içindeki Kitaplık atasının katını taşır ve kendi katını ilan edemez, katsız Kitaplık bina dışında kalır)"] | — | {"kat":"sayı"} | — | — | — | — |
+| Kitaplık | ["kod","yol","ne"] | — | — | — | ["kat (binanın katı: sıfır ya da pozitif tam sayı; sıfır zemin katıdır ve ofislerin dayandığı ortak omurgayı taşır, birinci kat yönetim katıdır, katlı bir Kitaplığın içindeki Kitaplık atasının katını taşır ve kendi katını ilan edemez, katsız Kitaplık bina dışında kalır)"] | — | {"kat":"sayı"} | — | — | — | — |
 | Kod | ["kod","ne"] | — | — | — | ["dosya (MIM-2.1: beyan edilmişse proje kökü içinde çözülen somut ve tekil yol — boş, proje dışına taşan veya diskte karşılıksız yol meyve-dosyası-eksik tanısıyla raporlanır)"] | — | — | — | — | — | "Kod düğümü ürün ailesinin somut kaynak-kod meyvesidir; `dosya` beyan ettiğinde yol, Meyve'nin MIM-2.1 disk doğrulamasının aynısından geçer. Beyansız Kod düğümü bu doğrulamadan muaftır, çünkü alanı zorunlu kılmak MIM-2.1'in kapsamını genişleten yeni bir kanon hükmü ister ve kanon hükmü Founder kapısıdır" |
 | Komut | ["kod","ne"] | — | — | — | — | — | — | — | — | — | — |
 | Koşum | ["kod","ne"] | — | — | — | ["mühür","karar","kanıt","iterasyon","tarih","model"] | {"mühür":["COMPLETED","VERIFIED","BLOCKED"],"karar":["kabul","revizyon","red","kurtarma","eskalasyon"]} | — | — | — | — | "Adım'ın son ŞEF koşusu plana `koşu: Koşum(...)` biçiminde geri yazılır. Bu kayıt serbest bir harita değildir, şemaya karşı doğrulanır; mühür ve karar değerleri ŞEF'in durak özetiyle birebir aynıdır." |

@@ -85,6 +85,7 @@ const types: Table = {
   "Log": "Log",
   "Güvenlik": "Security",
   "Kapsama": "Coverage",
+  "Hüküm": "Verdict",
   "Sınıflama": "Taxonomy",
   "DurumKaydı": "StatusRecord",
   "Hatırlatıcı": "Reminder",
@@ -978,6 +979,9 @@ const value35: Table = {
 
 const value36: Table = {
   "bekliyor": "waiting",
+  "kabul": "accepted",
+  "ret": "rejected",
+  "şartlı-kabul": "conditional",
 };
 
 const value37: Table = {
@@ -1190,7 +1194,7 @@ export const VOCABULARY_DATA = {
     "anlatır": ["Beceri"],
     "durak": ["İşAkışı"],
     "doldurur": ["Şablon"],
-    "sonuç": ["Görev"],
+    "sonuç": ["Görev","Hüküm"],
     "uzmanlık": ["Etmen"],
     "ortamlar": ["Ayar"],
     "eğri": ["Canlandırma"],

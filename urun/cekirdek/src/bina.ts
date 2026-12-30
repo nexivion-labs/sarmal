@@ -4,7 +4,9 @@
 //   Founder 2026-11-04: çok ofisli bir çalışma alanı panelde bir bina gibi
 //   görünür. Kat, Kitaplık düğümünün isteğe bağlı `kat:` alanıyla ilan edilir ve
 //   klasörler yerinden oynamaz; birinci kat yönetim katı, üst katlar çalışan
-//   ofislerdir ve katsız Kitaplıklar bina dışında kalır. Logo ÇalışmaAlanı
+//   ofislerdir ve katsız Kitaplıklar bina dışında kalır. Founder 2026-12-30:
+//   kat sıfır zemin katıdır ve bütün ofislerin dayandığı ortak omurgayı taşır
+//   (IKD-BIN-A04). Logo ÇalışmaAlanı
 //   düğümünün isteğe bağlı `logo:` alanıdır ve çalışma alanı köküne göreli bir
 //   SVG dosyasını gösterir.
 //
@@ -13,7 +15,7 @@
 //        dizinleri ve her birinin etkin katı (kendi katı ya da en yakın katlı
 //        atasının katı). Yol haritası, Tren şeması ve motor aynı okumayı kullanır.
 //     2. Kat kusurları: katlı bir Kitaplığın başka bir katlı Kitaplığın içinde
-//        yaşaması ve pozitif olmayan kat değeri (`geçersiz-kat` tanısı).
+//        yaşaması ve sıfırdan küçük kat değeri (`geçersiz-kat` tanısı).
 //     3. Logonun güvenlik kararı: yol kökün dışına çıkamaz, yalnız `.svg` kabul
 //        edilir ve içerik betik ya da dış kaynak taşıyorsa logo GÖSTERİLMEZ
 //        (`geçersiz-logo` tanısı). Süzgeç içeriği onarmaz, reddeder: onarılmış bir
@@ -123,7 +125,7 @@ export interface Bina {
 export interface KatKusuru {
   kimlik: string;
   kat: string;
-  neden: "iç-içe" | "pozitif-değil";
+  neden: "iç-içe" | "negatif";
   /** İç içe kusurda katlı atanın kodu ve katı. */
   ust?: string;
   ustKat?: number;
@@ -153,9 +155,14 @@ export function dizinKapsar(dizin: string, yol: string): boolean {
   return y === d || y.startsWith(d === "/" ? "/" : `${d}/`);
 }
 
-/** Kat değeri: pozitif tam sayı ise sayı, değilse tanımsız. */
+/** Zemin katı: bütün ofislerin dayandığı ortak omurga (MIM-3.2 · IKD-BIN-A04). / The ground floor: the backbone every office stands on. */
+export const ZEMIN_KATI = 0;
+/** Yönetim katı: yasanın, yürütmenin ve yargının katı (MIM-3.2). / The management floor. */
+export const YONETIM_KATI = 1;
+
+/** Kat değeri: sıfır ya da pozitif tam sayı ise sayı, değilse tanımsız; sıfır zemin katıdır. / Zero or a positive whole number; zero is the ground floor. */
 export function katDegeri(ham: string): number | undefined {
-  return /^\d+$/.test(ham) && Number(ham) > 0 ? Number(ham) : undefined;
+  return /^\d+$/.test(ham) ? Number(ham) : undefined;
 }
 
 /**
@@ -217,7 +224,7 @@ export function binaOku(program: Program, dosya: string, kusurlar?: KatKusuru[])
       const ham = katP ? degerMetni(katP.deger).trim() : "";
       const kendi = katP ? katDegeri(ham) : undefined;
       if (katP && kendi === undefined && /^-?\d+$/.test(ham)) {
-        kusurlar?.push({ kimlik: kod, kat: ham, neden: "pozitif-değil", satir: katP.satir, sutun: katP.sutun });
+        kusurlar?.push({ kimlik: kod, kat: ham, neden: "negatif", satir: katP.satir, sutun: katP.sutun });
       }
       if (kendi !== undefined && ustKatli) {
         kusurlar?.push({ kimlik: kod, kat: ham, neden: "iç-içe", ust: ustKatli.kod, ustKat: ustKatli.kendiKati,
@@ -370,6 +377,10 @@ export interface YasaDugumu {
   satir: number;
   /** Karar düğümünün `durum` değeri. */
   durum?: string;
+  /** Hüküm düğümünün `sonuç` değeri (IKD-BIN-A05). / The result of a verdict. */
+  sonuc?: string;
+  /** Hükmün yaşadığı klasörün adı; hükümler proje klasörüne göre okunur. / The folder a verdict lives in. */
+  klasor?: string;
   /** Sardığı Kurallar ve Politikalar (Politika da kendi Kurallarını sarar). */
   cocuklar: YasaDugumu[];
 }
@@ -524,4 +535,83 @@ export function yasaOku(dosyalar: Iterable<readonly [string, Program]>, kitaplik
 /** Bir yasa düğümünün (her derinlikte) sardığı Kural sayısı. */
 export function yasaKuralSayisi(d: YasaDugumu): number {
   return d.cocuklar.reduce((n, c) => n + (c.tip === "Kural" ? 1 : 0) + yasaKuralSayisi(c), 0);
+}
+
+// ── 🏛️ YÖNETİM KATININ ÜÇ KUVVETİ (IKD-BIN-A05 · Founder kararı 2026-12-30) ──────────────────────
+//   Yönetim katındaki proje üç başlıkta okunur: yasama, yürütme ve yargı. Üçü de YALNIZ düğüm tiplerinden
+//   türer; hiçbir klasör, proje ya da kod adı okunmaz. Yasama bugünkü dört yasa grubudur. Yürütme projenin
+//   planını (Faz), durum kayıtlarını, kartlarını, görev emirlerini ve biçimlerini taşır. Yargı hükümleri ve
+//   güvenlik bulgularını taşır; bağımsız denetçinin kartı da oradadır. Denetçi tipten tanınır: kanon L5
+//   yetkisini yalnız denetçiye verir ve onu izole belleğe bağlar (Etmen şeması · ORK-6.1).
+//   The project on the management floor is read under three headings: legislature, executive and judiciary.
+//   All three come from node types only; no folder, project or id name is read.
+
+/** Bağımsız denetçinin yetki kademesi; kanon bu kademeyi yalnız denetçiye verir. / The level the canon gives to the auditor alone. */
+export const DENETCI_YETKISI = "L5";
+
+/** Yürütme: plan, durum kayıtları, kartlar, görev emirleri ve biçimler. / The executive. */
+export interface Yurutme {
+  durumlar: YasaDugumu[];
+  kartlar: YasaDugumu[];
+  gorevler: YasaDugumu[];
+  bicimler: YasaDugumu[];
+  /** Projenin Faz sayısı; plan ağacının kendisini yüzey kendi plan okumasından çizer. / The number of phases. */
+  fazSayisi: number;
+}
+
+/** Yargı: hükümler, güvenlik bulguları ve denetçinin kartı. / The judiciary. */
+export interface Yargi {
+  hukumler: YasaDugumu[];
+  bulgular: YasaDugumu[];
+  kartlar: YasaDugumu[];
+  /** Hüküm sonuçlarının dağılımı: çoktan aza, eşitlikte ada göre. / How the results are spread. */
+  sonuclar: Array<readonly [string, number]>;
+}
+
+/** Yönetim katındaki bir projenin üç kuvveti. Boş kuvvet de vardır; yüzey boş olduğunu yazar. / The three powers of a project. */
+export interface UcKuvvet {
+  yasama: Yasa;
+  yurutme: Yurutme;
+  yargi: Yargi;
+}
+
+/**
+ * Bir yönetim katı projesinin üç kuvvet okuması. `dosyalar` ve `kitapliklar` yasa okumasındakiyle aynıdır;
+ * yasama bölümü `yasaOku` çıktısının kendisidir, dolayısıyla yasa grupları bu okumayla hiç değişmez.
+ * The reading of the three powers. The legislature is the output of `yasaOku` itself, so the law groups do not change.
+ */
+export function ucKuvvetOku(dosyalar: Iterable<readonly [string, Program]>, kitapliklar: readonly string[] = []): UcKuvvet {
+  const liste = [...dosyalar].sort((a, b) => a[0].localeCompare(b[0]));
+  const yurutme: Yurutme = { durumlar: [], kartlar: [], gorevler: [], bicimler: [], fazSayisi: 0 };
+  const yargi: Yargi = { hukumler: [], bulgular: [], kartlar: [], sonuclar: [] };
+  const klasorAdi = (dosya: string): string => { const p = yolDuzle(dosya).split("/"); return p.length > 1 ? p[p.length - 2]! : ""; };
+  for (const [dosya, p] of liste) {
+    const lang = p.language ?? "tr";
+    const dugum = (d: Dugum, tip: string): YasaDugumu => {
+      const kod = metin(d, "kod") || d.ad;
+      return { kod, tip, ad: yasaAdi(d, kod, lang), dosya, satir: d.satir, cocuklar: [] };
+    };
+    const gez = (ds: readonly Dugum[]): void => {
+      for (const d of ds) {
+        if (d.tur === "widget") {
+          if (d.ad === "Faz") yurutme.fazSayisi += 1;
+          else if (d.ad === "DurumKaydı") yurutme.durumlar.push(dugum(d, d.ad));
+          else if (d.ad === "Görev") yurutme.gorevler.push(dugum(d, d.ad));
+          else if (d.ad === "Şablon") yurutme.bicimler.push(dugum(d, d.ad));
+          else if (d.ad === "Etmen") (metin(d, "yetki") === DENETCI_YETKISI ? yargi.kartlar : yurutme.kartlar).push(dugum(d, d.ad));
+          else if (d.ad === "Güvenlik") yargi.bulgular.push(dugum(d, d.ad));
+          else if (d.ad === "Hüküm") {
+            const sonuc = metin(d, "sonuç"), klasor = klasorAdi(dosya);
+            yargi.hukumler.push({ ...dugum(d, d.ad), ...(sonuc ? { sonuc } : {}), ...(klasor ? { klasor } : {}) });
+          }
+        }
+        gez(d.cocuklar);
+      }
+    };
+    gez(p.bildirimler);
+  }
+  const say = new Map<string, number>();
+  for (const h of yargi.hukumler) if (h.sonuc) say.set(h.sonuc, (say.get(h.sonuc) ?? 0) + 1);
+  yargi.sonuclar = [...say].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"));
+  return { yasama: yasaOku(liste, kitapliklar), yurutme, yargi };
 }

@@ -92,6 +92,7 @@ export const TYPE_SUMMARY: Guide = {
   Log: "a structured event record",
   Güvenlik: "a security finding",
   Kapsama: "test coverage",
+  Hüküm: "the verdict of the auditor",
   Sınıflama: "this system of types",
   DurumKaydı: "where the work was left off",
   Hatırlatıcı: "a promise for later work",

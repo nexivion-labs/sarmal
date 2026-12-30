@@ -2,6 +2,12 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.211 — 2026-12-30 (Zemin katı ve üç kuvvet)
+
+- **Binanın zemin katı vardır.** `kat: 0` yazılan kitaplık, yönetim katının önünde "Zemin · Ortak Omurga" bandında durur. Ortak hesap ya da ortak motor gibi bütün ofislerin dayandığı şeylerin yeridir.
+- **Yönetim katı üç kuvvetiyle görünür.** Yasama bugünkü dört yasa grubunu taşır. Yürütme yönetim projesinin planını, durum kayıtlarını ve kartlarını gösterir. Yargı hükümleri, güvenlik bulgularını ve denetçinin kartını gösterir.
+- **Hükmün kendi tipi vardır.** `Hüküm`, bağımsız bir incelemenin sonucunu (`kabul`, `ret` ya da `şartlı-kabul`) ve gerekçesini taşır. Bir rafın içinde yaşar ve artık yasa kararlarına karışmaz.
+
 ## 0.9.210 — 2026-12-30 (Şirket binası)
 
 - **İngilizce bina Türkçe bina gibi görünür.** Çalışma alanının kendi `core/` kitaplığı artık "Bina dışı" satırında görünmez; adı yazılmamış kitaplık açıklamasının tamamıyla değil kısa bir adla gösterilir.
