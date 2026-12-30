@@ -2,6 +2,10 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.212 — 2026-12-31 (Ofis simgesi)
+
+- **Ofis ofis gibi görünür.** Bina ağacında ofis satırı çanta yerine ofis binası simgesi taşır.
+
 ## 0.9.211 — 2026-12-30 (Zemin katı ve üç kuvvet)
 
 - **Binanın zemin katı vardır.** `kat: 0` yazılan kitaplık, yönetim katının önünde "Zemin · Ortak Omurga" bandında durur. Ortak hesap ya da ortak motor gibi bütün ofislerin dayandığı şeylerin yeridir.

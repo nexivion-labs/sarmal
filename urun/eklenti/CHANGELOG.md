@@ -2,6 +2,10 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.212 (2026-12-31): an icon for offices
+
+- **An office looks like an office.** The row of an office in the building tree carries an office building instead of a briefcase.
+
 ## 0.9.211 (2026-12-30): ground floor and three powers
 
 - **A building has a ground floor.** A library with `floor: 0` stands in the band "Ground · Shared Backbone", before the management floor. It is the place of what every office stands on, such as a shared account or a shared engine.

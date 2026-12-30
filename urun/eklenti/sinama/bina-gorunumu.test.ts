@@ -9,7 +9,7 @@
 //       onayladığı şemaya birebir uyar ve yalnız Kitaplık ilanlarından türer: kök ›
 //       1. Kat · Yönetim › yönetim projeleri; 2. Kat · Ofisler › ofisler › projeler,
 //       ofisin içindeki grubun çocukları müşteridir; en altta bina dışı. Simge
-//       eşlemesi (organization ya da logo, law, briefcase, rocket, person, archive)
+//       eşlemesi (organization ya da logo, law, building, rocket, person, archive)
 //       ve eklentinin kendi deposunun marka simgesi istisnası depo kimliğinden
 //       türer. Kendi anadizinli ofis kendi kökünden açılınca ve tek proje kökünde
 //       görünüm değişmez.
@@ -231,10 +231,10 @@ test("①' ⑤ bina ağacı onaylı şemayla aynı kademe ve sırada: Kök › K
     "      [dosya:faz-bekliyor-acik.svg] Kuruluş — [0/1]",
     `    [shield] Yargı — ${BINA_METINLERI.yasaBos}`,
     "  [-] 2. Kat · Ofisler",
-    "    [briefcase] Atölye — 2 proje",
+    "    [building] Atölye — 2 proje",
     "      [marka] Zeta — ray döşendi — vagon bekleniyor",
     "      [rocket] Alfa — ray döşendi — vagon bekleniyor",
-    "    [briefcase] Hizmet — 5 proje",
+    "    [building] Hizmet — 5 proje",
     "      [rocket] Çekirdek — ray döşendi — vagon bekleniyor",
     "      [-] Paydaşlar — 4 proje",
     "        [person] Örnek Bey — 1 proje",
@@ -268,13 +268,13 @@ test("①' ⑤ bina ağacı onaylı şemayla aynı kademe ve sırada: Kök › K
   for (const o of [kat2, paydas, guney]) assert.equal(yol.varlikZinciriMi(o), true);
 });
 
-test("①' simge eşlemesi: kök organization ya da logo, yönetim law, ofis briefcase, proje rocket, müşteri person, bina dışı archive, kendi depo marka", () => {
+test("①' simge eşlemesi: kök organization ya da logo, yönetim law, ofis building, proje rocket, müşteri person, bina dışı archive, kendi depo marka", () => {
   const yol = yolHaritasiDepolu(binaDosyalari());
   const tum = satirlariUret(yol as never, { acikMi: (_i: string, v: boolean) => v, ikonCoz: () => undefined, dekor: () => undefined,
     eylemler: () => [], defter: new IkonDefteri(), onek: "y" }, 0);
   const item = (ad: string) => tum.find((u) => u.satir.etiket === ad)!.item as { iconPath?: { id?: string; color?: { id: string }; light?: { fsPath: string }; dark?: { fsPath: string } } };
-  assert.equal(item("Atölye").iconPath?.id, "briefcase");
-  assert.equal(item("Hizmet").iconPath?.id, "briefcase");
+  assert.equal(item("Atölye").iconPath?.id, "building");
+  assert.equal(item("Hizmet").iconPath?.id, "building");
   assert.equal(item("Alfa").iconPath?.id, "rocket");
   assert.equal(item("Örnek Bey").iconPath?.id, "person");
   assert.equal(item("Selin Hanım").iconPath?.id, "person");
@@ -299,7 +299,7 @@ test("①' simge eşlemesi: kök organization ya da logo, yönetim law, ofis bri
     eylemler: () => [], defter: new IkonDefteri(), onek: "y" }, 0).find((u) => u.satir.etiket === "Zeta")!;
   assert.equal((z.item.iconPath as { id?: string }).id, "rocket");
   // Webview codicon yazı tipi taşımaz: altı simgenin her birinin panelde kendi çizimi vardır.
-  for (const ad of ["organization", "law", "briefcase", "rocket", "person", "archive", "book", "notebook", "verified", "symbol-color", "folder"]) {
+  for (const ad of ["organization", "law", "building", "layers", "checklist", "shield", "rocket", "person", "archive", "book", "notebook", "verified", "symbol-color", "folder"]) {
     const html = satirHtml({ id: "x", derinlik: 0, etiket: "x", aciklama: "", ipucu: "", durum: "yaprak", komutlu: false, eylemler: [], temaIkonu: { ad } });
     assert.ok(/<svg class="ik"[^>]*><g [^>]*>.+<\/g><\/svg>/.test(html), `${ad} çizimi yok`);
   }

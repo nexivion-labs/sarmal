@@ -26,7 +26,10 @@ import { TREN_DAR_PX } from "./tren-betik.ts";
 export const BINA_SIMGESI = {
   kok: "organization",
   yonetim: "law",
-  ofis: "briefcase",
+  // Ofis satırı ofis binasıdır (Founder kararı 2026-12-31 · IKD-BIN-E05): çanta ofisi değil çalışanı çağrıştırıyordu.
+  // Bu kimliğin codicon karşılığı yoktur (kurulu VS Code'un simge tablosunda ölçüldü); çizim panelin kendisindedir.
+  // The row of an office is an office building. This id has no codicon; the panel draws it itself.
+  ofis: "building",
   // Zemin katının satırı: ofislerin dayandığı ortak omurga (Founder kararı 2026-12-30 · IKD-BIN-E01).
   zemin: "layers",
   proje: "rocket",

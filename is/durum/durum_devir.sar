@@ -117,8 +117,11 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         kanca hükmü motora sorar. Gerçek alt ajanlarla ölçülmüştür: bilinen rolün bölge dışı yazımı durur, kartı
         olmayan ajanın yazımı geçer ve kayda düşer. Kapı kabuk komutuyla yazılan dosyayı ve önceden doğmuş kökleri
         tutmaz; önceden doğmuş bir binaya kanca ve ayar elle eklenir. Founder 2026-12-31 tarihinde Blokta yazılan işi
-        ve yasaya giren iki cümleyi (MIM-3.2 zemin katı, TIP-1.18 hüküm tipi) onaylamıştır. Uzak depoya gönderim için
-        ayrı bir söz verilmemiştir.
+        ve yasaya giren iki cümleyi (MIM-3.2 zemin katı, TIP-1.18 hüküm tipi) onaylamıştır. Aynı gün Founder'ın
+        sözüyle on işleme uzak deponun ana dalına gönderilmiştir (de95a3f); ana dalın kuralı çekme isteği ve beş
+        denetim ister, gönderim bu kuralı yetkiyle aşmıştır ve uzaktaki iki denetim çeyrek saat sonra hâlâ sırada
+        beklemektedir. Founder ofis satırının simgesini çanta yerine ofis binası olarak seçmiştir (IKD-BIN-E05,
+        0.9.212). Başka bir oturumun yazdığı PNL-A34 Adımı Founder'ın sözüyle işlenmeden bırakılmıştır.
         Blokun Adımları planda beklemede durur, çünkü hiçbiri bağımsız denetimden ve Founder'ın bakışından geçmemiştir.
 
         🧭 ÖNCEKİ OTURUM (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak

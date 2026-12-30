@@ -1230,7 +1230,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
 
   /**
    * 🏢 PNL-A31: bina ağacındaki varlık satırının simgesi (Founder onayı 2026-11-04): şirket kökü logo ya
-   * da `organization`, ofis `briefcase`, yönetim katının projesi `law`, proje `rocket`; müşteri satırı bir
+   * da `organization`, ofis `building`, yönetim katının projesi `law`, proje `rocket`; müşteri satırı bir
    * varlık değildir ve `person` simgesini kendi satırında taşır. Proje ve yönetim simgesi durum rengini taşır. Tek istisna eklentinin kendi deposudur: o
    * satır Sarmal'ın marka simgesini taşır (rengi kendi çiziminde, iki temada da aynı dosya).
    */

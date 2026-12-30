@@ -995,6 +995,26 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Uzak depoya ve mağazaya gönderim bu Adımın işi değildir."
         }
+
+        /// 2026-12-31 durum notu: simge değiştirilmiş, 0.9.212 olarak paketlenmiş ve kurulmuştur. Founder dört aday
+        /// çizimi açık ve koyu temada, büyük ve panel boyunda görmüş ve ofis binasını seçmiştir. Adım Founder'ın simgeyi
+        /// kendi panelinde görmesini bekler.
+        Adım( kod: IKD-BIN-E05, ad: "Ofis Satırının Ofis Binası Simgesiyle Çizilmesi", durum: beklemede, öncelik: p2, bağımlı: [],
+          referans: [ PNL-A31 ],
+          üretir: [ KOD-YOLHARITA ],
+          ne: "🏢 Bina ağacında ofis satırının ofise yakışan bir simge taşıması. Founder 2026-12-31 tarihinde ofis simgesinin çanta gibi durduğunu ve ofise yakışan bir simge istediğini söylemiştir; çanta ofisi değil çalışanı çağrıştırıyordu." ) {
+          görev: [
+            "Ofis satırının simgesi için adayları panelin çizim diliyle çiz ve Founder'a açık ile koyu temada, büyük ve panel boyunda göster.",
+            "Seçilen simgeyi panelin simge tablosuna yaz ve ofis satırına bağla; kullanılmayan çanta çizimini kaldır.",
+            "Bina görünümü sınamalarını yeni simgeye göre güncelle."
+          ]
+          kabul: [
+            "Ofis satırı seçilen ofis binası simgesini taşır ve simgenin panelde kendi çizimi vardır.",
+            "Zemin, yönetim, proje ve müşteri satırlarının simgeleri değişmez; bina görünümü sınamaları yeşildir.",
+            "Founder simgeyi kendi panelinde görmüştür."
+          ]
+          sınır: "Öteki satırların simgeleri, kat bantlarının adları ve Tren şeması değişmez."
+        }
       }
     }
   }
