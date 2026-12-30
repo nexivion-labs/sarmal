@@ -128,7 +128,7 @@ test("yardım metni her komutu iki dilde anar", () => {
   const tools = Object.values(MCP_ARAC_ADI), tr = commandTexts("tr").help(tools), en = commandTexts("en").help(tools);
   for (const alias of Object.keys(COMMAND_ALIASES)) assert.match(en, new RegExp(`^  ${alias}(?= |$)`, "mu"), `İngilizce yardımda yok: ${alias}`);
   const rows = [...tr.matchAll(/^ {2}([\p{L}-]+)(?= )/gmu)].map((m) => m[1]!);
-  assert.equal(new Set(rows).size, 35, `Türkçe yardım 35 komut anmalı: ${rows.join(" ")}`);
+  assert.equal(new Set(rows).size, 36, `Türkçe yardım 36 komut anmalı: ${rows.join(" ")}`);   // IKD-BIN-A08: bolge komutu
   assert.deepEqual(foreignWords(en, "en", [...tools, "kayit.json", "kayit.md"]), []);
 });
 

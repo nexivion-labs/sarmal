@@ -22,7 +22,7 @@ import { nameAsInFile } from "./message-names.ts";
 /** İngilizce komut adı → dağıtıcının tanıdığı ad. Türkçe adlar olduğu gibi çalışır. / English command name → the name the dispatcher knows. */
 export const COMMAND_ALIASES: Readonly<Record<string, string>> = {
   start: "basla", new: "dogus", document: "belge", render: "yansit", tree: "agac", "theme-md": "tema-md",
-  check: "denetle", lock: "kilitle", "instruction-twins": "yonerge-ikizi", "root-surface": "kok-yuzeyi",
+  check: "denetle", lock: "kilitle", "instruction-twins": "yonerge-ikizi", "root-surface": "kok-yuzeyi", zone: "bolge",
   graph: "graf", find: "gezin", impact: "etki", order: "sira", rail: "ray", next: "sonraki", backbone: "omurga",
   brief: "sef", "verify-output": "sef-dogrula", "run-step": "sef-dongu", "run-chain": "sef-akis", "run-parallel": "sef-paralel",
   "tool-proof": "sef-arac-kanit", "run-loop": "dongu-kos", league: "lig",
@@ -34,7 +34,7 @@ export const COMMAND_ALIASES: Readonly<Record<string, string>> = {
 export const FLAG_ALIASES: Readonly<Record<string, string>> = {
   "--skeleton": "--iskelet", "--write": "--yaz", "--id": "--kod", "--root": "--kok", "--export": "--dışa",
   "--main": "--ana", "--full-list": "--tam-liste", "--diagnostic": "--tanı", "--date": "--tarih", "--staged": "--sahnelenmiş",
-  "--kind": "--tur", "--name": "--ad", "--project": "--proje", "--offices": "--ofisler", "--ground": "--zemin", "--office-folder": "--ofis-klasoru", "--numbered": "--numarali",
+  "--kind": "--tur", "--name": "--ad", "--project": "--proje", "--offices": "--ofisler", "--ground": "--zemin", "--office-folder": "--ofis-klasoru", "--numbered": "--numarali", "--path": "--yol", "--agent": "--ajan",
   "--contracts": "--sozlesme", "--real": "--gercek", "--trace": "--iz", "--security": "--guvenlik", "--ordered": "--sirali",
   "--watch": "--izle", "--interval": "--aralik", "--file": "--dosya", "--decision": "--karar", "--models": "--modeller",
 };
@@ -119,6 +119,7 @@ export function commandTexts(lang: Lang, project: Lang = lang) {
 
     // ── gerekli argümanlar / required arguments
     needs: {
+      bolge: y("✖ bolge için yazılan dosyanın yolu gerekli: sarmal bolge <kök> --yol <dosya> [--ajan <ad>]", "✖ zone needs the path of the file that is written: sarmal zone <root> --path <file> [--agent <name>]"),
       denetle: y("✖ denetle için proje dizini gerekli: sarmal denetle <dizin> [--ana <spec.sar>] [--tam-liste]", "✖ check needs a project folder: sarmal check <folder> [--main <spec.sar>] [--full-list]"),
       ana: y("✖ --ana için spec dosyası gerekli: --ana <spec.sar>", "✖ --main needs a file: --main <spec.sar>"),
       dogus: y("✖ doğuş için hedef dizin gerekli: sarmal doğuş <hedef> [--tur proje|calisma-alani|sirket] [--ad <ad>] [--proje <ilk-proje-adı>] [--ofisler <a,b>] [--logo <dosya.svg>] [--zemin <a,b>] [--ofis-klasoru <ad>] [--numarali]",
@@ -400,6 +401,7 @@ function helpText(lang: Lang, mcpTools: readonly string[]): string {
       "kilitle <dizin>                             Dizindeki EBEDİ kuralları mühürler; mühür sonrası her dokunuş ebedi-ihlal hatası doğurur.",
       "yonerge-ikizi [kök] [--sahnelenmiş]         CLAUDE.md ile AGENTS.md yönerge ikizlerinin bayt özdeşliğini denetler.",
       "kok-yuzeyi [kök]                            Çalışma alanı kökündeki yüzey dosyalarının kod atıflarını denetler.",
+      "bolge <kök> --yol <dosya> [--ajan <ad>]     Bir yazımın bölge hükmünü basar: kart, kural ve kitaplık zincirinden okur; hiçbir yazımı durdurmaz.",
     ]),
     "",
     group("🧭 YAPI VE BAĞIMLILIK SORGULARI", [
@@ -464,6 +466,7 @@ function helpText(lang: Lang, mcpTools: readonly string[]): string {
       ["lock <folder>", "Seals the immutable rules; every later change to one of them is an error."],
       ["instruction-twins [root] [--staged]", "Checks that CLAUDE.md and AGENTS.md are the same, byte for byte."],
       ["root-surface [root]", "Checks the ids mentioned in the files at the root of the workspace."],
+      ["zone <root> --path <file> [--agent <name>]", "Prints the zone verdict on one write, read from the chain of card, rule and library; it stops nothing."],
     ]],
     ["🧭 STRUCTURE AND DEPENDENCIES", [
       ["graph [folder] [--root ID]", "Prints the graph (nodes, edges, scorecard) as JSON."],

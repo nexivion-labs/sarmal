@@ -228,7 +228,7 @@ function commandFolder(): string {
 //   çökerdi (tam da onarmaya çalıştığımız ham-çökme sınıfından biri).
 const BILINEN_KOMUTLAR: readonly string[] = [
   "başla", "basla", "doğuş", "dogus", "belge", "yansıt", "yansit", "agac", "ağaç", "tema-md",
-  "denetle", "kilitle", "yonerge-ikizi", "kok-yuzeyi", "graf", "gezin", "etki", "sira", "ray",
+  "denetle", "kilitle", "yonerge-ikizi", "kok-yuzeyi", "bolge", "graf", "gezin", "etki", "sira", "ray",
   "sonraki", "omurga", "sef", "sef-dogrula", "sef-dongu", "sef-akis", "sef-paralel",
   "sef-arac-kanit", "dongu-kos", "rbac", "gateway", "lig", "belge-yuzleri-uret",
   "kanon-tutarlilik-uret", "taksonomi-uret", "icindekiler", "ogret", "karne", "cevir", "cevir-proje", "çevir-proje", "help",
@@ -334,6 +334,22 @@ if (yol === "yonerge-ikizi") {
 //    yüzeyin diskte bulunamaması ya da atıf evreninin okunamaması. Karşılıksız
 //    atıf UYARI konuşur, çünkü bulgunun onarımı metni yazan insanın kararıdır ve
 //    motor kök yüzeyinin içeriğini kendiliğinden tazelemez.
+// ── `bolge <kök> --yol <dosya> [--ajan <ad>]` alt komutu (IKD-BIN-A08) ──
+//    Bir yazımın bölge hükmünü tek satır JSON olarak basar: kökün bölge tablosu yasanın içindeki düğümlerden okunur
+//    (kart → kural → kitaplık) ve yazılan yol o tabloya vurulur. Komut hiçbir yazımı kendisi durdurmaz ve her zaman
+//    sıfırla çıkar; hükmü okuyup yazımı durduran, doğan kökün yazma kapısıdır. `--ajan` verilmezse çağrı ana oturum
+//    sayılır. / Prints the zone verdict on one write as one line of JSON. The command stops nothing itself.
+if (yol === "bolge") {
+  const kok = resolve(args[1] && !args[1].startsWith("--") ? args[1] : ".");
+  const deger = (bayrak: string): string | undefined => { const i = args.indexOf(bayrak); return i >= 0 && args[i + 1] && !args[i + 1]!.startsWith("--") ? args[i + 1] : undefined; };
+  const hedef = deger("--yol");
+  if (!hedef) { console.error(T.needs.bolge); process.exit(1); }
+  const { bolgeTablosuOku, bolgeKarari, bolgeIletisi, bolgeTeli } = await import("./bolge.ts");
+  const karar = bolgeKarari(bolgeTablosuOku(programlariYukle(kok).programlar, kok), deger("--ajan"), resolve(hedef));
+  console.log(JSON.stringify(bolgeTeli(karar, bolgeIletisi(karar, hedef, LANG))));
+  process.exit(0);
+}
+
 if (yol === "kok-yuzeyi") {
   const kok = args[1] && !args[1].startsWith("--") ? args[1] : ".";
   const bulgular = kokYuzeyiDenetle(kok);

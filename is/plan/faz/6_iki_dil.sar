@@ -787,7 +787,9 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         /// koşuyla ölçülmemiştir. KARAR (2026-12-30): Founder üç seçeneği görmüş, kararı binayı kuran oturumla istişare
         /// edilmek üzere kontrolcüye bırakmıştır. İstişareden sonra üçüncü yol seçilmiştir: bölgeler var olan tiplerle,
         /// yasanın içinde tek bir yetki tablosu olarak yazılır ve tip sistemi değişmez. Gerekçe: bölge bir yasadır;
-        /// rol kartına yazılsaydı yürütme kendi bölgesini genişletebilirdi. Uygulama IKD-BIN-A08 Adımındadır.
+        /// rol kartına yazılsaydı yürütme kendi bölgesini genişletebilirdi. Uygulama IKD-BIN-A08 Adımındadır. Ölçümün
+        /// koşu yarısı da yapılmıştır: geçici bir kökte kayıt tutan bir kancayla ana oturumun çağrısında ajan alanlarının
+        /// bulunmadığı, alt ajanın çağrısında adının geldiği görülmüştür.
         Adım( kod: IKD-BIN-A03, ad: "Rol Bazlı Yazma Bölgesi Kapısının Tasarımı", durum: beklemede, öncelik: p2, bağımlı: [],
           referans: [ ORK-6.1 ],
           ne: "🚧 Bir ajanın rolüne göre yalnız kendi bölgesine yazabilmesini tutan kapının tasarlanması. Doğan kökün bugünkü iki kancası doğuş sırasını ve denetimi tutar; yazma bölgesini tutan kapı yoktur ve bir kancanın çalışan ajanın rolünü nereden okuyacağı ölçülmemiştir." ) {
@@ -882,8 +884,19 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Ofislerin içine proje doğurulmaz. Niyet cümlelerinin iki dilde yan yana yazılması kullanıcının kendi düzenidir ve doğuş bunu üretmez."
         }
 
+        /// 2026-12-30 durum notu: birinci sürüm yazılmıştır. ÖLÇÜM: gerçek bir koşuda ana oturumun yazma çağrısı ajan
+        /// adı taşımamış, alt ajanın çağrısı adını taşımıştır. Doğan bir binada gerçek alt ajanlarla dört yazım denenmiştir:
+        /// liderin denetim bölgesine ve kartı olan uzmanın yasaya yazımı durdurulmuş, denetçinin kendi bölgesine yazımı
+        /// geçmiş, kartı olmayan ajanın yazımı geçmiş ve kayda düşmüştür. Bölge kuralları niyet katmanıyla yazılır;
+        /// yapısal katman koşul ister ve denetim uyarı verir. SINIR: kapı yalnız şirket binasında doğar; kabuk komutuyla
+        /// yazılan dosyayı ve önceden doğmuş kökleri tutmaz. Adım bağımsız denetimi ve Founder'ın bakışını bekler.
         Adım( kod: IKD-BIN-A08, ad: "Yazma Bölgesi Kapısının Birinci Sürümü", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A03 ],
           referans: [ IKD-BIN-A03, ORK-6.1 ],
+          üretir: [
+            KOD-DOGUS, KOD-CLI, KOD-KOMUT-METINLERI,
+            Kod( kod: KOD-BOLGE, dosya: "urun/cekirdek/src/bolge.ts", ne: "🍎 Bölge tablosunu kart, kural ve kitaplık zincirinden okur ve bir yazımın hükmünü verir" ),
+            Kod( kod: KOD-SNM-BOLGE, dosya: "urun/cekirdek/sinama/zone.test.ts", ne: "🍎 Bölge okumasını ve hükmünü iki dilde ölçer" )
+          ],
           ne: "🚧 Bir ajanın rolüne göre yalnız kendi bölgesine yazabilmesini tutan kapının ilk sürümü. Bölge tablosu yasanın içinde, var olan tiplerle yazılır: bir kural kapsam alanıyla bir kitaplığı gösterir ve rol kartı uyguladığı kuralı sayar; böylece kim nereye yazar bilgisi kart, kural ve kitaplık zinciri olarak graftan okunur. Kapı yalnız bu zinciri okur ve yol listesi başka hiçbir yerde ikinci kez yazılmaz." ) {
           görev: [
             "Yürütücünün kancaya çalışan alt ajanın türünü verdiğini gerçek bir koşuyla ölç; belgede okunan alanlar gelmiyorsa işi durdur ve bulguyu yaz.",

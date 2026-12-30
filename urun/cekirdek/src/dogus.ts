@@ -186,6 +186,9 @@ interface CompanyLayout {
   readonly wrapper: (id: string, name: string, folder: string, inner: string) => string;
   /** Denetim kitaplığının boş rafları, yönetim katına göreli; her biri bir yer tutucuyla doğar. / The empty shelves of the audit library. */
   readonly audit: readonly string[];
+  /** Binanın kanca ayarı ve yazma bölgesi kapısı: şablon ile doğduğu yol (IKD-BIN-A08). / The hook settings of a building and its zone gate. */
+  readonly hookSettings: string;
+  readonly zoneGate: readonly [template: string, path: string];
 }
 
 const TRACE_HEADING_EN = "# ── Sarmal: run traces of the engine (they contain the full prompt and never go into the repository) ──";
@@ -234,6 +237,7 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
     wrapper: (id, name, folder, inner) => `  Library( id: LIB-${id}, name: "${quoted(name)}", path: "${folder}/",\n`
       + `    what: "The folder that gathers the offices: it has no floor of its own, and every office inside it declares its floor" ) {\n${inner}\n  }`,
     audit: ["audit/security/.gitkeep", "audit/verdicts/.gitkeep"],
+    hookSettings: "en/hook_settings_company.json", zoneGate: ["en/zone_gate.mjs", ".claude/hooks/zone-gate.mjs"],
   },
 } : {
   project: [
@@ -277,6 +281,7 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
     wrapper: (id, name, folder, inner) => `  Kitaplık( kod: KTP-${id}, ad: "${quoted(name)}", yol: "${folder}/",\n`
       + `    ne: "Ofisleri toplayan klasör — kendi katı yoktur; içindeki her ofis kendi katını ilan eder" ) {\n${inner}\n  }`,
     audit: ["denetim/guvenlik/.gitkeep", "denetim/hukumler/.gitkeep"],
+    hookSettings: "kanca_ayari_sirket.json", zoneGate: ["bolge_kapisi.mjs", ".claude/kanca/bolge-kapisi.mjs"],
   },
 });
 
@@ -470,7 +475,12 @@ function sablonDoldur(dosya: string, degerler: Readonly<Record<string, string>>)
  *   ⑤ yönerge ikizi — `CLAUDE.md` ile `AGENTS.md` bayt özdeş doğar (aşağıda,
  *      dil bağlamının yanında; ikizlik iki kanadın birlikte doğmasıyla kurulur).
  */
-function kokKapilari(ad: string, tarih: string, lang: Lang): DogusDosya[] {
+/**
+ * `bina` verilirse kök bir şirket binasının parçasıdır: kanca ayarı yazma bölgesi kapısını da çağırır ve kapının
+ * kendisi doğar (IKD-BIN-A08). Proje ile çalışma alanı kökleri bu kapıyı almaz ve bir bayt değişmez.
+ * With `bina` the root belongs to a company building: its hook settings also call the zone gate, and the gate is created.
+ */
+function kokKapilari(ad: string, tarih: string, lang: Lang, bina = false): DogusDosya[] {
   const layout = birthLayout(lang);
   const d = {
     ...englishNames(ad, tarih),
@@ -507,7 +517,8 @@ function kokKapilari(ad: string, tarih: string, lang: Lang): DogusDosya[] {
         return `${mevcut}${ayrac}${blok(layout.traceHeading, izKlasoru)}${blok(layout.gateHeading, kapiKlasoru)}${blok(layout.exceptionHeading, istisnalar)}`;
       },
     },
-    ...layout.gates.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(sablon, d) })),
+    ...layout.gates.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(bina && yol.endsWith("settings.json") ? layout.company.hookSettings : sablon, d) })),
+    ...(bina ? [{ yol: layout.company.zoneGate[1], icerik: sablonDoldur(layout.company.zoneGate[0], d) }] : []),
   ];
 }
 
@@ -661,7 +672,7 @@ function yonetimPaketi(tarih: string, lang: Lang): DogusDosya[] {
     ...c.audit.map((yol) => ({ yol, icerik: "" })),
     { yol: "AGENTS.md", icerik: yonerge },
     { yol: "CLAUDE.md", icerik: yonerge },
-    ...kokKapilari(c.management, tarih, lang),
+    ...kokKapilari(c.management, tarih, lang, true),
   ];
 }
 
@@ -721,7 +732,7 @@ function sirketPaketi(ad: string, tarih: string, lang: Lang, parcalar?: SirketPa
     { yol: `${dogusDosyaAdi(ad, lang)}${layout.rootEnding}`, icerik: plan },
     { yol: "AGENTS.md", icerik: yonerge },
     { yol: "CLAUDE.md", icerik: yonerge },
-    ...kokKapilari(ad, tarih, lang),
+    ...kokKapilari(ad, tarih, lang, true),
     ...yonetimPaketi(tarih, lang).map((d) => ({ ...d, yol: `${yonetim}/${d.yol}` })),
     // Ofis boş doğar; klasörü depoda kalsın diye içinde tek bir boş dosya durur. / An office is born empty; one empty file keeps its folder in the repository.
     ...ofisler.map((o) => ({ yol: `${saran ? `${saran.klasor}/` : ""}${o.klasor}/.gitkeep`, icerik: "" })),
@@ -872,6 +883,8 @@ export function dogusRaporu(s: DogusSonuc, hedef: string, dil: CiktiDili = "tr")
       satirlar.push(t(`📁 Ofisler "${s.ofisKlasoru}" klasöründe toplandı: klasörün kendi katı yoktur, içindeki her ofis kendi katını ilan eder.`,
         `📁 The offices are gathered in the folder "${s.ofisKlasoru}": the folder has no floor of its own, and every office inside it declares its floor.`));
     }
+    satirlar.push(t(`🚧 Yazma bölgesi kapısı kuruldu (${layout.company.zoneGate[1]}): bölge tablosu yasada yazıldığında bir ajan yalnız kendi bölgesine yazar. Tablo bir Mekanizmanın içindeki kurallardır: kural kapsamıyla bir kitaplığı gösterir, kart uyguladığı kuralı sayar. Tablo yazılana kadar kapı hiçbir yazımı tutmaz.`,
+      `🚧 The zone gate is in place (${layout.company.zoneGate[1]}): once the zone table is written in the law, an agent writes only inside its own zone. The table is the rules inside a mechanism: a rule names a library with its scope, and a card lists the rule it applies. Until the table is written the gate holds no write.`));
     if (s.logo) satirlar.push(t(`🖼️ Logo ${s.logo} dosyasına kopyalandı ve bina planına yazıldı.`, `🖼️ The logo was copied to ${s.logo} and written into the building plan.`));
     if (s.logoReddi) {
       satirlar.push(t(`⚠️ Logo yazılmadı: ${logoRedMetni(s.logoReddi, "tr")}. Bina logosuz doğdu; panelde yalnız adı görünür.`,

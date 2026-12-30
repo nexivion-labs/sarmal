@@ -146,7 +146,7 @@ for (const bayrak of ["--help", "-h", "help"]) {
 test("yardım metni dağıtıcının her alt komutunu iki dilde anar (doküman drifti nöbeti)", () => {
   const kaynak = readFileSync(fileURLToPath(new URL("../src/sarmal.ts", import.meta.url)), "utf8");
   const dallar = [...kaynak.matchAll(/if \(yol === "([^"]+)"(?: \|\| yol === "([^"]+)")?/g)].filter((m) => m[1] !== "--help");
-  assert.equal(dallar.length, 35, "dağıtıcıdaki alt komut sayısı değişti; yeni komutun iki dilde yardım satırı ve İngilizce adı olmalı");
+  assert.equal(dallar.length, 36, "dağıtıcıdaki alt komut sayısı değişti; yeni komutun iki dilde yardım satırı ve İngilizce adı olmalı");
   const tr = commandTexts("tr").help([]), en = commandTexts("en").help([]);
   for (const dal of dallar) {
     const adlar = dal.slice(1).filter((x): x is string => x !== undefined);

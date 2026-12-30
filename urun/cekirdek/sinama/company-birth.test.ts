@@ -306,3 +306,103 @@ test("the command line creates the ground floor, the gathering folder and number
   assert.match(ignored.stderr, /--ground/u);
 });
 
+// ── 🚧 IKD-BIN-A08: YAZMA BÖLGESİ KAPISI (Founder kararı 2026-12-30) ─────────────────────────────
+//   Şirket binası üçüncü bir kancayla doğar: bir ajan yalnız kendi bölgesine yazar. Bölge tablosu yasanın içindeki
+//   düğümlerden okunur (kart → kural → kitaplık); kanca klasör listesi taşımaz ve motora sorar. Kapı emin olduğunda
+//   durdurur, emin olmadığında söyler ve kayda geçer. Ölçüm doğan kancanın kendisini gerçek motorla koşturur.
+//   A company building is born with a third hook: an agent writes only inside its own zone. The hook holds no list
+//   of folders; it asks the engine, which reads the table from the law. The test runs the born hook with the real engine.
+const SARMAL_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+const ZONES = {
+  tr: { hook: ".claude/kanca/bolge-kapisi.mjs", log: ".sarmal/bolge-kapisi.log", management: "kurum", audit: "denetim/hukumler", law: "yasa/kararlar",
+    table: `Mekanizma( kod: MEK-BOLGE, ne: "Kim nereye yazar" ) {
+  Kural denetimBolgesi( kod: KRL-BOLGE-DENETIM, ne: "Denetimi yalnız denetçi yazar", otorite: politika, katman: niyet, kapsam: KTP-DENETIM )
+  Kural yasaBolgesi( kod: KRL-BOLGE-YASA, ne: "Yasayı lider yazar", otorite: politika, katman: niyet, kapsam: KTP-YASA )
+}
+Raf( kod: RAF-KARTLAR, yol: "kartlar/", ne: "Kartlar" ) {
+  Etmen( kod: ETM-LIDER, ad: "lider", tür: apex, uzmanlık: "yönetim", yetki: L4, bellek: paylaşık, ne: "Lider", uygular: [ KRL-BOLGE-YASA ] )
+  Etmen( kod: ETM-DENETCI, ad: "denetci", tür: uzman, uzmanlık: "denetim", yetki: L5, bellek: izole, ne: "Denetçi", uygular: [ KRL-BOLGE-DENETIM ] )
+}
+`, auditor: "denetci", auditRule: "KRL-BOLGE-DENETIM", lawRule: "KRL-BOLGE-YASA" },
+  en: { hook: ".claude/hooks/zone-gate.mjs", log: ".sarmal/zone-gate.log", management: "management", audit: "audit/verdicts", law: "law/decisions",
+    table: `Mechanism( id: MEC-ZONES, what: "Who writes where" ) {
+  Rule auditZone( id: RUL-ZONE-AUDIT, what: "Only the auditor writes the audit", authority: policy, layer: intent, scope: LIB-AUDIT )
+  Rule lawZone( id: RUL-ZONE-LAW, what: "The lead writes the law", authority: policy, layer: intent, scope: LIB-LAW )
+}
+Shelf( id: SHF-CARDS, path: "cards/", what: "Cards" ) {
+  Agent( id: AGT-LEAD, name: "lead", kind: apex, expertise: "management", access: L4, memory: shared, what: "Lead", applies: [ RUL-ZONE-LAW ] )
+  Agent( id: AGT-AUDITOR, name: "auditor", kind: specialist, expertise: "audit", access: L5, memory: isolated, what: "Auditor", applies: [ RUL-ZONE-AUDIT ] )
+}
+`, auditor: "auditor", auditRule: "RUL-ZONE-AUDIT", lawRule: "RUL-ZONE-LAW" },
+} as const;
+
+/** Doğan kancayı kancanın alacağı girdiyle koşturur. / Runs the born hook with the input a hook receives. */
+function runHook(root: string, hook: string, input: Record<string, unknown>, environment: Record<string, string | undefined> = { SARMAL_KOK: SARMAL_ROOT }) {
+  const env: Record<string, string | undefined> = { ...process.env, CLAUDE_PROJECT_DIR: root, ...environment };
+  return spawnSync(process.execPath, [join(root, hook)], { input: JSON.stringify(input), encoding: "utf8", env });
+}
+
+for (const lang of ["tr", "en"] as const) {
+  const z = ZONES[lang];
+  test(`the zone gate born in ${lang} stops a known role at the wall of another role and names the rule that holds`, () => {
+    const root = newFolder();
+    dogusYaz(root, "Acme", DATE, "sirket", undefined, lang, { ofisler: OFFICES });
+    assert.ok(existsSync(join(root, z.hook)) && existsSync(join(root, z.management, z.hook)), "the building and its management floor both need the gate");
+    assert.ok(readFileSync(join(root, ".claude/settings.json"), "utf8").includes(z.hook), "the hook settings do not call the gate");
+    const write = (path: string, agent?: string) => runHook(root, z.hook, { hook_event_name: "PreToolUse", tool_name: "Write", cwd: root, tool_input: { file_path: join(root, z.management, path) }, ...(agent ? { agent_type: agent } : {}) });
+    // Bölge tablosu yazılmadan kapı hiçbir yazımı tutmaz. / Without a zone table the gate holds nothing.
+    assert.deepEqual([write(`${z.audit}/a.sar`).status, write(`${z.audit}/a.sar`).stderr], [0, ""]);
+    writeFileSync(join(root, z.management, z.law, "zones.sar"), z.table);
+    // Ana oturum liderdir: yasaya yazar, denetçinin bölgesine yazamaz. / The main session is the lead.
+    assert.equal(write(`${z.law}/x.sar`).status, 0);
+    const lead = write(`${z.audit}/a.sar`);
+    assert.equal(lead.status, 2, lead.stdout + lead.stderr);
+    assert.ok(lead.stderr.includes(z.auditRule), `the message does not name the rule: ${lead.stderr}`);
+    // Denetçi kendi bölgesine yazar, yasaya yazamaz. / The auditor writes in its own zone and not in the law.
+    assert.equal(write(`${z.audit}/a.sar`, z.auditor).status, 0);
+    const auditor = write(`${z.law}/x.sar`, z.auditor);
+    assert.equal(auditor.status, 2);
+    assert.ok(auditor.stderr.includes(z.lawRule), auditor.stderr);
+    // Göreli yol da aynı hükmü alır. / A relative path gets the same verdict.
+    assert.equal(runHook(root, z.hook, { tool_name: "Edit", cwd: join(root, z.management), tool_input: { file_path: `${z.audit}/a.sar` } }).status, 2);
+  });
+
+  test(`the zone gate born in ${lang} never stops what it is not sure about, and records it`, () => {
+    const root = newFolder();
+    dogusYaz(root, "Acme", DATE, "sirket", undefined, lang, { ofisler: OFFICES });
+    writeFileSync(join(root, z.management, z.law, "zones.sar"), z.table);
+    const target = join(root, z.management, z.audit, "a.sar");
+    // Kartı olmayan ajan: yazım sürer, kapı söyler ve kayda geçer. / An agent without a card: the write goes on.
+    const stranger = runHook(root, z.hook, { tool_name: "Write", cwd: root, tool_input: { file_path: target }, agent_type: "stranger" });
+    assert.equal(stranger.status, 0, stranger.stderr);
+    assert.ok(stranger.stdout.includes("stranger") && stranger.stdout.includes("additionalContext"), stranger.stdout);
+    const log = readFileSync(join(root, z.log), "utf8");
+    assert.ok(log.includes("stranger") && log.includes(z.auditRule), log);
+    // Motor bulunamazsa kapı durdurmaz ve onarımı söyler. / Without the engine the gate does not stop and shows the repair.
+    const noEngine = runHook(root, z.hook, { tool_name: "Write", cwd: root, tool_input: { file_path: target } }, { SARMAL_KOK: join(root, "nowhere") });
+    assert.equal(noEngine.status, 0);
+    assert.ok(noEngine.stdout.includes("SARMAL_KOK"), noEngine.stdout);
+    // Duvarın dışı, kökün dışı, başka araç ve bozuk girdi sessizce geçer. / Outside the walls, outside the root, another tool and broken input pass in silence.
+    for (const input of [
+      { tool_name: "Write", cwd: root, tool_input: { file_path: join(root, "notes.txt") } },
+      { tool_name: "Write", cwd: root, tool_input: { file_path: join(base, "elsewhere.txt") } },
+      { tool_name: "Bash", cwd: root, tool_input: { command: `echo x > ${target}` } },
+      { tool_name: "Write", cwd: root, tool_input: {} },
+    ]) {
+      const run = runHook(root, z.hook, input);
+      assert.deepEqual([run.status, run.stdout, run.stderr], [0, "", ""], JSON.stringify(input));
+    }
+    const broken = spawnSync(process.execPath, [join(root, z.hook)], { input: "not json", encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root, SARMAL_KOK: SARMAL_ROOT } });
+    assert.deepEqual([broken.status, broken.stdout, broken.stderr], [0, "", ""]);
+  });
+}
+
+test("a project and a workspace are born without the zone gate, and their hook settings do not call it", () => {
+  for (const [kind, lang] of [["proje", "tr"], ["calisma-alani", "tr"], ["proje", "en"], ["calisma-alani", "en"]] as const) {
+    const root = newFolder();
+    const written = dogusYaz(root, "Acme", DATE, kind, undefined, lang).yazilan;
+    assert.deepEqual(written.filter((path) => /bolge-kapisi|zone-gate/u.test(path)), [], `${kind} ${lang}`);
+    assert.doesNotMatch(readFileSync(join(root, ".claude/settings.json"), "utf8"), /bolge-kapisi|zone-gate/u);
+  }
+});
+
