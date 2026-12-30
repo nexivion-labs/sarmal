@@ -58,71 +58,26 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
                          TASARIM-SISTEMI-PLAN-BEKCISI-KANON-MADDESI-FOUNDER-KAPISI,
                          FOTO-HASADI-TEK-SAYFADA-FOUNDER-DEGERLENDIRMESINE-SUNULACAK ] ) {
   özet: """
-        🧭 OTURUM 128 (2026-12-29). Doğuş aracına üçüncü tür eklenmiştir: şirket binası. Tek çağrı birinci katta yasa
-        raflarıyla yönetim katını, ikinci katta adı verilen ofisleri ve verilmişse logoyu doğurur; Türkçe ve İngilizce
-        doğan bina denetimden sıfır hata ve sıfır uyarıyla çıkar (IKD-DIL-A09). İngilizce binada öz kitaplığının bina
-        dışı satırına düşmesi ve adsız kitaplığın satırına açıklamanın tamamının basılması düzeltilmiştir
-        (IKD-EDT-A07). İş Founder'ın 2026-12-29 hükmünden doğmuştur: şirket binası doğrudan Sarmal ile kurulabilmeli
-        ve depoyu indiren kişi aynı yapıyı görmelidir. Ölçüm: çekirdek süiti 2331 sınamanın 2326'sında yeşil, 5'inde
-        ertelenmiş ve düşensiz; iki paketin tip denetimi temiz; eklenti süiti 1547 sınamanın 1545'inde yeşil
-        ölçülmüş, düşen iki paket sınaması eski derlenmiş gövdeden kaynaklanmış ve gövde yeniden derlendikten sonra
-        üç paket sınaması düşensiz geçmiştir.
-        Bağımsız denetim on iki kusur bulmuş, önemlileri düzeltilmiş ve sınamaya bağlanmıştır; düzeltmeler yeniden
-        denetlenmemiştir. AÇIK KALANLAR: iki Adım planda beklemede durur ve durumları araçla ilerletilmemiştir;
-        eklenti yeniden paketlenmediği için düzeltme kurulu eklentide görünmez; İngilizce hata iletilerindeki Türkçe
-        yer tutucular ve doğan doğuş kilidinin iletisindeki tür listesi düzeltilmemiştir. Bütün süitin art arda
-        koşturulması bilgisayarı ısıtmıştır: süit işin sonunda bir kez koşturulur, arada yalnız değişen dosyaların
-        sınamaları çalıştırılır. Founder aynı gün bu kaydın şiştiğini ve bitmiş işlerin kayıttan çıkarılması
-        gerektiğini söylemiştir; sadeleştirme ayrı bir oturumun işidir. İŞLEME: değişiklik yerelde, işleme
-        kapısından geçirilerek işlenmiş ve uzak depoya gönderilmemiştir. Kapı çekirdek kodu değiştiğinde iki süiti
-        baştan koşturur ve eklentinin derlenmiş gövdesi kaynaktan eskiyse paket sınamalarında durur; bu yüzden
-        işlemeden önce eklenti derlenir ve kapı bir kez koşturulur. Mesaj kapısı büyük işlemede gövdede Ne ve Neden
-        satırlarını ister; mesaj işlemeden önce o kapıdan elle geçirilir.
+        🧭 OTURUM 128 (2026-12-29 ile 2026-12-31). KALDIĞIMIZ YER: şirket binası Sarmal'da tamamlanmıştır. Doğuş aracı
+        binayı zeminiyle, ofisleri toplayan klasörüyle ve üç kuvvetli yönetim katıyla kurar; yasa kat sıfırı zemin katı
+        olarak tanır; yönetim katı yasama, yürütme ve yargı başlıklarıyla okunur ve çizilir; denetçi hükmünün kendi tipi
+        vardır; yazma bölgesi kapısının birinci sürümü doğan binada çalışır. On iki işleme uzak deponun ana dalındadır
+        (son işleme 997137f) ve eklenti 0.9.212 olarak kuruludur. İşin ayrıntısı git geçmişinde ve BLK-IKD-BINA Blokunun
+        Adım notlarındadır; burada yinelenmez.
 
-        🧭 AYNI OTURUM, 2026-12-30. Doğuş aracıyla kurulan bir şirket binasının mimarisi çizilirken Sarmal'dan kaynaklanan
-        eksikler ölçülmüş ve Founder'ın sözüyle üçü düzeltilmiştir. Doğan yok sayma dosyası artık kapı klasörünü küresel
-        kuraldan korur ve kişiye özel ayar dosyasını dışarıda tutar (IKD-DIL-A10). İlansız yapı kapısı bir teknolojinin
-        ayak izi olan klasörü tanır; böylece başka bir deponun klonunu taşıyan klasör klonlu ve klonsuz bilgisayarda temiz
-        denetlenir (IKD-DIL-A11). Ofisleri tek klasörde toplayan katsız kitaplık bina dışı satırında anılmaz
-        (IKD-EDT-A08). DÜZELTİLMEYENLER Founder'ın kararını bekler ve açık işlerde yazılıdır: yönetim katının paneli yalnız
-        yasa tiplerini gösterir; denetçi hükmü için tip yoktur; çalışma alanı ad alanlı atıf çözülmediği için çatıda ilan
-        edilen kimlik köküne bağ doğrulanamaz, bugün doğrulanan tek yazım kökün bir projede yaşaması ve proje ad alanıyla
-        bağlanmasıdır. ÖLÇÜLEN İKİ DAVRANIŞ kayda değerdir: ilan edilip diskte olmayan klasör iş başlamadan önce bilgi,
-        bir Adım ilerledikten sonra hata verir; dış çıktı türündeki Meyve dosya beyan etmeden kapanışı taşır.
-        Üretilen İngilizce yönergedeki yazım kuralının yalnız dilin kendi sözcüklerini bağladığı açık yazılmıştır
-        (IKD-DIL-A12). Eklenti 0.9.210 olarak paketlenmiş ve Founder'ın VS Code'una kurulmuştur; paket uzak depoya ve
-        mağazaya gönderilmemiştir. Aynı kurulumdan gelen ve yasaya ya da tip sistemine dokunan konular Founder'a
-        seçenekli sorulmuş ve Founder 2026-12-30 tarihinde dördüne karar vermiştir: zemin katı kat sıfır olarak yazılır;
-        yönetim katı yasama, yürütme ve yargı başlıklarıyla görünür; denetçi hükmü için yeni bir tip açılır; kitaplık
-        içindeki kitaplıkta tip aynı kalır, kalıp gösterilir ve öğretilir. Founder ayrıca işin önce plana yazılmasını,
-        sonra uygulanmasını söylemiştir. Kararlar BLK-IKD-BINA Blokunda on bir Adım olarak yazılmıştır; doğuşun bu binayı
-        doğurması ve rol bazlı yazma kapısının tasarımı aynı Bloktadır. Çalışma alanı ad alanlı atıf bu Blokun dışındadır.
-        Zemin katı yazılmıştır (IKD-BIN-A01, A04 ve E01): MIM-3.2 kat sıfırı zemin katı olarak tanımlar, motor onu okur,
-        yol haritası ve Tren şeması kendi bandında çizer. Yasa Adımı geliştirmededir; öteki iki Adım, öncülü
-        kapanmadığı için planda beklemede durur ve uygulamaları yazılmıştır. Üçü de Founder'ın bakışını bekler.
-        Hüküm tipi ve üç kuvvet yazılmıştır (IKD-BIN-A02, A05 ve E02): nitelik ailesine Hüküm tipi ve TIP-1.18 maddesi
-        eklenmiş, kanon 165 maddeye ve tip sayısı 103'e çıkmıştır; yönetim katı yasama, yürütme ve yargı başlıklarıyla
-        okunur ve çizilir, aynı projenin planı yürütme başlığının altında görünür. Denetçinin kartı yetki kademesinden
-        tanınır. Bu sürüm 0.9.211 olarak paketlenmiş ve kurulmuştur (94cbafb). Kitaplık içindeki kitaplık kalıbı
-        yönergeye ve öğretim kartına yazılmıştır (IKD-BIN-A06). Doğuş aracı zemin katını, ofisleri toplayan klasörü ve
-        numaralı ofis klasörlerini isteğe bağlı kurar; yönetim katı her zaman yasa, iş ve denetim kitaplıklarıyla doğar
-        (IKD-BIN-A07, 10e01ed). KALAN: yazma kapısının tasarımı ve saran kitaplığın simgesi; ikisi de Founder'ın
-        kararını ister. Yazma kapısı için yürütücünün belgesi kancanın alt ajanın türünü okuyabildiğini söyler; gerçek
-        koşuyla ölçülmemiştir. Doğuş ve öğretim değişiklikleri kurulu 0.9.211 paketinden sonra işlenmiştir ve motor
-        yolundan geçerlidir; eklentiye dokunmadıkları için yeni paket gerektirmezler. Yazma kapısının yolu seçilmiştir
-        (Founder kararı kontrolcüye bırakmış, binayı kuran oturumla istişare edilmiştir): bölge tablosu yasanın içinde,
-        var olan tiplerle yazılır; ilk sürüm yalnız sabit duvarları tutar, emin olduğu yerde durdurur, emin olmadığı
-        yerde uyarır (IKD-BIN-A08). Saran kitaplığın simgesi şimdilik yapılmaz. Kapının birinci sürümü yazılmıştır:
-        çekirdek bölge tablosunu kart, kural ve kitaplık zincirinden okur, şirket binası üçüncü bir kancayla doğar ve
-        kanca hükmü motora sorar. Gerçek alt ajanlarla ölçülmüştür: bilinen rolün bölge dışı yazımı durur, kartı
-        olmayan ajanın yazımı geçer ve kayda düşer. Kapı kabuk komutuyla yazılan dosyayı ve önceden doğmuş kökleri
-        tutmaz; önceden doğmuş bir binaya kanca ve ayar elle eklenir. Founder 2026-12-31 tarihinde Blokta yazılan işi
-        ve yasaya giren iki cümleyi (MIM-3.2 zemin katı, TIP-1.18 hüküm tipi) onaylamıştır. Aynı gün Founder'ın
-        sözüyle on işleme uzak deponun ana dalına gönderilmiştir (de95a3f); ana dalın kuralı çekme isteği ve beş
-        denetim ister, gönderim bu kuralı yetkiyle aşmıştır ve uzaktaki iki denetim çeyrek saat sonra hâlâ sırada
-        beklemektedir. Founder ofis satırının simgesini çanta yerine ofis binası olarak seçmiştir (IKD-BIN-E05,
-        0.9.212). Başka bir oturumun yazdığı PNL-A34 Adımı Founder'ın sözüyle işlenmeden bırakılmıştır.
-        Blokun Adımları planda beklemede durur, çünkü hiçbiri bağımsız denetimden ve Founder'ın bakışından geçmemiştir.
+        SIRADAKİ: BLK-IKD-BINA Adımları ile IKD-DIL-A09 ila A12 ve IKD-EDT-A07 ile A08 planda beklemede durur, çünkü
+        hiçbiri bağımsız denetimden geçmemiştir; Founder iki yasa cümlesini ve işi 2026-12-31 tarihinde onaylamış, panelde
+        zemin bandını, üç başlığı ve ofis simgesini henüz görmemiştir. Uzak depodaki denetimler iki gönderimde de yirmi
+        dakikadan uzun süre sırada beklemiştir ve sonuçları okunmamıştır; bir önceki gönderimin kapı denetimi kırmızıdır.
+
+        YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
+        göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim
+        katının Adımları kökün sayacına sayılmaz. Ana dalın kuralı çekme isteği ister; bu oturumun gönderimleri kuralı
+        yetkiyle aşmıştır. Başka bir oturumun yazdığı PNL-A34 Adımı Founder'ın sözüyle işlenmeden çalışma ağacında durur.
+        ÇALIŞMA DERSLERİ: işleme kapısı çekirdek kodu değiştiğinde iki süiti baştan koşturur ve bilgisayarı ısıtır; arada
+        yalnız değişen dosyaların sınamaları koşturulur, kapı işin sonunda bir kez geçilir, eklenti önce derlenir ve büyük
+        işlemenin mesajı Ne ile Neden satırlarını taşır. Yasa dosyası değiştiğinde sabit özet taşıyan sınama ve nöbet
+        kaydı aynı işlemede tazelenir. Bu kaydın şiştiği ve bitmiş işlerin çıkarılacağı Founder'ın 2026-12-29 sözüdür.
 
         🧭 ÖNCEKİ OTURUM (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak
         paketlenmiştir. Founder sürümü 2026-12-28 gecesi kendi penceresinde denemiştir: dil değişimi, dosyaların
