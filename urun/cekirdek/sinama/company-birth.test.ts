@@ -251,7 +251,7 @@ for (const [lang, ending, management, wrapper, ground, audit] of [
     // The gathering folder has no floor of its own; the offices stand inside it with their number.
     const gathering = read.kitapliklar.find((k) => k.dizin === join(root, wrapper));
     assert.ok(gathering && gathering.kendiKati === undefined && gathering.kat === undefined, "the gathering folder carries a floor");
-    assert.deepEqual(floor(2).map((k) => k.dizin), [join(root, wrapper, "00_alpha"), join(root, wrapper, "01_beta_works")]);
+    assert.deepEqual(floor(2).map((k) => k.dizin), [join(root, wrapper, "01_alpha"), join(root, wrapper, "02_beta_works")]);
     // Boş doğan her klasör depoya girecek bir dosya taşır. / Every folder that is born empty holds a file that goes into the repository.
     for (const k of [...floor(0), ...floor(2)]) assert.deepEqual(readdirSync(k.dizin), [".gitkeep"], k.dizin);
     for (const shelf of audit) assert.deepEqual(readdirSync(join(root, management, shelf)), [".gitkeep"], shelf);
@@ -298,7 +298,9 @@ test("the command line creates the ground floor, the gathering folder and number
     assert.equal(run.status, 0, run.stderr);
     const { read } = building(root, ending);
     assert.deepEqual(read.katlar, [0, 1, 2], lang);
-    assert.ok(read.kitapliklar.filter((k) => k.kendiKati === 2).every((k) => /\/0[01]_/u.test(k.dizin)), `${lang}: an office folder has no number`);
+    assert.ok(read.kitapliklar.filter((k) => k.kendiKati === 2).every((k) => /\/0[12]_/u.test(k.dizin)), `${lang}: an office folder has no number`);
+    // Numara birden başlar: sıfır numaralı ofis doğmaz (IKD-BIN-A09). / Numbers start at one: no office is born with number zero.
+    assert.ok(!read.kitapliklar.some((k) => /\/00_/u.test(k.dizin)), `${lang}: an office folder carries number zero`);
     assert.deepEqual(findings(root), [], lang);
   }
   const ignored = spawnSync(process.execPath, [ENGINE, "new", newFolder(), "--kind", "project", "--ground", "Platform", "--lang", "en"], { encoding: "utf8", env: { ...process.env, SARMAL_DIL: "en" } });

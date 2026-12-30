@@ -115,7 +115,7 @@ export interface SirketSecenekleri {
   logo?: string;
   /** Ofisleri toplayan klasörün adı; verilirse ofisler onun içinde doğar ve saran kitaplık katsız kalır (IKD-BIN-A07). / The folder that gathers the offices. */
   ofisKlasoru?: string;
-  /** Ofis klasörlerinin adı sıra numarasıyla başlar (`00_`, `01_`). / Office folders start with their number. */
+  /** Ofis klasörlerinin adı sıra numarasıyla başlar (`01_`, `02_`). / Office folders start with their number. */
   numarali?: boolean;
   /** Zemin katının kitaplıklarının görünen adları (kat sıfır: ortak omurga). / The names of the libraries on the ground floor. */
   zemin?: readonly string[];
@@ -684,10 +684,11 @@ function sirketPaketi(ad: string, tarih: string, lang: Lang, parcalar?: SirketPa
     ...englishNames(ad, tarih), PROJECT: yonetim, PROJECT_ID: dogusKodu(c.management, "en"),
     AD: ad, KOD: dogusKodu(ad), TARIH: tarih, PROJE: yonetim, PROJEKOD: dogusKodu(c.management),
   };
-  // Ofis klasörü sıra numarası taşıyabilir; numara ofisin çağrıdaki sırasıdır ve sıfırdan başlar (IKD-BIN-A07).
-  // An office folder may carry its number: the place of the office in the call, counted from zero.
+  // Ofis klasörü sıra numarası taşıyabilir; numara ofisin çağrıdaki sırasıdır ve birden başlar (IKD-BIN-A07 · IKD-BIN-A09:
+  // sıfır numarası çatının kendisine ayrılabilsin diye). / An office folder may carry its number: the place of the office in the
+  // call, counted from one, so that number zero stays free for the roof itself.
   const ofisler = officeList(parcalar?.ofisler, lang).list
-    .map((o, i) => (parcalar?.numarali ? { ...o, klasor: `${String(i).padStart(2, "0")}_${o.klasor}` } : o));
+    .map((o, i) => (parcalar?.numarali ? { ...o, klasor: `${String(i + 1).padStart(2, "0")}_${o.klasor}` } : o));
   const saran = parcalar?.ofisKlasoru !== undefined ? officeList([parcalar.ofisKlasoru], lang).list[0] : undefined;
   if (parcalar?.ofisKlasoru !== undefined && !saran) {
     throw new Error(lang === "en"

@@ -2,6 +2,12 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.214 (2026-12-31): the floors read like a building
+
+- **The highest floor is on top.** The bands now come in falling order: the offices, then the management floor, then the ground floor; the row outside the building stays last.
+- **A new icon for the ground floor.** A library of the shared backbone carries a connection node instead of stacked layers.
+- **The root of a building counts the work of its management floor.** It no longer says there is no work while a Step waits on the management floor.
+
 ## 0.9.213 (2026-12-31): the ground floor stands at the bottom
 
 - **The ground floor is below the building.** The band "Ground · Shared Backbone" now comes after the management floor and the offices, and before the row outside the building.

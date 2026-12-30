@@ -913,6 +913,25 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Göreve özgü dosya listesi bu sürümün işi değildir; onu denetçi görev emriyle karşılaştırır. Hassas yolların zorunlu denetime işaretlenmesi ayrı bir karardır. Kapı bir insanın elle yaptığı değişikliği tutmaz ve yasanın Kurucu onayıyla değişmesi şartını ölçemez."
         }
+
+        /// 2026-12-31 durum notu: iş yazılmıştır. Gözlem, gerçek bir şirket binasını kuran oturumdan gelmiştir; Founder
+        /// gözlemlerin giderilmesini istemiştir. Başlangıç için ayrı bir seçenek açılmamış, numara birden başlatılmıştır.
+        /// Şirket doğuşu sınaması iki dilde yeşildir. Adım bağımsız denetimi bekler.
+        Adım( kod: IKD-BIN-A09, ad: "Numaralı Doğuşun Ofisleri Birden Numaralaması", durum: beklemede, öncelik: p3, bağımlı: [ IKD-BIN-A07 ],
+          referans: [ IKD-BIN-A07 ],
+          üretir: [ KOD-DOGUS ],
+          ne: "🔢 Numaralı doğuşta ofis klasörlerinin numarasının birden başlaması. Bugün ilk ofis sıfır numarasını alır; gerçek bir şirket binasında sıfır numarası çatının kendisine ayrılmış ve ofisler birden başlatılmak için elle yeniden adlandırılmıştır." ) {
+          görev: [
+            "Numaralı doğuşta ilk ofis klasörünü bir numarasıyla doğur; sıra çağrıdaki sıradır ve numara iki hanelidir.",
+            "Komut satırı ile MCP parametresinin açıklamasındaki örnek numaraları yeni başlangıca çevir.",
+            "Şirket doğuşu sınamasındaki beklenen klasör adlarını yeni başlangıca göre güncelle."
+          ]
+          kabul: [
+            "Numaralı doğan binanın ilk ofis klasörü bir numarasıyla başlar ve sıfır numaralı ofis klasörü doğmaz.",
+            "Doğan bina iki dilde denetimden sıfır hata ve sıfır uyarıyla çıkar; şirket doğuşu sınaması yeşildir."
+          ]
+          sınır: "Başlangıç numarası için yeni bir seçenek açılmaz. Önceden doğmuş binaların klasör adlarına dokunulmaz."
+        }
       }
     }
 
@@ -1034,6 +1053,47 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Bina görünümü ve arayüz işareti envanteri sınamaları yeşildir ve Founder sırayı kendi panelinde görmüştür."
           ]
           sınır: "Simgelerin çizimi ve satırların anlamı değişmez. Ailenin dosya rafındaki satır simgeleri ve üretici betik bu Adımda değişmez."
+        }
+
+        /// 2026-12-31 durum notu: iki iş yazılmış ve 0.9.214 olarak paketlenmiştir. Founder sırayı "katlar iki, bir, zemin
+        /// şeklinde, yukarıdan aşağıya" diye tarif etmiş ve zemin simgesini önizlemeli dört aday arasından seçmiştir.
+        /// Simgenin kimliği kurulu VS Code'un simge tablosunda bulunan bir kimliktir; çizimi panelin kendisindedir.
+        /// IKD-BIN-E06 Adımının artan sıra kararı bu Adımla değişmiştir. Adım bağımsız denetimi ve Founder'ın bakışını bekler.
+        Adım( kod: IKD-BIN-E07, ad: "Katların Bina Gibi Azalan Sırayla Görünmesi ve Zemin Simgesinin Bağlantı Düğümü Olması", durum: beklemede, öncelik: p2, bağımlı: [ IKD-BIN-E06 ],
+          referans: [ PNL-A31, IKD-BIN-E06 ],
+          üretir: [ KOD-YOLHARITA-CEKIRDEK, KOD-TREN-GORUNUM ],
+          ne: "🏢 Kat bantlarının bina gibi yukarıdan aşağıya okunması ve zemin kitaplığının bağlantı düğümü simgesiyle çizilmesi. Founder 2026-12-31 tarihinde bantların ikinci kat, birinci kat ve zemin sırasıyla görünmesini istemiş, zemin satırlarındaki üst üste katmanlar simgesinin yerine dört aday arasından bağlantı düğümünü seçmiştir." ) {
+          görev: [
+            "Bantların sırasını azalan sıraya çevir: en yüksek kat en üstte, zemin en altta dursun ve kat sayısı arttığında kural aynı kalsın; bina dışı satırı en sonda kalsın ve Tren şeması aynı sırayı izlesin.",
+            "Zemin kitaplığının simgesini bağlantı düğümüne çevir: ortadaki düğüm üç uca bağlanır; simge ailenin bina hanesinde iki dilde anlamıyla dursun ve üst üste katmanlar simgesi haneden çıksın.",
+            "Sırayı ve simgeyi ölçen sınamaları yeni karara göre yeniden yaz."
+          ]
+          kabul: [
+            "Kat bantları azalan sırayla görünür: ikinci kat, birinci kat, zemin; bina dışı satırı en sondadır.",
+            "Zemin kitaplığının satırı bağlantı düğümü simgesini taşır ve simge ailenin bina hanesinde anlamıyla durur.",
+            "Bina görünümü sınamaları yeşildir ve Founder sırayı ile simgeyi kendi panelinde görmüştür."
+          ]
+          sınır: "Katların anlamı, yönetim katının üç başlığı ve öteki simgeler değişmez."
+        }
+
+        /// 2026-12-31 durum notu: iş yazılmıştır. Gerçek binada kök satırı, yönetim katında geliştirmede bir Adım dururken
+        /// burada henüz iş olmadığını söylemiştir. Sayaç yalnız yönetim katının projelerini toplar; ofislerin proje sayısı
+        /// değişmemiştir. Üç durum sınanmıştır: işi olan, işi olmayan ve ofislerinde hiç projesi olmayan bina.
+        Adım( kod: IKD-BIN-E08, ad: "Bina Kökünün Sayacının Yönetim Katının İşini Sayması", durum: beklemede, öncelik: p2, bağımlı: [ IKD-BIN-E02 ],
+          referans: [ PNL-A31, IKD-BIN-E02 ],
+          üretir: [ KOD-YOLHARITA-CEKIRDEK ],
+          ne: "🧮 Bina kökünün satırının yönetim katındaki işi sayması. Bugün kökün kendi planı yoksa satır burada henüz iş olmadığını söyler; oysa yönetim katının planında geliştirmede bir Adım durabilir ve satır yanlış bilgi verir. Yönetim katının projesi bir proje sayılmaz, çünkü o iş binanın kendi işidir; bu yüzden sayacı köke yazılır." ) {
+          görev: [
+            "Bina kökünün sayacına yönetim katındaki projelerin tamamlanan ve toplam Adım sayılarını ekle.",
+            "Kökün kendi planı ve yönetim katının işi birlikte boş olduğunda bugünkü boş satır metni kalsın.",
+            "Yönetim katında işi olan ve olmayan iki bina için kök satırını ölçen sınamayı yaz."
+          ]
+          kabul: [
+            "Yönetim katında Adımı olan binanın kök satırı o Adımları sayar ve burada iş olmadığını söylemez.",
+            "Yönetim katında işi olmayan binanın kök satırı bugünkü gibi görünür; ofislerin proje sayısı değişmez.",
+            "Bina görünümü sınamaları yeşildir."
+          ]
+          sınır: "Ofislerin ve zeminin projeleri kökün sayacına eklenmez. Yönetim projesi proje sayısına girmez."
         }
       }
     }

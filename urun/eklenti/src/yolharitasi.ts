@@ -43,7 +43,7 @@ import {
   KOKSUZ_VARLIK_TIPI,
   dagDugumunuCoz,   // ORK-4: ortak kodun panel karşılığı (KPS-KOD-A01 · panel yarısı)
   kardesKarsilastir,   // MIM-1.2: kardeş sırası motorun Faz karşılaştırıcısından (KPS-SIR-A01)
-  binaAgaci, binaBirimi, kapsamIcinde, kendiDeposuMu, klasorSayimi, musteriAdi, type BinaDugumu, type BinaRolu,   // PNL-A31: çalışma alanının bina ağacı ve eklentinin kendi deposu
+  binaAgaci, binaBirimi, yonetimVarliklari, kapsamIcinde, kendiDeposuMu, klasorSayimi, musteriAdi, type BinaDugumu, type BinaRolu,   // PNL-A31: çalışma alanının bina ağacı ve eklentinin kendi deposu
   type PlanOgesi, type PlanVarligi, type VarlikKimligi,
 } from "./yolharitasi-cekirdek.ts";   // 🪆 EKL-F7-A09: küme ilişkisi vscode'suz çekirdekten · ⚡ PRF-A06: kenar imzası + topolojik sıra belleği · 🗺️ PRF-TA-A03: öğe toplama ile varlık kurulumu
 import { sonTurGoruntusu, turGoruntusunuDinle, type TurGoruntusu } from "./tur-goruntusu.ts";   // 🗺️ PRF-TA-A03: panelin TEK veri kaynağı turun yayınıdır
@@ -425,7 +425,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
   // kapsananlar kapsayıcının çocuğu olarak basılır.
   private varlikUst = new Map<Varlik, Varlik | undefined>();
   /** 🏢 PNL-A31: kat alanı taşıyan çalışma alanlarının binası, çocukları ve (gösterilebilirse) logo simgesi (tur ömürlü). */
-  private binalar = new Map<Varlik, { bina: Bina; cocuklar: PanelOge[]; logo?: vscode.Uri; birim: number }>();
+  private binalar = new Map<Varlik, { bina: Bina; cocuklar: PanelOge[]; logo?: vscode.Uri; birim: number; yonetim: Varlik[] }>();
   /** 🏢 PNL-A31: bina ağacındaki varlıkların rolü. */
   private binaYeri = new Map<Varlik, BinaYeri>();
   /** 🏢 PNL-A31: bina ağacındaki her satırın üstü (geri dönüş zinciri ağacın kendisinden geçer). */
@@ -807,7 +807,9 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         return oge;
       };
       // Binanın proje sayısı ağacın kendisinden sayılır; yönetim katı proje çağırmadığı için sayıya girmez.
-      this.binalar.set(cati, { bina, cocuklar: agac.map((d) => cevir(d, cati)), ...binaLogosu(bina), birim: binaBirimi(agac) });
+      // Yönetim katının işi binanın kendi işidir: Adımları kökün sayacına yazılır (IKD-BIN-E08). / The work of the management floor is the building's own.
+      this.binalar.set(cati, { bina, cocuklar: agac.map((d) => cevir(d, cati)), ...binaLogosu(bina), birim: binaBirimi(agac),
+        yonetim: yonetimVarliklari(agac).filter((v) => v !== cati) });
     }
   }
 
@@ -1317,7 +1319,11 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         yer?.ad ?? yuzeyAdi(p.ad, p.kod, p.language),
         p.cocuklar.length || sardigi || binasi?.cocuklar.length ? vscode.TreeItemCollapsibleState.Expanded
                                      : vscode.TreeItemCollapsibleState.None);
-      const sayac = p.cocuklar.length ? `[${p.tamam}/${p.toplam}]` : "";
+      // 🧮 IKD-BIN-E08: bina kökü yönetim katının Adımlarını da sayar; kökün kendi planı yokken satır "iş yok" demez.
+      // The root of a building also counts the Steps of its management floor.
+      const yonetimIsi = (binasi?.yonetim ?? []).filter((v) => v.cocuklar.length > 0);
+      const sayac = p.cocuklar.length || yonetimIsi.length
+        ? `[${p.tamam + yonetimIsi.reduce((n, v) => n + v.tamam, 0)}/${p.toplam + yonetimIsi.reduce((n, v) => n + v.toplam, 0)}]` : "";
       eleman.description = yer?.rol === "ofis"
         ? [YOL_METINLERI.kumeAciklama(yer.birim ?? 0), sayac].filter(Boolean).join(" · ")
           : sardigi

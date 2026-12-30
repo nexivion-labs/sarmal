@@ -117,7 +117,7 @@ export interface Bina {
   /** `logo:` alanı yazılmışsa ham değeri ve konumu. */
   logo?: { yol: string; satir: number; sutun: number };
   kitapliklar: BinaKitapligi[];
-  /** Kullanılan katlar, artan sırayla (boşsa bina katsızdır). */
+  /** Kullanılan katlar, artan sırayla (boşsa bina katsızdır); panel bunları bina gibi azalan sırayla çizer (IKD-BIN-E07). / The floors in use, in rising order; the panel draws them in falling order, like a building. */
   katlar: number[];
 }
 

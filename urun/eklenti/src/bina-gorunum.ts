@@ -30,8 +30,10 @@ export const BINA_SIMGESI = {
   // Bu kimliğin codicon karşılığı yoktur (kurulu VS Code'un simge tablosunda ölçüldü); çizim panelin kendisindedir.
   // The row of an office is an office building. This id has no codicon; the panel draws it itself.
   ofis: "building",
-  // Zemin katının satırı: ofislerin dayandığı ortak omurga (Founder kararı 2026-12-30 · IKD-BIN-E01).
-  zemin: "layers",
+  // Zemin katının satırı bağlantı düğümüdür: ortak omurga bütün ofislere bağlanır (Founder kararı 2026-12-31 · IKD-BIN-E07;
+  // üst üste katmanlar simgesinin yerine dört aday arasından seçildi). Kimlik kurulu VS Code'un simge tablosunda vardır.
+  // The row of a ground library is a connection node: the shared backbone reaches every office.
+  zemin: "type-hierarchy",
   proje: "rocket",
   musteri: "person",
   disari: "archive",

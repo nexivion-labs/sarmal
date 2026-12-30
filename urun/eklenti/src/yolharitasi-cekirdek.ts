@@ -601,7 +601,8 @@ export function dagDugumunuCoz(dag: Dag | undefined, kod: string, dosyaYolu?: st
 //   yalnız anadizinlerin Kitaplık düzeninden türer (Kök › Kat › Ofis › Proje); panel
 //   elle liste tutmaz ve hiçbir ofis ya da proje adı kodda yazılmaz. Founder'ın
 //   onayladığı şema şudur:
-//     • Kat bantları artan sırayla gelir. Birinci kat yönetim katıdır: o katın
+//     • Kat bantları bina gibi azalan sırayla gelir, zemin en alttadır (IKD-BIN-E07).
+//       Birinci kat yönetim katıdır: o katın
 //       Kitaplıklarına düşen projeler bandın altında doğrudan durur.
 //     • Üst katlarda kendi `kat:` alanını taşıyan her Kitaplık bir ofistir. Ofisin
 //       dizininde bir varlık kökü yaşıyorsa (kendi anadizinli bir ofis) ofis satırı o
@@ -669,6 +670,21 @@ export const OZ_KLASORU = "oz";
  * Bir düğüm listesinin proje sayısı: her varlık ve her müşteri grubu bir sayılır, öteki gruplar
  * içlerindeki projelerle sayılır. Müşterinin içindeki projeler müşteriyi çoğaltmaz.
  */
+/**
+ * Yönetim katının varlıkları (IKD-BIN-E08). Yönetim projesi proje sayılmaz, çünkü o iş binanın kendi işidir;
+ * bu yüzden Adımları bina kökünün sayacına yazılır ve kök satırı işi varken "iş yok" demez.
+ * The entities of the management floor. A management project is not counted as a project, because that work is
+ * the building's own; so its Steps are counted on the root row of the building.
+ */
+export function yonetimVarliklari<T>(dugumler: readonly BinaDugumu<T>[]): T[] {
+  const cikti: T[] = [];
+  for (const d of dugumler) {
+    if (d.tur === "varlik") { if (d.rol === "yonetim") cikti.push(d.varlik); }
+    else if ("cocuklar" in d) cikti.push(...yonetimVarliklari(d.cocuklar));
+  }
+  return cikti;
+}
+
 export function binaBirimi<T>(dugumler: readonly BinaDugumu<T>[]): number {
   let n = 0;
   for (const d of dugumler) {
@@ -757,10 +773,10 @@ export function binaAgaci<T extends { kokDizin: string }>(
     return cikti;
   };
   const dugumler: BinaDugumu<T>[] = [];
-  // Bantların sırası (Founder kararı 2026-12-31 · IKD-BIN-E06): yönetim katı ve üst katlar artan sırayla gelir, zemin
-  // katı onların altında durur; bina dışı satırı en sondadır. / Floor one and the floors above it come first, in
-  // rising order; the ground floor stands below them, and the row outside the building comes last.
-  for (const kat of [...bina.katlar.filter((k) => k !== 0), ...bina.katlar.filter((k) => k === 0)]) {
+  // Bantların sırası (Founder kararı 2026-12-31 · IKD-BIN-E07): bina gibi okunur, en yüksek kat en üstte ve zemin
+  // en altta durur; bina dışı satırı en sondadır. / The bands read like a building: the highest floor on top and
+  // the ground floor at the bottom; the row outside the building comes last.
+  for (const kat of [...bina.katlar].sort((a, b) => b - a)) {
     const katlilar = kitapliklar.filter((k) => k.kendiKati === kat).sort(siraIle);
     if (kat === 1) {
       // Yönetim katında ofis satırı yoktur: katın Kitaplıklarına düşen projeler bandın altında durur.

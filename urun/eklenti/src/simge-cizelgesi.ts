@@ -974,9 +974,9 @@ export const BINA_SIMGE_AILESI: Readonly<Record<string, BinaSimgesi>> = {
     anlam: { tr: "Ofis: ikinci kattaki bir şirketin ofisi; projeleri içinde durur", en: "Office: the office of a company on floor two; its projects stand inside it" },
     cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 14 L3.2 2.4 L10.4 2.4 L10.4 14 M10.4 6.6 L13.2 6.6 L13.2 14 M1.8 14 L14.4 14"/><path d="M5.4 5 L5.5 5 M8.1 5 L8.2 5 M5.4 7.6 L5.5 7.6 M8.1 7.6 L8.2 7.6 M5.4 10.2 L5.5 10.2 M8.1 10.2 L8.2 10.2"/></g>`,
   },
-  "layers": {
-    anlam: { tr: "Zemin: bütün ofislerin dayandığı ortak omurganın bir kitaplığı", en: "Ground: a library of the backbone that every office stands on" },
-    cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 L14 5.4 L8 8.6 L2 5.4 Z M2.6 8.4 L8 11.3 L13.4 8.4 M2.6 11 L8 13.9 L13.4 11"/></g>`,
+  "type-hierarchy": {
+    anlam: { tr: "Zemin: bütün ofislerin bağlandığı ortak omurganın bir kitaplığı", en: "Ground: a library of the shared backbone that every office connects to" },
+    cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="1.9"/><circle cx="3.2" cy="3.4" r="1.3"/><circle cx="12.8" cy="3.4" r="1.3"/><circle cx="8" cy="13.4" r="1.3"/><path d="M6.6 6.7 L4.1 4.3 M9.4 6.7 L11.9 4.3 M8 9.9 V12.1"/></g>`,
   },
   "rocket": {
     anlam: { tr: "Proje: bir ofisin ya da zeminin içindeki, kendi kökü olan iş", en: "Project: work with a root of its own, inside an office or on the ground floor" },

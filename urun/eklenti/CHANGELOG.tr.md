@@ -2,6 +2,12 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.214 — 2026-12-31 (Katlar bina gibi okunur)
+
+- **En yüksek kat en üsttedir.** Bantlar artık azalan sırayla gelir: ofisler, yönetim katı ve zemin katı; bina dışı satırı en sonda kalır.
+- **Zemin katına yeni simge.** Ortak omurganın kitaplığı üst üste katmanlar yerine bağlantı düğümü simgesini taşır.
+- **Bina kökü yönetim katının işini sayar.** Yönetim katında bir Adım beklerken kök satırı artık burada iş olmadığını söylemez.
+
 ## 0.9.213 — 2026-12-31 (Zemin altta)
 
 - **Zemin katı binanın altındadır.** "Zemin · Ortak Omurga" bandı artık yönetim katı ile ofislerden sonra, bina dışı satırından önce gelir.

@@ -62,8 +62,10 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         binayı zeminiyle, ofisleri toplayan klasörüyle ve üç kuvvetli yönetim katıyla kurar; yasa kat sıfırı zemin katı
         olarak tanır; yönetim katı yasama, yürütme ve yargı başlıklarıyla okunur ve çizilir; denetçi hükmünün kendi tipi
         vardır; yazma bölgesi kapısının birinci sürümü doğan binada çalışır. On iki işleme uzak deponun ana dalındadır
-        (son gönderilen işleme 997137f) ve eklenti 0.9.213 olarak kuruludur; zemin bandı Founder'ın sözüyle binanın altına
-        alınmış ve bina simgeleri simge ailesinin bina hanesine anlamlarıyla taşınmıştır (IKD-BIN-E06). İşin ayrıntısı git geçmişinde ve BLK-IKD-BINA Blokunun
+        (son gönderilen işleme 997137f) ve eklenti 0.9.214 olarak kuruludur; bina simgeleri simge ailesinin bina hanesine
+        anlamlarıyla taşınmıştır (IKD-BIN-E06). Founder'ın 2026-12-31 kararlarıyla katlar bina gibi azalan sırayla (ikinci
+        kat, birinci kat, zemin) görünür, zemin kitaplığı bağlantı düğümü simgesini taşır (IKD-BIN-E07), bina kökü yönetim
+        katının Adımlarını sayar (IKD-BIN-E08) ve numaralı doğuş ofisleri birden numaralar (IKD-BIN-A09). İşin ayrıntısı git geçmişinde ve BLK-IKD-BINA Blokunun
         Adım notlarındadır; burada yinelenmez.
 
         SIRADAKİ: BLK-IKD-BINA Adımları ile IKD-DIL-A09 ila A12 ve IKD-EDT-A07 ile A08 planda beklemede durur, çünkü
@@ -71,7 +73,7 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         zemin bandını, üç başlığı ve ofis simgesini henüz görmemiştir. Uzak depodaki denetimler iki gönderimde de
         sırada beklemiş ve sonuçları okunmamıştır; neden, GitHub'ın 2026-12-30 günü eşgüdümlü evrensel saatle 20.05'te
         açtığı koşucu başlama gecikmesi arızasıdır ve depoda ayar kusuru ölçülmemiştir. Kapanışın işlemeleri (durum
-        kaydı, 0.9.213 ve aşağıdaki sınama düzeltmesi) kapanis-128 dalında 52 numaralı çekme isteğiyle bekler; beş denetim
+        kaydı, 0.9.213, 0.9.214 ve aşağıdaki sınama düzeltmesi) kapanis-128 dalında 52 numaralı çekme isteğiyle bekler; beş denetim
         yeşil olduğunda istek birleştirme işlemesiyle ana dala alınır ve yerel ana dal ileri sarılır, denetim kırmızıysa
         önce nedeni giderilir. 2026-12-27 gönderiminin kırmızı kapı denetimi eklenti süitinin iki geri alma sınamasıdır:
         düğmenin başlattığı iş gerçek dosya yazar, sınama ise sabit sayıda tur bekler ve yavaş koşucuda yetişmez. Bekleme

@@ -32,7 +32,7 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `oz/siniflama/kayit.json` | `dc7640eae4dc13cef2cd73e7cea849f60cfe1f7cefb92bef0c8f2d4bce979c30` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
-| `urun/cekirdek/src/mcp-metinleri.ts` | `1053598ce32591295f5b6ea483417094d6068c5fbd3320a518e142bce2f9ae24` |
+| `urun/cekirdek/src/mcp-metinleri.ts` | `9cc72df291dc8dab91f7c3ac6bde471b1a2f820f4b5c05fcd03fed0c95947448` |
 | `urun/cekirdek/src/dil-baglami.ts` | `31d49b6d3236b4314c61769c10cf7ade9667ad6d94ca717743f517e44f07ebb7` |
 | `urun/eklenti/package.nls.tr.json` | `b2e1f0d3cc20dc6f346ca4d6ebf5f78fc3fad242aea32c7dd4e3d41120a423cc` |
 | `urun/eklenti/package.nls.json` | `16eb7541c6b69d01cec11f442503b09305e75839a4a9ee6e6a863fb6f793df69` |
@@ -898,6 +898,15 @@ Araç sayısı ve adları değişmemiş, parametre sayısı 38'den 41'e çıkmı
 dönüşüm yalnız `urun/cekirdek/src/mcp-metinleri.ts` dosyasının mührünü
 ilerletmiş ve tablodaki satır canlı değerle tazelenmiştir; belge yüzleri aynı
 koşuda yeniden üretilmiş ve değişmemiştir.
+
+## Numaralı doğuşun birden başlaması (IKD-BIN-A09 · 2026-12-31)
+
+Numaralı ofis klasörleri artık birden numaralanır. Doğuş aracının `numarali`
+parametresinin Türkçe ve İngilizce açıklamasındaki örnek numaralar yeni
+başlangıca çevrilmiştir. Bu dönüşüm yalnız `urun/cekirdek/src/mcp-metinleri.ts`
+dosyasının mührünü ilerletmiş ve tablodaki satır canlı değerle tazelenmiştir;
+araç adları, parametre sayısı ve şema değişmemiş, belge yüzleri aynı koşuda
+yeniden üretilmiş ve değişmemiştir.
 |<--
 
 Sınama( kod: SNM-TUREV-YUZ-01,
