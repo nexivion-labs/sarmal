@@ -94,6 +94,8 @@ function openWindow(...folders: string[]): InstanceType<typeof LanguageSwitch> {
 }
 /** Bekleyen söz zincirleri otursun. / Lets pending promise chains settle. */
 const settle = async (): Promise<void> => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+/** Koşul sağlanana dek bekler: düğmenin başlattığı iş gerçek dosya yazar ve yavaş makinede sabit tur sayısına sığmaz. / Waits until the condition holds: the work a button starts writes real files and does not fit a fixed number of turns on a slow machine. */
+const until = async (condition: () => boolean, ms = 10_000): Promise<void> => { for (const end = Date.now() + ms; !condition() && Date.now() < end;) await settle(); };
 
 beforeEach(() => {
   kabukSifirla(); closeEditors(); refuse.edits = false;
@@ -264,7 +266,7 @@ test("Undo returns every byte, and the project stays as it was", async () => {
   const root = project(FILES), s = openWindow(root), doc = openDocument(join(root, "is/plan.sar"), { show: true });
   answers.push(EN.translate, EN.undo);
   await s.look(true);
-  await settle();
+  await until(() => shown.at(-1)?.text === "The Sarmal words in 2 files are Turkish again.");
   assert.equal(doc.getText(), PLAN);
   for (const [name, text] of Object.entries(FILES)) assert.equal(read(root, name), text, name);
   assert.equal(shown.at(-1)?.text, "The Sarmal words in 2 files are Turkish again.");
@@ -277,7 +279,7 @@ test("Undo keeps what was typed after the translation", async () => {
   openDocument(join(root, "p_anadizin.sar"), { show: true });
   answers.push(EN.translate, () => { writeFileSync(join(root, "is/plan.sar"), english(PLAN).replace("biter", "sonradan yazıldı")); return EN.undo; });
   await s.look(true);
-  await settle();
+  await until(() => shown.at(-1)?.text.endsWith("are Turkish again.") === true);
   assert.equal(read(root, "is/plan.sar"), PLAN.replace("biter", "sonradan yazıldı"));
 });
 
@@ -290,7 +292,7 @@ test("a file that fails the way-back check is not touched and is listed; so are 
   openDocument(join(root, "is/plan.sar"), { show: true });
   answers.push(EN.translate, EN.showFiles);
   await s.look(true);
-  await settle();
+  await until(() => picked.length >= 3);
   assert.equal(read(root, "is/mixed.sar"), mixed);
   assert.equal(read(root, "is/broken.sar"), BROKEN);
   assert.ok(readFileSync(join(root, "is/latin.sar")).equals(latin));

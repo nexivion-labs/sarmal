@@ -68,13 +68,20 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
 
         SIRADAKİ: BLK-IKD-BINA Adımları ile IKD-DIL-A09 ila A12 ve IKD-EDT-A07 ile A08 planda beklemede durur, çünkü
         hiçbiri bağımsız denetimden geçmemiştir; Founder iki yasa cümlesini ve işi 2026-12-31 tarihinde onaylamış, panelde
-        zemin bandını, üç başlığı ve ofis simgesini henüz görmemiştir. Uzak depodaki denetimler iki gönderimde de yirmi
-        dakikadan uzun süre sırada beklemiştir ve sonuçları okunmamıştır; bir önceki gönderimin kapı denetimi kırmızıdır.
+        zemin bandını, üç başlığı ve ofis simgesini henüz görmemiştir. Uzak depodaki denetimler iki gönderimde de
+        sırada beklemiş ve sonuçları okunmamıştır; neden, GitHub'ın 2026-12-30 günü eşgüdümlü evrensel saatle 20.05'te
+        açtığı koşucu başlama gecikmesi arızasıdır ve depoda ayar kusuru ölçülmemiştir. Kapanışın işlemeleri (durum
+        kaydı, 0.9.213 ve aşağıdaki sınama düzeltmesi) kapanis-128 dalında 52 numaralı çekme isteğiyle bekler; beş denetim
+        yeşil olduğunda istek birleştirme işlemesiyle ana dala alınır ve yerel ana dal ileri sarılır, denetim kırmızıysa
+        önce nedeni giderilir. 2026-12-27 gönderiminin kırmızı kapı denetimi eklenti süitinin iki geri alma sınamasıdır:
+        düğmenin başlattığı iş gerçek dosya yazar, sınama ise sabit sayıda tur bekler ve yavaş koşucuda yetişmez. Bekleme
+        üç tura indirildiğinde aynı iki sınama yerelde de düşmüştür; üç sınama koşulu bekleyecek biçimde düzeltilmiş ve
+        aynı kısaltmayla otuz bir sınamanın tamamı geçmiştir. Düzeltmenin uzak koşucudaki sonucu henüz görülmemiştir.
 
         YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
         göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim
-        katının Adımları kökün sayacına sayılmaz. Ana dalın kuralı çekme isteği ister; bu oturumun gönderimleri kuralı
-        yetkiyle aşmıştır. Başka bir oturumun yazdığı PNL-A34 Adımı Founder'ın sözüyle işlenmeden çalışma ağacında durur.
+        katının Adımları kökün sayacına sayılmaz. Ana dalın kuralı çekme isteği ve beş denetim ister; bu oturumun ilk iki
+        gönderimi kuralı Founder'ın sözüyle ve yetkiyle aşmış, kapanış gönderimi kurala uymuştur. Başka bir oturumun yazdığı PNL-A34 Adımı Founder'ın sözüyle işlenmeden çalışma ağacında durur.
         ÇALIŞMA DERSLERİ: işleme kapısı çekirdek kodu değiştiğinde iki süiti baştan koşturur ve bilgisayarı ısıtır; arada
         yalnız değişen dosyaların sınamaları koşturulur, kapı işin sonunda bir kez geçilir, eklenti önce derlenir ve büyük
         işlemenin mesajı Ne ile Neden satırlarını taşır. Yasa dosyası değiştiğinde sabit özet taşıyan sınama ve nöbet
