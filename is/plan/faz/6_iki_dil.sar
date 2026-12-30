@@ -712,6 +712,220 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
 
   -->|
   ## Amaç
+  Bir şirketin Sarmal'da tek bir bina olarak eksiksiz kurulabilmesidir. Bugün bina
+  yalnız yönetim katını ve ofisleri tanır: bütün ofislerin dayandığı ortak omurga
+  bina dışında görünür, yönetim katında yalnız yasa okunur ve bağımsız denetçinin
+  hükmü için tip yoktur.
+
+  ## Kapsam
+  Kapsar: zemin katının yasaya, motora ve panele girmesi; yönetim katında yasama,
+  yürütme ve yargının ayrı başlıklarla okunması; hüküm tipi; kitaplık içindeki
+  kitaplığın okunur kılınması; doğuş aracının bu binayı doğurması ve rol bazlı
+  yazma kapısının tasarımı. Kapsamaz: çalışma alanı ad alanlı atfın çözülmesi;
+  ortak kimlik kökü bir projede yaşar ve proje ad alanıyla bağlanır.
+
+  ## Sonuç
+  Blok kapandığında zemini, yönetim katı ve ofisleri olan bir şirket binası doğuş
+  aracıyla kurulur, panelde üç kuvvetiyle okunur ve denetçinin hükmü kendi
+  tipiyle yazılır. Katsız yazılmış bugünkü binaların görünümü değişmez.
+  |<--
+  Blok( kod: BLK-IKD-BINA, ad: "Şirket Binasının Zemini, Üç Kuvveti ve Hükmü",
+    ne: "🏢 Şirket binasının zemin katıyla, yönetim katındaki üç kuvvetle ve denetçi hükmünün tipiyle tamamlanması; Founder'ın 2026-12-30 tarihli dört kararından doğar" ) {
+
+    Katman( kod: IKD-BIN-CEK, takım: [ TAKIM-CEKIRDEK ], ad: "Bina Yasası ve Motoru",
+      ne: "Kat kuralı, hüküm tipi, yönetim katının okunması, öğretim ve doğuş" ) {
+
+      AltKatman( kod: ALT-IKD-BIN-KNN, departman: planlama, ad: "Yasa, Tip ve Tasarım",
+        ne: "☘️ Zemin katının ve hüküm tipinin yasaya ve tip sistemine yazılması; yazma kapısının tasarımı" ) {
+
+        Adım( kod: IKD-BIN-A01, ad: "Zemin Katının Yasaya Yazılması", durum: beklemede, öncelik: p1, bağımlı: [],
+          referans: [ MIM-3.2, PNL-A31 ],
+          ne: "🧱 Kat kuralının zemin katını tanıyacak biçimde genişletilmesi. Founder 2026-12-30 tarihinde şu kararı vermiştir: bütün ofislerin dayandığı ortak omurga binanın zeminidir ve kat sıfır olarak yazılır. Bugün yasa katı pozitif bir tam sayı olarak tanımladığı için ortak omurganın kitaplıkları katsız kalır ve bina dışı satırında görünür." ) {
+          görev: [
+            "MIM-3.2 maddesinde kat tanımını genişlet: kat sıfır ya da pozitif bir tam sayıdır; sıfır zemin katıdır ve ofislerin dayandığı ortak omurgayı taşır, birinci kat yönetim katıdır. Maddenin gerekçesine kararın tarihini ve sebebini yaz.",
+            "Kitaplık tipinin şemasındaki kat alanının açıklamasını, ortak sözlükteki karşılığını ve geçersiz kat tanısının cümlelerini iki dilde aynı hükme uydur.",
+            "Kanonun türetilmiş yüzlerini yeniden üret ve değişen kaynakların mühürlerini nöbet kaydında tazele."
+          ]
+          kabul: [
+            "MIM-3.2 zemin katını tanımlar ve iç içe kat hükmü değişmeden kalır.",
+            "Kanon tutarlılık nöbetleri, kaynak mührü nöbeti ve çeviri kapsama sınamaları yeşildir.",
+            "Founder maddenin yeni cümlesini okumuştur."
+          ]
+          sınır: "Katlı bir kitaplığın içindeki kitaplığın kendi katını ilan edememesi ve logo hükmü değişmez. Negatif kat geçersiz kalır."
+        }
+
+        Adım( kod: IKD-BIN-A02, ad: "Hüküm Tipinin Tip Sistemine Eklenmesi", durum: beklemede, öncelik: p1, bağımlı: [],
+          referans: [ ORK-6.1 ],
+          ne: "⚖️ Bağımsız denetçinin hükmünün kendi tipiyle yazılması. Founder 2026-12-30 tarihinde yeni bir tip açılmasına karar vermiştir. Bugün hüküm için tip yoktur: Karar tipiyle yazılan hüküm panelde yasa kararlarıyla aynı gruba karışır, Değerlendirme tipi hiçbir kapsayıcıya konamaz ve alanları kabul ya da ret sonucunu taşımaz." ) {
+          görev: [
+            "Nitelik ailesine Hüküm tipini ekle: zorunlu alanları kod, ne ve sonuç olsun; sonuç kabul, ret ve şartlı kabul değerlerinden birini alsın; gerekçe, tarih ve incelenen işe atıf isteğe bağlı kalsın. Tip rafa konabilsin.",
+            "Tipin kuralına hükmün eklendiğini ve sonradan yeniden yazılmadığını, değişen görüşün yeni bir hükümle kaydedildiğini yaz; motorun bu kuralı bugün ölçmediğini aynı yerde söyle.",
+            "Tipin İngilizce adını, alanlarını ve değerlerini ortak sözlüğe ekle; simgesini, dilbilgisini ve türetilmiş yüzleri yeniden üret; tip sayısını söyleyen yüzleri güncelle ve mühürleri tazele."
+          ]
+          kabul: [
+            "Hüküm tipi iki dilde yazılabilir, bir rafın içinde denetimden sıfır hatayla geçer ve sonuç alanına kapalı kümenin dışında bir değer yazıldığında uyarı doğar.",
+            "Tip aracı tipin şemasını, konabildiği yeri ve kuralını iki dilde döndürür.",
+            "Tip sayısına bakan sınamalar, çeviri kapsama sınamaları ve kaynak mührü nöbeti yeşildir."
+          ]
+          sınır: "Karar ve Değerlendirme tipleri değişmez. Hükmün yeniden yazılmadığını git geçmişinden ölçen bir bekçi bu Adımın işi değildir."
+        }
+
+        Adım( kod: IKD-BIN-A03, ad: "Rol Bazlı Yazma Bölgesi Kapısının Tasarımı", durum: beklemede, öncelik: p2, bağımlı: [],
+          referans: [ ORK-6.1 ],
+          ne: "🚧 Bir ajanın rolüne göre yalnız kendi bölgesine yazabilmesini tutan kapının tasarlanması. Doğan kökün bugünkü iki kancası doğuş sırasını ve denetimi tutar; yazma bölgesini tutan kapı yoktur ve bir kancanın çalışan ajanın rolünü nereden okuyacağı ölçülmemiştir." ) {
+          görev: [
+            "Yürütücünün kancaya verdiği girdide çalışan ajanın kimliğinin ya da türünün bulunup bulunmadığını yürütücünün güncel belgesinden ve gerçek bir koşudan ölç.",
+            "Bölgelerin nerede ilan edileceğini tasarla: rol kartındaki erişim ve sınır alanları mı, kitaplık ilanındaki bir alan mı, ayrı bir mekanizma düğümü mü; her yolun artısını, eksisini ve ne zaman kullanılmayacağını yaz.",
+            "En az iki seçeneği Founder'a tek bakışta seçebileceği biçimde sun."
+          ]
+          kabul: [
+            "Kancanın rolü okuyabildiği ya da okuyamadığı ölçümle gösterilmiştir.",
+            "Founder seçeneklerden birini seçmiş ya da işi ertelemiştir; seçim plana uygulama Adımı olarak yazılmıştır."
+          ]
+          sınır: "Bu Adım kanca yazmaz ve doğan kökün kancalarını değiştirmez; yalnız tasarımı ve ölçümü üretir."
+        }
+      }
+
+      AltKatman( kod: ALT-IKD-BIN-CEK-KOD, departman: kodlama, ad: "Bina Motoru",
+        ne: "☘️ Zemin katının ve üç kuvvetin motorca okunması, kalıbın öğretilmesi ve binanın doğurulması" ) {
+
+        Adım( kod: IKD-BIN-A04, ad: "Motorun Zemin Katını Okuması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A01 ],
+          referans: [ MIM-3.2 ],
+          ne: "🧱 Bina okumasının kat sıfırı zemin katı olarak tanıması. Bugün sıfır değeri geçersiz kat uyarısı verir ve kitaplık katsız sayılır." ) {
+          görev: [
+            "Bina okumasında kat sıfırı geçerli say ve binanın kat listesine zemin olarak yaz; negatif değer geçersiz kat uyarısı vermeye devam etsin.",
+            "İç içe kat hükmünü zemin için de uygula: zemin katındaki bir kitaplığın içindeki kitaplık kendi katını ilan edemez.",
+            "Davranışı düzeltmeden önce kırmızı yanan sınamalarla ölç."
+          ]
+          kabul: [
+            "Kat sıfır yazılmış kitaplık zemin katında okunur ve geçersiz kat uyarısı doğmaz; ölçüm iki dilde yapılır.",
+            "Katsız kitaplık bina dışında, pozitif katlı kitaplık bugünkü katında kalır ve bugünkü bina sınamaları yeşildir."
+          ]
+          sınır: "Panelin çizimi bu Adımın işi değildir. Katı olmayan binanın bugünkü görünümü değişmez."
+        }
+
+        Adım( kod: IKD-BIN-A05, ad: "Yönetim Katının Üç Kuvvetle Okunması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A02 ],
+          referans: [ PNL-A31 ],
+          ne: "🏛️ Yönetim katındaki projenin yasama, yürütme ve yargı olarak üç başlıkta okunması. Founder 2026-12-30 tarihinde üç başlığa karar vermiş ve bir Faz ya da Blok varsa panelde mutlaka görünmesi gerektiğini söylemiştir. Bugün yönetim katında yalnız dört yasa grubu okunur; aynı projenin planı ve durum kaydı hiçbir yerde görünmez." ) {
+          görev: [
+            "Yönetim katı okumasını üç başlığa ayır ve hepsini yalnız düğüm tiplerinden türet: yasama bugünkü dört grubu taşısın; yürütme projenin planını, durum kayıtlarını, kartlarını, görev emirlerini ve biçimlerini taşısın; yargı hükümleri ve güvenlik bulgularını taşısın.",
+            "Bir kitaplığın dosyalarından biri hüküm ya da güvenlik bulgusu taşıyorsa o kitaplığı yargı kitaplığı say ve içindeki kartı yargı başlığına yaz; hiçbir klasör ya da proje adı kodda geçmesin.",
+            "Okumayı düzeltmeden önce kırmızı yanan sınamalarla ölç."
+          ]
+          kabul: [
+            "Yönetim katındaki projenin Fazı, Bloku ve Adımları yürütme başlığında, hükümleri ve güvenlik bulguları yargı başlığında okunur; dört yasa grubu yasama başlığının altında bugünkü içeriğiyle durur.",
+            "Boş başlık yerini korur ve boş olduğunu söyler; yasa okumasının bugünkü sınamaları yeşil kalır.",
+            "Okuma iki dilde yazılmış binada aynı sonucu verir."
+          ]
+          sınır: "Yasa gruplarının tiplerden türetilme kuralı değişmez. Ofislerdeki projelerin okunuşu değişmez."
+        }
+
+        Adım( kod: IKD-BIN-A06, ad: "Kitaplık İçindeki Kitaplık Kalıbının Öğretilmesi", durum: beklemede, öncelik: p2, bağımlı: [],
+          referans: [ MIM-3.2 ],
+          ne: "📚 Bir kitaplığın içinde bölüm olarak alt kitaplık yazma kalıbının öğretilmesi. Founder 2026-12-30 tarihinde tipin aynı kalmasına, kalıbın gösterilmesine ve öğretilmesine karar vermiştir. Kural bugün çalışır ve denetim temizdir; fakat saran ile sarılan aynı sözcükle yazıldığı için ilk kez okuyan kişi yazımı hata sanmıştır ve üretilen yönerge yalnız kitaplık ile raf örneğini verir." ) {
+          görev: [
+            "Üretilen yönergeye ve başlangıç rehberine kitaplık içinde kitaplık kalıbını bir örnekle ekle: dallanan klasör kitaplıktır, dallanmayan klasör raftır; saran kitaplık bölümleri toplar.",
+            "Kitaplık tipinin açıklamasında bölüm sözünü iki dilde görünür kıl.",
+            "Değişen kaynakların mühürlerini tazele."
+          ]
+          kabul: [
+            "İki dilde üretilen yönerge ve başlangıç rehberi kalıbı örneğiyle anlatır.",
+            "Öğretim çevirisi sınamaları ve kaynak mührü nöbeti yeşildir."
+          ]
+          sınır: "Tip sistemi ve sarma izinleri değişmez; yeni bir tip açılmaz."
+        }
+
+        Adım( kod: IKD-BIN-A07, ad: "Şirket Binası Doğuşunun Zemini ve Üç Kuvveti Doğurması", durum: beklemede, öncelik: p2, bağımlı: [ IKD-DIL-A09, IKD-BIN-A04, IKD-BIN-A05 ],
+          referans: [ IKD-DIL-A09, IKD-EDT-A08 ],
+          ne: "🏗️ Doğuş aracının zemini, ofisleri toplayan klasörü ve üç kuvvetli yönetim katını tek çağrıda kurması. Bugün şirket binası türü ofisleri köke doğurur, zemin kitaplığı doğurmaz ve yönetim katında yalnız yasa, iş ve öğrenme kitaplıklarını kurar; bu düzen elle yeniden yazılmak zorunda kalmıştır." ) {
+          görev: [
+            "Yönetim katını üç kuvvetin kitaplıklarıyla doğur: yasa, iş ve denetim; her rafa başlangıç dosyası ya da yer tutucu koy, çünkü boş klasör depoya girmez.",
+            "Ofislerin tek bir klasörde toplanmasını ve klasör adlarının sıra numarası taşımasını isteğe bağlı kıl; saran kitaplık katsız, içindeki her ofis kendi katıyla doğsun.",
+            "Zemin katı kitaplıklarını adlarıyla isteğe bağlı doğur.",
+            "Komut satırını, MCP çağrısını, tür sorusunu ve doğuş raporunu iki dilde güncelle."
+          ]
+          kabul: [
+            "Zeminli, toplanmış ofisli ve üç kuvvetli bina iki dilde tek çağrıda doğar ve denetimden sıfır hata ve sıfır uyarıyla çıkar.",
+            "Doğan binanın klonunda bütün klasörler ve kapılar bulunur.",
+            "Proje ile çalışma alanı türlerinin doğurduğu dosyalar bir bayt değişmez; seçenek verilmeden doğan şirket binası bugünkü düzeniyle doğar ya da fark raporda açıkça yazılır."
+          ]
+          sınır: "Ofislerin içine proje doğurulmaz. Niyet cümlelerinin iki dilde yan yana yazılması kullanıcının kendi düzenidir ve doğuş bunu üretmez."
+        }
+      }
+    }
+
+    Katman( kod: IKD-BIN-EKL, takım: [ TAKIM-EKLENTI ], ad: "Bina Paneli",
+      ne: "Zemin bandı, üç kuvvet başlığı, saran kitaplığın gösterimi ve paket" ) {
+
+      AltKatman( kod: ALT-IKD-BIN-EKL-KOD, departman: kodlama, ad: "Panel ve Editör",
+        ne: "☘️ Binanın yeni okumasının panelde ve editörde çizilmesi" ) {
+
+        Adım( kod: IKD-BIN-E01, ad: "Zemin Bandının Panelde Çizilmesi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A04 ],
+          referans: [ PNL-A31 ],
+          ne: "🧱 Zemin katının yol haritasında kendi bandıyla görünmesi. Bugün ortak omurganın kitaplıkları bina dışı satırında, klasör sayılarıyla görünür." ) {
+          görev: [
+            "Bina ağacında kat sıfır için zemin bandını çiz; bantlar artan sırayla gelsin: zemin, yönetim katı, üst katlar.",
+            "Zemin katındaki her kitaplık kendi satırını alsın ve içindeki projeler o satırın altında proje olarak dursun.",
+            "Bandın adını, simgesini ve ipucunu iki dilde yaz; çizimi düzeltmeden önce kırmızı yanan sınamayla ölç."
+          ]
+          kabul: [
+            "Kat sıfır yazılmış kitaplıklar zemin bandında görünür ve bina dışı satırında anılmaz; ölçüm iki dilde yapılır.",
+            "Zemini olmayan binanın görünümü değişmez ve bugünkü bina sınamaları yeşildir.",
+            "Founder bandı kendi penceresinde görmüştür."
+          ]
+          sınır: "Kat bantlarının bugünkü adları ve yönetim katının çizimi bu Adımda değişmez."
+        }
+
+        Adım( kod: IKD-BIN-E02, ad: "Yönetim Katının Üç Başlıkla Çizilmesi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A05 ],
+          referans: [ PNL-A31 ],
+          ne: "🏛️ Yönetim katının yol haritasında yasama, yürütme ve yargı başlıklarıyla görünmesi. Bugün yönetim katı açıldığında yalnız dört yasa grubu görünür ve aynı projenin planı panelde hiç görünmez." ) {
+          görev: [
+            "Yönetim katı projesini üç başlıkla çiz: yasama başlığının altında bugünkü dört grup, yürütme başlığının altında plan ağacı, durum kayıtları ve kartlar, yargı başlığının altında hükümler ve güvenlik bulguları dursun.",
+            "Yürütme başlığındaki plan ağacını ofis projelerindeki plan ağacıyla aynı çizimle çiz; Adımın kutucuğu, sayacı ve tanıma gitme davranışı aynı kalsın.",
+            "Başlıkların adını, simgesini ve ipucunu iki dilde yaz; çizimi düzeltmeden önce kırmızı yanan sınamayla ölç."
+          ]
+          kabul: [
+            "Yönetim katındaki Faz, Blok ve Adım yürütme başlığının altında görünür ve kökün sayacına sayılır.",
+            "Dört yasa grubu yasama başlığının altında bugünkü içeriğiyle durur; hükümler yargı başlığında, proje klasörüne göre okunur biçimde görünür.",
+            "Founder üç başlığı kendi penceresinde görmüştür."
+          ]
+          sınır: "Ofis projelerinin ve bina dışı satırının çizimi değişmez. Yeni bir panel ya da sekme açılmaz."
+        }
+
+        Adım( kod: IKD-BIN-E03, ad: "Saran Kitaplığın Editörde ve Panelde Ayırt Edilmesi", durum: beklemede, öncelik: p2, bağımlı: [],
+          referans: [ IKD-BIN-A06 ],
+          ne: "📚 İçinde bölüm olarak kitaplık taşıyan kitaplığın, sarılan kitaplıktan bakışta ayırt edilmesi. Bugün ikisi editörde aynı simgeyle ve aynı sözcükle görünür; hangisinin üst, hangisinin alt olduğu yalnız girintiden anlaşılır." ) {
+          görev: [
+            "İçinde kitaplık taşıyan kitaplığın satırına editörde ayrı bir simge ver ve ipucunda bölümleri topladığını söyle.",
+            "Panelde bir grubu saran kitaplık aynı simgeyi taşısın.",
+            "Simgeyi üretici betikle üret ve iki temada ölç."
+          ]
+          kabul: [
+            "Saran kitaplık ile sarılan kitaplık editörde iki ayrı simgeyle görünür; ipucu iki dilde yazar.",
+            "Simge üretimi ve tema sınamaları yeşildir ve Founder görünümü kendi penceresinde görmüştür."
+          ]
+          sınır: "Kitaplığın sözcüğü, rengi ve tip sistemi değişmez."
+        }
+
+        Adım( kod: IKD-BIN-E04, ad: "Bina Sürümünün Paketlenmesi", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-E01, IKD-BIN-E02 ],
+          referans: [ IKD-BIN-E01, IKD-BIN-E02 ],
+          ne: "📦 Zemin bandını ve üç başlığı taşıyan eklenti sürümünün paketlenip kurulması." ) {
+          görev: [
+            "Sürümü ilerlet, iki günlüğe bu sürümün bölümünü yaz ve paketi üret.",
+            "Paketi yerelde kur; uzak depoya ve mağazaya gönderimi Founder'ın sözüne bırak."
+          ]
+          kabul: [
+            "Paket üretilmiş ve kurulmuştur; iki süit işleme kapısında düşensiz geçmiştir.",
+            "Founder zemini ve üç başlığı kendi penceresinde, kendi binasında görmüştür."
+          ]
+          sınır: "Uzak depoya ve mağazaya gönderim bu Adımın işi değildir."
+        }
+      }
+    }
+  }
+
+  -->|
+  ## Amaç
   Kaynak kodun İngilizce konuşan bir geliştirici tarafından okunabilmesidir.
   Bugün değişken, işlev, dosya ve sınama adları Türkçedir.
 
