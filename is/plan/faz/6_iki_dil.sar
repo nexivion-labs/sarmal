@@ -1015,6 +1015,26 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Öteki satırların simgeleri, kat bantlarının adları ve Tren şeması değişmez."
         }
+
+        /// 2026-12-31 durum notu: iki iş yazılmış, 0.9.213 olarak paketlenmiş ve kurulmuştur. Founder zemin bandını kendi
+        /// panelinde üstte görmüş ve alta alınmasını istemiştir. Simgeler ailenin bina hanesine anlamlarıyla taşınmıştır;
+        /// ailenin dosya rafına ayrı kaynak dosyası açılmamıştır, çünkü bu simgeler tema varyantı üretmez.
+        Adım( kod: IKD-BIN-E06, ad: "Zemin Bandının Altta Durması ve Bina Simgelerinin Simge Ailesine Yerleşmesi", durum: beklemede, öncelik: p2, bağımlı: [ IKD-BIN-E01 ],
+          referans: [ PNL-A31, YUZ-4.2 ],
+          üretir: [ KOD-YOLHARITA-CEKIRDEK, KOD-TREN-GORUNUM ],
+          ne: "🧱 Zemin bandının binanın altında durması ve bina ağacının simgelerinin simge ailesinde anlamlarıyla toplanması. Founder 2026-12-31 tarihinde zemin bandının üstte durduğunu ve alta alınmasını, o gün onaylanan simgelerin de simge ailesine hangi simgenin ne anlama geldiğiyle birlikte yerleştirilmesini istemiştir. O güne kadar bina simgelerinin çizimi panelin içinde, anlamı ise hiçbir yerde yazılı değildi." ) {
+          görev: [
+            "Bantların sırasını değiştir: yönetim katı ve üst katlar artan sırayla gelsin, zemin katı onların altında dursun, bina dışı satırı en sonda kalsın; Tren şeması aynı sırayı izlesin.",
+            "Bina ağacının bütün simgelerini simge ailesinin bina hanesine taşı: her simge iki dilde anlamını ve çizimini tek tabloda taşısın ve panel çizimi yalnız o tablodan alsın.",
+            "Tablonun bina ağacının her satır türünü kapsadığını ve panelin çizimi aileden aldığını ölçen sınamayı yaz."
+          ]
+          kabul: [
+            "Zemin bandı yönetim katı ile ofislerin altında, bina dışı satırının üstünde görünür.",
+            "Bina ağacının her simgesi ailenin bina hanesinde iki dilde anlamıyla durur; hiçbir satıra bağlanmayan ya da hanede bulunmayan simge yoktur.",
+            "Bina görünümü ve arayüz işareti envanteri sınamaları yeşildir ve Founder sırayı kendi panelinde görmüştür."
+          ]
+          sınır: "Simgelerin çizimi ve satırların anlamı değişmez. Ailenin dosya rafındaki satır simgeleri ve üretici betik bu Adımda değişmez."
+        }
       }
     }
   }

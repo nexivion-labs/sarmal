@@ -2,6 +2,10 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.213 (2026-12-31): the ground floor stands at the bottom
+
+- **The ground floor is below the building.** The band "Ground · Shared Backbone" now comes after the management floor and the offices, and before the row outside the building.
+
 ## 0.9.212 (2026-12-31): an icon for offices
 
 - **An office looks like an office.** The row of an office in the building tree carries an office building instead of a briefcase.

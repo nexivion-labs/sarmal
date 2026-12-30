@@ -62,7 +62,8 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         binayı zeminiyle, ofisleri toplayan klasörüyle ve üç kuvvetli yönetim katıyla kurar; yasa kat sıfırı zemin katı
         olarak tanır; yönetim katı yasama, yürütme ve yargı başlıklarıyla okunur ve çizilir; denetçi hükmünün kendi tipi
         vardır; yazma bölgesi kapısının birinci sürümü doğan binada çalışır. On iki işleme uzak deponun ana dalındadır
-        (son işleme 997137f) ve eklenti 0.9.212 olarak kuruludur. İşin ayrıntısı git geçmişinde ve BLK-IKD-BINA Blokunun
+        (son gönderilen işleme 997137f) ve eklenti 0.9.213 olarak kuruludur; zemin bandı Founder'ın sözüyle binanın altına
+        alınmış ve bina simgeleri simge ailesinin bina hanesine anlamlarıyla taşınmıştır (IKD-BIN-E06). İşin ayrıntısı git geçmişinde ve BLK-IKD-BINA Blokunun
         Adım notlarındadır; burada yinelenmez.
 
         SIRADAKİ: BLK-IKD-BINA Adımları ile IKD-DIL-A09 ila A12 ve IKD-EDT-A07 ile A08 planda beklemede durur, çünkü

@@ -2,6 +2,10 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.213 — 2026-12-31 (Zemin altta)
+
+- **Zemin katı binanın altındadır.** "Zemin · Ortak Omurga" bandı artık yönetim katı ile ofislerden sonra, bina dışı satırından önce gelir.
+
 ## 0.9.212 — 2026-12-31 (Ofis simgesi)
 
 - **Ofis ofis gibi görünür.** Bina ağacında ofis satırı çanta yerine ofis binası simgesi taşır.

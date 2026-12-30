@@ -410,7 +410,7 @@ function bantliGovde(o: TrenOzeti, s: TrenSemasi, apex: string, depHtml: (d: Sem
     () => `<div class="tr-akis-yuva">${kac(BINA_METINLERI.isAkisiYuvasi)}</div>`).join("");
   const akis = `<div class="tr-akis" title="${kac(BINA_METINLERI.isAkisiIpucu)}"><div class="tr-akis-bas">${kac(BINA_METINLERI.isAkisiBasligi)}</div>`
     + `<div class="tr-akis-yuvalar">${doluYuvalar}${bosYuvalar}</div></div>`;
-  const bantlar = bina.katlar.map((kat) => {
+  const bantlar = [...bina.katlar.filter((k) => k !== ZEMIN_KATI), ...bina.katlar.filter((k) => k === ZEMIN_KATI)].map((kat) => {   // zemin en altta (IKD-BIN-E06)
     const icindekiler = depler.filter((x) => katOf(x.d) === kat);
     const kitapliklar = bina.kitapliklar.filter((k) => k.kendiKati === kat && k.kat === kat).map((k) => k.ad);
     const yonetim = kat === yonetimKati ? `<div class="tr-yonetim">${kanonKutusu}<div class="tr-apex">${apex}</div></div>${akis}` : "";

@@ -20,6 +20,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { AYAR_METINLERI, PANEL_METINLERI, SINYAL_METINLERI, TREN_METINLERI } from "./yuzey-metinleri.ts";
+import { BINA_SIMGE_AILESI } from "./simge-cizelgesi.ts";   // IKD-BIN-E06: bina simgeleri ailenin bina hanesinden okunur
 import { BINA_STILI, binaBasligiHtml, type BinaBasligi } from "./bina-gorunum.ts";   // PNL-A31: binanın tepesi (ad ve logo)
 import { GORUNUM_KAPAT_KOMUTU, GORUNUM_SEC_KOMUTU, type GrafGorunumu } from "./minigraf-gorunum.ts";
 import { TREN_SEMA_GORUNUMLERI, type TrenSemaGorunumu } from "./tren-gorunum.ts";
@@ -144,26 +145,10 @@ const TEMA_IKONLARI: Readonly<Record<string, string>> = {
   "pass": `<circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.4 8.2l1.8 1.8 3.5-3.7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`,
   "circle-large-outline": `<circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.3"/>`,
   "circle-slash": `<circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.2 11.8l7.6-7.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`,
-  // 🏢 PNL-A31 bina ağacı (Founder onayı 2026-11-04): codicon kimlikleri, panelin kendi çizimiyle.
-  "organization": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="4.4" r="2"/><path d="M4.6 11.6a3.4 3.4 0 0 1 6.8 0"/><circle cx="3.2" cy="7.2" r="1.4"/><circle cx="12.8" cy="7.2" r="1.4"/><path d="M1 12.6a2.4 2.4 0 0 1 3-2.2M15 12.6a2.4 2.4 0 0 0-3-2.2"/></g>`,
-  "law": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2v11M5 13.6h6M2.8 4.4h10.4M2.8 4.4 1.3 8.6M2.8 4.4l1.5 4.2M13.2 4.4l-1.5 4.2M13.2 4.4l1.5 4.2"/><path d="M1.1 8.6h3.4a1.7 1.7 0 0 1-3.4 0zM11.5 8.6h3.4a1.7 1.7 0 0 1-3.4 0z"/></g>`,
-  // 🧱 IKD-BIN-E01 zemin katı (Founder kararı 2026-12-30): üst üste duran katmanlar.
-  "layers": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2 L14 5.4 L8 8.6 L2 5.4 Z M2.6 8.4 L8 11.3 L13.4 8.4 M2.6 11 L8 13.9 L13.4 11"/></g>`,
-  // 🏢 IKD-BIN-E05 ofis binası (Founder kararı 2026-12-31): pencereli bina ve yanında ek yapı; panelin kendi çizimi.
-  "building": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 14 L3.2 2.4 L10.4 2.4 L10.4 14 M10.4 6.6 L13.2 6.6 L13.2 14 M1.8 14 L14.4 14"/><path d="M5.4 5 L5.5 5 M8.1 5 L8.2 5 M5.4 7.6 L5.5 7.6 M8.1 7.6 L8.2 7.6 M5.4 10.2 L5.5 10.2 M8.1 10.2 L8.2 10.2"/></g>`,
-  "rocket": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.6c2.2 1.6 3.2 4 3 7l-1.4 2.4H6.4L5 8.6c-.2-3 .8-5.4 3-7z"/><circle cx="8" cy="6" r="1.1"/><path d="M5 8.6 3.2 10.8l2.4.5M11 8.6l1.8 2.2-2.4.5M7 13l1 1.6 1-1.6"/></g>`,
-  "person": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5" r="2.6"/><path d="M3 14a5 5 0 0 1 10 0"/></g>`,
-  "archive": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.6" width="12.4" height="3.2" rx=".6"/><path d="M2.8 5.8 L2.8 13.4 L13.2 13.4 L13.2 5.8 M6.4 8.4 L9.6 8.4"/></g>`,
-  // Yönetim katının yasa grupları ve bina dışı klasör satırı (Founder onayı 2026-11-04 gecesi).
-  "book": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.2 C6.6 3 4.4 2.6 2 2.8 L2 12.6 C4.4 12.4 6.6 12.8 8 14 C9.4 12.8 11.6 12.4 14 12.6 L14 2.8 C11.6 2.6 9.4 3 8 4.2 Z M8 4.2 L8 14"/></g>`,
-  "notebook": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="1.8" width="10" height="12.4" rx="1"/><path d="M5.6 1.8 L5.6 14.2 M2 4.6 L4.4 4.6 M2 8 L4.4 8 M2 11.4 L4.4 11.4 M7.8 5.2 L11 5.2 M7.8 7.6 L11 7.6"/></g>`,
-  "verified": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.6 L9.6 2.9 L11.7 2.7 L12.2 4.8 L14 5.9 L13.2 7.9 L14 9.9 L12.2 11 L11.7 13.1 L9.6 12.9 L8 14.2 L6.4 12.9 L4.3 13.1 L3.8 11 L2 9.9 L2.8 7.9 L2 5.9 L3.8 4.8 L4.3 2.7 L6.4 2.9 Z"/><path d="M5.6 8 L7.3 9.7 L10.6 6.3"/></g>`,
-  "symbol-color": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 A6.2 6.2 0 1 0 8 14.2 C9.2 14.2 9.6 13.4 9.2 12.6 C8.7 11.6 9.3 10.6 10.4 10.6 L11.8 10.6 A2.4 2.4 0 0 0 14.2 8.2 C14.2 4.6 11.4 1.8 8 1.8 Z"/><circle cx="5" cy="7" r=".9"/><circle cx="7.6" cy="4.6" r=".9"/><circle cx="10.8" cy="5.6" r=".9"/></g>`,
-  "folder": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 3.4 L6.2 3.4 L7.6 5 L14.2 5 L14.2 13 L1.8 13 Z"/></g>`,
-  // 🏛️ IKD-BIN-E02 yönetim katının üç kuvveti (Founder kararı 2026-12-30): yürütme ve yargı başlıkları.
-  "checklist": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 4.2 L3.4 5.4 L5.4 3.2 M2.2 8.2 L3.4 9.4 L5.4 7.2 M2.2 12.2 L3.4 13.4 L5.4 11.2 M7.6 4.4 L13.8 4.4 M7.6 8.4 L13.8 8.4 M7.6 12.4 L13.8 12.4"/></g>`,
-  "shield": `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 L13.4 3.8 L13.4 7.6 C13.4 10.6 11.2 13 8 14.2 C4.8 13 2.6 10.6 2.6 7.6 L2.6 3.8 Z"/><path d="M5.6 8 L7.3 9.7 L10.6 6.2"/></g>`,
   "sync": `<g class="don"><path d="M13 8a5 5 0 0 1-8.6 3.5M3 8a5 5 0 0 1 8.6-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12.4 2.4l0 2.5H9.9M3.6 13.6v-2.5h2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+  // 🏢 Bina ağacının simgeleri ailenin bina hanesinden okunur; çizim ve anlam orada, tek tabloda durur (IKD-BIN-E06).
+  // The icons of the building tree come from the building group of the family.
+  ...Object.fromEntries(Object.entries(BINA_SIMGE_AILESI).map(([kimlik, s]) => [kimlik, s.cizim])),
 };
 
 /** `sync~spin` gibi değiştiricili kimliğin gövdesi; bilinmeyen kimlik boş döner. */

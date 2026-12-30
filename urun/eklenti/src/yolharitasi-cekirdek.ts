@@ -757,7 +757,10 @@ export function binaAgaci<T extends { kokDizin: string }>(
     return cikti;
   };
   const dugumler: BinaDugumu<T>[] = [];
-  for (const kat of bina.katlar) {
+  // Bantların sırası (Founder kararı 2026-12-31 · IKD-BIN-E06): yönetim katı ve üst katlar artan sırayla gelir, zemin
+  // katı onların altında durur; bina dışı satırı en sondadır. / Floor one and the floors above it come first, in
+  // rising order; the ground floor stands below them, and the row outside the building comes last.
+  for (const kat of [...bina.katlar.filter((k) => k !== 0), ...bina.katlar.filter((k) => k === 0)]) {
     const katlilar = kitapliklar.filter((k) => k.kendiKati === kat).sort(siraIle);
     if (kat === 1) {
       // Yönetim katında ofis satırı yoktur: katın Kitaplıklarına düşen projeler bandın altında durur.

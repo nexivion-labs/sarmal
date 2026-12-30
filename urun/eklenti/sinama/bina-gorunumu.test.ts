@@ -44,7 +44,8 @@ import { belirtecle } from "../../cekirdek/src/belirtec.ts";
 import type { Program } from "../../cekirdek/src/sozdizim.ts";
 import { trenOzetiCikar } from "../src/tren-cekirdek.ts";
 import { trenSemaHtml, IS_AKISI_YUVA_SAYISI } from "../src/tren-gorunum.ts";
-import { binaBasligiHtml } from "../src/bina-gorunum.ts";
+import { binaBasligiHtml, BINA_SIMGESI } from "../src/bina-gorunum.ts";
+import { BINA_SIMGE_AILESI } from "../src/simge-cizelgesi.ts";
 import { BINA_METINLERI } from "../src/yuzey-metinleri.ts";
 import { satirlariUret, satirHtml, IkonDefteri, binaKokunuAyir, rayBolumuHtml, BINA_TEPESI_KIMLIGI } from "../src/panel-cekirdek.ts";
 import { depoAdresiNormal, kendiDeposuMu, klasorSayimi } from "../src/yolharitasi-cekirdek.ts";
@@ -611,17 +612,18 @@ const zeminliBina = (): Record<string, string> => {
     [`${BINA}/omurga/kimlik/kimlik_anadizin.sar`]: 'Proje( kod: PRJ-KIMLIK, ad: "Kimlik", rejim: esnek ) { Kitaplık( kod: KTP-KM-IS, yol: "is/", ne: "İş" ) }\n' };
 };
 
-test("IKD-BIN-E01 · zemin katı kendi bandında durur: bantlar zemin, yönetim, ofisler sırasıyla gelir ve omurga bina dışında anılmaz", () => {
+test("IKD-BIN-E01 · zemin katı kendi bandında, yönetim katı ile ofislerin altında durur ve omurga bina dışında anılmaz", () => {
   const cikti = dokum(yolHaritasiDepolu(zeminliBina()));
   const bantlar = cikti.filter((s) => /^ {2}\[/u.test(s)).map((s) => s.replace(/ — .*$/u, ""));
+  // Zemin en altta durur: yönetim katı ve ofisler ondan önce, bina dışı satırı ondan sonra gelir (Founder kararı 2026-12-31).
   assert.deepEqual(bantlar, [
-    `  [-] ${BINA_METINLERI.katAdi(0)}`,
     `  [-] ${BINA_METINLERI.katAdi(1)}`,
     `  [-] ${BINA_METINLERI.katAdi(2)}`,
+    `  [-] ${BINA_METINLERI.katAdi(0)}`,
     "  [archive] Bina dışı · Kişisel · Depo",
   ]);
   const i = cikti.findIndex((s) => s.includes(BINA_METINLERI.katAdi(0)));
-  const j = cikti.findIndex((s) => s.includes(BINA_METINLERI.katAdi(1)));
+  const j = cikti.findIndex((s) => s.includes("Bina dışı"));
   assert.deepEqual(cikti.slice(i + 1, j).map((s) => s.replace(/ — .*$/u, "")), [
     "    [layers] Omurga",
     "      [rocket] Kimlik",
@@ -684,5 +686,25 @@ Hüküm( kod: HKM-K2, ne: "Ödeme ucunun teslimi", sonuç: ret, gerekçe: "g" )
   // Denetçinin kartı yürütmenin kartları arasında sayılmaz.
   assert.equal(kat.slice(yurutme, yargi).some((m) => m.endsWith("] denetçi")), false);
   assert.ok(kat.slice(yurutme, yargi).some((m) => m.endsWith("] lider")), "liderin kartı yürütmededir");
+});
+
+// ── 🏢 IKD-BIN-E06: BİNA SİMGELERİ SİMGE AİLESİNDE (Founder kararı 2026-12-31) ─────────────────
+//   Bina ağacının her simgesi ailenin bina hanesinde, anlamıyla birlikte tek tabloda durur; panel çizimi oradan alır.
+//   Every icon of the building tree stands in the building group of the family with its meaning.
+test("IKD-BIN-E06 · bina ağacının her simgesi ailenin bina hanesinde anlamı ve çizimiyle durur; panel çizimi oradan alır", () => {
+  const kimlikler = Object.values(BINA_SIMGESI);
+  assert.deepEqual(kimlikler.filter((k) => !BINA_SIMGE_AILESI[k]), [], "bina hanesinde olmayan simge var");
+  assert.deepEqual(Object.keys(BINA_SIMGE_AILESI).filter((k) => !kimlikler.includes(k as typeof kimlikler[number])), [], "hiçbir satıra bağlanmayan simge var");
+  for (const [kimlik, simge] of Object.entries(BINA_SIMGE_AILESI)) {
+    assert.ok(simge.anlam.tr.length > 10 && simge.anlam.en.length > 10, `${kimlik}: anlam iki dilde yazılmalı`);
+    assert.match(simge.cizim, /^<g fill="none" stroke="currentColor"/u, `${kimlik}: çizim currentColor konturlu olmalı`);
+    const html = satirHtml({ id: "x", derinlik: 0, etiket: "x", aciklama: "", ipucu: "", durum: "yaprak", komutlu: false, eylemler: [], temaIkonu: { ad: kimlik } });
+    assert.ok(html.includes(simge.cizim), `${kimlik}: panel çizimi aileden almıyor`);
+  }
+  // Bugün onaylanan dört simgenin anlamı. / The meaning of the four icons approved today.
+  assert.match(BINA_SIMGE_AILESI[BINA_SIMGESI.ofis]!.anlam.tr, /^Ofis:/u);
+  assert.match(BINA_SIMGE_AILESI[BINA_SIMGESI.zemin]!.anlam.tr, /^Zemin:/u);
+  assert.match(BINA_SIMGE_AILESI[BINA_SIMGESI.yurutme]!.anlam.tr, /^Yürütme:/u);
+  assert.match(BINA_SIMGE_AILESI[BINA_SIMGESI.yargi]!.anlam.tr, /^Yargı:/u);
 });
 

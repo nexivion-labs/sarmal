@@ -19,8 +19,8 @@ import { TREN_DAR_PX } from "./tren-betik.ts";
 
 /**
  * Bina ağacının simgeleri (Founder onayı 2026-11-04): türe göre tek simge ve her biri bir VS Code
- * codicon kimliğidir. Panel webview'i codicon yazı tipi taşımadığı için her kimliğin çizimi
- * panel-cekirdek.ts `TEMA_IKONLARI` tablosundadır. Kökte logo gösterilebiliyorsa logo kullanılır;
+ * codicon kimliğidir. Panel webview'i codicon yazı tipi taşımadığı için her kimliğin çizimi ve anlamı
+ * simge ailesinin bina hanesindedir (simge-cizelgesi.ts `BINA_SIMGE_AILESI` · IKD-BIN-E06). Kökte logo gösterilebiliyorsa logo kullanılır;
  * eklentinin kendi deposu roket yerine marka simgesini taşır (yolharitasi.ts `MARKA_SIMGESI`).
  */
 export const BINA_SIMGESI = {
