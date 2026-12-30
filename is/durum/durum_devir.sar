@@ -106,7 +106,10 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-30", oturum: 128,
         tanınır. Bu sürüm 0.9.211 olarak paketlenmiş ve kurulmuştur (94cbafb). Kitaplık içindeki kitaplık kalıbı
         yönergeye ve öğretim kartına yazılmıştır (IKD-BIN-A06). Doğuş aracı zemin katını, ofisleri toplayan klasörü ve
         numaralı ofis klasörlerini isteğe bağlı kurar; yönetim katı her zaman yasa, iş ve denetim kitaplıklarıyla doğar
-        (IKD-BIN-A07). KALAN: yazma kapısının tasarımı ve saran kitaplığın simgesi; ikisi de Founder'ın kararını ister.
+        (IKD-BIN-A07, 10e01ed). KALAN: yazma kapısının tasarımı ve saran kitaplığın simgesi; ikisi de Founder'ın
+        kararını ister. Yazma kapısı için yürütücünün belgesi kancanın alt ajanın türünü okuyabildiğini söyler; gerçek
+        koşuyla ölçülmemiştir. Doğuş ve öğretim değişiklikleri kurulu 0.9.211 paketinden sonra işlenmiştir ve motor
+        yolundan geçerlidir; eklentiye dokunmadıkları için yeni paket gerektirmezler.
         Blokun Adımları planda beklemede durur, çünkü hiçbiri bağımsız denetimden ve Founder'ın bakışından geçmemiştir.
 
         🧭 ÖNCEKİ OTURUM (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak

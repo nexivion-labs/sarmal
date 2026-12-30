@@ -781,6 +781,10 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           sınır: "Karar ve Değerlendirme tipleri değişmez. Hükmün yeniden yazılmadığını git geçmişinden ölçen bir bekçi bu Adımın işi değildir."
         }
 
+        /// 2026-12-30 durum notu: ölçümün belge yarısı yapılmıştır. Yürütücünün güncel belgesine göre araç çağrısı
+        /// kancalarının girdisi, çağrı bir alt ajandan ya da adıyla başlatılmış bir ajandan geldiğinde o ajanın kimliğini
+        /// ve türünü taşır; ana oturumda bu alanlar bulunmaz. Kanca dolayısıyla rolü okuyabilir. Bu bilgi gerçek bir
+        /// koşuyla ölçülmemiştir ve seçenekler Founder'a henüz sunulmamıştır; Adım beklemede durur.
         Adım( kod: IKD-BIN-A03, ad: "Rol Bazlı Yazma Bölgesi Kapısının Tasarımı", durum: beklemede, öncelik: p2, bağımlı: [],
           referans: [ ORK-6.1 ],
           ne: "🚧 Bir ajanın rolüne göre yalnız kendi bölgesine yazabilmesini tutan kapının tasarlanması. Doğan kökün bugünkü iki kancası doğuş sırasını ve denetimi tutar; yazma bölgesini tutan kapı yoktur ve bir kancanın çalışan ajanın rolünü nereden okuyacağı ölçülmemiştir." ) {
