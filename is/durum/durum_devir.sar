@@ -78,7 +78,14 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         önce nedeni giderilir. 2026-12-27 gönderiminin kırmızı kapı denetimi eklenti süitinin iki geri alma sınamasıdır:
         düğmenin başlattığı iş gerçek dosya yazar, sınama ise sabit sayıda tur bekler ve yavaş koşucuda yetişmez. Bekleme
         üç tura indirildiğinde aynı iki sınama yerelde de düşmüştür; üç sınama koşulu bekleyecek biçimde düzeltilmiş ve
-        aynı kısaltmayla otuz bir sınamanın tamamı geçmiştir. Düzeltmenin uzak koşucudaki sonucu henüz görülmemiştir.
+        aynı kısaltmayla otuz bir sınamanın tamamı geçmiştir. Düzeltme uzak koşucuda doğrulanmıştır: aynı işlemenin iki
+        koşusunda da geri alma sınamaları geçmiştir. AÇIK BULGU: aynı iki koşudan biri başka bir sınamada kırmızıya
+        dönmüştür (language-switch-safety, sözdizimi hatalı dosyanın süzgecin arkasında beklemesi): süzgeç kalktıktan
+        hemen sonra okunan git durumu, bozuk olmayan iki dosyayı sahnede silinmiş ve çalışma ağacında izlenmeyen olarak
+        göstermiştir. Öteki koşuda ve yerelde aynı sınama geçer. Sahnenin geçici kopyayla yeniden kurulduğu yer
+        (git-filter.ts) ile sınamanın okuma anı arasında bir yarış mı, yoksa üründe kısa süreli eksik bir sahne mi olduğu
+        ölçülmemiştir; kullanıcının deposunu ilgilendirebileceği için sıradaki oturumda önce bu ölçülür ve çekme isteği
+        bu bulgu kapanmadan yalnız yeniden koşturularak yeşile çevrilmez.
 
         YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
         göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim
