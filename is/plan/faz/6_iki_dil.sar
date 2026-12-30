@@ -741,7 +741,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         /// 2026-12-30 durum notu: madde, şema açıklaması, sözlük ve tanı cümleleri yazılmış; makine envanteri, kanon
         /// tutarlılık kaydı ve on dört öğretim kartının künyesi yeniden üretilmiş, iki mühür tazelenmiştir. Ölçülen bir
         /// olgu: ayrıştırıcı eksi işaretli sayıyı kabul etmediği için sıfırdan küçük kat yalnız tırnak içinde yazılabilir.
-        /// Adım Founder'ın maddenin yeni cümlesini okumasını ve bağımsız denetimi bekler.
+        /// Founder 2026-12-31 tarihinde maddenin yeni cümlesini onaylamıştır; Adım bağımsız denetimi bekler.
         Adım( kod: IKD-BIN-A01, ad: "Zemin Katının Yasaya Yazılması", durum: geliştirmede, öncelik: p1, bağımlı: [],
           referans: [ MIM-3.2, PNL-A31 ],
           ne: "🧱 Kat kuralının zemin katını tanıyacak biçimde genişletilmesi. Founder 2026-12-30 tarihinde şu kararı vermiştir: bütün ofislerin dayandığı ortak omurga binanın zeminidir ve kat sıfır olarak yazılır. Bugün yasa katı pozitif bir tam sayı olarak tanımladığı için ortak omurganın kitaplıkları katsız kalır ve bina dışı satırında görünür." ) {
@@ -761,7 +761,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         /// 2026-12-30 durum notu: Hüküm tipi tip kaydına, TIP-1.18 maddesi yasaya yazılmış; tip iki dilde bir rafın içinde
         /// bulgusuz doğrulanır. Kanon 165 maddeye, tip sayısı 103'e çıkmış; envanter, tutarlılık kaydı, belge yüzleri ve
         /// öğretim kartları yeniden üretilmiş, iki mühür tazelenmiştir. Hükmün sonradan değiştirilmediği ölçülmez; bu
-        /// kuralda açıkça yazılıdır. Adım Founder'ın maddeyi okumasını ve bağımsız denetimi bekler.
+        /// kuralda açıkça yazılıdır. Founder 2026-12-31 tarihinde maddeyi onaylamıştır; Adım bağımsız denetimi bekler.
         Adım( kod: IKD-BIN-A02, ad: "Hüküm Tipinin Tip Sistemine Eklenmesi", durum: beklemede, öncelik: p1, bağımlı: [],
           referans: [ ORK-6.1 ],
           üretir: [

@@ -16,7 +16,7 @@
 //   olsa bile projenin yaşı görünür kalmalıdır.
 // ═══════════════════════════════════════════════════════════════════════════
 
-DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-30", oturum: 128,
+DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
             neredeyiz: BLK-IKD-BINA-YAZMA-KAPISI-DAHIL-ON-ADIM-YAZILDI-BAGIMSIZ-DENETIM-VE-FOUNDER-BAKISI-BEKLIYOR,
             sıradaki: BLK-IKD-BINA-ADIMLARININ-BAGIMSIZ-DENETIMI-VE-FOUNDER-KABULU,
             kilitler: [ STR-3-ACIK-ARAC-GIZLI-URUN, STR-3.1-SIFIR-BAGIMLILIK, STR-3.2-MODEL-BAGIMSIZLIK, MIM-1-DORT-EKSEN, MIM-1.1-CALISMA-ALANI-PROJE-KOKLERI, MIM-3-YAPI-ONCE, DIL-1-TEK-KAYNAK-TURKCE, DIL-1.5-ANLATIM-BUTUNLUGU, ORK-3.4-ONCELIK-KADEMELERI, ORK-6.1-URETICI-DENETCI-AYRILIGI, ORK-8-MEVSIM-RITUELI, YUZ-1.2-ELLE-IKIZ-YASAK, YUZ-7-YUZEY-GUNCELLIGI, YAS-4.1-TAM-YESIL, TEK-YETKILI-YASA-KANON-RAFI, TEK-DURUM-KAYNAGI-BU-DOSYA, TARIH-TAHRIF-EDILMEZ, HERSEY-SAR, MCP-ONCE, OLCULEMEYEN-KANIT-KANIT-SAYILMAZ, KANON-MADDESI-FOUNDER-KAPISIDIR, HER-PAKETLEME-SURUMU-ILERLETIR, DENETLE-CIKTISI-KIRPILMAZ, ASGARI-DOKUNUSLA-DUZENLE ],
@@ -116,7 +116,9 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-30", oturum: 128,
         çekirdek bölge tablosunu kart, kural ve kitaplık zincirinden okur, şirket binası üçüncü bir kancayla doğar ve
         kanca hükmü motora sorar. Gerçek alt ajanlarla ölçülmüştür: bilinen rolün bölge dışı yazımı durur, kartı
         olmayan ajanın yazımı geçer ve kayda düşer. Kapı kabuk komutuyla yazılan dosyayı ve önceden doğmuş kökleri
-        tutmaz; önceden doğmuş bir binaya kanca ve ayar elle eklenir.
+        tutmaz; önceden doğmuş bir binaya kanca ve ayar elle eklenir. Founder 2026-12-31 tarihinde Blokta yazılan işi
+        ve yasaya giren iki cümleyi (MIM-3.2 zemin katı, TIP-1.18 hüküm tipi) onaylamıştır. Uzak depoya gönderim için
+        ayrı bir söz verilmemiştir.
         Blokun Adımları planda beklemede durur, çünkü hiçbiri bağımsız denetimden ve Founder'ın bakışından geçmemiştir.
 
         🧭 ÖNCEKİ OTURUM (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak
