@@ -2,6 +2,12 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.210 (2026-12-30): the company building
+
+- **An English building looks like a Turkish one.** The workspace's own `core/` library no longer appears in the row "Outside the building", and a library without a name is shown with a short name instead of its whole description.
+- **Offices can live in one folder.** A library without a floor may gather the offices: every office inside declares its own floor and stands in its floor band. The wrapping library is not named outside the building when it has nothing else to show there.
+- **A folder that holds the clone of another repository checks clean.** Declare it as the `footprint` of a technology. The check then reports neither an undeclared folder when the clone is there nor a missing one when it is not.
+
 ## 0.9.209 (2026-12-28): two languages
 
 - **Sarmal speaks English and Turkish as equals.** Every word of the language has two spellings: `Step` and `Adım`, `boundary` and `sınır`. Both build the same tree. Diagnostics, hover tips, completion, panels, commands and the walkthrough come in both languages.

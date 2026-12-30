@@ -17,13 +17,16 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-30", oturum: 128,
-            neredeyiz: SIRKET-BINASI-DOGUSU-VE-KURULUMDAN-CIKAN-UC-DUZELTME-YERELDE-ISLENDI-DENETIM-VE-PAKET-BEKLIYOR,
+            neredeyiz: SIRKET-BINASI-DUZELTMELERI-0.9.210-OLARAK-PAKETLENDI-VE-KURULDU-KANON-ISTEYEN-DORT-KONU-FOUNDER-KARARINI-BEKLIYOR,
             sıradaki: IKD-DIL-A03-KAYIPSIZ-DIL-DONUSTURUCUSU,
             kilitler: [ STR-3-ACIK-ARAC-GIZLI-URUN, STR-3.1-SIFIR-BAGIMLILIK, STR-3.2-MODEL-BAGIMSIZLIK, MIM-1-DORT-EKSEN, MIM-1.1-CALISMA-ALANI-PROJE-KOKLERI, MIM-3-YAPI-ONCE, DIL-1-TEK-KAYNAK-TURKCE, DIL-1.5-ANLATIM-BUTUNLUGU, ORK-3.4-ONCELIK-KADEMELERI, ORK-6.1-URETICI-DENETCI-AYRILIGI, ORK-8-MEVSIM-RITUELI, YUZ-1.2-ELLE-IKIZ-YASAK, YUZ-7-YUZEY-GUNCELLIGI, YAS-4.1-TAM-YESIL, TEK-YETKILI-YASA-KANON-RAFI, TEK-DURUM-KAYNAGI-BU-DOSYA, TARIH-TAHRIF-EDILMEZ, HERSEY-SAR, MCP-ONCE, OLCULEMEYEN-KANIT-KANIT-SAYILMAZ, KANON-MADDESI-FOUNDER-KAPISIDIR, HER-PAKETLEME-SURUMU-ILERLETIR, DENETLE-CIKTISI-KIRPILMAZ, ASGARI-DOKUNUSLA-DUZENLE ],
             açıkİşler: [ IKD-DIL-A09-VE-IKD-EDT-A07-BAGIMSIZ-YENIDEN-DENETIM-VE-FOUNDER-KABULU-BEKLIYOR,
-                         EKLENTI-YENIDEN-PAKETLENMEDI-BINA-DUZELTMESI-KURULU-EKLENTIDE-YOK,
                          DURUM-KAYDI-SISTI-BITMIS-ISLER-CIKARILACAK-FOUNDER-SOZU-2026-12-29,
-                         IKD-DIL-A10-A11-VE-IKD-EDT-A08-BAGIMSIZ-DENETIM-VE-FOUNDER-KABULU-BEKLIYOR,
+                         IKD-DIL-A10-A11-A12-VE-IKD-EDT-A08-BAGIMSIZ-DENETIM-VE-FOUNDER-KABULU-BEKLIYOR,
+                         ZEMIN-KATI-ORTAK-OMURGA-BINA-DISI-GORUNUYOR-KAT-KURALI-KANON-DEGISIKLIGI-FOUNDER-KARARI,
+                         KITAPLIK-ICINDE-KITAPLIK-AYNI-SOZCUKLE-YAZILIYOR-OKUYAN-HATA-SANIYOR-FOUNDER-KARARI,
+                         SIRKET-BINASI-DOGUSU-SARMALAYICI-ZEMIN-VE-UC-KUVVETLI-YONETIM-KATINI-DOGURMUYOR,
+                         ROLE-GORE-YAZMA-BOLGESINI-TUTAN-KAPI-YOK-TASARIM-BEKLIYOR,
                          YONETIM-KATI-PANELI-YURUTMEYI-VE-YARGIYI-GOSTERMIYOR-FOUNDER-KARARI-VE-GORSEL-ORNEK-BEKLIYOR,
                          DENETCI-HUKMU-ICIN-TIP-YOK-DEGERLENDIRME-HICBIR-KAPSAYICIYA-KONAMIYOR-FOUNDER-KAPISI,
                          CALISMA-ALANI-AD-ALANLI-ATIF-COZULMUYOR-CATIDAKI-KIMLIK-KOKU-DOGRULANAMIYOR-ORK-4,
@@ -91,6 +94,11 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-30", oturum: 128,
         edilen kimlik köküne bağ doğrulanamaz, bugün doğrulanan tek yazım kökün bir projede yaşaması ve proje ad alanıyla
         bağlanmasıdır. ÖLÇÜLEN İKİ DAVRANIŞ kayda değerdir: ilan edilip diskte olmayan klasör iş başlamadan önce bilgi,
         bir Adım ilerledikten sonra hata verir; dış çıktı türündeki Meyve dosya beyan etmeden kapanışı taşır.
+        Üretilen İngilizce yönergedeki yazım kuralının yalnız dilin kendi sözcüklerini bağladığı açık yazılmıştır
+        (IKD-DIL-A12). Eklenti 0.9.210 olarak paketlenmiş ve Founder'ın VS Code'una kurulmuştur; paket uzak depoya ve
+        mağazaya gönderilmemiştir. Aynı kurulumdan gelen ve yasaya ya da tip sistemine dokunan konular Founder'a
+        seçenekli sorulacaktır: zemin katı, yönetim katında üç kuvvetin görünmesi, denetçi hükmünün tipi, çatıdaki
+        kimlik köküne bağ ve kitaplık içindeki kitaplığın okunurluğu.
 
         🧭 ÖNCEKİ OTURUM (2026-12-28). Sarmal'ın iki dilli sürümü yazılmış, üç kez incelenmiş ve 0.9.209 olarak
         paketlenmiştir. Founder sürümü 2026-12-28 gecesi kendi penceresinde denemiştir: dil değişimi, dosyaların

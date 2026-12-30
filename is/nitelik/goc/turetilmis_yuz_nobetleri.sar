@@ -33,7 +33,7 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
 | `urun/cekirdek/src/mcp-metinleri.ts` | `23933f0b5440b824a9cb070a66b581fc09d0926c6e5d9fd9540ebba1613dc1a6` |
-| `urun/cekirdek/src/dil-baglami.ts` | `f9bb7d04ffca3021d0d52c8e5bd84f76d7810afb9f99f81cc1354051af20d07f` |
+| `urun/cekirdek/src/dil-baglami.ts` | `bde007b58e1d82da5bd2fa142314c87b4e1c4939e88f7b4120efda39b53923a7` |
 | `urun/eklenti/package.nls.tr.json` | `b2e1f0d3cc20dc6f346ca4d6ebf5f78fc3fad242aea32c7dd4e3d41120a423cc` |
 | `urun/eklenti/package.nls.json` | `16eb7541c6b69d01cec11f442503b09305e75839a4a9ee6e6a863fb6f793df69` |
 | `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `32424d20614a6fc0dd9080e2f4db247a0bbdb88370461ca6d35450661559fecd` |
@@ -850,6 +850,15 @@ sayacak biçimde güncellendi. Bu dönüşüm yalnız `urun/cekirdek/src/mcp-met
 mührünü ilerletti ve yukarıdaki tablodaki satır canlı değerle tazelendi; araç
 adları ve öteki bütün kaynaklar değişmedi. Belge yüzleri üreticisi aynı koşuda
 yeniden koşturuldu ve yalnız iki beniokunun doğuş komutunu anlatan satırı değişti.
+
+## Dil bağlamında yazım kuralının kapsamı (IKD-DIL-A12 · 2026-12-30)
+
+Dil bağlamının İngilizce yüzündeki "iki dili karıştırma, dosyayı elle çevirme"
+cümlesi kuralın yalnız dilin kendi sözcüklerini bağladığını açıkça söyleyecek
+biçimde yeniden yazıldı: tip, alan ve sabit değer adları dosyanın yazımında kalır;
+tırnak içindeki metin her dilde, iki dilde de yazılabilir. Türkçe yüz bayt bayt
+aynıdır; yalnız `urun/cekirdek/src/dil-baglami.ts` mührü ilerlemiş ve yukarıdaki
+tablodaki satır canlı değerle tazelenmiştir.
 |<--
 
 Sınama( kod: SNM-TUREV-YUZ-01,

@@ -2,6 +2,12 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.210 — 2026-12-30 (Şirket binası)
+
+- **İngilizce bina Türkçe bina gibi görünür.** Çalışma alanının kendi `core/` kitaplığı artık "Bina dışı" satırında görünmez; adı yazılmamış kitaplık açıklamasının tamamıyla değil kısa bir adla gösterilir.
+- **Ofisler tek klasörde toplanabilir.** Katı olmayan bir kitaplık ofisleri toplayabilir: içindeki her ofis kendi katını ilan eder ve kat bandında görünür. Saran kitaplığın bina dışında gösterecek başka bir şeyi yoksa bina dışı satırında anılmaz.
+- **Başka bir deponun klonunu taşıyan klasör temiz denetlenir.** Klasör bir teknolojinin `ayakizi` olarak yazılır. Denetim klon varken ilansız klasör, klon yokken kayıp klasör bildirmez.
+
 ## 0.9.209 — 2026-12-28 (İki dil)
 
 - **Sarmal Türkçeyi ve İngilizceyi eşit konuşur.** Dilin her sözcüğünün iki yazımı vardır: `Adım` ve `Step`, `sınır` ve `boundary`. İki yazım aynı ağaca çıkar. Tanılar, ipuçları, tamamlama, paneller, komutlar ve karşılama rehberi iki dilde gelir.

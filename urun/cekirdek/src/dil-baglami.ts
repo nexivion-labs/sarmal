@@ -108,7 +108,13 @@ export function dilBaglami(tarih: string, dil: CiktiDili = etkinCiktiDili()): st
     "",
     "The language has two equal spellings, English and Turkish, and both build the same tree. This project",
     "is written in English and this file teaches the English words; the Turkish spelling is just as valid.",
-    "A file keeps the language it is written in, so do not mix the two and do not translate a file by hand.",
+    // Kural yalnız dilin kendi sözcüklerini bağlar (IKD-DIL-A12): tırnak içindeki metin her dilde, iki dilde de yazılabilir.
+    // The rule binds only the words of the language itself: the text between the quotes may be in any language, or in two.
+    "A file keeps the language it is written in. This rule is about the words of the language itself: the names of",
+    "the types, of the fields and of their fixed values (`Step`, `task`, `done`). Do not write the English and the",
+    "Turkish word for the same thing in one file, and do not turn one spelling into the other by hand; the command",
+    "`sarmal translate` does that. The text between the quotes is yours: it may be in any language, and also in two",
+    "languages side by side.",
     "",
   ]);
 

@@ -352,6 +352,24 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Dosya zorunlu türdeki Meyvenin dosyasının diskte aranması değişmez: kodu başka depoda yaşayan iş, plan deposunda dış çıktı türündeki Meyveyle kapatılır. Kitaplık ilanının kayıp yapı hükmü ve ayak izinin yetim dosya kapısındaki okunuşu değişmez."
         }
+
+        /// 2026-12-30 durum notu: bu Adımın uygulaması yazılmış ve yerelde işlenmiştir. Bağımsız denetim yapılmamıştır;
+        /// Adımın durumu bağımsız denetimi ve Founder'ın kabulünü bekler.
+        Adım( kod: IKD-DIL-A12, ad: "Dil Bağlamında Yazım Kuralının Kapsamının Açık Yazılması", durum: beklemede, öncelik: p2, bağımlı: [ IKD-DIL-A07 ],
+          referans: [ IKD-DIL-A07 ],
+          üretir: [ KOD-DIL-BAGLAMI ],
+          ne: "🗣️ Üretilen yönerge dosyasındaki yazım kuralının neyi bağladığının açık yazılması. İngilizce doğan kökün yönergesi iki yazımın karıştırılmamasını ve dosyanın elle çevrilmemesini söylüyordu; cümle kuralın yalnız dilin kendi sözcüklerini kastettiğini söylemediği için, niyet cümlelerini iki dilde yazan bir depoda çalışan ajan kuralı çelişki olarak okuyabiliyordu." ) {
+          görev: [
+            "Cümleyi, kuralın tip, alan ve sabit değer adlarını bağladığını, yazım dönüşümünü çeviri komutunun yaptığını ve tırnak içindeki metnin her dilde, iki dilde de yazılabileceğini söyleyecek biçimde yeniden yaz.",
+            "İngilizce metinde Türkçe dil sözcüğü kullanma; eşit yazımın bir kez söylendiğini ölçen sınama yeşil kalsın.",
+            "Değişen kaynağın mührünü nöbet kaydında tazele."
+          ]
+          kabul: [
+            "İngilizce doğan kökün yönergesi kuralın dilin kendi sözcüklerini bağladığını ve tırnak içindeki metnin iki dilde yazılabileceğini söyler.",
+            "Türkçe yönerge bayt bayt aynı kalır; öğretim çevirisi sınamaları ve kaynak mührü nöbeti yeşildir."
+          ]
+          sınır: "Motorun iki yazımı okuma biçimi ve çeviri komutu değişmez. Önceden doğmuş köklerin yönerge dosyası yeniden üretilmeden değişmez."
+        }
       }
 
       AltKatman( kod: ALT-IKD-DIL-KNN, departman: planlama, ad: "Kanon ve Kılavuzlar",
