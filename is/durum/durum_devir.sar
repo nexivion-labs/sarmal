@@ -105,6 +105,12 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         MGZ-A07 Adımının notundadır. ÖLÇÜLEN YAN BULGU: Türkçe doğan yeni bir proje ilk denetimde doğuş-sırası uyarısı
         verir, İngilizce doğan aynı proje vermez; iki dilin doğuş şablonu ya da kuralı ayrışmıştır ve nedeni
         araştırılmamıştır.
+        MAĞAZA YÜZÜNÜN YAYINI (Founder'ın sözüyle, 2026-12-31): 55 numaralı çekme isteği on iki denetimi yeşilken ana
+        dala alınmıştır (071a5b3). 0.9.217 GitHub'da v0.9.217 etiketiyle yayımlanmış, paket sürüm sayfasından indirilip
+        özeti doğrulanmış ve mağazaya yönetim sayfasından yüklenmiştir; mağazanın açık sorgusu sürümü doğrulanmış
+        gösterir, sayfa yeni görüntüleri, yeni kısa açıklamayı ve spec sözcüklerini taşır. Müşteri kurulum betiği
+        0.9.217'ye çevrilmiş ve ayrı bir ev diziniyle baştan sona koşturulmuştur. Founder'ın mağaza sayfasını görmesi
+        beklenir; MGZ-A07 o zamana kadar açıktır.
 
         YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
         göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim
