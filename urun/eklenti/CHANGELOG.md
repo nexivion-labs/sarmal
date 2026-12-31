@@ -2,6 +2,11 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.216 (2026-12-31): the index stays whole
+
+- **Two refreshes at the same moment no longer lose files from the git index.** When the language of a project changed, the extension refreshed the index in a copy; two refreshes in one window shared that copy, and the index could end up holding only the files of one of them. A commit made at that moment would have recorded the other files as deleted. Refreshes of one index now run one after another, and every refresh has a copy of its own.
+- **The repository keeps LF line endings on every operating system.** On Windows, generated files no longer look modified after they are written again.
+
 ## 0.9.215 (2026-12-31): the management is on the top floor
 
 - **The top floor is the management floor.** A building now reads like a real one: the highest floor that is declared holds the management, the floors below it hold the offices, and the ground floor is at the bottom. In a building with two floors the management is on floor 2 and the offices are on floor 1.

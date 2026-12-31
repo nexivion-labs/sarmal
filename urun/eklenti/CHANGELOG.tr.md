@@ -2,6 +2,11 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.216 — 2026-12-31 (Sahne eksilmez)
+
+- **Aynı anda çalışan iki tazeleme artık git sahnesinden dosya düşürmez.** Projenin dili değiştiğinde eklenti sahneyi bir kopyada tazeliyordu; aynı pencerede iki tazeleme o kopyayı paylaşıyor ve sahnede yalnız birinin dosyaları kalabiliyordu. O anda yapılan bir işleme öteki dosyaları silinmiş olarak kaydedebilirdi. Aynı sahnenin tazelemeleri artık sırayla yürür ve her tazelemenin kendi kopyası vardır.
+- **Depo her işletim sisteminde LF satır sonu tutar.** Windows'ta üretilen dosyalar yeniden yazıldıktan sonra değişmiş görünmez.
+
 ## 0.9.215 — 2026-12-31 (Yönetim en üst katta)
 
 - **En üst kat yönetim katıdır.** Bina artık gerçek bir bina gibi okunur: ilan edilen en yüksek kat yönetimi, onun altındaki katlar ofisleri taşır ve zemin en altta durur. İki katlı binada yönetim ikinci katta, ofisler birinci kattadır.

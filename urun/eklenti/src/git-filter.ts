@@ -557,7 +557,24 @@ export async function refreshIndex(repoRoot: string, paths?: readonly string[], 
   const place = await locate(repoRoot, options.git);
   if (!place) return;
   const { git } = place, wanted = paths && new Set(paths.map((p) => { try { return insidePath(git, p); } catch { return undefined; } }));   // başka deponun dosyası atlanır / a file of another repository is skipped
-  const index = resolve(git.root, (await git.run(["rev-parse", "--git-path", "index"])).trimEnd()), copy = `${index}.sarmal-${process.pid}`, env = { GIT_INDEX_FILE: copy };
+  const index = resolve(git.root, (await git.run(["rev-parse", "--git-path", "index"])).trimEnd());
+  // Aynı süreçte aynı sahne için tek tazeleme yürür: bir pencerede aynı deponun iki projesi ya da kaydetme ile dil geçişi
+  // aynı anda çağırabilir. Sıraya girmeyen çağrılar birbirinin kopyasını siliyor ve sahneden dosya düşürüyordu.
+  // One refresh at a time for one index in one process: two projects of one repository in a window, or a save and a
+  // language switch, may call at the same moment. Calls that did not queue removed each other's copy and lost entries.
+  const earlier = INDEX_QUEUE.get(index) ?? Promise.resolve();
+  const turn = earlier.catch(() => undefined).then(() => refreshIndexAlone(git, index, wanted));
+  INDEX_QUEUE.set(index, turn);
+  try { await turn; } finally { if (INDEX_QUEUE.get(index) === turn) INDEX_QUEUE.delete(index); }
+}
+
+/** Sahne başına süren tazeleme (süreç içi sıra). / The refresh that runs for an index (the queue inside one process). */
+const INDEX_QUEUE = new Map<string, Promise<void>>();
+/** Kopya adının süreç içi sıra numarası: iki çağrı aynı kopyayı hiçbir zaman paylaşmaz. / The serial of a copy inside the process: two calls never share one copy. */
+let copySerial = 0;
+
+async function refreshIndexAlone(git: Git, index: string, wanted: Set<string | undefined> | undefined): Promise<void> {
+  const copy = `${index}.sarmal-${process.pid}-${++copySerial}`, env = { GIT_INDEX_FILE: copy };
   const stamp = (): string => { const s = statSync(index, { bigint: true }); return `${s.ino}:${s.size}:${s.mtimeNs}`; };
   if (!existsSync(index)) return;
   clearDeadIndexWork(dirname(index));
@@ -600,7 +617,7 @@ async function takeIndexLock(lock: string, content: string): Promise<void> {
 export function clearDeadIndexWork(gitDirectory: string): void {
   try {
     for (const name of readdirSync(gitDirectory)) {
-      const pid = Number(/^index\.sarmal-(\d+)(?:\.lock)?$/u.exec(name)?.[1]);
+      const pid = Number(/^index\.sarmal-(\d+)(?:-\d+)?(?:\.lock)?$/u.exec(name)?.[1]);   // eski ad sıra numarası taşımaz / an old name has no serial
       if (!(pid > 0) || pid === process.pid || processLives(pid)) continue;
       const copy = join(gitDirectory, name), lock = join(gitDirectory, "index.lock");
       if (existsSync(lock) && statSync(lock).ino === statSync(copy).ino) rmSync(lock);

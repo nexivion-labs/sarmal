@@ -706,6 +706,46 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Kat alanının hükmü değişmez: katlı bir kitaplığın içindeki kitaplık kendi katını ilan edemez. Kat bantlarının adı, simgeler ve yasa gruplarının düzeni değişmez. Doğuş aracı ofisleri bugünkü gibi köke doğurur."
         }
+
+        /// 2026-12-31 durum notu: iş yazılmıştır. Kusur uzak denetimde görülmüş (çekme isteğiyle tetiklenen iki koşuda aynı
+        /// sınama: bozuk olmayan iki dosya sahnede silinmiş göründü) ve yerelde yeniden üretilmiştir: aynı süreçte eşzamanlı üç
+        /// tazeleme otuz turun on ikisinde sahneyi eksiltmiş, düzeltmeden sonra otuz turun hiçbirinde eksiltmemiştir. Yeni
+        /// sınama eski kodda kırmızı, yeni kodda yeşildir. Uzak koşucudaki sonucu henüz görülmemiştir.
+        Adım( kod: IKD-EDT-A09, ad: "Eşzamanlı Sahne Tazelemesinin Sahneden Dosya Düşürmemesi", durum: beklemede, öncelik: p0, bağımlı: [],
+          referans: [ IKD-EDT-A07 ],
+          üretir: [ KOD-GIT-SUZGECI ],
+          ne: "🧯 Git sahnesini tazeleyen işin aynı süreçte eşzamanlı çağrıldığında sahneden dosya düşürmemesi. Tazeleme sahnenin bir kopyasında çalışır ve kopyanın adı yalnız süreç numarasını taşır; aynı pencerede iki çağrı aynı kopyayı paylaşır, biri ötekinin kopyasını siler ve git boş bir sahne kurup içine yalnız istenen dosyaları yazar. Kullanıcı o anda işleme yaparsa öteki dosyalar silinmiş olarak kayda geçebilir." ) {
+          görev: [
+            "Aynı süreçte aynı sahne için tazelemeleri sıraya sok; bir çağrı bitmeden öteki başlamasın.",
+            "Kopyanın adına süreç içi sıra numarası ekle ve ölü pencere temizliğinin iki ad biçimini de tanımasını sağla.",
+            "Aynı depoda eşzamanlı tazelemelerin sahneyi ve çalışma ağacını değiştirmediğini, arkada kopya ve kilit bırakmadığını ölçen sınamayı yaz."
+          ]
+          kabul: [
+            "Aynı süreçte eşzamanlı tazelemelerden sonra sahnenin girdileri öncekiyle birebir aynıdır ve hiçbir çağrı hata fırlatmaz.",
+            "Yeni sınama düzeltmeden önceki kodda kırmızı, düzeltmeden sonra yeşildir; dil süzgeci sınamalarının tamamı yeşildir.",
+            "Uzak denetimde çekme isteğiyle tetiklenen eklenti süiti yeşildir."
+          ]
+          sınır: "Başka süreçlerle (başka pencere, kullanıcının kendi git komutu) yarış bugünkü kilit düzeniyle kalır; bu Adım onu değiştirmez."
+        }
+
+        /// 2026-12-31 durum notu: iş yazılmıştır. Kök neden bir kullanıcının Windows bilgisayarında ölçülmüştür: dört
+        /// üretilen dosya LF ile yeniden yazılmış, sahnede CRLF boyu kayıtlı kalmış ve git içeriği aynı olan dosyaları
+        /// değişmiş saymıştır. Depodaki dokuz yüz on sekiz metin dosyasının tamamı sahnede LF'dir; kural hiçbir dosyanın
+        /// içeriğini değiştirmez. Windows'taki sonucu bu oturumda ölçülmemiştir.
+        Adım( kod: IKD-EDT-A10, ad: "Satır Sonlarının Depoda Sabitlenmesi", durum: beklemede, öncelik: p1, bağımlı: [],
+          referans: [ IKD-EDT-A07 ],
+          üretir: [ Meyve( kod: MYV-IKD-EDT-A10, tür: dış-çıktı, ne: "🍎 Deponun öznitelik dosyasındaki satır sonu kuralı" ) ],
+          ne: "↵ Depodaki metin dosyalarının her işletim sisteminde LF satır sonuyla çalışma ağacına inmesi. Bugün kural yoktur; Windows'ta git dosyaları CRLF ile indirir, üreticiler LF ile yeniden yazar ve içeriği aynı kalan dosyalar değişmiş görünür. Bu görünüm sürüm değiştiren kurulum betiğini durdurmuştur." ) {
+          görev: [
+            "Deponun öznitelik dosyasına metin dosyalarını kendiliğinden tanıyan ve çalışma ağacında LF tutan kuralı yaz.",
+            "Sahnedeki bütün metin dosyalarının LF olduğunu ve kuralın hiçbir dosyayı değişmiş göstermediğini ölç."
+          ]
+          kabul: [
+            "Öznitelik dosyası bütün yollar için metni kendiliğinden tanıyan ve LF tutan kuralı taşır.",
+            "Kuraldan sonra çalışma ağacında değişmiş görünen dosya yoktur ve sahnede CRLF taşıyan metin dosyası yoktur."
+          ]
+          sınır: "Var olan klonlardaki eski görünüm bu kuralla kendiliğinden kalkmaz; o klonlarda sahnenin tazelenmesi ayrı bir adımdır."
+        }
       }
     }
   }
