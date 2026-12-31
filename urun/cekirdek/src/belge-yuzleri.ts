@@ -430,7 +430,7 @@ function gizlilikBolumuEn(): string {
 function kokReadme(o: BelgeOlgulari): string {
   return `## Kurulum
 
-Çekirdek Node 23.6 ya da üstünü ister: \`cd urun/cekirdek && npm link\` komutu \`sarmal\` komutunu kabuğa bağlar; sürüm şartının kaynağı \`urun/cekirdek/package.json\` dosyasıdır. Eklenti mağazada yayımlandığında oradan kurulur; o güne kadar \`urun/eklenti\` içinde \`npm install && npm run build\` ile derlenir ve F5 ile geliştirme penceresinde koşar ([urun/eklenti/README.md](urun/eklenti/README.md)). MCP sunucusu \`node urun/cekirdek/src/mcp.ts\` komutuyla stdio üzerinden başlar; Claude Code için \`claude mcp add sarmal -- node <depo>/urun/cekirdek/src/mcp.ts\` yeterlidir.
+Çekirdek Node 23.6 ya da üstünü ister: \`cd urun/cekirdek && npm link\` komutu \`sarmal\` komutunu kabuğa bağlar; sürüm şartının kaynağı \`urun/cekirdek/package.json\` dosyasıdır. Eklenti VS Code mağazasından ya da \`code --install-extension nexivion-labs.sarmal\` komutuyla kurulur; eklentinin kendisini geliştirmek için \`urun/eklenti\` içinde \`npm install && npm run build\` ile derlenir ve F5 ile geliştirme penceresinde koşar ([urun/eklenti/README.md](urun/eklenti/README.md)). MCP sunucusu \`node urun/cekirdek/src/mcp.ts\` komutuyla stdio üzerinden başlar; Claude Code için \`claude mcp add sarmal -- node <depo>/urun/cekirdek/src/mcp.ts\` yeterlidir.
 
 ${mcpYonergesi(o)}
 
@@ -466,7 +466,7 @@ function kokReadmeEn(o: BelgeOlgulari): string {
 
 **Command line.** Sarmal runs on Node.js 23.6 or newer. \`npm link\` in the folder \`urun/cekirdek\` makes the command \`sarmal\` available; nothing else is installed.
 
-**VS Code extension.** Until it is published in the marketplace, build it in \`urun/eklenti\` with \`npm install && npm run build\` and press F5 to run it in a development window. It follows the language of VS Code. What it shows is described in [its README](urun/eklenti/README.en.md).
+**VS Code extension.** Install it from the Visual Studio Marketplace, or run \`code --install-extension nexivion-labs.sarmal\`. To work on the extension itself, build it in \`urun/eklenti\` with \`npm install && npm run build\` and press F5 to run it in a development window. It follows the language of VS Code. What it shows is described in [its README](urun/eklenti/README.en.md).
 
 **MCP server.** \`claude mcp add sarmal -- node <repo>/urun/cekirdek/src/mcp.ts\` connects Claude Code; every other client that starts a local server works as well. The next section shows it step by step.
 

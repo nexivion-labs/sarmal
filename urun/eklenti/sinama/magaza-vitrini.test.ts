@@ -8,12 +8,23 @@
 //
 //   ANAHTAR SÖZCÜKLER. Founder 2026-10-10 tarihinde karar sayfasının "Vitrin
 //   taslağı 3: anahtar sözcükler" kaleminde önerilen otuz sözcüğün girmesine
-//   hükmetmiştir. Liste aşağıda sabitlenir ve bildirim onunla sırasıyla, bire bir
-//   karşılaştırılır; mağaza otuzdan fazlasına izin vermediği için bir sözcük
-//   eklemek ancak bir başkasını çıkararak ve bu listeyi bilerek değiştirerek
-//   mümkündür. Liste başka ürünlerin markalarını taşımaz. Eklenti ayrıca
+//   hükmetmiştir. Founder 2026-12-31 tarihinde listenin spec aramalarını da
+//   karşılamasını istemiş ve seçimi lider ajana bırakmıştır: on sözcük çıkmış
+//   (sar, drift, diagnostics, declarative, intent, governance, dependency graph,
+//   workflow, documentation, türkçe), on sözcük girmiştir (spec-driven
+//   development, spec, specs, spec kit, ai spec, sdd, requirements, context
+//   engineering, ai coding, coding agents). Kısa açıklamanın başına aynı gün
+//   "spec" vurgusu eklenmiştir. Liste aşağıda sabitlenir ve bildirim onunla
+//   sırasıyla, bire bir karşılaştırılır; mağaza otuzdan fazlasına izin vermediği
+//   için bir sözcük eklemek ancak bir başkasını çıkararak ve bu listeyi bilerek
+//   değiştirerek mümkündür. Liste yapay zekâ asistanlarının markalarını taşımaz;
+//   "spec kit" Founder'ın adıyla istediği arama sözüdür. Eklenti ayrıca
 //   mağazanın yapay zekâ kategorisinde durur (HTR-MAGAZA-VITRININDE-YAPAY-ZEKA-
 //   VURGUSU-YOK); kategori adı VS Code'un kabul ettiği sabit kümeden okunmuştur.
+//
+//   🇬🇧 The thirty keywords and the short description are the Founder's choice
+//   (2026-10-10, revised on 2026-12-31 to cover searches for "spec"). The list is
+//   pinned below, because the Marketplace allows no more than thirty.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -43,7 +54,7 @@ test("MGZ: İngilizce ad ve kısa açıklama Founder'ın seçtiği metindir", ()
   assert.equal(en["sarmal.displayName"], "Sarmal: Plan & Guardrails for AI Agents");
   assert.equal(
     en["sarmal.description"],
-    "Write your project's plan, structure and rules in .sar files. Sarmal checks the plan against the disk on every save and serves the same truth to your AI agents over MCP.",
+    "Spec-driven planning for AI coding agents. Write your project's plan, structure and rules in .sar files; Sarmal checks them against the disk on every save and serves the same truth to your agents over MCP.",
   );
 });
 
@@ -52,17 +63,17 @@ test("MGZ: Türkçe ad ve kısa açıklama Founder'ın seçtiği metindir", () =
   assert.equal(tr["sarmal.displayName"], "Sarmal: Yapay Zekâ Ajanları için Plan ve Ray");
   assert.equal(
     tr["sarmal.description"],
-    "Projenizin planını, yapısını ve kurallarını .sar dosyalarına yazın. Sarmal her kayıtta planı diskle karşılaştırır ve aynı gerçeği MCP üzerinden yapay zekâ ajanlarınıza sunar.",
+    "Yapay zekâ kodlama ajanları için spec güdümlü planlama. Projenizin planını, yapısını ve kurallarını .sar dosyalarına yazın; Sarmal her kayıtta bunları diskle karşılaştırır ve aynı gerçeği MCP üzerinden ajanlarınıza sunar.",
   );
 });
 
-/** Founder'ın 2026-10-10 karar sayfasında onayladığı otuz sözcük, onaylandığı sırayla. */
+/** Otuz sözcük: 2026-10-10 karar sayfası, 2026-12-31 düzeltmesiyle. / The thirty keywords, as revised on 2026-12-31. */
 const KARAR_SOZCUKLERI = [
-  "sarmal", "sar", "ai agents", "ai", "llm", "mcp", "model context protocol", "agentic",
-  "guardrails", "planning", "project plan", "roadmap", "architecture", "drift", "drift detection",
-  "linter", "diagnostics", "declarative", "dsl", "specification", "spec driven", "intent",
-  "governance", "folder structure", "knowledge graph", "dependency graph", "workflow",
-  "documentation", "turkish", "türkçe",
+  "sarmal", "ai agents", "ai", "llm", "mcp", "model context protocol", "agentic", "guardrails",
+  "planning", "project plan", "roadmap", "architecture", "drift detection", "linter", "dsl",
+  "specification", "spec driven", "spec-driven development", "spec", "specs", "spec kit", "ai spec",
+  "sdd", "requirements", "context engineering", "ai coding", "coding agents", "folder structure",
+  "knowledge graph", "turkish",
 ];
 
 /** VS Code'un kabul ettiği mağaza kategorileri (EXTENSION_CATEGORIES · VS Code 1.145). */
@@ -83,7 +94,7 @@ test("MGZ: anahtar sözcük alanı karar sayfasındaki otuz sözcüğü bire bir
 
 test("MGZ: anahtar sözcükler yapay zekâ, ajan ve MCP aramasını karşılar; başka ürünün markasını taşımaz", () => {
   const liste = paket.keywords;
-  for (const temel of ["ai", "ai agents", "mcp", "llm", "guardrails"])
+  for (const temel of ["ai", "ai agents", "mcp", "llm", "guardrails", "spec", "spec-driven development", "ai spec"])
     assert.ok(liste.includes(temel), `temel sözcük eksik: ${temel}`);
   for (const marka of [/claude/i, /copilot/i, /cursor/i, /codex/i, /gemini/i, /chatgpt/i, /openai/i])
     assert.ok(!liste.some((s) => marka.test(s)), `başka ürünün markası anahtar sözcükte bulunamaz: ${marka}`);
