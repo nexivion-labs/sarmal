@@ -15,7 +15,7 @@ import * as vscode from "vscode";
 import { readFileSync } from "node:fs";
 import { dirname, basename, join } from "node:path";
 import type { Dugum, Program } from "../../cekirdek/src/sozdizim.ts";
-import { yuzeyAdi, tarihRozetiKisa } from "../../cekirdek/src/baslik.ts";   // YUZ: yüzey kodu değil adı gösterir, ad başlık düzeniyle yazılır
+import { yuzeyAdi, tarihRozetiKisa, baslikDuzeni } from "../../cekirdek/src/baslik.ts";   // YUZ: yüzey kodu değil adı gösterir, ad başlık düzeniyle yazılır
 import { OlayHatti, TekUcusKilidi } from "./izleyici-cekirdek.ts";   // 🛰️ iz hattı hâlâ kendi olay hattıyla ve kendi kilidiyle koşar (PRF-TA-A03 sınırı)
 import { dagKur, topolojikSira, type Dag, type DagDugum } from "../../cekirdek/src/dag.ts";   // 🕰️ MIM-1.2: kardeş Faz sırasının anahtarı motordan (Founder 2026-08-25) · ORK-4: ortak kodun ayrıştırılmış anahtarı motorun kendi çözücüsünden (KPS-KOD-A01)
 import { etkiCoz, type EtkiSonuc } from "../../cekirdek/src/etki.ts";       // VIT-GRAF-A03: etkiler düğümleri aynı motor
@@ -906,7 +906,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
       const k: KatOge = { tur: "kat", bicim: "yasa", anahtar: `kuvvet:${v.kokDizin}:${anahtar}`, ad, ikon, aciklama,
         ipucu: M.yasaGrubuIpucu(ad), cocuklar: [], ust: ustBaslik, kapali: true,
         ...(uyeler.every((d) => d.dosya === uyeler[0]!.dosya) ? { hedef: { dosya: uyeler[0]!.dosya, satir: uyeler[0]!.satir } } : {}) };
-      k.cocuklar = uyeler.map((d) => satir(d, k, satirAciklamasi(d)));
+      k.cocuklar = this.dosyaSatirlari(v, k, uyeler, (d, ustSatir) => satir(d, ustSatir, satirAciklamasi(d)));
       this.binaUst.set(k, ustBaslik);
       return [k];
     };
@@ -940,6 +940,29 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     return [yasama, yurutmeBasligi, yargiBasligi];
   }
 
+  /**
+   * 📄 IKD-BIN-E09 (Founder isteği 2027-01-01): bir grubun üye satırları. Üyeler birden çok dosyaya yayılmışsa ve en az
+   * bir dosya birden çok üye taşıyorsa her dosya bir satırdır: adı dosyanın adından türer, açıklaması taşıdığı üye
+   * sayısıdır, tıklanınca dosya açılır ve üyeler kendi dosyasının altında durur. Tek dosyalı grup ile her dosyası tek
+   * üye taşıyan grup düz listedir, çünkü orada dosya ile üye aynı şeydir ve araya giren satır yalnız bir tıklama ekler.
+   * The member rows of a group. When the members are spread over several files and at least one file holds more than
+   * one, each file is a row: named after the file, counting its members, opening the file on click.
+   */
+  private dosyaSatirlari(v: Varlik, k: KatOge, uyeler: readonly YasaDugumu[], satir: (d: YasaDugumu, ust: PanelOge) => KatOge): KatOge[] {
+    const dosyalar = new Map<string, YasaDugumu[]>();
+    for (const d of uyeler) (dosyalar.get(d.dosya) ?? dosyalar.set(d.dosya, []).get(d.dosya)!).push(d);
+    if (dosyalar.size < 2 || ![...dosyalar.values()].some((ds) => ds.length > 1)) return uyeler.map((d) => satir(d, k));
+    return [...dosyalar].map(([dosya, ds]) => {
+      const ad = baslikDuzeni(dosya.replace(/^.*[\\/]/u, "").replace(/\.sar$/u, ""), v.language);
+      const f: KatOge = { tur: "kat", bicim: "yasa", anahtar: `dosya:${k.anahtar}:${dosya}`, ad, ikon: BINA_SIMGESI.dosya,
+        aciklama: String(ds.length), ipucu: BINA_METINLERI.dosyaSatiriIpucu(dosya, ds.length), cocuklar: [], ust: k,
+        hedef: { dosya, satir: 1 }, kapali: true };
+      f.cocuklar = ds.map((d) => satir(d, f));
+      this.binaUst.set(f, k);
+      return f;
+    });
+  }
+
   /** 🏢 PNL-A31: yasa okumasının dört grubu (Anayasa, Yönetmelikler, Kararlar, Arayüz Dili); boş grup yerini korur. */
   private yasaGruplari(v: Varlik, g: YasaGorunumu, ust: PanelOge): KatOge[] {
     const { yasa } = g;
@@ -961,7 +984,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     const grup = (anahtar: string, ad: string, ikon: string, aciklama: string, uyeler: readonly YasaDugumu[], ek: Partial<KatOge> = {}): KatOge => {
       const k: KatOge = { tur: "kat", bicim: "yasa", anahtar: `yasa:${v.kokDizin}:${anahtar}`, ad, ikon, aciklama,
         ipucu: M.yasaGrubuIpucu(ad), cocuklar: [], ust, kapali: true, ...tekDosya(uyeler), ...ek };
-      k.cocuklar = uyeler.map((d) => satir(d, k));
+      k.cocuklar = this.dosyaSatirlari(v, k, uyeler, satir);
       this.binaUst.set(k, ust);
       return k;
     };

@@ -3379,6 +3379,11 @@ export const BINA_METINLERI = {
   yasaGrubuIpucu(ad: string): string {
     return yuzeyMetni(`${ad}\nBu grup düğüm tiplerinden türer.`, `${ad}\nThis group is built from the types of the nodes.`);
   },
+  /** Dosya satırının ipucu (IKD-BIN-E09): dosyanın yolu ve taşıdığı düğüm sayısı. / The hint of a file row. */
+  dosyaSatiriIpucu(yol: string, sayi: number): string {
+    return yuzeyMetni(`${yol}\nBu dosya grubun ${sayi} düğümünü taşır. Tıklayınca dosya açılır.`,
+      `${yol}\nThis file holds ${sayi} ${sayi === 1 ? "node" : "nodes"} of the group. Click to open the file.`);
+  },
   /** Yasa satırının ipucu: tip, kod ve (Karar için) durum. */
   yasaSatiriIpucu(tip: string, kod: string, durum?: string): string {
     return `${typeName(tip)} · ${kod}${durum ? ` · ${stateName(durum)}` : ""}`;

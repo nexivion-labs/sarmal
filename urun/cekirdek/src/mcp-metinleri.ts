@@ -323,17 +323,19 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
     ekAciklama: okur("Proje grafını oku", "Read the project graph"),
     description: aciklama(
       () =>
-        "Projenin kanonik grafını döndürür. `kok` verilmezse özet gelir (karne, tip dökümü, kök düğümler); " +
+        "Projenin kanonik grafını döndürür. `kok` verilmezse özet gelir (karne, tip dökümü, kök düğümler, içeriği olan klasörler); " +
         "`kok` verilirse o düğümün alt-grafı JSON olarak gelir (kapsananlar+atalar+ileri kapanış): " +
-        "düğümler (kod·tip·durum·kapsayan içerme-kenarı·öncekiler/sonrakiler bağımlılık-kenarları) " +
-        "+ kopuk uçlar + özet. Çıktı 'bu değişiklik neyi etkiler' ve 'plan nerede' " +
+        "düğümler (kod·tip·durum·kapsayan içerme-kenarı·klasör·öncekiler/sonrakiler bağımlılık-kenarları) " +
+        "+ kopuk uçlar + özet. Kök bir Raf ya da Kitaplıksa klasörünün içeriği de gelir: dosya dosya, her dosyanın taşıdığı düğümlerle. " +
+        "Çıktı 'bu değişiklik neyi etkiler', 'plan nerede' ve 'bu klasörde ne var' " +
         "sorularının verisini taşır. " +
         "YALNIZ okuma — yazım koniYaz kapısından geçer.",
       () =>
         "Returns the graph of the project: " +
         "without `kok` a summary; with `kok` the part around that node as JSON (what it contains, what contains it, and everything that waits for it). " +
         "Every node in that JSON lists the nodes it waits for and the nodes that wait for it; references that lead nowhere have a list of their own. The keys are in the language of the project. " +
-        "It answers 'where does the plan stand?' and 'what depends on what?'. READ ONLY.",
+        "When `kok` is a shelf or a library, the contents of its folder come too: file by file, with the nodes each file holds. " +
+        "It answers 'where does the plan stand?', 'what depends on what?' and 'what is in this folder?'. READ ONLY.",
     ),
     inputSchema: {
       type: "object",

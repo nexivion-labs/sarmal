@@ -422,9 +422,15 @@ test("⑦ etki and the summary of graf name every node in the language of its ow
       const text = await s.text("etki", { dizin: folder, kod: part === "tr" ? "ADM-SHOP-A01-TR" : "ADM-SHOP-A01" });
       for (const line of text.split("\n").filter((l) => l.includes(`${part}/work/plan`) && l.includes("ADM-"))) assert.ok(line.includes(`(${step} · `), line);
     }
+    // IKD-BIN-A11: rafın klasöründe yaşayan karar artık kök değildir, rafın içeriğidir; kök kademesinde kalan karar
+    // rafların dışındaki dosyada yaşar. / A decision in the folder of a shelf is its content; one outside stays a root.
+    writeFileSync(join(folder, "tr", "kok_karar.sar"), `Karar( kod: KRR-KOK-TR, durum: kilitli, karar: "k", gerekçe: "g", ne: "Kökte yaşayan karar" )\n`);
+    writeFileSync(join(folder, "en", "root_decision.sar"), `Decision( id: KRR-ROOT, status: locked, what: "A decision that lives at the root" )\n`);
     const summary = await s.text("graf", { dizin: folder });
     assert.match(summary, /\[Karar\] · kilitli — tr\//u);
     assert.match(summary, /\[Decision\] · locked — en\//u);
+    assert.match(summary, /RAF-PLAN \[Raf\] — tr\/work\/plan\/ · 1 file/u);
+    assert.match(summary, /RAF-PLAN \[Shelf\] — en\/work\/plan\/ · 1 file/u);
   });
 });
 

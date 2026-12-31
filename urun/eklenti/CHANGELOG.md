@@ -2,6 +2,12 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.218 (2027-01-01): a folder shows what it holds
+
+- **A group opens file by file.** On the management floor, a group such as Decisions that is spread over several files now shows one row for each file, with the number of nodes it holds; the decisions stand under their own file. A click on the file row opens the file, and a click on a decision opens its definition. A group that lives in one file, and a group with one node in each file, look as before.
+- **The graph knows what a shelf holds.** The nodes written in the files of a shelf or a library belong to that folder in the graph, without any list written by hand. Asking the `graf` tool for a shelf returns its contents file by file, with the id, the type and the name of each node, and the summary lists the folders with the number of their files and nodes. A written `contains:` list is read as well.
+- **A name written in two languages shows one of them.** When a text starts each language with its flag, the name in the panel is taken from the first language only; before, both languages ran together in one name.
+
 ## 0.9.217 (2026-12-31): the store page shows the product
 
 - **New pictures on the store page.** The page now shows the Sarmal panel next to a plan, the Signals tab, a company building in the Roadmap, the complete output of `sarmal check` and the question that offers to show a project in your language. Every picture is a real window with the English interface.

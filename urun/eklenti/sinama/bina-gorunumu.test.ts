@@ -712,6 +712,37 @@ test("IKD-BIN-E06 · bina ağacının her simgesi ailenin bina hanesinde anlamı
 });
 
 
+// Founder isteği 2027-01-01 (IKD-BIN-E09): karar rafı konu başına bir dosyaya bölündüğünde hangi kararın hangi dosyada
+// yaşadığı panelden okunabilmelidir. Grup birden çok dosyaya yayılmışsa ve en az bir dosya birden çok üye taşıyorsa
+// üyeler kendi dosya satırının altında durur; tek dosyalı grup ile her dosyası tek üye taşıyan grup düz kalır.
+test("IKD-BIN-E09 · birden çok dosyaya yayılmış grup dosya satırlarıyla açılır; dosya satırı dosyayı, üye satırı tanımı açar", () => {
+  const Y = "/yonetim/kurallar/yasa";
+  const dosyalar = { ...binaDosyalari(),
+    [`${BINA}${Y}/kararlar/git.sar`]: `Karar( kod: KRR-GIT, ad: "Git Düzeni", karar: "k", gerekçe: "g", durum: kilitli, ne: "uydurma" )\n`,
+    [`${BINA}${Y}/kararlar/mimari_ve_teknoloji.sar`]: `// uydurma\nKarar( kod: KRR-MIMARI, ad: "Mimarinin İlkeleri", karar: "k", gerekçe: "g", durum: kilitli, ne: "uydurma" )\nKarar( kod: KRR-VERI, karar: "k", gerekçe: "g", durum: kilitli,\n  ne: """\n      🇹🇷 Veritabanı ve bölgesi\n      🇬🇧 The database and its region\n      """ )\n`,
+  };
+  const kat = yonetimKati(yolHaritasiDepolu(dosyalar)).map((x) => x.metin);
+  const bas = kat.findIndex((m) => m.includes(`] ${BINA_METINLERI.yasaKararlar} `));
+  const son = kat.findIndex((m, i) => i > bas && m.includes(`] ${BINA_METINLERI.yasaArayuz}`));
+  assert.deepEqual(kat.slice(bas, son), [
+    "      [verified] Kararlar — 6 · 5 kilitli · 1 bekliyor",
+    `        [file] Kararlar — 3 {vscode.open ${Y}/kararlar.sar:1}`,
+    `          [-] Örnek ASCII Kararı {vscode.open ${Y}/kararlar.sar:1}`,
+    `          [-] Bekleyen Öneri {vscode.open ${Y}/kararlar.sar:2}`,
+    `          [-] Üçüncü Karar ve Ekleri {vscode.open ${Y}/kararlar.sar:3}`,
+    `        [file] Git — 1 {vscode.open ${Y}/kararlar/git.sar:1}`,
+    `          [-] Git Düzeni {vscode.open ${Y}/kararlar/git.sar:1}`,
+    `        [file] Mimari ve Teknoloji — 2 {vscode.open ${Y}/kararlar/mimari_ve_teknoloji.sar:1}`,
+    `          [-] Mimarinin İlkeleri {vscode.open ${Y}/kararlar/mimari_ve_teknoloji.sar:2}`,
+    `          [-] Veritabanı ve Bölgesi {vscode.open ${Y}/kararlar/mimari_ve_teknoloji.sar:3}`,
+  ]);
+  // Her dosyası tek üye taşıyan grup düz kalır: iki yönetmelik iki dosyadadır ve araya dosya satırı girmez.
+  assert.ok(kat.some((m) => m.startsWith("        [-] Boş Yönetmelik")), "yönetmelikler doğrudan grubun altında durur");
+  // Dosya simgesi ailenin bina hanesinde anlamı ve çizimiyle durur.
+  assert.equal(BINA_SIMGESI.dosya, "file");
+  assert.ok(BINA_SIMGE_AILESI.file!.anlam.tr.startsWith("Dosya"));
+});
+
 test("IKD-BIN-E08 · bina kökü yönetim katının Adımlarını sayar; işi olmayan binada satır bugünkü gibi kalır", () => {
   const PLAN = `${BINA}/yonetim/kurallar/is/plan.sar`;
   const kokSatiri = (dosyalar: Record<string, string>): string => dokum(yolHaritasiDepolu(dosyalar))[0]!;

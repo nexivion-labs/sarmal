@@ -119,6 +119,31 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         üretici onları aynı canlı kaynaklardan yazar ve bir sınama ikizlerin birbirine bağlandığını, İngilizce yüzde
         Türkçe cümle kalmadığını ve iki yüzün aynı sayıları söylediğini ölçer. Türkçe beniokunun üretilen bölümü tanı
         yüzeylerini kanondaki adlarıyla sayar ve yanına bugünkü sekme adlarını yazar; kanondaki adlar değiştirilmemiştir.
+        KLASÖRÜN İÇERİĞİ (Founder'ın sözüyle, 2027-01-01 · IKD-BIN-A11 ve IKD-BIN-E09 · 0.9.218): gerçek bir binayı
+        kuran oturum, bir rafa yazılan içerme kenarının denetlendiğini fakat grafta görünmediğini ve rafın klasöründeki
+        dosyaların rafa bağlanmadığını ölçerek bildirmiştir. Graf artık dosyasının kök düzeyinde tanımlanmış her düğümü,
+        dosyasını taşıyan en derin ilanlı klasöre (yolu ilan edilmiş Raf ya da Kitaplık) bağlar; bağ klasörden türer,
+        ayrı bir alanda durur ve kapsayan zincirine dokunmaz. Yazılı içerme kenarı da grafa iner. Kökü bir klasör olan
+        alt graf içeriğini dosya dosya verir, özet klasörleri dosya ve düğüm sayılarıyla sayar ve klasöre bağlı düğümü
+        kök kademesinde göstermez. Panelde yönetim katının bir grubu birden çok dosyaya yayılmışsa ve en az bir dosya
+        birden çok üye taşıyorsa üyeler kendi dosya satırının altında durur. İki dilde yazılmış alanın adı yalnız ilk
+        dilden türer. Ölçüm: yeni çekirdek nöbeti on iki sınamayla yeşildir; o binanın yalnız okunan kopyasında karar
+        rafı sekiz dosya ve on üç düğümle gelmiş, kök kademesi bir düğüme inmiştir; görünüm gerçek bir pencerede
+        açılmış ve fare ile sınanmıştır. Yazılı listenin klasörle tutarlılığı denetlenmez, çünkü türeyen bağ listeye
+        ihtiyaç bırakmaz. Raf şemasının içerebileceği tipler değişmemiştir: aynı oturum şemanın `içerir` alanını
+        anmadığını ve Bellek ile durum kaydını raf içeriği saymadığını da bildirmiştir; bu bir tip kararıdır ve
+        Founder'ı bekler. Aynı oturum, bir rafın atfının kilitli bir kararı uygulanmış saydırdığını da ölçmüştür
+        (uygulanmamış karar uyarısı referans kenarıyla susar); bu bulgu bu oturumda ölçülmemiş ve onarılmamıştır.
+        BİLDİRİLEN YEDİ EKSİK (2027-01-01, aynı oturumun bağımsız denetçisinden; bu oturumda henüz ölçülmemiştir):
+        şef aracı ad alanlı atfı çözmez ve başka projedeki kararın metni görev metnine gelmez; bir Fazın gövdesi
+        dosyalara bölünemez ve dosya boyu için tanı yoktur; raf klasöründeki bir dosyanın tepesine yazılan Teknoloji
+        ya da Ortam düğümü sarma denetiminden kaçar; projeler arası sıra denetimde sessizdir ve iki proje birbirini
+        bekleyebilir; ofis projesinin ortak kimlik köküne hiç bağlanmaması ve zeminin iç düğümlerine doğrudan atıf
+        vermesi tanı doğurmaz; kayıp yapı tanısının metni klasör alt projeye aitken diskte yok der; etki aracı bir
+        sözleşmeye verilen referans ve sözleşme kenarlarını saymaz. Ayrıca Uygulama tipinin yeri için başlangıç
+        rehberi, kanon ve motor üç ayrı şey söyler ve birden çok projeyi saran bir yol haritası için tip yoktur.
+        Her biri önce bu depoda adsız bir fikstürle ölçülecek, ölçülenler plana Adım olarak yazılacaktır; Fazın
+        bölünmesi ile tip soruları kanon kararıdır ve Founder'ı bekler.
 
         YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
         göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim

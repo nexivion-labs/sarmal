@@ -999,6 +999,39 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Zemin katının anlamı, yönetim katının üç başlığı ve ofislerin içeriği değişmez. Gerçek binanın kök dosyasına bu oturumdan dokunulmaz; değişiklik o binayı kuran oturuma bırakılır."
         }
+
+        /// 2027-01-01 durum notu: bu Adım, gerçek bir binayı kuran oturumun aynı gün bildirdiği bulgudan doğmuştur. Ölçüm
+        /// şudur: bir rafa yazılan içerme kenarı denetimden geçmekte, hedefi çözülemediğinde kırık atıf tanısı doğmakta, fakat
+        /// graf aracının raf köküyle verdiği alt graf kenar yazılmadan önce de sonra da yalnız rafı ve atalarını taşımaktadır;
+        /// rafın klasöründeki dosyalarda tanımlı düğümler de rafa kendiliğinden bağlanmamaktadır.
+        /// Uygulama aynı gün yazılmıştır: yeni çekirdek nöbeti on iki sınamayla yeşildir ve o binanın yalnız okunan
+        /// kopyasında karar rafı sekiz dosya ve on üç düğümle gelmiştir. Adımın durumu bağımsız denetimi ve Founder'ın
+        /// kabulünü bekler; bu yüzden beklemede bırakılmıştır.
+        Adım( kod: IKD-BIN-A11, ad: "Klasörün İçeriğinin Grafta Kenar Olması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A05 ],
+          referans: [ ORK-2.2, MIM-1.1, IKD-BIN-A05 ],
+          üretir: [
+            KOD-DAG, KOD-GRAF-YUZ, KOD-MCP-METINLERI,
+            Kod( kod: KOD-SNM-KLASOR-ICERIGI, dosya: "urun/cekirdek/sinama/folder-contents.test.ts", ne: "🍎 İlan edilmiş bir klasörün dosyalarındaki düğümlerin ve yazılı içerme kenarının hedeflerinin grafta o klasöre bağlandığını, alt grafın ve özetin bunları dosya dosya gösterdiğini ölçer" )
+          ],
+          ne: "🗄️ İlan edilmiş bir klasörün içeriğinin grafta gerçek bir kenar olması. Bugün graf içerme kenarını yalnız iç içe yazımdan türetir; kendi dosyasında yaşayan bir karar, yönetmelik ya da kayıt hiçbir rafa bağlı görünmez ve özetin kök kademesinde durur. Kanon içerme kenarını yapısal kapsamın kenarı sayar ve kapsamın örtük kalmasının graf yüzlerini eksilttiğini söyler; bu Adım o hükmü raf ile içeriği arasında uygular. Founder 2027-01-01 tarihinde bir klasöre bakıldığında altında kaç dosyanın durduğunun ve her dosyanın hangi düğümleri taşıdığının görülmesini istemiştir." ) {
+          görev: [
+            "Kök düzeyinde tanımlanmış her düğümü, dosyasını taşıyan en derin ilanlı klasöre, yani yolu ilan edilmiş Raf ya da Kitaplığa bağla; bağ elle yazılmaz, klasörden türetilir ve iç içe yazımın kurduğu içerme kenarına dokunmaz.",
+            "Bağı yalnız ilan ile dosya aynı proje kapsamındayken kur: bir rafın klasöründe yaşayan başka bir projenin dosyaları o rafa bağlanmaz ve klasörü ilan eden dosyanın kendi düğümleri klasörün içeriği sayılmaz.",
+            "Yazılı içerme kenarını grafa indir: kenarın kaynağı hedeflerini, hedefi kendisini içerenleri taşısın; kenar yürütme sırası kurmasın.",
+            "Alt grafı bu iki bağ üzerinden de yürüt: kökü bir klasör olan alt graf içeriğini, kökü bir içerik düğümü olan alt graf klasörünü ve onun atalarını taşısın; yürüyüş döngüde sonlansın.",
+            "Alt grafın çıktısına klasörlerin dökümünü ekle: her klasör için yolu, dosyaları ve her dosyanın taşıdığı düğümlerin kodu, tipi ve adı.",
+            "Özet kipinde klasöre bağlı düğümleri kök kademesinden çıkar ve klasörleri dosya ve düğüm sayılarıyla ayrı bir bölümde göster.",
+            "Graf aracının açıklamasını ve iki dildeki anahtar adlarını yeni alanlarla tamamla; davranışı ölçen sınamayı yaz."
+          ]
+          kabul: [
+            "Bir rafın klasöründeki sekiz dosyada tanımlı on üç karar, kök olarak o raf verildiğinde alt grafta gelir ve dökümde sekiz dosya altında görünür.",
+            "Rafa yazılan içerme kenarı grafta okunur; klasörün dışındaki bir hedef de rafın içeriğinde görünür.",
+            "Bir karar kök olarak verildiğinde alt graf onun rafını, kitaplığını ve projesini taşır.",
+            "Bir rafın klasöründe yaşayan başka bir projenin düğümleri o rafa bağlanmaz.",
+            "İç içe yazımla kurulan içerme kenarları, yürütme sırası ve karne sayıları değişmez; iki süit ve depo denetimi yeşildir."
+          ]
+          sınır: "Raf tipinin şeması ve içerebileceği tipler değişmez; yeni tanı eklenmez. Yazılı listenin klasörle tutarlılığını denetlemek bu Adımın işi değildir, çünkü klasörden türeyen bağ listeye ihtiyaç bırakmaz."
+        }
       }
     }
 
@@ -1161,6 +1194,30 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Bina görünümü sınamaları yeşildir."
           ]
           sınır: "Ofislerin ve zeminin projeleri kökün sayacına eklenmez. Yönetim projesi proje sayısına girmez."
+        }
+
+        /// 2027-01-01 durum notu: uygulama yazılmış, bina görünümü nöbetine yeni sınama eklenmiş ve görünüm yalıtılmış
+        /// gerçek bir pencerede açılıp fare ile sınanmıştır. Founder görünümü kendi panelinde henüz görmemiştir; Adım o
+        /// zamana kadar beklemede kalır.
+        Adım( kod: IKD-BIN-E09, ad: "Yönetim Katı Gruplarının Dosya Dosya Açılması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-E02 ],
+          referans: [ PNL-A31, IKD-BIN-E02, IKD-BIN-A11 ],
+          üretir: [ KOD-YOLHARITA, KOD-BINA-GORUNUM, KOD-SIMGE-CIZELGE, KOD-YUZEY-METINLERI, KOD-BINA, KOD-BASLIK, KOD-SNM-BINA-GORUNUMU ],
+          ne: "📄 Yönetim katındaki bir grubun dosya dosya açılması. Bugün kararlar, yönetmelikler ve kayıtlar grubun altında tek bir düz liste olarak durur; karar rafı konu başına bir dosyaya bölündüğünde hangi kararın hangi dosyada yaşadığı panelden okunamaz. Founder 2027-01-01 tarihinde bir klasöre tıklandığında klasörün açılmasını ve içindekilerin konu konu görünmesini istemiştir." ) {
+          görev: [
+            "Üyeleri birden çok dosyaya yayılmış ve en az bir dosyası birden çok üye taşıyan grubun altına dosya satırlarını koy: satırın adı dosyanın adından türesin, açıklaması taşıdığı düğümlerin sayısı olsun ve satıra tıklanınca dosya açılsın.",
+            "Düğüm satırlarını kendi dosya satırının altına yerleştir; satıra tıklanınca bugünkü gibi düğümün tanımına gidilsin.",
+            "Bütün üyeleri tek dosyada duran grubu ve her dosyası tek üye taşıyan grubu bugünkü gibi bırak, çünkü orada dosya ile üye aynı şeydir ve araya giren satır yalnız bir tıklama ekler.",
+            "Dosya satırının simgesini bina hanesine anlamıyla birlikte ekle.",
+            "İki dilli yazılmış bir alanın adını yalnız ilk dilden türet; bugün iki dil tek bir ada yapışmaktadır.",
+            "Çok dosyalı ve tek dosyalı gruplar için ağacı ölçen sınamayı bina görünümü nöbetine ekle."
+          ]
+          kabul: [
+            "Sekiz dosyaya yayılmış on üç kararı olan yönetim katında Kararlar grubu sekiz dosya satırıyla açılır ve her dosya satırı kendi kararlarını taşır.",
+            "Dosya satırına tıklanınca dosya, karar satırına tıklanınca kararın tanımı açılır.",
+            "Tek dosyada duran grubun ve her dosyası tek üye taşıyan grubun görünümü değişmez.",
+            "Eklenti süiti yeşildir ve Founder yeni görünümü kendi panelinde görmüştür."
+          ]
+          sınır: "Grupların kendisi düğüm tiplerinden türemeyi sürdürür; üç başlık, grupların adları ve sayaçları değişmez. Ofis projelerinin plan ağacına dosya satırı eklenmez."
         }
       }
     }

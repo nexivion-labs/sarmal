@@ -1010,4 +1010,8 @@ export const BINA_SIMGE_AILESI: Readonly<Record<string, BinaSimgesi>> = {
     anlam: { tr: "Klasör: bina dışındaki projesiz kitaplık ve biçimler", en: "Folder: a library without projects outside the building, and templates" },
     cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 3.4 L6.2 3.4 L7.6 5 L14.2 5 L14.2 13 L1.8 13 Z"/></g>`,
   },
+  "file": {
+    anlam: { tr: "Dosya: bir grubun birden çok dosyaya yayılan üyelerinden bir dosyanın taşıdıkları", en: "File: what one file holds, when the members of a group are spread over several files" },
+    cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.8 L9.4 1.8 L12.4 4.8 L12.4 14.2 L4 14.2 Z M9.4 1.8 L9.4 4.8 L12.4 4.8"/><path d="M6.2 8 L10.2 8 M6.2 10.8 L10.2 10.8"/></g>`,
+  },
 };

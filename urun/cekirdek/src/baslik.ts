@@ -31,6 +31,21 @@ const KUCUK_KALANLAR = new Set([
  *  yazımına (Nexivion Labs) geçişi bunlar sağlar. */
 const AYRAC = /[-_]+/g;
 
+/**
+ * İki dilli bir metnin ilk dil parçası. İki dilde yazılan alan her dili kendi bayrağıyla başlatır; ad yalnız
+ * ilk dilden türer, yoksa iki dil tek bir ada yapışır (IKD-BIN-A11 ölçümü: "The Git order 🇹🇷 Git düzeni").
+ * Bayrakla başlamayan metin olduğu gibi döner.
+ * The first language part of a two-language text: each language starts with its flag, and a name comes from the
+ * first one only. A text that does not start with a flag is returned as it is.
+ */
+export function ilkDilParcasi(metin: string): string {
+  const bas = metin.replace(/^\s+/u, "");
+  if (!/^\p{Regional_Indicator}{2}/u.test(bas)) return metin;
+  const govde = bas.replace(/^\p{Regional_Indicator}{2}\s*/u, "");
+  const sonraki = govde.search(/\p{Regional_Indicator}{2}/u);
+  return sonraki < 0 ? govde : govde.slice(0, sonraki);
+}
+
 /** Türkçe duyarlı büyütme: i→İ ve ı→I ayrımı korunur. */
 export function buyukTr(s: string): string {
   return s.toLocaleUpperCase("tr");
