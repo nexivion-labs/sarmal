@@ -710,7 +710,8 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         /// 2026-12-31 durum notu: iş yazılmıştır. Kusur uzak denetimde görülmüş (çekme isteğiyle tetiklenen iki koşuda aynı
         /// sınama: bozuk olmayan iki dosya sahnede silinmiş göründü) ve yerelde yeniden üretilmiştir: aynı süreçte eşzamanlı üç
         /// tazeleme otuz turun on ikisinde sahneyi eksiltmiş, düzeltmeden sonra otuz turun hiçbirinde eksiltmemiştir. Yeni
-        /// sınama eski kodda kırmızı, yeni kodda yeşildir. Uzak koşucudaki sonucu henüz görülmemiştir.
+        /// sınama eski kodda kırmızı, yeni kodda yeşildir. Uzak koşucuda da doğrulanmıştır: çekme isteğiyle tetiklenen eklenti
+        /// süiti yeşildir. Düzeltme 0.9.216 ile GitHub'da ve mağazada yayımlanmıştır. Adım bağımsız denetimi bekler.
         Adım( kod: IKD-EDT-A09, ad: "Eşzamanlı Sahne Tazelemesinin Sahneden Dosya Düşürmemesi", durum: beklemede, öncelik: p0, bağımlı: [],
           referans: [ IKD-EDT-A07 ],
           üretir: [ KOD-GIT-SUZGECI ],

@@ -88,6 +88,14 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         sokulmuş ve her çağrıya kendi kopyası verilmiştir (IKD-EDT-A09 · 0.9.216); uzak koşucudaki sonucu beklenir. 52
         numaralı çekme isteği Founder'ın sözüyle bu kusur açıkken ana dala alınmıştır; 0.9.209 ile 0.9.215 arasındaki
         sürümler kusuru taşır ve mağazaya çıkmamıştır. Aynı gün depoya satır sonu kuralı yazılmıştır (IKD-EDT-A10).
+        Düzeltme uzak koşucuda doğrulanmıştır: 53 numaralı çekme isteğinin on denetimi yeşildir ve daha önce iki kez düşen
+        sınama geçmiştir; istek 2026-12-31 günü ana dala alınmıştır (0e21212). YAYIN (Founder'ın sözüyle, 2026-12-31):
+        0.9.216 GitHub'da v0.9.216 etiketiyle yayımlanmış, paket sürüm sayfasından indirilip özeti doğrulanmıştır; mağazada
+        0.9.205'in yerini 0.9.216 almış, paket yönetim sayfasından elle yüklenmiş, mağazanın doğrulamasından geçmiş ve temiz
+        bir klasöre mağazadan kurulmuştur. Mağazanın görüntüleri ve beniokunun yenilenmesi (MGZ-A07) ile uçtan uca kabul
+        Bloku yayından önce kapanmamıştır; mağaza eski görüntülerle çıkmıştır. Müşteri kurulum betiği yeni sürüme
+        çevrilmiş ve ayrı bir ev diziniyle baştan sona koşturulmuştur; Windows'taki ilk koşu bir kullanıcının kendi
+        bilgisayarında beklenir ve satır sonu kuralının oradaki sonucu o koşuyla ölçülecektir.
 
         YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
         göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim
