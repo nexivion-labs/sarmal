@@ -21,7 +21,7 @@ import { adAlaniSecenekleri, fazKarsilastir, type Dag, type DagDugum } from "../
 import { writtenForm, type Lang } from "../../cekirdek/src/vocabulary.ts";   // uzunluk dosyadaki yazımdan / lengths come from the written word
 import type { Durum } from "./yol-dekor.ts";                // tip-yalnız ithal: çalışma zamanında iz bırakmaz
 import { basename, dirname } from "node:path";
-import { dizinKapsar, yolDuzle, type Bina, type BinaKitapligi, type BinaProfili } from "../../cekirdek/src/bina.ts";   // PNL-A31: binanın katları motorun kendi okumasından
+import { dizinKapsar, yolDuzle, yonetimKatiBul, type Bina, type BinaKitapligi, type BinaProfili } from "../../cekirdek/src/bina.ts";   // PNL-A31: binanın katları motorun kendi okumasından
 
 /**
  * Bir yol, verilen kökün KAPSAMINDA mı? Kökün kendisi de kapsama dâhildir.
@@ -602,7 +602,7 @@ export function dagDugumunuCoz(dag: Dag | undefined, kod: string, dosyaYolu?: st
 //   elle liste tutmaz ve hiçbir ofis ya da proje adı kodda yazılmaz. Founder'ın
 //   onayladığı şema şudur:
 //     • Kat bantları bina gibi azalan sırayla gelir, zemin en alttadır (IKD-BIN-E07).
-//       Birinci kat yönetim katıdır: o katın
+//       En üst kat yönetim katıdır (IKD-BIN-A10): o katın
 //       Kitaplıklarına düşen projeler bandın altında doğrudan durur.
 //     • Üst katlarda kendi `kat:` alanını taşıyan her Kitaplık bir ofistir. Ofisin
 //       dizininde bir varlık kökü yaşıyorsa (kendi anadizinli bir ofis) ofis satırı o
@@ -776,9 +776,10 @@ export function binaAgaci<T extends { kokDizin: string }>(
   // Bantların sırası (Founder kararı 2026-12-31 · IKD-BIN-E07): bina gibi okunur, en yüksek kat en üstte ve zemin
   // en altta durur; bina dışı satırı en sondadır. / The bands read like a building: the highest floor on top and
   // the ground floor at the bottom; the row outside the building comes last.
+  const yonetimKati = yonetimKatiBul(bina.katlar);   // binanın en üst katı (IKD-BIN-A10) / the top floor of the building
   for (const kat of [...bina.katlar].sort((a, b) => b - a)) {
     const katlilar = kitapliklar.filter((k) => k.kendiKati === kat).sort(siraIle);
-    if (kat === 1) {
+    if (kat === yonetimKati) {
       // Yönetim katında ofis satırı yoktur: katın Kitaplıklarına düşen projeler bandın altında durur.
       const cocuklar: BinaDugumu<T>[] = [];
       for (const k of katlilar) {

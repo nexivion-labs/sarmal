@@ -2,6 +2,11 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.215 (2026-12-31): the management is on the top floor
+
+- **The top floor is the management floor.** A building now reads like a real one: the highest floor that is declared holds the management, the floors below it hold the offices, and the ground floor is at the bottom. In a building with two floors the management is on floor 2 and the offices are on floor 1.
+- **Existing buildings need one change.** In the root file, give the management library the highest floor number and the offices the number below it. A new company building is created this way.
+
 ## 0.9.214 (2026-12-31): the floors read like a building
 
 - **The highest floor is on top.** The bands now come in falling order: the offices, then the management floor, then the ground floor; the row outside the building stays last.

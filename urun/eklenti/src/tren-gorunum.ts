@@ -33,7 +33,7 @@ import {
 import { BINA_METINLERI, PANEL_METINLERI, TREN_METINLERI } from "./yuzey-metinleri.ts";
 import { binaBasligiHtml, type BinaBasligi } from "./bina-gorunum.ts";   // PNL-A31: binanın tepesi
 import { fieldWord, panelLanguage, textLanguageAttribute, typeWord, valueWord } from "./panel-words.ts";
-import { katBul, YONETIM_KATI, ZEMIN_KATI } from "../../cekirdek/src/bina.ts";
+import { katBul, yonetimKatiBul } from "../../cekirdek/src/bina.ts";
 
 /** HTML metni ve nitelik değeri için kaçırma (panel-cekirdek.ts `kacir` ile aynı kural; döngüsel bağımlılık olmasın diye burada). */
 function kac(s: unknown): string {
@@ -378,7 +378,7 @@ export const IS_AKISI_YUVA_SAYISI = 3;
 
 /**
  * PNL-A31 · BANTLI ŞEMA (Founder 2026-11-04). Kat alanı taşıyan çalışma alanında şema katlara göre
- * bantlanır: en alçak kat (birinci kat, yönetim katı) bandında kanon kutusu ile apex koltuğu, onun
+ * bantlanır: en üst kat (yönetim katı · IKD-BIN-A10) bandında kanon kutusu ile apex koltuğu, onun
  * altında iş akışı ajanlarının şeridi durur; her katın bandında o kata düşen ajanların departmanları
  * vardır. Ajan, ilan edildiği dosyanın kapsandığı Kitaplığın katına düşer (`TrenEtmeni.kat`). Hiçbir kata
  * düşmeyen kadro bantların altında bugünkü departman şeritlerinde kalır. Kanon bir ajan değildir (H9);
@@ -387,9 +387,9 @@ export const IS_AKISI_YUVA_SAYISI = 3;
  */
 function bantliGovde(o: TrenOzeti, s: TrenSemasi, apex: string, depHtml: (d: SemaDepartmani, i: number) => string): string {
   const bina = o.bina!;
-  // Yönetim katı birinci kattır; zemin katı (kat sıfır) listenin başında dursa da yönetim katı sayılmaz (IKD-BIN-E01).
-  // The management floor is floor one; the ground floor stands first in the list but is never taken for it.
-  const yonetimKati = bina.katlar.includes(YONETIM_KATI) ? YONETIM_KATI : (bina.katlar.find((k) => k !== ZEMIN_KATI) ?? bina.katlar[0]!);
+  // Yönetim katı binanın en üst katıdır; zemin katı (kat sıfır) yönetim katı sayılmaz (IKD-BIN-E01 · IKD-BIN-A10).
+  // The management floor is the top floor of the building; the ground floor is never taken for it.
+  const yonetimKati = yonetimKatiBul(bina.katlar);
   const akisSet = new Set(s.isAkisi.map((g) => g.etmen.kod));
   // Departmanlar iş akışı ajanlarından arındırılır ve ilk ajanın katına göre bantlara dağılır.
   const sayG = (g: SemaGrubu): number => 1 + g.astlar.reduce((n, a) => n + sayG(a), 0);
@@ -414,7 +414,7 @@ function bantliGovde(o: TrenOzeti, s: TrenSemasi, apex: string, depHtml: (d: Sem
     const icindekiler = depler.filter((x) => katOf(x.d) === kat);
     const kitapliklar = bina.kitapliklar.filter((k) => k.kendiKati === kat && k.kat === kat).map((k) => k.ad);
     const yonetim = kat === yonetimKati ? `<div class="tr-yonetim">${kanonKutusu}<div class="tr-apex">${apex}</div></div>${akis}` : "";
-    return `<section class="tr-kat" data-kat="${kat}"><div class="tr-kat-bas">${kac(BINA_METINLERI.katAdi(kat))}`
+    return `<section class="tr-kat" data-kat="${kat}"><div class="tr-kat-bas">${kac(BINA_METINLERI.katAdi(kat, yonetimKati))}`
       + `<span class="tr-kat-ac">${kac(kitapliklar.join(" · "))}</span></div>${yonetim}`
       + (icindekiler.length ? `<div class="tr-depler">${icindekiler.map((x) => depHtml(x.d, x.i)).join("")}</div>` : "") + `</section>`;
   }).join("");

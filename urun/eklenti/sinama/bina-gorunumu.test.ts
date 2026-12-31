@@ -7,7 +7,7 @@
 //       yok, projeler alfabetik).
 //     ①' Kat alanı taşıyan çalışma alanının ağacı Founder'ın 2026-11-04 tarihinde
 //       onayladığı şemaya birebir uyar ve yalnız Kitaplık ilanlarından türer: kök ›
-//       1. Kat · Yönetim › yönetim projeleri; 2. Kat · Ofisler › ofisler › projeler,
+//       2. Kat · Yönetim › yönetim projeleri; 1. Kat · Ofisler › ofisler › projeler,
 //       ofisin içindeki grubun çocukları müşteridir; en altta bina dışı. Simge
 //       eşlemesi (organization ya da logo, law, building, rocket, person, archive)
 //       ve eklentinin kendi deposunun marka simgesi istisnası depo kimliğinden
@@ -22,7 +22,7 @@
 //       hitabıdır, kişi yoksa Profilin adı, Profil yoksa Kitaplığın adı yazar. Profil
 //       müşteri Kitaplığının içinden ya da müşterinin proje kökünden okunur. Müşteri
 //       üst satırın sayısında bir sayılır.
-//     ② Tren şemasında birinci kat bandında kanon kutusu, apex koltuğu ve iş
+//     ② Tren şemasında yönetim katının (en üst kat) bandında kanon kutusu, apex koltuğu ve iş
 //       akışı şeridi görünür; iş akışı ajanı ilan edilmemişse şerit "tanımlı değil"
 //       yazan boş yuvalardan ibarettir; apex'in yönettiği ve bir İşAkışı düğümünü
 //       yöneten ajan ilan edilince yuvası kendiliğinden dolar. Katsız şema değişmez.
@@ -58,8 +58,8 @@ const kok = Uri.file(fileURLToPath(new URL("..", import.meta.url)));
 const K = "/ornek-bina";
 const katli = (katlar: boolean): Record<string, string> => ({
   [`${K}/bina_anadizin.sar`]: `ÇalışmaAlanı( kod: CAL-ORNEK, ad: "Örnek Atölye", logo: "oz/logo.svg" ) {
-  Kitaplık( kod: KTP-YONETIM, yol: "yonetim/", ne: "Yönetim"${katlar ? ", kat: 1" : ""} )
-  Kitaplık( kod: KTP-OFISLER, yol: "ofisler/", ne: "Ofisler"${katlar ? ", kat: 2" : ""} ) {
+  Kitaplık( kod: KTP-YONETIM, yol: "yonetim/", ne: "Yönetim"${katlar ? ", kat: 2" : ""} )
+  Kitaplık( kod: KTP-OFISLER, yol: "ofisler/", ne: "Ofisler"${katlar ? ", kat: 1" : ""} ) {
     Kitaplık( kod: KTP-OFIS-Z, yol: "z/", ne: "Zeta ofisi" )
     Kitaplık( kod: KTP-OFIS-A, yol: "a/", ne: "Alfa ofisi" )
   }
@@ -95,7 +95,7 @@ test("① kat alanı hiç kullanılmamış çalışma alanının görünümü de
 });
 
 // ── ①' Founder'ın onayladığı bina ağacı (2026-11-04) ─────────────────────────
-//   Şema: Kök › 1. Kat · Yönetim › yönetim projeleri; 2. Kat · Ofisler › her ofis ›
+//   Şema: Kök › 2. Kat · Yönetim › yönetim projeleri; 1. Kat · Ofisler › her ofis ›
 //   projeler (ofisin içindeki grubun çocukları müşteridir, müşterinin içi yine projedir);
 //   en altta Bina dışı. Ağaç yalnız Kitaplık ilanlarından türer; fikstürdeki adlar uydurmadır.
 const BINA = mkdtempSync(join(tmpdir(), "sarmal-bina-agaci-"));
@@ -103,13 +103,13 @@ after(() => rmSync(BINA, { recursive: true, force: true }));
 const KENDI_DEPO = "https://github.com/ornek-kurum/ornek-arac";
 const binaDosyalari = (logo = "oz/logo.svg"): Record<string, string> => ({
   [`${BINA}/bina_anadizin.sar`]: `ÇalışmaAlanı( kod: CAL-ORNEK, ad: "Örnek Atölye", logo: "${logo}" ) {
-  Kitaplık( kod: KTP-YONETIM, yol: "yonetim/", ne: "Yönetim", kat: 1 )
-  Kitaplık( kod: KTP-ATOLYE, ad: "Atölye", yol: "atolye/", ne: "Atölye ofisi", kat: 2 ) {
+  Kitaplık( kod: KTP-YONETIM, yol: "yonetim/", ne: "Yönetim", kat: 2 )
+  Kitaplık( kod: KTP-ATOLYE, ad: "Atölye", yol: "atolye/", ne: "Atölye ofisi", kat: 1 ) {
     Kitaplık( kod: KTP-ATOLYE-ZETA, yol: "zeta/", ne: "Zeta" )
     Kitaplık( kod: KTP-ATOLYE-ALFA, yol: "alfa/", ne: "Alfa" )
     Kitaplık( kod: KTP-ATOLYE-BOS, yol: "bos/", ne: "Boş raf" )
   }
-  Kitaplık( kod: KTP-HIZMET, ad: "Hizmet", yol: "hizmet/", ne: "Hizmet ofisi", kat: 2 ) {
+  Kitaplık( kod: KTP-HIZMET, ad: "Hizmet", yol: "hizmet/", ne: "Hizmet ofisi", kat: 1 ) {
     Kitaplık( kod: KTP-HIZMET-CEKIRDEK, yol: "cekirdek/", ne: "Çekirdek" )
     Kitaplık( kod: KTP-HIZMET-PAYDAS, yol: "paydaslar/", ne: "Paydaşlar" )
   }
@@ -221,8 +221,18 @@ test("①' ⑤ bina ağacı onaylı şemayla aynı kademe ve sırada: Kök › K
   const yol = yolHaritasiDepolu(binaDosyalari());
   assert.deepEqual(dokum(yol), [
     "[dosya:logo.svg] Örnek Atölye — 8 proje · [0/1]",   // IKD-BIN-E08: yönetim katının Adımı kökün sayacındadır / the Step of the management floor is counted on the root
-    // Bina gibi okunur: ofislerin katı üstte, yönetim katı altında (Founder kararı 2026-12-31 · IKD-BIN-E07). / Read like a building.
-    "  [-] 2. Kat · Ofisler",
+    // Bina gibi okunur: yönetim en üst kattadır, ofisler onun altındadır (Founder kararı 2026-12-31 · IKD-BIN-A10). / Read like a building: management on top.
+    "  [-] 2. Kat · Yönetim — 3 kural · 2 yönetmelik · 3 karar",
+    // Yönetim katının üç kuvveti (Founder kararı 2026-12-30 · IKD-BIN-E02): yasama, yürütme, yargı.
+    "    [law] Yasama — 3 kural · 2 yönetmelik · 3 karar",
+    "      [book] Anayasa · Örnek Atölye Anayasası — 2 kural",
+    "      [notebook] Yönetmelikler — 2",
+    "      [verified] Kararlar — 3 · 2 kilitli · 1 bekliyor",
+    "      [symbol-color] Arayüz Dili",
+    "    [checklist] Yürütme — [0/1]",
+    "      [dosya:faz-bekliyor-acik.svg] Kuruluş — [0/1]",
+    `    [shield] Yargı — ${BINA_METINLERI.yasaBos}`,
+    "  [-] 1. Kat · Ofisler",
     "    [building] Atölye — 2 proje",
     "      [marka] Zeta — ray döşendi — vagon bekleniyor",
     "      [rocket] Alfa — ray döşendi — vagon bekleniyor",
@@ -238,16 +248,6 @@ test("①' ⑤ bina ağacı onaylı şemayla aynı kademe ve sırada: Kök › K
     "          [rocket] Batı — ray döşendi — vagon bekleniyor",
     "        [person] Doğu — 1 proje",
     "          [rocket] Doğu — ray döşendi — vagon bekleniyor",
-    "  [-] 1. Kat · Yönetim — 3 kural · 2 yönetmelik · 3 karar",
-    // Yönetim katının üç kuvveti (Founder kararı 2026-12-30 · IKD-BIN-E02): yasama, yürütme, yargı.
-    "    [law] Yasama — 3 kural · 2 yönetmelik · 3 karar",
-    "      [book] Anayasa · Örnek Atölye Anayasası — 2 kural",
-    "      [notebook] Yönetmelikler — 2",
-    "      [verified] Kararlar — 3 · 2 kilitli · 1 bekliyor",
-    "      [symbol-color] Arayüz Dili",
-    "    [checklist] Yürütme — [0/1]",
-    "      [dosya:faz-bekliyor-acik.svg] Kuruluş — [0/1]",
-    `    [shield] Yargı — ${BINA_METINLERI.yasaBos}`,
     "  [archive] Bina dışı · Kişisel · Depo — 1 proje",
     "    [archive] Kişisel — 1 proje",
     "      [rocket] Defter — ray döşendi — vagon bekleniyor",
@@ -256,7 +256,7 @@ test("①' ⑤ bina ağacı onaylı şemayla aynı kademe ve sırada: Kök › K
   // Geri dönüş zinciri ağacın kendisinden geçer: proje → müşteri → grup → ofis (varlık) → kat → kök.
   const kok = (yol.getChildren() as O[])[0]!;
   const bul = (ust: unknown, ad: string): unknown => (yol.getChildren(ust as never) as unknown[]).find((c) => etiket(yol, c) === ad);
-  const kat2 = bul(kok, BINA_METINLERI.katAdi(2));
+  const kat2 = bul(kok, BINA_METINLERI.katAdi(1));
   const hizmet = bul(kat2, "Hizmet");
   const paydas = bul(hizmet, "Paydaşlar");
   const guney = bul(paydas, "Selin Hanım");
@@ -338,7 +338,7 @@ test("④ şirket yalnız bir kez tepede durur: kök satırı ağaçtan çıkar,
   assert.equal(tepe?.satir.aciklama, "8 proje · [0/1]", "durum bilgisi tepeye taşınan satırdan gelir; yönetim projesi proje sayılmaz, Adımı sayaca girer (IKD-BIN-E08)");
   assert.ok(!satirlar.some((u) => u.oge === kok), "ikinci bir kök satırı kalmaz");
   assert.deepEqual(satirlar.filter((u) => u.satir.derinlik === 0).map((u) => u.satir.etiket),
-    [BINA_METINLERI.katAdi(2), BINA_METINLERI.katAdi(1), BINA_METINLERI.binaDisiSatiri(["Kişisel", "Depo"])],
+    [BINA_METINLERI.katAdi(2, 2), BINA_METINLERI.katAdi(1), BINA_METINLERI.binaDisiSatiri(["Kişisel", "Depo"])],
     "katlar doğrudan Yol Haritası başlığının altında açılır");
   // Kimlikler değişmez: açık-kapalı tercihi ve tıklama iletileri aynı satırlara gider.
   assert.ok(satirlar.every((u) => tum.includes(u)) && satirlar.length === tum.length - 1);
@@ -392,23 +392,24 @@ const bant = (html: string, kat: string): string => {
   return html.slice(i, j);
 };
 
-test("② birinci kat bandında kanon kutusu, apex koltuğu ve boş iş akışı yuvaları; ajanlar katlarına düşer", () => {
+test("② en üst kat bandında (yönetim katı) kanon kutusu, apex koltuğu ve boş iş akışı yuvaları; ajanlar katlarına düşer", () => {
   const o = ozet(AJANLAR(false));
-  assert.deepEqual(o.etmenler.map((e) => [e.kod, e.kat ?? null]), [["ETM-DIS", null], ["ETM-LIDER", 1], ["ETM-OFIS", 2]]);
+  assert.deepEqual(o.etmenler.map((e) => [e.kod, e.kat ?? null]), [["ETM-DIS", null], ["ETM-LIDER", 2], ["ETM-OFIS", 1]]);
   const html = trenSemaHtml(o, "seritler", { ad: "Örnek Atölye" }).sema;
-  const bir = bant(html, "1");
+  const bir = bant(html, "2");   // yönetim katı en üst kattır (IKD-BIN-A10) / the management floor is the top floor
   assert.ok(bir.includes('class="tr-kanon"') && bir.includes(BINA_METINLERI.kanonSayaci(1, 1)), "kanon kutusu yönetim katının yasa ve kararını sayar");
-  assert.ok(/class="tr-apex".*data-kod="ETM-LIDER"/.test(bir), "apex koltuğu birinci kattadır");
+  assert.ok(/class="tr-apex".*data-kod="ETM-LIDER"/.test(bir), "apex koltuğu yönetim katındadır");
   assert.equal(bir.split(BINA_METINLERI.isAkisiYuvasi).length - 1, IS_AKISI_YUVA_SAYISI, "iş akışı ajanı yokken bütün yuvalar boştur");
   assert.ok(!bir.includes('class="tr-akis-yuvalar"><div class="tr-grup'), "boş şeritte ajan kutusu yoktur");
-  assert.ok(bant(html, "2").includes('data-kod="ETM-OFIS"'), "ofis ajanı ikinci kattadır");
+  assert.ok(bant(html, "1").includes('data-kod="ETM-OFIS"'), "ofis ajanı ofislerin katındadır");
+  assert.ok(html.indexOf('data-kat="2"') < html.indexOf('data-kat="1"'), "yönetim bandı ofislerin üstünde çizilir");
   assert.ok(bant(html, "yok").includes('data-kod="ETM-DIS"'), "katsız ajan bantların altındadır");
   assert.ok(html.includes('class="bina-ad">Örnek Atölye<'), "binanın adı şemanın tepesindedir");
 });
 
 test("② apex'in yönettiği ve bir İşAkışı yöneten ajan ilan edilince yuvası kendiliğinden dolar", () => {
   const html = trenSemaHtml(ozet(AJANLAR(true)), "seritler").sema;
-  const bir = bant(html, "1");
+  const bir = bant(html, "2");
   const akis = bir.slice(bir.indexOf('class="tr-akis"'));
   assert.ok(akis.includes('data-kod="ETM-AKIS"') && akis.includes('data-ust="ETM-LIDER"'), "ajan şeritte ve apex'e bağlı");
   assert.equal(akis.split(BINA_METINLERI.isAkisiYuvasi).length - 1, IS_AKISI_YUVA_SAYISI - 1, "dolan yuva kadar boş yuva azalır");
@@ -472,7 +473,7 @@ function acikDokum(yol: InstanceType<typeof YolHaritasi>): Array<{ metin: string
 /** Birinci kat bandının alt ağacı (bant dâhil). */
 function yonetimKati(yol: InstanceType<typeof YolHaritasi>) {
   const tum = acikDokum(yol);
-  const i = tum.findIndex((x) => x.u.satir.etiket === BINA_METINLERI.katAdi(1));
+  const i = tum.findIndex((x) => x.u.satir.etiket === BINA_METINLERI.katAdi(2, 2));
   const d = tum[i]!.u.satir.derinlik;
   const son = tum.findIndex((x, j) => j > i && x.u.satir.derinlik <= d);
   return tum.slice(i, son < 0 ? undefined : son);
@@ -484,7 +485,7 @@ test("⑥ yönetim katı üç başlıkla görünür: yasama dört yasa grubunu, 
   const kat = yonetimKati(yolHaritasiDepolu(binaDosyalari()));
   const Y = "/yonetim/kurallar/yasa", P = "/yonetim/kurallar/is/plan.sar";
   assert.deepEqual(kat.map((x) => x.metin), [
-    `  [-] 1. Kat · Yönetim — 3 kural · 2 yönetmelik · 3 karar {vscode.open ${Y}/anayasa.sar:1}`,
+    `  [-] 2. Kat · Yönetim — 3 kural · 2 yönetmelik · 3 karar {vscode.open ${Y}/anayasa.sar:1}`,
     `    [law] Yasama — 3 kural · 2 yönetmelik · 3 karar {vscode.open ${Y}/anayasa.sar:1}`,
     `      [book] Anayasa · Örnek Atölye Anayasası — 2 kural {vscode.open ${Y}/anayasa.sar:1}`,
     `        [-] Birinci Ilke {vscode.open ${Y}/anayasa.sar:2}`,
@@ -529,9 +530,9 @@ test("⑥ yönetim katı üç başlıkla görünür: yasama dört yasa grubunu, 
 test("⑥ birden çok yönetim projesi kendi roketsiz başlığıyla durur; her biri üç kuvvetini taşır ve boş kuvvet yerini korur", () => {
   const dosyalar = {
     [`${BINA}/bina_anadizin.sar`]: `ÇalışmaAlanı( kod: CAL-IKI, ad: "İki Yönetimli" ) {
-  Kitaplık( kod: KTP-Y1, ad: "Birinci", yol: "y1/", kat: 1 )
-  Kitaplık( kod: KTP-Y2, ad: "İkinci", yol: "y2/", kat: 1 )
-  Kitaplık( kod: KTP-O, ad: "Ofis", yol: "o/", kat: 2 )
+  Kitaplık( kod: KTP-Y1, ad: "Birinci", yol: "y1/", kat: 2 )
+  Kitaplık( kod: KTP-Y2, ad: "İkinci", yol: "y2/", kat: 2 )
+  Kitaplık( kod: KTP-O, ad: "Ofis", yol: "o/", kat: 1 )
 }
 `,
     [`${BINA}/y1/y1_anadizin.sar`]: `Proje( kod: PRJ-Y1, ad: "Birinci Yönetim", rejim: esnek )\n`,
@@ -541,7 +542,7 @@ test("⑥ birden çok yönetim projesi kendi roketsiz başlığıyla durur; her 
   };
   const kat = yonetimKati(yolHaritasi(dosyalar));
   assert.deepEqual(kat.map((x) => x.metin.replace(/ \{.*\}$/, "")), [
-    "  [-] 1. Kat · Yönetim — 1 kural · 0 yönetmelik · 0 karar",
+    "  [-] 2. Kat · Yönetim — 1 kural · 0 yönetmelik · 0 karar",
     "    [law] Birinci Yönetim — 1 kural · 0 yönetmelik · 0 karar",
     "      [law] Yasama — 1 kural · 0 yönetmelik · 0 karar",
     "        [book] Anayasa · Birinci Anayasa — 1 kural",
@@ -619,7 +620,7 @@ test("IKD-BIN-E01 · zemin katı kendi bandında, yönetim katı ile ofislerin a
   // Bina gibi okunur: en yüksek kat en üstte, zemin en altta, bina dışı satırı en sonda (Founder kararı 2026-12-31 · IKD-BIN-E07).
   // It reads like a building: the highest floor on top, the ground floor at the bottom, the outside row last.
   assert.deepEqual(bantlar, [
-    `  [-] ${BINA_METINLERI.katAdi(2)}`,
+    `  [-] ${BINA_METINLERI.katAdi(2, 2)}`,
     `  [-] ${BINA_METINLERI.katAdi(1)}`,
     `  [-] ${BINA_METINLERI.katAdi(0)}`,
     "  [archive] Bina dışı · Kişisel · Depo",
@@ -636,13 +637,13 @@ test("IKD-BIN-E01 · zemin katı kendi bandında, yönetim katı ile ofislerin a
   assert.equal(dokum(yolHaritasiDepolu(binaDosyalari())).some((s) => s.includes("Zemin")), false);
 });
 
-test("IKD-BIN-E01 · Tren şemasında yönetim katı birinci kattır; zemin bandı kanonu ve lideri taşımaz", () => {
+test("IKD-BIN-E01 · Tren şemasında yönetim katı en üst kattır; zemin bandı kanonu ve lideri taşımaz", () => {
   const d = { ...AJANLAR(false) };
   const kok = Object.keys(d).find((y) => d[y]!.includes("ÇalışmaAlanı("))!;
   const ilk = d[kok]!.match(/\n( *)Kitaplık\(/u)!;
   d[kok] = d[kok]!.replace(ilk[0], `\n${ilk[1]}Kitaplık( kod: KTP-ZEMIN-OMURGA, ad: "Omurga", yol: "omurga/", ne: "Ortak omurga", kat: 0 )${ilk[0]}`);
   const html = trenSemaHtml(ozet(d), "seritler", { ad: "Örnek Atölye" }).sema;
-  const zemin = bant(html, "0"), yonetim = bant(html, "1");
+  const zemin = bant(html, "0"), yonetim = bant(html, "2");
   assert.ok(zemin.includes(BINA_METINLERI.katAdi(0)), "zemin bandı çizilmeli");
   assert.equal(zemin.includes("tr-yonetim"), false, "kanon kutusu ve lider zemin bandına düştü");
   assert.ok(yonetim.includes("tr-yonetim"), "kanon kutusu ve lider yönetim katında kalmalı");

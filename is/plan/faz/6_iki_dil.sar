@@ -932,6 +932,32 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Başlangıç numarası için yeni bir seçenek açılmaz. Önceden doğmuş binaların klasör adlarına dokunulmaz."
         }
+
+        /// 2026-12-31 durum notu: iş yazılmış ve 0.9.215 olarak paketlenmiştir. Founder'ın sözü şudur: yönetim en üst katta
+        /// görünmelidir, ötekiler aşağıda; bina gerçek bir bina gibi düşünülmelidir. Sabit bir numara yerine "ilan edilen en üst
+        /// kat" seçilmiştir, çünkü kat sayısı arttığında kural aynı kalır; bu seçim asistanın yorumudur ve Founder'a
+        /// bildirilmiştir. BİLİNEN SINIR: ofislere yeni bir üst kat açan, yönetimin numarasını da yükseltmek zorundadır;
+        /// denetim bunu söylemez. Doğan bina iki dilde ölçülmüştür: yönetim ikinci katta, ofisler birinci katta doğar ve
+        /// denetim temizdir. Adım bağımsız denetimi ve Founder'ın panelde bakışını bekler.
+        Adım( kod: IKD-BIN-A10, ad: "Yönetim Katının Binanın En Üst Katı Olması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A04, IKD-BIN-E07 ],
+          referans: [ MIM-3.2, IKD-BIN-A04, IKD-BIN-E07 ],
+          üretir: [ KOD-DOGUS, KOD-YOLHARITA-CEKIRDEK, KOD-TREN-GORUNUM ],
+          ne: "🏛️ Yönetim katının binanın en üst katı olması. Bugün yasa birinci katı yönetim katı sayar ve ofisler onun üstündeki katlarda durur; bantlar bina gibi azalan sırayla çizilince yönetim ofislerin altında kalmıştır. Founder 2026-12-31 tarihinde binanın gerçek bir bina gibi okunmasını istemiştir: yönetim en üst kattadır, ofisler onun altındadır ve zemin en alttadır." ) {
+          görev: [
+            "Yasanın kat cümlesini değiştir: sıfır zemin katıdır, ilan edilen en üst kat yönetim katıdır ve ikisinin arasındaki katlar ofislerin katlarıdır; türetilmiş yüzleri, sabit özetleri ve nöbet kaydını aynı işlemede tazele.",
+            "Motorun yönetim katını sabit bir numaradan değil binada ilan edilen en üst kattan okumasını sağla; panelin ağacı, Tren şeması ve kat adları aynı okumayı kullansın.",
+            "Şirket binası doğuşunun yönetim katını ikinci kata, ofisleri birinci kata doğurmasını sağla; doğuş rehberini, araç açıklamalarını ve tanı metinlerindeki örnekleri yeni düzene çevir.",
+            "Çatının kendi kök dosyasında yönetim ile ofislerin kat numaralarını değiştir ve gerçek binayı kuran oturuma aynı değişikliği bildir.",
+            "Kat düzenini ölçen sınamaları yeni karara göre yeniden yaz."
+          ]
+          kabul: [
+            "İki katlı ve zeminli bir binada yönetim katı ikinci kattır ve en üstte görünür; ofisler birinci katta, zemin en altta görünür.",
+            "Doğan şirket binası iki dilde bu düzenle doğar ve denetimden sıfır hata ve sıfır uyarıyla çıkar.",
+            "Yasa cümlesi, türetilmiş yüzler ve sabit özetler birbirini tutar; iki süit ve depo denetimi yeşildir.",
+            "Founder yeni düzeni kendi panelinde görmüştür."
+          ]
+          sınır: "Zemin katının anlamı, yönetim katının üç başlığı ve ofislerin içeriği değişmez. Gerçek binanın kök dosyasına bu oturumdan dokunulmaz; değişiklik o binayı kuran oturuma bırakılır."
+        }
       }
     }
 

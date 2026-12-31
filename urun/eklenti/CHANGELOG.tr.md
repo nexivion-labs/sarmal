@@ -2,6 +2,11 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.215 — 2026-12-31 (Yönetim en üst katta)
+
+- **En üst kat yönetim katıdır.** Bina artık gerçek bir bina gibi okunur: ilan edilen en yüksek kat yönetimi, onun altındaki katlar ofisleri taşır ve zemin en altta durur. İki katlı binada yönetim ikinci katta, ofisler birinci kattadır.
+- **Var olan binalarda tek değişiklik gerekir.** Kök dosyada yönetim kitaplığına en yüksek kat numarası, ofislere onun altındaki numara yazılır. Yeni şirket binası bu düzenle doğar.
+
 ## 0.9.214 — 2026-12-31 (Katlar bina gibi okunur)
 
 - **En yüksek kat en üsttedir.** Bantlar artık azalan sırayla gelir: ofisler, yönetim katı ve zemin katı; bina dışı satırı en sonda kalır.

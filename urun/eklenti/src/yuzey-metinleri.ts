@@ -3292,13 +3292,15 @@ export const SINYAL_METINLERI = {
 /** Bina görünümünün metinleri: yol haritasının kat bantları ve Tren şemasının bantları. */
 export const BINA_METINLERI = {
   /**
-   * Kat bandının adı; birinci kat yönetim katı, üst katlar ofislerdir (bina modeli · Founder şeması 2026-11-04).
-   * Kat sıfır zemin katıdır ve ofislerin dayandığı ortak omurgayı taşır (Founder kararı 2026-12-30 · IKD-BIN-E01).
-   * The name of a floor band; floor zero is the ground floor and holds the backbone every office stands on.
+   * Kat bandının adı. Yönetim katı binanın en üst katıdır ve numarası çağırandan gelir (Founder kararı 2026-12-31 ·
+   * IKD-BIN-A10); öteki katlar ofislerdir. Kat sıfır zemin katıdır ve ofislerin dayandığı ortak omurgayı taşır
+   * (Founder kararı 2026-12-30 · IKD-BIN-E01).
+   * The name of a floor band. The management floor is the top floor of the building and the caller says which one it
+   * is; the other floors hold offices. Floor zero is the ground floor and holds the backbone every office stands on.
    */
-  katAdi(kat: number): string {
+  katAdi(kat: number, yonetimKati?: number): string {
     if (kat === 0) return yuzeyMetni("Zemin · Ortak Omurga", "Ground · Shared Backbone");
-    return kat === 1 ? yuzeyMetni("1. Kat · Yönetim", "Floor 1 · Management") : yuzeyMetni(`${kat}. Kat · Ofisler`, `Floor ${kat} · Offices`);
+    return kat === yonetimKati ? yuzeyMetni(`${kat}. Kat · Yönetim`, `Floor ${kat} · Management`) : yuzeyMetni(`${kat}. Kat · Ofisler`, `Floor ${kat} · Offices`);
   },
   /** Zemin katındaki kitaplığın ipucu. / The tip of a library on the ground floor. */
   zeminIpucu(ad: string, dizin: string): string {

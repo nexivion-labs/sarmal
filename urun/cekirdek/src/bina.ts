@@ -3,10 +3,11 @@
 //
 //   Founder 2026-11-04: çok ofisli bir çalışma alanı panelde bir bina gibi
 //   görünür. Kat, Kitaplık düğümünün isteğe bağlı `kat:` alanıyla ilan edilir ve
-//   klasörler yerinden oynamaz; birinci kat yönetim katı, üst katlar çalışan
-//   ofislerdir ve katsız Kitaplıklar bina dışında kalır. Founder 2026-12-30:
-//   kat sıfır zemin katıdır ve bütün ofislerin dayandığı ortak omurgayı taşır
-//   (IKD-BIN-A04). Logo ÇalışmaAlanı
+//   klasörler yerinden oynamaz; katsız Kitaplıklar bina dışında kalır. Founder
+//   2026-12-30: kat sıfır zemin katıdır ve bütün ofislerin dayandığı ortak omurgayı
+//   taşır (IKD-BIN-A04). Founder 2026-12-31: bina gerçek bir bina gibi okunur;
+//   ilan edilen en üst kat yönetim katıdır, zeminle onun arasındaki katlar çalışan
+//   ofislerdir (IKD-BIN-A10). Logo ÇalışmaAlanı
 //   düğümünün isteğe bağlı `logo:` alanıdır ve çalışma alanı köküne göreli bir
 //   SVG dosyasını gösterir.
 //
@@ -119,6 +120,8 @@ export interface Bina {
   kitapliklar: BinaKitapligi[];
   /** Kullanılan katlar, artan sırayla (boşsa bina katsızdır); panel bunları bina gibi azalan sırayla çizer (IKD-BIN-E07). / The floors in use, in rising order; the panel draws them in falling order, like a building. */
   katlar: number[];
+  /** Yönetim katı: ilan edilen en üst kat; zeminden başka kat yoksa tanımsızdır (IKD-BIN-A10). / The management floor: the highest declared floor. */
+  yonetimKati?: number;
 }
 
 /** `geçersiz-kat` kusuru. */
@@ -157,8 +160,18 @@ export function dizinKapsar(dizin: string, yol: string): boolean {
 
 /** Zemin katı: bütün ofislerin dayandığı ortak omurga (MIM-3.2 · IKD-BIN-A04). / The ground floor: the backbone every office stands on. */
 export const ZEMIN_KATI = 0;
-/** Yönetim katı: yasanın, yürütmenin ve yargının katı (MIM-3.2). / The management floor. */
-export const YONETIM_KATI = 1;
+/**
+ * Yönetim katı binada ilan edilen en üst kattır (MIM-3.2 · Founder kararı 2026-12-31 · IKD-BIN-A10): bina gibi okunur,
+ * yönetim en üstte, ofisler onun altındaki katlarda, zemin en altta durur. Zeminden başka kat ilan edilmemişse
+ * binanın yönetim katı yoktur.
+ * The management floor is the highest floor declared in the building: it reads like a real building, with the
+ * management on top, the offices on the floors below it and the ground floor at the bottom. A building that
+ * declares no floor but the ground floor has no management floor.
+ */
+export function yonetimKatiBul(katlar: readonly number[]): number | undefined {
+  const ust = katlar.filter((k) => k !== ZEMIN_KATI);
+  return ust.length ? Math.max(...ust) : undefined;
+}
 
 /** Kat değeri: sıfır ya da pozitif tam sayı ise sayı, değilse tanımsız; sıfır zemin katıdır. / Zero or a positive whole number; zero is the ground floor. */
 export function katDegeri(ham: string): number | undefined {
@@ -252,11 +265,14 @@ export function binaOku(program: Program, dosya: string, kusurlar?: KatKusuru[])
   const ingilizceOz = kok.cocuklar.some((c) => c.tur === "widget" && c.ad === "Kitaplık" && klasor(c) === OWN_CORE.en.folder
     && c.cocuklar.some((r) => r.tur === "widget" && r.ad === "Raf" && klasor(r) === OWN_CORE.en.shelf));
   const ozDizinleri = [OWN_CORE.tr.folder, ...(ingilizceOz ? [OWN_CORE.en.folder] : [])].map((ad) => yolDuzle(`${kokDizin}/${ad}`));
+  const katlar = [...new Set(kitapliklar.map((k) => k.kat).filter((k): k is number => k !== undefined))].sort((a, b) => a - b);
+  const yonetimKati = yonetimKatiBul(katlar);
   return {
     kod, ad: metin(kok, "ad") || kod || kokDizin.replace(/^.*\//, ""), kokDizin, ozDizinleri,
     ...(logoP ? { logo: { yol: logoYolu, satir: logoP.satir, sutun: logoP.sutun } } : {}),
     kitapliklar,
-    katlar: [...new Set(kitapliklar.map((k) => k.kat).filter((k): k is number => k !== undefined))].sort((a, b) => a - b),
+    katlar,
+    ...(yonetimKati !== undefined ? { yonetimKati } : {}),
   };
 }
 

@@ -780,10 +780,11 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
           yer.cocuklar = d.cocuklar.map((c) => cevir(c, d.varlik!));
           return d.varlik;
         }
-        if (d.tur === "kat" && d.kat === 1) return this.yonetimKati(cati, d, ust, programlar);
+        // Yönetim katı binanın en üst katıdır (IKD-BIN-A10). / The management floor is the top floor of the building.
+        if (d.tur === "kat" && d.kat === bina.yonetimKati) return this.yonetimKati(cati, d, ust, programlar);
         const oge: KatOge = d.tur === "kat"
-          ? { tur: "kat", bicim: "kat", anahtar: `bina:${cati.kokDizin}:kat:${d.kat}`, ad: BINA_METINLERI.katAdi(d.kat),
-              aciklama: "", ipucu: BINA_METINLERI.katIpucu(BINA_METINLERI.katAdi(d.kat)), cocuklar: [], ust }
+          ? { tur: "kat", bicim: "kat", anahtar: `bina:${cati.kokDizin}:kat:${d.kat}`, ad: BINA_METINLERI.katAdi(d.kat, bina.yonetimKati),
+              aciklama: "", ipucu: BINA_METINLERI.katIpucu(BINA_METINLERI.katAdi(d.kat, bina.yonetimKati)), cocuklar: [], ust }
           : d.tur === "ofis"
             ? { tur: "kat", bicim: "ofis", anahtar: `bina:${d.kitaplik.dizin}`, ad: d.kitaplik.ad,
                 // Zemin katının kitaplığı ofis değildir: kendi simgesini ve ipucunu taşır (IKD-BIN-E01).
@@ -832,7 +833,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     };
     topla(d.cocuklar);
     const M = BINA_METINLERI;
-    const ad = M.katAdi(d.kat);
+    const ad = M.katAdi(d.kat, d.kat);   // bu bant yönetim katının kendisidir / this band is the management floor itself
     const bant: KatOge = { tur: "kat", bicim: "kat", anahtar: `bina:${cati.kokDizin}:kat:${d.kat}`, ad, aciklama: "",
       ipucu: M.katIpucu(ad), cocuklar: [], ust };
     this.binaUst.set(bant, ust);

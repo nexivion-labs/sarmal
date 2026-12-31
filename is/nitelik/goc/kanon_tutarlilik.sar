@@ -1,6 +1,6 @@
 // is/nitelik/goc/kanon_tutarlilik.sar — göç belge turu A03 kapanışı
 // Bu dosya türetilmiş ölçüm yüzüdür; kanon değildir ve hüküm değiştiremez.
-// KAYNAK-MUHRU kanon-demeti-sha256:530ecc4e52d6e525760a3c3a4de3603117e78bbf29f345d52c29be6ad973371a
+// KAYNAK-MUHRU kanon-demeti-sha256:63e411908977a467c6be5f665829b35ebb85a45650518bea1d24dcaeb67409ba
 
 -->|
 # Kanon tutarlılık yüzü
@@ -12,16 +12,16 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | Kaynak | SHA-256 |
 |---|---|
 | `yasa/kanon/dil.sar` | `d304dafb4b8ff607e02123c5a686c95abcc387d28e54a5a86bd0be4d24f3e72b` |
-| `yasa/kanon/mim.sar` | `320047998cf011d51be91e6fa0b0c072f48b3a14eff4556b4e2e1871db345cf7` |
+| `yasa/kanon/mim.sar` | `8bfe1cc326094dcd40e65032a9c61df715bca9e3e795a55bc948f5e923b46681` |
 | `yasa/kanon/ogr.sar` | `ed91c13959ae35594b225b5fe066389fc20b10cbb43f888bb563c02e72cd0d67` |
 | `yasa/kanon/ork.sar` | `1040891c95d9001644cd39fe577821b59557ebd11f652df72da1da14ca8881d3` |
 | `yasa/kanon/str.sar` | `2146dd7647c0d06738de30e4e73ce0c38b0019ad9ca5aeb9b4e75e767635784e` |
 | `yasa/kanon/tip.sar` | `e589897553a8f6289da7128016c877440605da89730c693b7eaa577717eadc0d` |
 | `yasa/kanon/yas.sar` | `bd8f1b5466b4ce2a689c0caa232b461e28c2a42f810b0650f7bb472f5c4cfe55` |
 | `yasa/kanon/yuz.sar` | `4cf6145848fe3407ef828ced35e3bf3fcfbe0a218d07941e1f30a1a885d8e96f` |
-| kanon demeti | `530ecc4e52d6e525760a3c3a4de3603117e78bbf29f345d52c29be6ad973371a` |
+| kanon demeti | `63e411908977a467c6be5f665829b35ebb85a45650518bea1d24dcaeb67409ba` |
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
-| `oz/siniflama/kayit.json` | `dc7640eae4dc13cef2cd73e7cea849f60cfe1f7cefb92bef0c8f2d4bce979c30` |
+| `oz/siniflama/kayit.json` | `d391656038eeda2c8e478e7d814052823f83969ca8e27845aa6ea130f785a524` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 
 ## Resmi kanon ölçümü ve değişmezler

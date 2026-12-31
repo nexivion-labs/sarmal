@@ -24,8 +24,8 @@ function outside(rootFile: string, source: string): string[] {
 
 const ENGLISH = `
 Workspace( id: WSP-ACME, name: "Acme", what: "The single root of the company" ) {
-  Library( id: LIB-MANAGEMENT, path: "management/", floor: 1, what: "The management floor" )
-  Library( id: LIB-OFFICE-ALPHA, name: "Alpha", path: "alpha/", floor: 2, what: "The Alpha office" )
+  Library( id: LIB-MANAGEMENT, path: "management/", floor: 2, what: "The management floor" )
+  Library( id: LIB-OFFICE-ALPHA, name: "Alpha", path: "alpha/", floor: 1, what: "The Alpha office" )
   Library( id: LIB-CORE, path: "core/", what: "The library of the core: the workspace's own identity and type records" ) {
     Shelf( id: SHF-TAXONOMY, path: "taxonomy/", what: "Pointer to the type system" )
   }
@@ -34,8 +34,8 @@ Workspace( id: WSP-ACME, name: "Acme", what: "The single root of the company" ) 
 
 const TURKISH = `
 ÇalışmaAlanı( kod: CAL-ACME, ad: "Acme", ne: "Şirketin tek kökü" ) {
-  Kitaplık( kod: KTP-KURUM, yol: "kurum/", kat: 1, ne: "Yönetim katı" )
-  Kitaplık( kod: KTP-OFIS-ALFA, ad: "Alfa", yol: "alfa/", kat: 2, ne: "Alfa ofisi" )
+  Kitaplık( kod: KTP-KURUM, yol: "kurum/", kat: 2, ne: "Yönetim katı" )
+  Kitaplık( kod: KTP-OFIS-ALFA, ad: "Alfa", yol: "alfa/", kat: 1, ne: "Alfa ofisi" )
   Kitaplık( kod: KTP-OZ, yol: "oz/", ne: "Özün kitaplığı — çatının kendi kimlik ve tip kayıtları" ) {
     Raf( kod: RAF-SINIFLAMA, yol: "siniflama/", ne: "Tip sistemi işaretçisi" )
   }

@@ -1959,7 +1959,7 @@
         "ne"
       ],
       "opsiyonel": [
-        "kat (binanın katı: sıfır ya da pozitif tam sayı; sıfır zemin katıdır ve ofislerin dayandığı ortak omurgayı taşır, birinci kat yönetim katıdır, katlı bir Kitaplığın içindeki Kitaplık atasının katını taşır ve kendi katını ilan edemez, katsız Kitaplık bina dışında kalır)"
+        "kat (binanın katı: sıfır ya da pozitif tam sayı; sıfır zemin katıdır ve ofislerin dayandığı ortak omurgayı taşır, ilan edilen en üst kat yönetim katıdır, katlı bir Kitaplığın içindeki Kitaplık atasının katını taşır ve kendi katını ilan edemez, katsız Kitaplık bina dışında kalır)"
       ],
       "tür": {
         "kat": "sayı"

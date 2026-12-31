@@ -17,8 +17,8 @@ export const PLAN = `${OFFICE}/work/plan/phase/1_foundation.sar`;
 
 export const ENGLISH_COMPANY: Files = {
   [`${ROOT}/company_main.sar`]: `Workspace( id: WSP-CO, name: "Example Company" ) {
-  Library( id: LIB-LAW, name: "Management", path: "management/", what: "Management", floor: 1 )
-  Library( id: LIB-PRODUCT, name: "Product Office", path: "offices/product/", what: "Product office", floor: 2 ) {
+  Library( id: LIB-LAW, name: "Management", path: "management/", what: "Management", floor: 2 )
+  Library( id: LIB-PRODUCT, name: "Product Office", path: "offices/product/", what: "Product office", floor: 1 ) {
     Library( id: LIB-SHOP, name: "Shop", path: "shop/", what: "Shop" )
     Library( id: LIB-CLIENTS, name: "Clients", path: "clients/", what: "Clients" ) {
       Library( id: LIB-CLIENT-A, name: "First client", path: "first/", what: "First client" )

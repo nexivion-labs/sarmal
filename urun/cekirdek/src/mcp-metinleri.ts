@@ -275,8 +275,8 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "işaretçisi; hepsi doğan kökün KENDİ dosyalarında yaşar, küresel ayara dokunulmaz. " +
         "ÖNCE SORAR: tur alanı proje ise hedef doğrudan Proje kökü olur; " +
         "calisma-alani ise hedef ÇalışmaAlanı kökü olur ve ilk proje onun altında kendi köküyle doğar (MIM-1.1); " +
-        "sirket ise hedef bir şirket binası olur: birinci katta yasa raflarıyla (anayasa, yönetmelikler, kararlar, arayüz dili) " +
-        "yönetim katı, ikinci katta ofisler alanında adı verilen ofisler doğar ve logo alanında verilen SVG çekirdeğin " +
+        "sirket ise hedef bir şirket binası olur: en üst katta yasa raflarıyla (anayasa, yönetmelikler, kararlar, arayüz dili) " +
+        "yönetim katı, onun altındaki katta ofisler alanında adı verilen ofisler doğar ve logo alanında verilen SVG çekirdeğin " +
         "süzgecinden geçerse marka rafına kopyalanır; " +
         "tur verilmezse araç yazmadan soruyu döndürür. Doğan proje denetle'den sıfır hata ile çıkar; her dosya " +
         "kendi doldurma öğretisini taşır. Var olan dosya ASLA ezilmez — atlanır ve raporlanır; tek istisna yok " +
@@ -293,7 +293,7 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         "IT ASKS FIRST: with tur = project the target becomes the ⟦Proje⟧ root; " +
         "with tur = workspace the target becomes the ⟦ÇalışmaAlanı⟧ root and the first project is created inside it with its own root file; " +
         "with tur = company the target becomes a company building: the management floor with its law shelves (constitution, regulations, " +
-        "decisions, interface language) on floor 1 and the offices named in ofisler on floor 2, and the SVG given in logo is copied " +
+        "decisions, interface language) on the top floor and the offices named in ofisler on the floor below it, and the SVG given in logo is copied " +
         "to the brand shelf when it passes the filter of the engine; " +
         "when tur is omitted the tool returns the question without writing. The new project passes denetle-proje with zero errors, " +
         "and every file says how to fill it in. Existing files are NEVER overwritten; they are skipped and reported. " +
