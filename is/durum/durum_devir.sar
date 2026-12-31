@@ -96,6 +96,15 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         Bloku yayından önce kapanmamıştır; mağaza eski görüntülerle çıkmıştır. Müşteri kurulum betiği yeni sürüme
         çevrilmiş ve ayrı bir ev diziniyle baştan sona koşturulmuştur; Windows'taki ilk koşu bir kullanıcının kendi
         bilgisayarında beklenir ve satır sonu kuralının oradaki sonucu o koşuyla ölçülecektir.
+        MAĞAZA YÜZÜ (Founder'ın sözüyle, 2026-12-31 · MGZ-A07 · 0.9.217): mağaza sayfasının görüntüleri İngilizce
+        pencereden yeniden alınmış (panel ve editör, Sinyaller, şirket binası, denetim çıktısı, çeviri sorusu), Türkçe
+        beniokular Türkçe pencerenin görüntülerini almış, eklentinin iki beniokusu beş sekmeli panele ve bina görünümüne
+        göre yeniden yazılmış, anahtar sözcüklerin onu ve kısa açıklama spec aramalarını karşılayacak biçimde
+        değiştirilmiştir. Kök README'lerdeki örnek çıktı motorun bugünkü çıktısıyla yenilenmiş ve eklentinin mağazadan
+        kurulduğu yazılmıştır. Görüntüler yalıtılmış bir VS Code penceresinden alınmıştır; yöntem ve açık kalanlar
+        MGZ-A07 Adımının notundadır. ÖLÇÜLEN YAN BULGU: Türkçe doğan yeni bir proje ilk denetimde doğuş-sırası uyarısı
+        verir, İngilizce doğan aynı proje vermez; iki dilin doğuş şablonu ya da kuralı ayrışmıştır ve nedeni
+        araştırılmamıştır.
 
         YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
         göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim

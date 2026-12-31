@@ -1428,6 +1428,23 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
         /// pencereden otomasyonla kontrolcü tarafından alınmasına ve kendisine tek sayfada
         /// gösterilmesine hükmetmiştir; düzenlenmiş ya da üretilmiş görüntü yasağı aynen
         /// yürürlüktedir.
+        /// DURUM 2026-12-31 · FOUNDER'IN YÖNÜ: Founder mağaza sayfasına İngilizce yüzün
+        /// görüntülerinin eklenmesini, belgelerin mağazaya İngilizce yüklenmesini ve anahtar
+        /// sözcüklerin spec aramalarını karşılayacak biçimde düzenlenmesini istemiş, seçimi lider
+        /// ajana bırakmıştır. Bu yönle Adımın mağazaya yüklememe sınırı kalkmış, kısa açıklama ile
+        /// anahtar sözcüklerin değiştirilmesi de Founder'ın isteğiyle kapsama girmiştir. YAPILAN:
+        /// sekiz görüntü (İngilizce beş, Türkçe üç) yalıtılmış bir VS Code penceresinden, kurulu
+        /// 0.9.216 paketiyle ve doğuş paketinin ürettiği örnek projeler üzerinde alınmıştır; görüntü
+        /// pencerenin kendi çizimidir ve sonradan düzenlenmemiştir. İngilizce denetim görüntüsü ile
+        /// panel görüntüsü aynı örnek projenin aynı hâlinden gelir ve kök README'deki örnek çıktı o
+        /// koşunun satırlarıyla yenilenmiştir. Eklentinin iki beniokusu tek panelin beş sekmesine ve
+        /// bina görünümüne göre yeniden yazılmış, anahtar sözcüklerin onu değişmiş, kısa açıklamanın
+        /// başına spec vurgusu gelmiştir (sürüm 0.9.217). AÇIK KALAN: Founder görüntüleri ve
+        /// metinleri mağaza sayfasında görmemiştir; PNL-A30 turu yapılmamıştır ve gerçek VS Code
+        /// süiti bu Adım için koşturulmamıştır. Türkçe README'deki örnek plan anlatı bloğunu
+        /// taşımaz, görüntüdeki plan taşır; bu fark görüntünün alt yazısında söylenmiştir.
+        /// Durum alanı beklemede bırakılmıştır, çünkü öncül PNL-A30 kapanmamıştır ve motor öncülü
+        /// açık bir Adımın yürütülmüş görünmesini uyarıyla bildirir.
         Adım( kod: MGZ-A07, ad: "README ve Mağaza Görüntüleri", durum: beklemede, öncelik: p2, onayBekler: founder, bağımlı: [ PNL-A30, MGZ-A01, MGZ-A03, MGZ-A06, MGZ-A10 ],
           referans: [ HTR-README-DENETIM-GORUNTUSU, HTR-README-ORNEK-SATIRI-BAYATLADI ],
           üretir: [ KOD-EKL-NLS, Meyve( kod: MYV-MGZ-A07, tür: dış-çıktı, ne: "🍎 İki dilde alınmış mağaza görüntüleri ve yenilenmiş beniokular" ) ],
@@ -1445,7 +1462,7 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Süitler, görsel denetim ve gerçek VS Code süiti yeşildir; depo denetimi sıfır hata verir.",
             "Founder görüntüleri ve metinleri görmüştür."
           ]
-          sınır: "Görüntüler düzenlenmiş ya da üretilmiş olamaz; gerçek ekran görüntüsüdür. Bu Adım mağazaya hiçbir şey yüklemez."
+          sınır: "Görüntüler düzenlenmiş ya da üretilmiş olamaz; gerçek ekran görüntüsüdür. Mağazaya yükleme yalnız Founder'ın sözüyle yapılır; Founder bu sözü 2026-12-31 tarihinde vermiştir."
         }
       }
     }

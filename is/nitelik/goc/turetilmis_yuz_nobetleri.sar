@@ -34,12 +34,16 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
 | `urun/cekirdek/src/mcp-metinleri.ts` | `a7faedd2b5205b6bebaffd8c4af3a7ef4fb417ef8325b7b455e40996ae2e12f0` |
 | `urun/cekirdek/src/dil-baglami.ts` | `31d49b6d3236b4314c61769c10cf7ade9667ad6d94ca717743f517e44f07ebb7` |
-| `urun/eklenti/package.nls.tr.json` | `b2e1f0d3cc20dc6f346ca4d6ebf5f78fc3fad242aea32c7dd4e3d41120a423cc` |
-| `urun/eklenti/package.nls.json` | `16eb7541c6b69d01cec11f442503b09305e75839a4a9ee6e6a863fb6f793df69` |
+| `urun/eklenti/package.nls.tr.json` | `8791ded0fd88f6879541f0d82c8fa4b6523b760a750b06f519ddefc44a7f4ba4` |
+| `urun/eklenti/package.nls.json` | `6e737da6385921ddb5c2d47f4fe2c4aafa038052ea430d5911a27724dfb58eed` |
 | `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `32424d20614a6fc0dd9080e2f4db247a0bbdb88370461ca6d35450661559fecd` |
 
 Tazeleme notları aşağıdadır ve tabloyu bölmemeleri için buraya toplanmıştır;
 her not hangi kaynağın niçin ilerlediğini söyler.
+
+Tazeleme notu (2026-12-31 · mağaza kısa açıklaması): Founder'ın sözüyle eklentinin kısa
+açıklamasının başına iki dilde spec vurgusu eklenmiştir (MGZ-A07 · 0.9.217). Kaynak
+mühürlerinden yalnız iki yerelleştirme kataloğu ilerlemiştir.
 
 Tazeleme notu (2026-12-26 · ayar adları ve tanıtım metinleri): Dört ayarın açılır
 listesine ve panel sekmelerinin sırasına iki dilde okunur adlar yazılmıştır. Satır içi

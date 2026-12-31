@@ -55,7 +55,8 @@ Birinci Adım tamamlandı diyor ama `src/randevu.ts` diskte yok; ikinci Adım hi
 ✖ is/plan/faz/2_randevu.sar:11:52 [kırık-referans] 'referans: KRR-RANDEVU-03' hedefi çözülmüyor —
   bu KOD hiçbir .sar'da tanımlı değil.
 ✖ is/plan/faz/2_randevu.sar:9:21 [meyve-dosyası-eksik] Meyve "MYV-RANDEVU-UC" (tür: Kod) dosya-zorunlu
-  bir teslim ama beyan edilen yol diskte çözülmüyor ("src/randevu.ts").
+  bir teslim ama beyan edilen yol diskte çözülmüyor ("src/randevu.ts"). Bu türlerde proje kökü içinde
+  çözülen somut bir yol beyan edilmek zorundadır.
 ```
 
 Yukarıdaki blok yalnız iki hatayı gösterir; tam koşu uyarı ve bilgi satırlarını da taşır.
@@ -63,7 +64,7 @@ Yukarıdaki blok yalnız iki hatayı gösterir; tam koşu uyarı ve bilgi satır
 Dosya yazılıp atıf düzeltildiğinde motor bu kez başka bir şeyi fark eder: `src/` klasörü diskte var ama projenin giriş dosyasında ilan edilmemiştir.
 
 ```
-✖ [beyansız-yapı] 'src/' diskte var ama randevu_anadizin.sar'da ilan edilmemiş — açılan her
+✖ src/ [beyansız-yapı] 'src/' diskte var ama randevu_anadizin.sar'da ilan edilmemiş — açılan her
   klasör giriş dosyasında bildirilmelidir; ilansız yapı zamanla plandan kopar.
    ↳ randevu_anadizin.sar'a ekle: Kitaplık( kod: KTP-…, yol: "src/", ne: "…" ) — ya da klasörü kaldır.
 ```
@@ -72,7 +73,7 @@ Klasör ilan edilince karne temizdir: yirmi bir düğüm, üç Adım, sıfır ha
 
 Aynı plan editörde de yaşar: Yol Haritası ağacı, Mini Graf ve Sinyaller sekmesi aynı kaynağı okur, dosya kaydedildiği anda tanı düşer.
 
-![Örneğin planı Visual Studio Code'da: simgeler ve çizgiler kademeleri gösterir, iki hata da kendi satırında işaretlidir](urun/eklenti/medya/ekran/editor.png)
+![Örnek Visual Studio Code'da: solda Yol Haritası ile Mini Graf, sağda iki hatası kendi satırında işaretlenmiş plan; görüntüdeki plan anlatı bloğunu da taşır](urun/eklenti/medya/ekran/editor.png)
 
 ## Çalışma ağacı
 
@@ -155,7 +156,7 @@ Aşağıdaki bölümler kanonik kaynaklardan üretilir; yalnız bu giriş elle y
 <!-- SARMAL:DIATAXIS README -->
 ## Kurulum
 
-Çekirdek Node 23.6 ya da üstünü ister: `cd urun/cekirdek && npm link` komutu `sarmal` komutunu kabuğa bağlar; sürüm şartının kaynağı `urun/cekirdek/package.json` dosyasıdır. Eklenti mağazada yayımlandığında oradan kurulur; o güne kadar `urun/eklenti` içinde `npm install && npm run build` ile derlenir ve F5 ile geliştirme penceresinde koşar ([urun/eklenti/README.md](urun/eklenti/README.md)). MCP sunucusu `node urun/cekirdek/src/mcp.ts` komutuyla stdio üzerinden başlar; Claude Code için `claude mcp add sarmal -- node <depo>/urun/cekirdek/src/mcp.ts` yeterlidir.
+Çekirdek Node 23.6 ya da üstünü ister: `cd urun/cekirdek && npm link` komutu `sarmal` komutunu kabuğa bağlar; sürüm şartının kaynağı `urun/cekirdek/package.json` dosyasıdır. Eklenti VS Code mağazasından ya da `code --install-extension nexivion-labs.sarmal` komutuyla kurulur; eklentinin kendisini geliştirmek için `urun/eklenti` içinde `npm install && npm run build` ile derlenir ve F5 ile geliştirme penceresinde koşar ([urun/eklenti/README.md](urun/eklenti/README.md)). MCP sunucusu `node urun/cekirdek/src/mcp.ts` komutuyla stdio üzerinden başlar; Claude Code için `claude mcp add sarmal -- node <depo>/urun/cekirdek/src/mcp.ts` yeterlidir.
 
 ## MCP sunucusu: kurulum ve erişim
 

@@ -72,24 +72,28 @@ Phase( id: PHS-BOOKING, name: "Booking" ) {
 The first step says that it is done, but there is no file `src/bookings.ts`. The second step refers to a decision that nobody has written. `sarmal check .` finds both (real output, only the two errors, lines wrapped):
 
 ```text
-✖ work/plan/phase/2_booking.sar:20:56 [broken-reference] Target 'references: DEC-BOOKING-03' does not
-  resolve — this ID is not defined in any .sar file.
-✖ work/plan/phase/2_booking.sar:17:23 [missing-fruit-file] Fruit "FRT-BOOKING-API" (kind: Code) is a
-  delivery that requires a file, but the declared path does not resolve on disk ("src/bookings.ts").
+✖ work/plan/phase/2_booking.sar:20:56 [broken-reference] 'references: DEC-BOOKING-03' was not found:
+  no .sar file defines this ID.
+✖ work/plan/phase/2_booking.sar:17:23 [missing-fruit-file] Fruit "FRT-BOOKING-API" (kind: Code) stands
+  for a file, but its file does not exist ("src/bookings.ts").
 ```
 
 You write the file and you write down the decision. Now the engine notices something else: the folder `src/` is on the disk, but the root file of the project does not know it.
 
 ```text
-✖ src/ [undeclared-structure] 'src/' exists on disk but is not declared in booking_main.sar — every created directory must be declared in the root file, because undeclared structure drifts away from the plan over time.
-   ↳ Add this to booking_main.sar: Library( id: LIB-…, path: "src/", what: "…" ) — or remove the directory.
+✖ src/ [undeclared-structure] The folder 'src/' exists but is not declared in booking_main.sar.
+   ↳ Add `Library( id: LIB-…, path: "src/", what: "…" )` to booking_main.sar, or remove the folder.
 ```
 
 One line in the root file, and the project has zero errors and zero warnings again. The plan cannot claim what is not there, the disk cannot grow behind the back of the plan, and nobody has to watch for it.
 
 The editor shows the same findings while you write. The Roadmap, the Mini Graph and the Signals tab read the same source.
 
-![The plan of the example in Visual Studio Code: icons and lines show the levels, and both errors are marked in their lines](urun/eklenti/medya/ekran/editor-en.png)
+![The example in Visual Studio Code: the Roadmap and the Mini Graph on the left, the plan on the right with both errors marked in their lines](urun/eklenti/medya/ekran/editor-en.png)
+
+`sarmal check .` in the terminal of the same window. The picture shows the complete run:
+
+![The complete output of sarmal check for the example: two errors, the scorecard and the list of open steps](urun/eklenti/medya/ekran/check-en.png)
 
 ## How a plan is built
 
@@ -180,7 +184,7 @@ The sections below are generated from the source; the text above is written by h
 
 **Command line.** Sarmal runs on Node.js 23.6 or newer. `npm link` in the folder `urun/cekirdek` makes the command `sarmal` available; nothing else is installed.
 
-**VS Code extension.** Until it is published in the marketplace, build it in `urun/eklenti` with `npm install && npm run build` and press F5 to run it in a development window. It follows the language of VS Code. What it shows is described in [its README](urun/eklenti/README.en.md).
+**VS Code extension.** Install it from the Visual Studio Marketplace, or run `code --install-extension nexivion-labs.sarmal`. To work on the extension itself, build it in `urun/eklenti` with `npm install && npm run build` and press F5 to run it in a development window. It follows the language of VS Code. What it shows is described in [its README](urun/eklenti/README.en.md).
 
 **MCP server.** `claude mcp add sarmal -- node <repo>/urun/cekirdek/src/mcp.ts` connects Claude Code; every other client that starts a local server works as well. The next section shows it step by step.
 

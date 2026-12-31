@@ -2,6 +2,12 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.217 — 2026-12-31 (Mağaza sayfası ürünü gösterir)
+
+- **Mağaza sayfasında yeni görüntüler.** Sayfa artık Sarmal panelini bir planın yanında, Sinyaller sekmesini, Yol Haritasındaki şirket binasını, `sarmal check` komutunun tam çıktısını ve bir projeyi sizin dilinizde göstermeyi öneren soruyu gösterir. Her görüntü İngilizce arayüzlü gerçek bir penceredir; depodaki Türkçe beniokular Türkçe pencerenin görüntülerini taşır.
+- **Tanıtım metni panelin bugünkü halini anlatır.** Metin panelin beş sekmesini ve bina görünümünü adıyla söyler; bu sekmelerde birleşmiş eski panelleri artık anlatmaz. Kök README'lerdeki örnek çıktı motorun bugünkü çıktısıyla yenilenmiş, eklentinin mağazadan kurulduğu yazılmıştır.
+- **Bulunması kolaylaştı.** Kısa açıklama ve anahtar sözcükler spec güdümlü geliştirme aramalarını da karşılar.
+
 ## 0.9.216 — 2026-12-31 (Sahne eksilmez)
 
 - **Aynı anda çalışan iki tazeleme artık git sahnesinden dosya düşürmez.** Projenin dili değiştiğinde eklenti sahneyi bir kopyada tazeliyordu; aynı pencerede iki tazeleme o kopyayı paylaşıyor ve sahnede yalnız birinin dosyaları kalabiliyordu. O anda yapılan bir işleme öteki dosyaları silinmiş olarak kaydedebilirdi. Aynı sahnenin tazelemeleri artık sırayla yürür ve her tazelemenin kendi kopyası vardır.

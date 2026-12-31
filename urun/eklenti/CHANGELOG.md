@@ -2,6 +2,12 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.217 (2026-12-31): the store page shows the product
+
+- **New pictures on the store page.** The page now shows the Sarmal panel next to a plan, the Signals tab, a company building in the Roadmap, the complete output of `sarmal check` and the question that offers to show a project in your language. Every picture is a real window with the English interface.
+- **The description says what the panel has today.** It names the five tabs of the panel and the building view, and it no longer describes panels that were merged into them.
+- **Easier to find.** The short description and the keywords now cover searches for spec-driven development.
+
 ## 0.9.216 (2026-12-31): the index stays whole
 
 - **Two refreshes at the same moment no longer lose files from the git index.** When the language of a project changed, the extension refreshed the index in a copy; two refreshes in one window shared that copy, and the index could end up holding only the files of one of them. A commit made at that moment would have recorded the other files as deleted. Refreshes of one index now run one after another, and every refresh has a copy of its own.
