@@ -913,6 +913,51 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Göreve özgü dosya listesi bu sürümün işi değildir; onu denetçi görev emriyle karşılaştırır. Hassas yolların zorunlu denetime işaretlenmesi ayrı bir karardır. Kapı bir insanın elle yaptığı değişikliği tutmaz ve yasanın Kurucu onayıyla değişmesi şartını ölçemez."
         }
+
+        /// 2026-12-31 durum notu: iş yazılmıştır. Gözlem, gerçek bir şirket binasını kuran oturumdan gelmiştir; Founder
+        /// gözlemlerin giderilmesini istemiştir. Başlangıç için ayrı bir seçenek açılmamış, numara birden başlatılmıştır.
+        /// Şirket doğuşu sınaması iki dilde yeşildir. Adım bağımsız denetimi bekler.
+        Adım( kod: IKD-BIN-A09, ad: "Numaralı Doğuşun Ofisleri Birden Numaralaması", durum: beklemede, öncelik: p3, bağımlı: [ IKD-BIN-A07 ],
+          referans: [ IKD-BIN-A07 ],
+          üretir: [ KOD-DOGUS ],
+          ne: "🔢 Numaralı doğuşta ofis klasörlerinin numarasının birden başlaması. Bugün ilk ofis sıfır numarasını alır; gerçek bir şirket binasında sıfır numarası çatının kendisine ayrılmış ve ofisler birden başlatılmak için elle yeniden adlandırılmıştır." ) {
+          görev: [
+            "Numaralı doğuşta ilk ofis klasörünü bir numarasıyla doğur; sıra çağrıdaki sıradır ve numara iki hanelidir.",
+            "Komut satırı ile MCP parametresinin açıklamasındaki örnek numaraları yeni başlangıca çevir.",
+            "Şirket doğuşu sınamasındaki beklenen klasör adlarını yeni başlangıca göre güncelle."
+          ]
+          kabul: [
+            "Numaralı doğan binanın ilk ofis klasörü bir numarasıyla başlar ve sıfır numaralı ofis klasörü doğmaz.",
+            "Doğan bina iki dilde denetimden sıfır hata ve sıfır uyarıyla çıkar; şirket doğuşu sınaması yeşildir."
+          ]
+          sınır: "Başlangıç numarası için yeni bir seçenek açılmaz. Önceden doğmuş binaların klasör adlarına dokunulmaz."
+        }
+
+        /// 2026-12-31 durum notu: iş yazılmış ve 0.9.215 olarak paketlenmiştir. Founder'ın sözü şudur: yönetim en üst katta
+        /// görünmelidir, ötekiler aşağıda; bina gerçek bir bina gibi düşünülmelidir. Sabit bir numara yerine "ilan edilen en üst
+        /// kat" seçilmiştir, çünkü kat sayısı arttığında kural aynı kalır; bu seçim asistanın yorumudur ve Founder'a
+        /// bildirilmiştir. BİLİNEN SINIR: ofislere yeni bir üst kat açan, yönetimin numarasını da yükseltmek zorundadır;
+        /// denetim bunu söylemez. Doğan bina iki dilde ölçülmüştür: yönetim ikinci katta, ofisler birinci katta doğar ve
+        /// denetim temizdir. Adım bağımsız denetimi ve Founder'ın panelde bakışını bekler.
+        Adım( kod: IKD-BIN-A10, ad: "Yönetim Katının Binanın En Üst Katı Olması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A04, IKD-BIN-E07 ],
+          referans: [ MIM-3.2, IKD-BIN-A04, IKD-BIN-E07 ],
+          üretir: [ KOD-DOGUS, KOD-YOLHARITA-CEKIRDEK, KOD-TREN-GORUNUM ],
+          ne: "🏛️ Yönetim katının binanın en üst katı olması. Bugün yasa birinci katı yönetim katı sayar ve ofisler onun üstündeki katlarda durur; bantlar bina gibi azalan sırayla çizilince yönetim ofislerin altında kalmıştır. Founder 2026-12-31 tarihinde binanın gerçek bir bina gibi okunmasını istemiştir: yönetim en üst kattadır, ofisler onun altındadır ve zemin en alttadır." ) {
+          görev: [
+            "Yasanın kat cümlesini değiştir: sıfır zemin katıdır, ilan edilen en üst kat yönetim katıdır ve ikisinin arasındaki katlar ofislerin katlarıdır; türetilmiş yüzleri, sabit özetleri ve nöbet kaydını aynı işlemede tazele.",
+            "Motorun yönetim katını sabit bir numaradan değil binada ilan edilen en üst kattan okumasını sağla; panelin ağacı, Tren şeması ve kat adları aynı okumayı kullansın.",
+            "Şirket binası doğuşunun yönetim katını ikinci kata, ofisleri birinci kata doğurmasını sağla; doğuş rehberini, araç açıklamalarını ve tanı metinlerindeki örnekleri yeni düzene çevir.",
+            "Çatının kendi kök dosyasında yönetim ile ofislerin kat numaralarını değiştir ve gerçek binayı kuran oturuma aynı değişikliği bildir.",
+            "Kat düzenini ölçen sınamaları yeni karara göre yeniden yaz."
+          ]
+          kabul: [
+            "İki katlı ve zeminli bir binada yönetim katı ikinci kattır ve en üstte görünür; ofisler birinci katta, zemin en altta görünür.",
+            "Doğan şirket binası iki dilde bu düzenle doğar ve denetimden sıfır hata ve sıfır uyarıyla çıkar.",
+            "Yasa cümlesi, türetilmiş yüzler ve sabit özetler birbirini tutar; iki süit ve depo denetimi yeşildir.",
+            "Founder yeni düzeni kendi panelinde görmüştür."
+          ]
+          sınır: "Zemin katının anlamı, yönetim katının üç başlığı ve ofislerin içeriği değişmez. Gerçek binanın kök dosyasına bu oturumdan dokunulmaz; değişiklik o binayı kuran oturuma bırakılır."
+        }
       }
     }
 
@@ -1014,6 +1059,67 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Founder simgeyi kendi panelinde görmüştür."
           ]
           sınır: "Öteki satırların simgeleri, kat bantlarının adları ve Tren şeması değişmez."
+        }
+
+        /// 2026-12-31 durum notu: iki iş yazılmış, 0.9.213 olarak paketlenmiş ve kurulmuştur. Founder zemin bandını kendi
+        /// panelinde üstte görmüş ve alta alınmasını istemiştir. Simgeler ailenin bina hanesine anlamlarıyla taşınmıştır;
+        /// ailenin dosya rafına ayrı kaynak dosyası açılmamıştır, çünkü bu simgeler tema varyantı üretmez.
+        Adım( kod: IKD-BIN-E06, ad: "Zemin Bandının Altta Durması ve Bina Simgelerinin Simge Ailesine Yerleşmesi", durum: beklemede, öncelik: p2, bağımlı: [ IKD-BIN-E01 ],
+          referans: [ PNL-A31, YUZ-4.2 ],
+          üretir: [ KOD-YOLHARITA-CEKIRDEK, KOD-TREN-GORUNUM ],
+          ne: "🧱 Zemin bandının binanın altında durması ve bina ağacının simgelerinin simge ailesinde anlamlarıyla toplanması. Founder 2026-12-31 tarihinde zemin bandının üstte durduğunu ve alta alınmasını, o gün onaylanan simgelerin de simge ailesine hangi simgenin ne anlama geldiğiyle birlikte yerleştirilmesini istemiştir. O güne kadar bina simgelerinin çizimi panelin içinde, anlamı ise hiçbir yerde yazılı değildi." ) {
+          görev: [
+            "Bantların sırasını değiştir: yönetim katı ve üst katlar artan sırayla gelsin, zemin katı onların altında dursun, bina dışı satırı en sonda kalsın; Tren şeması aynı sırayı izlesin.",
+            "Bina ağacının bütün simgelerini simge ailesinin bina hanesine taşı: her simge iki dilde anlamını ve çizimini tek tabloda taşısın ve panel çizimi yalnız o tablodan alsın.",
+            "Tablonun bina ağacının her satır türünü kapsadığını ve panelin çizimi aileden aldığını ölçen sınamayı yaz."
+          ]
+          kabul: [
+            "Zemin bandı yönetim katı ile ofislerin altında, bina dışı satırının üstünde görünür.",
+            "Bina ağacının her simgesi ailenin bina hanesinde iki dilde anlamıyla durur; hiçbir satıra bağlanmayan ya da hanede bulunmayan simge yoktur.",
+            "Bina görünümü ve arayüz işareti envanteri sınamaları yeşildir ve Founder sırayı kendi panelinde görmüştür."
+          ]
+          sınır: "Simgelerin çizimi ve satırların anlamı değişmez. Ailenin dosya rafındaki satır simgeleri ve üretici betik bu Adımda değişmez."
+        }
+
+        /// 2026-12-31 durum notu: iki iş yazılmış ve 0.9.214 olarak paketlenmiştir. Founder sırayı "katlar iki, bir, zemin
+        /// şeklinde, yukarıdan aşağıya" diye tarif etmiş ve zemin simgesini önizlemeli dört aday arasından seçmiştir.
+        /// Simgenin kimliği kurulu VS Code'un simge tablosunda bulunan bir kimliktir; çizimi panelin kendisindedir.
+        /// IKD-BIN-E06 Adımının artan sıra kararı bu Adımla değişmiştir. Adım bağımsız denetimi ve Founder'ın bakışını bekler.
+        Adım( kod: IKD-BIN-E07, ad: "Katların Bina Gibi Azalan Sırayla Görünmesi ve Zemin Simgesinin Bağlantı Düğümü Olması", durum: beklemede, öncelik: p2, bağımlı: [ IKD-BIN-E06 ],
+          referans: [ PNL-A31, IKD-BIN-E06 ],
+          üretir: [ KOD-YOLHARITA-CEKIRDEK, KOD-TREN-GORUNUM ],
+          ne: "🏢 Kat bantlarının bina gibi yukarıdan aşağıya okunması ve zemin kitaplığının bağlantı düğümü simgesiyle çizilmesi. Founder 2026-12-31 tarihinde bantların ikinci kat, birinci kat ve zemin sırasıyla görünmesini istemiş, zemin satırlarındaki üst üste katmanlar simgesinin yerine dört aday arasından bağlantı düğümünü seçmiştir." ) {
+          görev: [
+            "Bantların sırasını azalan sıraya çevir: en yüksek kat en üstte, zemin en altta dursun ve kat sayısı arttığında kural aynı kalsın; bina dışı satırı en sonda kalsın ve Tren şeması aynı sırayı izlesin.",
+            "Zemin kitaplığının simgesini bağlantı düğümüne çevir: ortadaki düğüm üç uca bağlanır; simge ailenin bina hanesinde iki dilde anlamıyla dursun ve üst üste katmanlar simgesi haneden çıksın.",
+            "Sırayı ve simgeyi ölçen sınamaları yeni karara göre yeniden yaz."
+          ]
+          kabul: [
+            "Kat bantları azalan sırayla görünür: ikinci kat, birinci kat, zemin; bina dışı satırı en sondadır.",
+            "Zemin kitaplığının satırı bağlantı düğümü simgesini taşır ve simge ailenin bina hanesinde anlamıyla durur.",
+            "Bina görünümü sınamaları yeşildir ve Founder sırayı ile simgeyi kendi panelinde görmüştür."
+          ]
+          sınır: "Katların anlamı, yönetim katının üç başlığı ve öteki simgeler değişmez."
+        }
+
+        /// 2026-12-31 durum notu: iş yazılmıştır. Gerçek binada kök satırı, yönetim katında geliştirmede bir Adım dururken
+        /// burada henüz iş olmadığını söylemiştir. Sayaç yalnız yönetim katının projelerini toplar; ofislerin proje sayısı
+        /// değişmemiştir. Üç durum sınanmıştır: işi olan, işi olmayan ve ofislerinde hiç projesi olmayan bina.
+        Adım( kod: IKD-BIN-E08, ad: "Bina Kökünün Sayacının Yönetim Katının İşini Sayması", durum: beklemede, öncelik: p2, bağımlı: [ IKD-BIN-E02 ],
+          referans: [ PNL-A31, IKD-BIN-E02 ],
+          üretir: [ KOD-YOLHARITA-CEKIRDEK ],
+          ne: "🧮 Bina kökünün satırının yönetim katındaki işi sayması. Bugün kökün kendi planı yoksa satır burada henüz iş olmadığını söyler; oysa yönetim katının planında geliştirmede bir Adım durabilir ve satır yanlış bilgi verir. Yönetim katının projesi bir proje sayılmaz, çünkü o iş binanın kendi işidir; bu yüzden sayacı köke yazılır." ) {
+          görev: [
+            "Bina kökünün sayacına yönetim katındaki projelerin tamamlanan ve toplam Adım sayılarını ekle.",
+            "Kökün kendi planı ve yönetim katının işi birlikte boş olduğunda bugünkü boş satır metni kalsın.",
+            "Yönetim katında işi olan ve olmayan iki bina için kök satırını ölçen sınamayı yaz."
+          ]
+          kabul: [
+            "Yönetim katında Adımı olan binanın kök satırı o Adımları sayar ve burada iş olmadığını söylemez.",
+            "Yönetim katında işi olmayan binanın kök satırı bugünkü gibi görünür; ofislerin proje sayısı değişmez.",
+            "Bina görünümü sınamaları yeşildir."
+          ]
+          sınır: "Ofislerin ve zeminin projeleri kökün sayacına eklenmez. Yönetim projesi proje sayısına girmez."
         }
       }
     }

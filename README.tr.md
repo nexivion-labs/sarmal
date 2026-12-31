@@ -222,7 +222,7 @@ Sarmal'ın yerel parçaları hiçbir veri toplamaz: motor sizin makinenizde koş
 
 ## İlk beş dakika
 
-1. `sarmal doğuş <klasör> --tur proje --ad <Ad>` boş bir klasörde giriş dosyasını, ilk planı, durum kaydını ve ajan yönergesini doğurur. Birden çok ofisi olan bir şirket için `--tur sirket --ofisler <a,b>` bir şirket binası doğurur: birinci katta yasa raflarıyla yönetim katı, ikinci katta ofisler.
+1. `sarmal doğuş <klasör> --tur proje --ad <Ad>` boş bir klasörde giriş dosyasını, ilk planı, durum kaydını ve ajan yönergesini doğurur. Birden çok ofisi olan bir şirket için `--tur sirket --ofisler <a,b>` bir şirket binası doğurur: en üst katta yasa raflarıyla yönetim katı, onun altındaki katta ofisler.
 2. `sarmal denetle <klasör>` ilk hükmü verir; doğan proje sıfır hata ile başlar ve tek açık Adımı kuruluş diyaloğudur.
 3. Kuruluş Adımı kod yazmaz: teknolojiyi ve takımı giriş dosyasına ilan eder, doğuş paketinin bıraktığı yönerge metinlerini kendi cümlelerinle doldurur.
 4. `sarmal sef <ADIM-KOD> <klasör>` bir Adımın konisini ajana verilecek istem olarak basar; `sarmal sonraki <klasör>` koşulabilir Adımları listeler.

@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { binaIlanAdi, binaOku, binalariBul, katBul, katDegeri, ucKuvvetOku, yasaOku, DENETCI_YETKISI, ZEMIN_KATI, YONETIM_KATI, logoCoz, OWN_CORE, svgSuzgeci, logoVeriAdresi, LOGO_EN_BUYUK, projeProfili } from "../src/bina.ts";
+import { binaIlanAdi, binaOku, binalariBul, katBul, katDegeri, ucKuvvetOku, yasaOku, DENETCI_YETKISI, ZEMIN_KATI, yonetimKatiBul, logoCoz, OWN_CORE, svgSuzgeci, logoVeriAdresi, LOGO_EN_BUYUK, projeProfili } from "../src/bina.ts";
 import { ayristir } from "../src/ayristirici.ts";
 import { belirtecle } from "../src/belirtec.ts";
 
@@ -57,20 +57,22 @@ test("zemin katı: kat sıfır geçerlidir, kusur doğurmaz ve kat listesinin ba
   assert.equal(katDegeri("-1"), undefined);
   for (const [dosya, kaynak] of [
     ["/z/z_anadizin.sar", `ÇalışmaAlanı( kod: CAL-Z ) {
-  Kitaplık( kod: KTP-YONETIM, yol: "kurum/", ne: "y", kat: 1 )
+  Kitaplık( kod: KTP-YONETIM, yol: "kurum/", ne: "y", kat: 2 )
   Kitaplık( kod: KTP-OMURGA, ad: "Omurga", yol: "omurga/", ne: "o", kat: 0 ) { Kitaplık( kod: KTP-KIMLIK, yol: "kimlik/", ne: "k" ) }
-  Kitaplık( kod: KTP-OFIS, yol: "ofis/", ne: "f", kat: 2 )
+  Kitaplık( kod: KTP-OFIS, yol: "ofis/", ne: "f", kat: 1 )
 }`],
     ["/z/z_main.sar", `Workspace( id: WSP-Z ) {
-  Library( id: KTP-YONETIM, path: "kurum/", what: "y", floor: 1 )
+  Library( id: KTP-YONETIM, path: "kurum/", what: "y", floor: 2 )
   Library( id: KTP-OMURGA, name: "Omurga", path: "omurga/", what: "o", floor: 0 ) { Library( id: KTP-KIMLIK, path: "kimlik/", what: "k" ) }
-  Library( id: KTP-OFIS, path: "ofis/", what: "f", floor: 2 )
+  Library( id: KTP-OFIS, path: "ofis/", what: "f", floor: 1 )
 }`],
   ] as const) {
     const k: Parameters<typeof binaOku>[2] = [];
     const b = binaOku(p(kaynak), dosya, k)!;
     assert.deepEqual(k, [], `${dosya}: zemin katı kusur doğurdu`);
-    assert.deepEqual(b.katlar, [ZEMIN_KATI, YONETIM_KATI, 2]);
+    assert.deepEqual(b.katlar, [ZEMIN_KATI, 1, 2]);
+    // Yönetim katı ilan edilen en üst kattır (IKD-BIN-A10). / The management floor is the highest declared floor.
+    assert.equal(b.yonetimKati, 2);
     assert.equal(b.kitapliklar.find((x) => x.kod === "KTP-OMURGA")!.kendiKati, 0);
     // İç içe kat hükmü zemin için de geçerlidir: içteki kitaplık zeminin katını taşır.
     assert.equal(b.kitapliklar.find((x) => x.kod === "KTP-KIMLIK")!.kat, 0);
@@ -233,3 +235,11 @@ test("üç kuvvet: boş proje üç kuvveti de boş taşır ve hiçbir klasör ad
   assert.deepEqual([k.yurutme.kartlar.map((d) => d.kod), k.yargi.kartlar.map((d) => d.kod)], [["ETM-A"], ["ETM-B"]]);
 });
 
+
+test("IKD-BIN-A10 · yönetim katı ilan edilen en üst kattır; zemin yönetim katı sayılmaz", () => {
+  assert.equal(yonetimKatiBul([0, 1, 2]), 2);
+  assert.equal(yonetimKatiBul([1, 2, 3]), 3, "kat sayısı artınca yönetim yine en üsttedir");
+  assert.equal(yonetimKatiBul([2]), 2, "ofisi olmayan binada tek kat yönetim katıdır");
+  assert.equal(yonetimKatiBul([0]), undefined, "yalnız zemini olan binanın yönetim katı yoktur");
+  assert.equal(yonetimKatiBul([]), undefined);
+});

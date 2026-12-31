@@ -101,9 +101,9 @@ export const TASINABILIR_MOTOR_YOLU = `${SARMAL_KOK_ONEKI}/${MOTOR_GORELI_YOLU}`
 
 /**
  * Doğuş türü: hedef dizin doğrudan Proje kökü mü, ÇalışmaAlanı kökü mü, yoksa bir şirket binası mı olur. Şirket binası
- * katları olan bir çalışma alanıdır: birinci katta yönetim katı ve yasa rafları, ikinci katta ofisler (IKD-DIL-A09).
+ * katları olan bir çalışma alanıdır: en üst katta yönetim katı ve yasa rafları, onun altındaki katta ofisler (IKD-DIL-A09 · IKD-BIN-A10).
  * The kind of a birth: a project root, a workspace root or a company building. A company building is a workspace with
- * floors: the management floor with its law shelves on floor 1 and the offices on floor 2.
+ * floors: the management floor with its law shelves on the top floor and the offices on the floor below it.
  */
 export type DogusTuru = "proje" | "calisma-alani" | "sirket";
 export const DOGUS_TURLERI: readonly DogusTuru[] = ["proje", "calisma-alani", "sirket"];
@@ -115,7 +115,7 @@ export interface SirketSecenekleri {
   logo?: string;
   /** Ofisleri toplayan klasörün adı; verilirse ofisler onun içinde doğar ve saran kitaplık katsız kalır (IKD-BIN-A07). / The folder that gathers the offices. */
   ofisKlasoru?: string;
-  /** Ofis klasörlerinin adı sıra numarasıyla başlar (`00_`, `01_`). / Office folders start with their number. */
+  /** Ofis klasörlerinin adı sıra numarasıyla başlar (`01_`, `02_`). / Office folders start with their number. */
   numarali?: boolean;
   /** Zemin katının kitaplıklarının görünen adları (kat sıfır: ortak omurga). / The names of the libraries on the ground floor. */
   zemin?: readonly string[];
@@ -226,7 +226,7 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
       ["en/interface.sar", "law/interface/interface.sar"],
     ],
     brandShelf: "core/brand", officeMark: "{{OFFICES}}", brandMark: "{{BRAND}}",
-    office: (id, name, folder) => `  Library( id: LIB-OFFICE-${id}, name: "${quoted(name)}", path: "${folder}/", floor: 2,\n`
+    office: (id, name, folder) => `  Library( id: LIB-OFFICE-${id}, name: "${quoted(name)}", path: "${folder}/", floor: 1,\n`
       + `    what: "Office ${quoted(name)}: its projects live inside it, each in its own folder and with its own root file" )`,
     brand: `    Shelf( id: SHF-BRAND, path: "brand/", what: "The company logo: the SVG file that the panel shows at the top of the building" )`,
     groundMark: "{{GROUND}}",
@@ -270,7 +270,7 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
       ["arayuz.sar", "yasa/arayuz/arayuz.sar"],
     ],
     brandShelf: "oz/marka", officeMark: "{{OFISLER}}", brandMark: "{{MARKA}}",
-    office: (id, name, folder) => `  Kitaplık( kod: KTP-OFIS-${id}, ad: "${quoted(name)}", yol: "${folder}/", kat: 2,\n`
+    office: (id, name, folder) => `  Kitaplık( kod: KTP-OFIS-${id}, ad: "${quoted(name)}", yol: "${folder}/", kat: 1,\n`
       + `    ne: "Ofis: ${quoted(name)} — projeleri bu ofisin içinde, her biri kendi klasöründe ve kendi anadiziniyle yaşar" )`,
     brand: `    Raf( kod: RAF-MARKA, yol: "marka/", ne: "Şirket logosu — panelin binanın tepesinde gösterdiği SVG dosyası" )`,
     groundMark: "{{ZEMIN}}",
@@ -407,8 +407,8 @@ export function dogusSorusu(dil: CiktiDili = "tr"): string {
       "   ① one project  — the target folder becomes the root of the project: root file, handover, learning shelf and first plan.",
       "   ② workspace    — the target folder becomes a roof for several projects; the first project is created inside it with its",
       "                    own root file. A workspace needs at least one project and never merges their identities.",
-      "   ③ company      — the target folder becomes a company building: floor 1 is the management floor with its law shelves",
-      "                    (constitution, regulations, decisions, interface language), floor 2 holds the offices you name.",
+      "   ③ company      — the target folder becomes a company building: the top floor is the management floor with its law",
+      "                    shelves (constitution, regulations, decisions, interface language), the floor below it holds the offices you name.",
       "   On the command line choose with --kind project | --kind workspace | --kind company, in the MCP call with",
       "   tur: \"project\" | \"workspace\" | \"company\".",
       "   In a workspace, --project <name> (MCP: proje) names the first project; without it the name is " + birthLayout("en").firstProject + ".",
@@ -422,8 +422,8 @@ export function dogusSorusu(dil: CiktiDili = "tr"): string {
     "   ① tek proje      — hedef dizin doğrudan Proje kökü olur: anadizin, durum devri, öğrenme rafı ve ilk plan.",
     "   ② çalışma alanı  — hedef dizin ÇalışmaAlanı kökü olur; ilk proje onun altında kendi köküyle doğar",
     "                      (MIM-1.1: çalışma alanı en az bir bağımsız Proje kökünü sarar, kimlikleri birleştirmez).",
-    "   ③ şirket binası  — hedef dizin bir şirket binası olur: birinci kat yasa raflarıyla (anayasa, yönetmelikler,",
-    "                      kararlar, arayüz dili) yönetim katıdır, ikinci katta adını verdiğin ofisler durur.",
+    "   ③ şirket binası  — hedef dizin bir şirket binası olur: en üst kat yasa raflarıyla (anayasa, yönetmelikler,",
+    "                      kararlar, arayüz dili) yönetim katıdır, onun altındaki katta adını verdiğin ofisler durur.",
     "   Seçim komut satırında --tur proje | --tur calisma-alani | --tur sirket, MCP çağrısında tur alanıyla verilir;",
     "   çalışma alanında ilk projenin adı --proje <ad> (MCP: proje) ile seçilir, verilmezse " + VARSAYILAN_ILK_PROJE + " olur;",
     "   şirket binasında ofisler --ofisler <a,b,c> (MCP: ofisler), logo --logo <dosya.svg> (MCP: logo) ile verilir.",
@@ -684,10 +684,11 @@ function sirketPaketi(ad: string, tarih: string, lang: Lang, parcalar?: SirketPa
     ...englishNames(ad, tarih), PROJECT: yonetim, PROJECT_ID: dogusKodu(c.management, "en"),
     AD: ad, KOD: dogusKodu(ad), TARIH: tarih, PROJE: yonetim, PROJEKOD: dogusKodu(c.management),
   };
-  // Ofis klasörü sıra numarası taşıyabilir; numara ofisin çağrıdaki sırasıdır ve sıfırdan başlar (IKD-BIN-A07).
-  // An office folder may carry its number: the place of the office in the call, counted from zero.
+  // Ofis klasörü sıra numarası taşıyabilir; numara ofisin çağrıdaki sırasıdır ve birden başlar (IKD-BIN-A07 · IKD-BIN-A09:
+  // sıfır numarası çatının kendisine ayrılabilsin diye). / An office folder may carry its number: the place of the office in the
+  // call, counted from one, so that number zero stays free for the roof itself.
   const ofisler = officeList(parcalar?.ofisler, lang).list
-    .map((o, i) => (parcalar?.numarali ? { ...o, klasor: `${String(i).padStart(2, "0")}_${o.klasor}` } : o));
+    .map((o, i) => (parcalar?.numarali ? { ...o, klasor: `${String(i + 1).padStart(2, "0")}_${o.klasor}` } : o));
   const saran = parcalar?.ofisKlasoru !== undefined ? officeList([parcalar.ofisKlasoru], lang).list[0] : undefined;
   if (parcalar?.ofisKlasoru !== undefined && !saran) {
     throw new Error(lang === "en"
@@ -863,8 +864,8 @@ export function dogusRaporu(s: DogusSonuc, hedef: string, dil: CiktiDili = "tr")
   const files = t(`dosyaların dili: ${s.language === "en" ? "İngilizce" : "Türkçe"}`, `language of the files: ${s.language === "en" ? "English" : "Turkish"}`);
   if (s.tur === "sirket") {
     const offices = s.ofisler?.length ? s.ofisler.join(", ") : t("yok", "none");
-    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — şirket binası "${s.ad}" (${field("kod")} kısaltması: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) · birinci kat: yönetim katı "${s.proje}" · ikinci kat ofisleri: ${offices} → ${hedef} · ${files}`,
-      `🎁 NEW COMPANY BUILDING — "${s.ad}" (${field("kod")}: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) · floor 1: the management floor "${s.proje}" · offices on floor 2: ${offices} → ${hedef} · ${files}`));
+    satirlar.push(t(`🎁 DOĞUŞ PAKETİ — şirket binası "${s.ad}" (${field("kod")} kısaltması: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) · ikinci kat: yönetim katı "${s.proje}" · birinci kat ofisleri: ${offices} → ${hedef} · ${files}`,
+      `🎁 NEW COMPANY BUILDING — "${s.ad}" (${field("kod")}: ${s.language === "en" ? "WSP" : "CAL"}-${s.kod}) · floor 2: the management floor "${s.proje}" · offices on floor 1: ${offices} → ${hedef} · ${files}`));
     if (s.atlananOfisler?.length) {
       const names = s.atlananOfisler.map((n) => `"${n}"`).join(", ");
       satirlar.push(t(`⚠️ Şu ofis adları yazılmadı: ${names}. Ad daha önce gelen bir ofisle aynı klasöre ya da koda iniyor, harf ve rakam taşımıyor ya da çok uzun.`,

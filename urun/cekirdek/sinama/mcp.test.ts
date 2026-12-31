@@ -433,7 +433,7 @@ test("IKD-DIL-A09: dogus aracı — sirket türü ofisleri metin ya da liste ola
     const metinle = mcpAraciTam("dogus", { hedef: join(kok, "a"), tur: "sirket", ad: "Örnek", ofisler: "Ürün, Satış", logo });
     assert.equal(metinle.isError, false, metinle.metin);
     assert.match(metinle.metin, /şirket binası "Örnek"/u);
-    assert.match(metinle.metin, /ikinci kat ofisleri: Ürün, Satış/u);
+    assert.match(metinle.metin, /ikinci kat: yönetim katı .* birinci kat ofisleri: Ürün, Satış/u);   // yönetim en üst kattadır (IKD-BIN-A10) / management is on the top floor
     assert.ok(existsSync(join(kok, "a", "kurum", "yasa", "anayasa", "anayasa.sar")), "yasa rafı dosyasıyla doğar");
     assert.ok(existsSync(join(kok, "a", "oz", "marka", "isaret.svg")), "logo marka rafına kopyalanır");
     const listeyle = mcpAraciTam("dogus", { hedef: join(kok, "b"), tur: "company", ad: "Example", ofisler: ["Product", "Sales"], lang: "en" });

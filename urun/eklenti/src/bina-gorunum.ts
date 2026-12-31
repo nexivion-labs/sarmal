@@ -19,8 +19,8 @@ import { TREN_DAR_PX } from "./tren-betik.ts";
 
 /**
  * Bina ağacının simgeleri (Founder onayı 2026-11-04): türe göre tek simge ve her biri bir VS Code
- * codicon kimliğidir. Panel webview'i codicon yazı tipi taşımadığı için her kimliğin çizimi
- * panel-cekirdek.ts `TEMA_IKONLARI` tablosundadır. Kökte logo gösterilebiliyorsa logo kullanılır;
+ * codicon kimliğidir. Panel webview'i codicon yazı tipi taşımadığı için her kimliğin çizimi ve anlamı
+ * simge ailesinin bina hanesindedir (simge-cizelgesi.ts `BINA_SIMGE_AILESI` · IKD-BIN-E06). Kökte logo gösterilebiliyorsa logo kullanılır;
  * eklentinin kendi deposu roket yerine marka simgesini taşır (yolharitasi.ts `MARKA_SIMGESI`).
  */
 export const BINA_SIMGESI = {
@@ -30,8 +30,10 @@ export const BINA_SIMGESI = {
   // Bu kimliğin codicon karşılığı yoktur (kurulu VS Code'un simge tablosunda ölçüldü); çizim panelin kendisindedir.
   // The row of an office is an office building. This id has no codicon; the panel draws it itself.
   ofis: "building",
-  // Zemin katının satırı: ofislerin dayandığı ortak omurga (Founder kararı 2026-12-30 · IKD-BIN-E01).
-  zemin: "layers",
+  // Zemin katının satırı bağlantı düğümüdür: ortak omurga bütün ofislere bağlanır (Founder kararı 2026-12-31 · IKD-BIN-E07;
+  // üst üste katmanlar simgesinin yerine dört aday arasından seçildi). Kimlik kurulu VS Code'un simge tablosunda vardır.
+  // The row of a ground library is a connection node: the shared backbone reaches every office.
+  zemin: "type-hierarchy",
   proje: "rocket",
   musteri: "person",
   disari: "archive",

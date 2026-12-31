@@ -727,10 +727,10 @@ export const TANI_METINLERI: Readonly<Record<string, TaniMetni>> = {
   "geçersiz-kat": {
     mesaj: (p) => a(p, "neden") === "iç-içe"
       ? `"${a(p, "kimlik")}" Kitaplığı kat ${a(p, "kat")} ilan ediyor, fakat kat ${a(p, "üstKat")} ilan eden "${a(p, "üst")}" Kitaplığının içinde yaşıyor; bir kat binanın tek bir yatay dilimidir ve katlı bir Kitaplığın içinde ikinci bir kat açılamaz (MIM-3.2). Panel bu Kitaplığı üst Kitaplığının katında gösterir.`
-      : `"${a(p, "kimlik")}" Kitaplığının kat değeri ${a(p, "kat")} sıfırdan küçük; zemin katı sıfırdır ve birinci kat yönetim katıdır (MIM-3.2). Panel bu Kitaplığı katsız sayar.`,
+      : `"${a(p, "kimlik")}" Kitaplığının kat değeri ${a(p, "kat")} sıfırdan küçük; zemin katı sıfırdır ve en üst kat yönetim katıdır (MIM-3.2). Panel bu Kitaplığı katsız sayar.`,
     oneri: (p) => a(p, "neden") === "iç-içe"
-      ? `İç Kitaplığın \`kat:\` satırını kaldır; o Kitaplık üst Kitaplığının katını kendiliğinden taşır. Başka bir kata ait ise onu katlı Kitaplığın dışına, çalışma alanının köküne taşı. Örnek: \`Kitaplık( kod: KTP-OFIS, yol: "ofis/", kat: 2 ) { Kitaplık( kod: ${a(p, "kimlik")}, yol: "ekip/" ) }\``
-      : `Katı sıfır ya da pozitif bir tam sayıyla yaz ya da satırı kaldırıp Kitaplığı bina dışında bırak. Örnek: \`Kitaplık( kod: ${a(p, "kimlik")}, yol: "yonetim/", kat: 1 )\``,
+      ? `İç Kitaplığın \`kat:\` satırını kaldır; o Kitaplık üst Kitaplığının katını kendiliğinden taşır. Başka bir kata ait ise onu katlı Kitaplığın dışına, çalışma alanının köküne taşı. Örnek: \`Kitaplık( kod: KTP-OFIS, yol: "ofis/", kat: 1 ) { Kitaplık( kod: ${a(p, "kimlik")}, yol: "ekip/" ) }\``
+      : `Katı sıfır ya da pozitif bir tam sayıyla yaz ya da satırı kaldırıp Kitaplığı bina dışında bırak. Örnek: \`Kitaplık( kod: ${a(p, "kimlik")}, yol: "yonetim/", kat: 2 )\``,
   },
   "geçersiz-logo": {
     mesaj: (p) => `"${a(p, "kimlik")}" çalışma alanının logosu gösterilmiyor: ${({
@@ -1214,8 +1214,8 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
       ? `Kitaplık "${a(p, "kimlik")}" is on floor ${a(p, "kat")}, but it stands inside Kitaplık "${a(p, "üst")}", which is on floor ${a(p, "üstKat")}. The panel shows a nested Kitaplık on the floor of its parent.`
       : `Kitaplık "${a(p, "kimlik")}" has the floor ${a(p, "kat")}. Floors start at 0, the ground floor; with a value below 0 the panel shows no floor.`,
     oneri: (p) => a(p, "neden") === "iç-içe"
-      ? `Remove the \`kat:\` line of the inner Kitaplık. If it belongs on another floor, move it out of the outer one. Example: \`Kitaplık( kod: KTP-OFFICE, yol: "office/", kat: 2 ) { Kitaplık( kod: ${a(p, "kimlik")}, yol: "team/" ) }\``
-      : `Write a whole number from 0, or remove the line. Example: \`Kitaplık( kod: ${a(p, "kimlik")}, yol: "management/", kat: 1 )\``,
+      ? `Remove the \`kat:\` line of the inner Kitaplık. If it belongs on another floor, move it out of the outer one. Example: \`Kitaplık( kod: KTP-OFFICE, yol: "office/", kat: 1 ) { Kitaplık( kod: ${a(p, "kimlik")}, yol: "team/" ) }\``
+      : `Write a whole number from 0, or remove the line. Example: \`Kitaplık( kod: ${a(p, "kimlik")}, yol: "management/", kat: 2 )\``,
   },
   "geçersiz-logo": {
     mesaj: (p) => `The logo of the workspace "${a(p, "kimlik")}" is not shown: ${({

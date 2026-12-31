@@ -1,8 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // {{AD}}_anadizin.sar — 🏢 ŞİRKET BİNASININ PLANI (MIM-1.1 · MIM-3 · doğuş paketi üretti: {{TARIH}})
 //
-//   Bu dosya şirketin bina planıdır: bina şirketin kendisidir. Birinci kat
-//   yönetim katıdır ve şirketin yasasını taşır; üst katlarda ofisler durur ve her
+//   Bu dosya şirketin bina planıdır: bina şirketin kendisidir. En üst kat
+//   yönetim katıdır ve şirketin yasasını taşır; altındaki katlarda ofisler durur ve her
 //   proje bir ofisin içinde, kendi klasöründe, kendi anadiziniyle ve kendi
 //   deposunda yaşar (MIM-3). Kat, Kitaplık ilanının `kat:` alanıyla yazılır; kat
 //   yazılmamış Kitaplık binanın dışında kalır.
@@ -22,7 +22,7 @@
 
   ## Kapsam
   📦 Binada bugün hangi ofislerin bulunduğunu VE hangi işlerin bilinçli olarak
-  dışarıda kaldığını yaz. Birinci kat yönetim katıdır; ofisler üst katlarda
+  dışarıda kaldığını yaz. En üst kat yönetim katıdır; ofisler onun altındaki katlarda
   durur ve her proje bir ofisin içinde kendi köküyle yaşar.
 
   ## Sonuç
@@ -35,14 +35,14 @@
   ne: "Bu alan şirketin tek cümlelik tanımıdır — doğuş paketinin bıraktığı bu yönergeyi kendi cümlenle değiştir" ) {
 
   // {{ZEMIN}}
-  // ── 🏛️ BİRİNCİ KAT · YÖNETİM ────────────────────────────────────────────────
+  // ── 🏛️ İKİNCİ KAT · YÖNETİM (binanın en üst katı) ───────────────────────────
   // Şirketin üç kuvveti burada yaşar: yasası (anayasa, yönetmelikler, kararlar, arayüz
   // dili), işi (plan ve durum) ve denetimi (güvenlik ve hükümler).
-  Kitaplık( kod: KTP-{{PROJEKOD}}, ad: "Yönetim", yol: "{{PROJE}}/", kat: 1,
+  Kitaplık( kod: KTP-{{PROJEKOD}}, ad: "Yönetim", yol: "{{PROJE}}/", kat: 2,
     ne: "Yönetim katı — şirketin yasası, işi ve denetimi; kendi kökü {{PROJE}}/{{PROJE}}_anadizin.sar dosyasındadır" )
 
-  // ── 🏢 İKİNCİ KAT · OFİSLER ─────────────────────────────────────────────────
-  // Her ofis görünen adı ve `kat: 2` ile ilan edilir; içinde yalnız projeler durur.
+  // ── 🏢 BİRİNCİ KAT · OFİSLER ────────────────────────────────────────────────
+  // Her ofis görünen adı ve `kat: 1` ile ilan edilir; içinde yalnız projeler durur.
   // Yeni ofis açmak için klasörünü aç ve buraya bir Kitaplık satırı ekle; ofisin
   // içine proje doğurmak için doğuş aracını o klasörde proje türüyle çağır.
   // {{OFISLER}}
