@@ -111,6 +111,12 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         gösterir, sayfa yeni görüntüleri, yeni kısa açıklamayı ve spec sözcüklerini taşır. Müşteri kurulum betiği
         0.9.217'ye çevrilmiş ve ayrı bir ev diziniyle baştan sona koşturulmuştur. Founder'ın mağaza sayfasını görmesi
         beklenir; MGZ-A07 o zamana kadar açıktır.
+        KÖK BENİOKULAR (Founder'ın sözüyle, 2026-12-31): deponun İngilizce ve Türkçe beniokuları aynı içeriğe
+        getirilmiştir. İkisi de eklentinin mağazadan kurulduğunu, panelin beş sekmesini ve şirket binasını anlatır;
+        Türkçe benioku örneği anlatı bloğuyla yazar, denetim ve bina görüntülerini taşır ve örnek çıktısı ile düğüm
+        sayısı gerçek koşudan yenilenmiştir. Rol haritasındaki eski panel adı düzeltilmiştir. AÇIK KALAN: kavram
+        sayfalarının üçü (NEDIR, KAVRAMLAR, ROL-HARITASI) yalnız Türkçedir; İngilizce karşılıkları yazılmamıştır.
+        Türkçe beniokunun üretilen bölümü tanı yüzeylerini kanondaki eski adlarıyla sayar.
 
         YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
         göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim

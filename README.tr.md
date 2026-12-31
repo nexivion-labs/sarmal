@@ -7,7 +7,9 @@
 
 ## İNSAN MAKİNİST, AI HIZLI TREN, SARMAL HEDEFE SAPMADAN GÖTÜREN RAY
 
-Sarmal, bir yazılım projesinin planını, kurallarını ve kararlarını `.sar` dosyalarında tutan açık kaynak bir dildir. Bu dosyalar insan için okunur, makine için denetlenebilir: motor her kaydetmede planı diskle karşılaştırır, VS Code eklentisi sonucu panellerde gösterir, MCP sunucusu aynı bilgiyi yapay zekâ ajanlarına verir. Sarmal kod üretmez; kodun neden ve hangi sırayla yazıldığını kaybolmaz hâle getirir.
+Sarmal, bir yazılım projesinin planını, kurallarını ve kararlarını `.sar` dosyalarında tutan açık kaynak bir spesifikasyon (spec) dilidir. Bu dosyalar insan için okunur, makine için denetlenebilir: motor her kaydetmede planı diskle karşılaştırır, VS Code eklentisi sonucu siz yazarken gösterir, MCP sunucusu aynı bilgiyi yapay zekâ ajanlarına verir. Sarmal kod üretmez; kodun neden ve hangi sırayla yazıldığını kaybolmaz hâle getirir.
+
+Eklenti [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=nexivion-labs.sarmal) üzerindedir ve `code --install-extension nexivion-labs.sarmal` komutuyla kurulur. Komut satırı ile MCP sunucusu bu deponun klonuyla gelir.
 
 ## Neden Sarmal
 
@@ -27,18 +29,27 @@ Sarmal bu hafızayı tek bir kaynağa indirir. Plan dört eksende yazılır: zam
 
 ## Nasıl çalışıyor: gerçek bir örnek
 
-Doğuş paketiyle doğan küçük bir projede ikinci Faz kendi dosyasında açılmış ve işin Bloku o Fazın gövdesine yazılmış olsun (`is/plan/faz/2_randevu.sar`):
+Doğuş paketiyle doğan küçük bir proje teknolojisini ve takımını ilan etmiş olsun. İkinci Faz kendi dosyasında açılır ve ilk gerçek iş o Fazın gövdesine yazılır (`is/plan/faz/2_randevu.sar`):
 
 ```sar
 Faz( kod: FAZ-RANDEVU-UC, ad: "Randevu Ucu Mevsimi" ) {
-  Blok( kod: BLK-RANDEVU-API, ad: "Randevu Ucu",
-    ne: "Randevu oluşturma ucunun yazımı" ) {
+  -->|
+    ## Amaç
+    Müşteri telefon açmadan randevu alır.
+    ## Kapsam
+    Randevu oluşturan ucu kapsar. Ödemeyi kapsamaz.
+    ## Sonuç
+    Geçerli bir istek randevu oluşturur ve bir sınama bunu kanıtlar.
+  |<--
+  Blok( kod: BLK-RANDEVU-API, ad: "Randevu Ucu", ne: "Randevu oluşturma ucunun yazımı" ) {
     Katman( kod: KAT-RANDEVU-ARKAYUZ, ad: "Arka Yüz", takım: TAKIM-ARKAYUZ ) {
       AltKatman( kod: ALT-RANDEVU-UC, ad: "Uç", departman: kodlama ) {
+
         Adım( kod: ADM-RANDEVU-01, ad: "Randevu ucu", durum: tamamlandı,
           görev: "POST /randevu ucunu yaz",
           kabul: [ "uç 201 döner" ],
           üretir: [ Meyve( kod: MYV-RANDEVU-UC, tür: Kod, dosya: "src/randevu.ts" ) ] )
+
         Adım( kod: ADM-RANDEVU-02, ad: "Randevu sınaması", durum: geliştirmede,
           bağımlı: [ ADM-RANDEVU-01 ], referans: [ KRR-RANDEVU-03 ],
           görev: "Ucun sınamasını yaz",
@@ -49,17 +60,15 @@ Faz( kod: FAZ-RANDEVU-UC, ad: "Randevu Ucu Mevsimi" ) {
 }
 ```
 
-Birinci Adım tamamlandı diyor ama `src/randevu.ts` diskte yok; ikinci Adım hiç yazılmamış bir karara atıf veriyor. `sarmal denetle .` bunu şöyle bildirir (çıktı gerçektir, satırlar kırılmıştır):
+Birinci Adım tamamlandı diyor ama `src/randevu.ts` diskte yok; ikinci Adım hiç yazılmamış bir karara atıf veriyor. `sarmal denetle .` bunu şöyle bildirir (çıktı gerçektir, yalnız iki hata gösterilmiş ve satırlar kırılmıştır):
 
 ```
-✖ is/plan/faz/2_randevu.sar:11:52 [kırık-referans] 'referans: KRR-RANDEVU-03' hedefi çözülmüyor —
+✖ is/plan/faz/2_randevu.sar:20:52 [kırık-referans] 'referans: KRR-RANDEVU-03' hedefi çözülmüyor —
   bu KOD hiçbir .sar'da tanımlı değil.
-✖ is/plan/faz/2_randevu.sar:9:21 [meyve-dosyası-eksik] Meyve "MYV-RANDEVU-UC" (tür: Kod) dosya-zorunlu
+✖ is/plan/faz/2_randevu.sar:17:21 [meyve-dosyası-eksik] Meyve "MYV-RANDEVU-UC" (tür: Kod) dosya-zorunlu
   bir teslim ama beyan edilen yol diskte çözülmüyor ("src/randevu.ts"). Bu türlerde proje kökü içinde
   çözülen somut bir yol beyan edilmek zorundadır.
 ```
-
-Yukarıdaki blok yalnız iki hatayı gösterir; tam koşu uyarı ve bilgi satırlarını da taşır.
 
 Dosya yazılıp atıf düzeltildiğinde motor bu kez başka bir şeyi fark eder: `src/` klasörü diskte var ama projenin giriş dosyasında ilan edilmemiştir.
 
@@ -69,11 +78,31 @@ Dosya yazılıp atıf düzeltildiğinde motor bu kez başka bir şeyi fark eder:
    ↳ randevu_anadizin.sar'a ekle: Kitaplık( kod: KTP-…, yol: "src/", ne: "…" ) — ya da klasörü kaldır.
 ```
 
-Klasör ilan edilince karne temizdir: yirmi bir düğüm, üç Adım, sıfır hata. Plan yalan söyleyemez, disk de; ikisi ayrıştığında bunu bir insanın fark etmesi gerekmez.
+Klasör ilan edilince karne temizdir: yirmi üç düğüm, üç Adım, sıfır hata ve sıfır uyarı. Plan yalan söyleyemez, disk de; ikisi ayrıştığında bunu bir insanın fark etmesi gerekmez.
 
 Aynı plan editörde de yaşar: Yol Haritası ağacı, Mini Graf ve Sinyaller sekmesi aynı kaynağı okur, dosya kaydedildiği anda tanı düşer.
 
-![Örnek Visual Studio Code'da: solda Yol Haritası ile Mini Graf, sağda iki hatası kendi satırında işaretlenmiş plan; görüntüdeki plan anlatı bloğunu da taşır](urun/eklenti/medya/ekran/editor.png)
+![Örnek Visual Studio Code'da: solda Yol Haritası ile Mini Graf, sağda iki hatası kendi satırında işaretlenmiş plan](urun/eklenti/medya/ekran/editor.png)
+
+Aynı pencerenin uçbiriminde `sarmal denetle .` komutu. Görüntü koşunun tamamıdır:
+
+![Örnek için sarmal denetle komutunun tam çıktısı: iki hata, karne ve açık kalan Adım](urun/eklenti/medya/ekran/denetle.png)
+
+## Editörde
+
+Eklenti planı kodun yanına çizer. Panelinde beş sekme vardır. **Ray** sekmesinde Yol Haritası fazları, blokları ve adımları durumlarıyla listeler, Mini Graf bunların birbirine nasıl bağlandığını çizer. **Tren** yapay zekâ ajanlarını ve sürmekte olan adımları gösterir. **Makinist** sizi bekleyenleri toplar: onaylar, hatırlatıcılar ve fikirler. **Sinyaller** bulguları Dur, Dikkat ve Bilgi bantlarında listeler; bir bulguya tıklandığında editör o satırı açar. **Ayarlar** panelin kendi ayarlarını taşır. Gerisini [eklentinin beniokusu](urun/eklenti/README.md) anlatır.
+
+## Tek çatı altında bir şirket
+
+Birden çok proje tek bir çalışma alanında yaşayabilir ve çalışma alanı bir şirket olarak doğurulabilir:
+
+```sh
+sarmal doğuş liman --tur sirket --ad "Liman Yazılım" --ofisler randevu,fatura --zemin platform,ortak --ofis-klasoru ofisler --numarali
+```
+
+Komut bir bina doğurur. En üst kat yönetimdir: şirketin yasası, işi ve denetimi oradadır. Onun altındaki katta ofisler durur ve her proje bir ofisin içinde, kendi klasöründe ve kendi giriş dosyasıyla yaşar. Zemin katı bütün ofislerin dayandığı ortak omurgayı taşır. Yol Haritası katları bu sırayla gösterir ve her ofisin projelerini ve açık işini sayar.
+
+![Yol Haritasında bir şirket binası: üstte üç kuvvetiyle yönetim katı, altında projeleriyle iki ofis ve ortak zemin katı](urun/eklenti/medya/ekran/building.png)
 
 ## Çalışma ağacı
 
