@@ -89,9 +89,9 @@ Veri( kod: VR-GOC-BELGE-KALICI-YUZLER,
 | `YUZ-R10` | `urun/eklenti/medya/rehber/04-ogrenim.md` | Tutorial | OGR-1 · OGR-2 + `ogret.ts` | belge-yüzü üreticisi / tam üretilen | IKD-EDT-A03 | — | DOĞDU · `YUZ-R04` yüzünün İngilizcesi |
 | `YUZ-R11` | `urun/eklenti/medya/rehber/05-bicim.md` | How-To | DIL-2 + canlı biçim üreticisi | belge-yüzü üreticisi / tam üretilen | IKD-EDT-A03 | — | DOĞDU · `YUZ-R05` yüzünün İngilizcesi |
 | `YUZ-R12` | `urun/eklenti/medya/rehber/06-gezinme.md` | How-To | YUZ-3.2 + canlı gezinme komutu | belge-yüzü üreticisi / tam üretilen | IKD-EDT-A03 | — | DOĞDU · `YUZ-R06` yüzünün İngilizcesi |
-| `YUZ-B03-EN` | `NEDIR.en.md` | Explanation | `SRC-KANON-8` + `SRC-TERFI-DEVIR` | belge-yüzü üreticisi / giriş elle, açıklama üretilen | MGZ-A07 | — | DOĞDU · `YUZ-B03` yüzünün İngilizcesi |
-| `YUZ-B04-EN` | `KAVRAMLAR.en.md` | indeks | `SRC-KANON-8` + `SRC-SINIFLAMA` | belge-yüzü üreticisi / giriş elle, indeks üretilen | MGZ-A07 | — | DOĞDU · `YUZ-B04` yüzünün İngilizcesi |
-| `YUZ-B05-EN` | `ROL-HARITASI.en.md` | Explanation | `SRC-KANON-8` + `SRC-TERFI-DEVIR` | belge-yüzü üreticisi / giriş elle, sınır açıklaması üretilen | MGZ-A07 | — | DOĞDU · `YUZ-B05` yüzünün İngilizcesi |
+| `YUZ-B03-EN` | `WHAT-IS-SARMAL.md` | Explanation | `SRC-KANON-8` + `SRC-TERFI-DEVIR` | belge-yüzü üreticisi / giriş elle, açıklama üretilen | MGZ-A07 | — | DOĞDU · `YUZ-B03` yüzünün İngilizcesi |
+| `YUZ-B04-EN` | `CONCEPTS.md` | indeks | `SRC-KANON-8` + `SRC-SINIFLAMA` | belge-yüzü üreticisi / giriş elle, indeks üretilen | MGZ-A07 | — | DOĞDU · `YUZ-B04` yüzünün İngilizcesi |
+| `YUZ-B05-EN` | `ROLE-MAP.md` | Explanation | `SRC-KANON-8` + `SRC-TERFI-DEVIR` | belge-yüzü üreticisi / giriş elle, sınır açıklaması üretilen | MGZ-A07 | — | DOĞDU · `YUZ-B05` yüzünün İngilizcesi |
 | `YUZ-F01` | `felsefe/ai-drift-kalkani.md` | Explanation | STR-3.2 + YAS-3.4 | bugün elle; A02 kanonik atıf temizliği | GOC-BELGE-A02 | `486133b2a789` | BAYAT · satır 35 eski kod ve marka/model dizisi |
 | `YUZ-F02` | `felsefe/fel-4-makine-hakem.md` | Explanation | YAS-2 · YAS-3 · YAS-4 | bugün elle; A02 kanonik atıf temizliği | GOC-BELGE-A02 | `80c7ce13c266` | BAYAT · satır 18 ve 28 eski kod |
 | `YUZ-F03` | `felsefe/katman-haritasi.md` | Explanation | MIM-1 + TIP-1.4 + ORK-2.1 | bugün elle; A02 kanonik atıf temizliği | GOC-BELGE-A02 | `912ad16ef1a2` | BAYAT · yedi eski kod atfı ve eski omurga |

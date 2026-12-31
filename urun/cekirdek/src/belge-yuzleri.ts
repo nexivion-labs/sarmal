@@ -66,10 +66,10 @@ export const BELGE_YUZU_HEDEFLERI: readonly BelgeYuzuHedefi[] = [
   { kimlik: "KOK-NEDIR", yol: "NEDIR.md", amac: "Explanation" },
   { kimlik: "KOK-KAVRAMLAR", yol: "KAVRAMLAR.md", amac: "indeks" },
   { kimlik: "KOK-ROLLER", yol: "ROL-HARITASI.md", amac: "Explanation" },
-  // Kavram sayfalarının İngilizce karşılıkları: aynı ad, `.en.md` eki. / The English twins of the concept pages: same name, `.en.md`.
-  { kimlik: "KOK-NEDIR-EN", yol: "NEDIR.en.md", amac: "Explanation" },
-  { kimlik: "KOK-KAVRAMLAR-EN", yol: "KAVRAMLAR.en.md", amac: "indeks" },
-  { kimlik: "KOK-ROLLER-EN", yol: "ROL-HARITASI.en.md", amac: "Explanation" },
+  // Kavram sayfalarının İngilizce karşılıkları İngilizce ad taşır. / The English twins of the concept pages carry English names.
+  { kimlik: "KOK-NEDIR-EN", yol: "WHAT-IS-SARMAL.md", amac: "Explanation" },
+  { kimlik: "KOK-KAVRAMLAR-EN", yol: "CONCEPTS.md", amac: "indeks" },
+  { kimlik: "KOK-ROLLER-EN", yol: "ROLE-MAP.md", amac: "Explanation" },
   { kimlik: "CEKIRDEK-README", yol: "urun/cekirdek/README.md", amac: "README" },
   { kimlik: "EKLENTI-README", yol: "urun/eklenti/README.md", amac: "How-To" },
   // VS Code düz adı İngilizceye, `.nls.tr.md` adını Türkçeye açar. / VS Code opens the plain name in English and `.nls.tr.md` in Turkish.
@@ -497,7 +497,7 @@ ${gizlilikBolumuEn()}
 
 - \`sarmal teach\` is the shortest way into the language, and every example on it can be run.
 - [oz/siniflama/kayit.md](oz/siniflama/kayit.md) is the reference of all types and fields. [yasa/kanon/](yasa/kanon/) holds the canon: ${o.kanon.madde} articles, ${o.kanon.karar} decisions and ${o.kanon.kural} rules. Both are written in Turkish; the MCP tool \`siniflama\` explains every type in English.
-- [What is Sarmal?](NEDIR.en.md) explains the idea, [Concepts](KAVRAMLAR.en.md) is the index of the terms and the [Role map](ROL-HARITASI.en.md) says what is open and what is not. The Turkish pages have the same names without \`.en\`.
+- [What is Sarmal?](WHAT-IS-SARMAL.md) explains the idea, [Concepts](CONCEPTS.md) is the index of the terms and the [Role map](ROLE-MAP.md) says what is open and what is not. Each page links to its Turkish twin.
 - You can write agents of your own. \`Agent\` says who works and with which access, \`Skill\` holds what it knows, \`Trigger\` says when that knowledge applies, and the tool \`sef\` brings them together for a step.
 
 ## Contributing and license

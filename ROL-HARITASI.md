@@ -1,7 +1,7 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Rol haritası
 
-🇬🇧 [**Read in English**](ROL-HARITASI.en.md) · 🇹🇷 Türkçe
+🇬🇧 [**Read in English**](ROLE-MAP.md) · 🇹🇷 Türkçe
 
 Bu giriş elle korunur; rol ve ürün sınırı bağlayıcı karardan üretilir.
 <!-- SARMAL:ELLE-KORUNAN:SON -->

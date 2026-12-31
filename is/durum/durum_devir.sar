@@ -115,7 +115,7 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         getirilmiştir. İkisi de eklentinin mağazadan kurulduğunu, panelin beş sekmesini ve şirket binasını anlatır;
         Türkçe benioku örneği anlatı bloğuyla yazar, denetim ve bina görüntülerini taşır ve örnek çıktısı ile düğüm
         sayısı gerçek koşudan yenilenmiştir. Rol haritasındaki eski panel adı düzeltilmiştir. Kavram
-        sayfalarının üçü (NEDIR, KAVRAMLAR, ROL-HARITASI) aynı adla ve `.en.md` ekiyle İngilizce karşılık almıştır;
+        sayfalarının üçü (NEDIR, KAVRAMLAR, ROL-HARITASI) İngilizce adlı karşılık almıştır (WHAT-IS-SARMAL, CONCEPTS, ROLE-MAP);
         üretici onları aynı canlı kaynaklardan yazar ve bir sınama ikizlerin birbirine bağlandığını, İngilizce yüzde
         Türkçe cümle kalmadığını ve iki yüzün aynı sayıları söylediğini ölçer. Türkçe beniokunun üretilen bölümü tanı
         yüzeylerini kanondaki adlarıyla sayar ve yanına bugünkü sekme adlarını yazar; kanondaki adlar değiştirilmemiştir.

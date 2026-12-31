@@ -290,7 +290,7 @@ Sarmal's local parts collect no data: the engine runs on your machine, your plan
 
 - `sarmal teach` is the shortest way into the language, and every example on it can be run.
 - [oz/siniflama/kayit.md](oz/siniflama/kayit.md) is the reference of all types and fields. [yasa/kanon/](yasa/kanon/) holds the canon: 165 articles, 38 decisions and 127 rules. Both are written in Turkish; the MCP tool `siniflama` explains every type in English.
-- [What is Sarmal?](NEDIR.en.md) explains the idea, [Concepts](KAVRAMLAR.en.md) is the index of the terms and the [Role map](ROL-HARITASI.en.md) says what is open and what is not. The Turkish pages have the same names without `.en`.
+- [What is Sarmal?](WHAT-IS-SARMAL.md) explains the idea, [Concepts](CONCEPTS.md) is the index of the terms and the [Role map](ROLE-MAP.md) says what is open and what is not. Each page links to its Turkish twin.
 - You can write agents of your own. `Agent` says who works and with which access, `Skill` holds what it knows, `Trigger` says when that knowledge applies, and the tool `sef` brings them together for a step.
 
 ## Contributing and license

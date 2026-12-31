@@ -1,7 +1,7 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Kavramlar
 
-🇬🇧 [**Read in English**](KAVRAMLAR.en.md) · 🇹🇷 Türkçe
+🇬🇧 [**Read in English**](CONCEPTS.md) · 🇹🇷 Türkçe
 
 Bu giriş elle korunur; aşağıdaki gezinme indeksi canlı kaynaklardan üretilir.
 <!-- SARMAL:ELLE-KORUNAN:SON -->

@@ -3,7 +3,7 @@
 
 🇬🇧 English · 🇹🇷 [**Türkçe oku**](NEDIR.md)
 
-This page says which problem Sarmal solves, how it approaches it and where its limits are. For installation and a first project read [README.md](README.md); the index of the concepts is [KAVRAMLAR.en.md](KAVRAMLAR.en.md). The explanation below is generated from the canonical backbone.
+This page says which problem Sarmal solves, how it approaches it and where its limits are. For installation and a first project read [README.md](README.md); the index of the concepts is [CONCEPTS.md](CONCEPTS.md). The explanation below is generated from the canonical backbone.
 <!-- SARMAL:ELLE-KORUNAN:SON -->
 
 <!-- SARMAL:URETILEN:KOK-NEDIR-EN:BAS -->
