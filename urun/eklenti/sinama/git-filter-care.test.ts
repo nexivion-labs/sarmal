@@ -287,6 +287,29 @@ test("sahneyi yerine koyarken ölen pencerenin kilidi tanınır ve kalkar; başk
   assert.deepEqual(readdirSync(at("")).filter((name) => name.startsWith("index.sarmal")), []);
 });
 
+// Bir pencerede aynı deponun iki projesi ya da kaydetme ile dil geçişi aynı anda tazeleyebilir. Kopya adı yalnız süreç
+// numarasını taşıdığında iki çağrı aynı dosyayı paylaşıyor, biri ötekinin kopyasını siliyor ve git boş bir sahne kurup
+// yalnız istenen dosyaları içine yazıyordu: öteki dosyalar sahneden düşüyordu (uzak denetimde 2026-12-30 günü görüldü).
+// Two projects of one repository in one window, or a save and a language switch, may refresh at the same moment. When the
+// copy carried only the process number the calls shared one file; one removed the copy of the other, git built an empty
+// index and wrote only the wanted files into it: every other file fell out of the index.
+test("aynı süreçte eşzamanlı sahne tazelemeleri sahneyi eksiltmez / concurrent refreshes in one process keep the index whole", async () => {
+  for (let round = 0; round < 12; round++) {
+    const repo = project(), git = join(repo.root, ".git");
+    await repo.toEnglish();
+    const before = repo.git("ls-files", "-s"), dirty = repo.dirty();
+    await Promise.all([
+      refreshIndex(repo.root, [join(repo.root, PLAN)], OPTIONS),
+      refreshIndex(repo.root, [join(repo.root, PLAN)], OPTIONS),
+      refreshIndex(repo.root, [join(repo.root, "crooked.sar")], OPTIONS),
+      refreshIndex(repo.root, undefined, OPTIONS),
+    ]);
+    assert.equal(repo.git("ls-files", "-s"), before, `round ${round}: the index lost or changed entries`);
+    assert.equal(repo.dirty(), dirty, `round ${round}`);
+    assert.deepEqual(readdirSync(git).filter((name) => name.startsWith("index.sarmal") || name === "index.lock"), [], `round ${round}: work was left behind`);
+  }
+});
+
 test("boşluklu PATH ve NODE_OPTIONS süzgeci bozmaz", async () => {
   const repo = project();
   await repo.toEnglish();

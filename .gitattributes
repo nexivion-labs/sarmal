@@ -38,3 +38,12 @@
 # Üretilmiş dosyalar dil istatistiğini şişirmesin.
 urun/eklenti/dist/** linguist-generated=true
 urun/eklenti/src/gomulu-kanon.ts linguist-generated=true
+
+# 🇹🇷 Satır sonları (IKD-EDT-A10): metin dosyaları her işletim sisteminde çalışma ağacına LF ile iner. Kural olmadığında
+# Windows'ta git dosyaları CRLF ile indiriyor, üreticiler LF ile yeniden yazıyor ve içeriği aynı kalan dosyalar değişmiş
+# görünüyordu; bu görünüm sürüm değiştiren kurulum betiğini durdurmuştur. Kural bu dosyadaki öteki satırlardan önce okunur
+# ve onlarla çakışmaz.
+# 🇬🇧 Line endings: text files reach the working tree with LF on every operating system. Without this rule git checked the
+# files out with CRLF on Windows, the generators wrote them again with LF, and files whose content was the same looked
+# modified; that stopped the installer that switches the version.
+* text=auto eol=lf
