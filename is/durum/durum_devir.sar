@@ -114,9 +114,11 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         KÖK BENİOKULAR (Founder'ın sözüyle, 2026-12-31): deponun İngilizce ve Türkçe beniokuları aynı içeriğe
         getirilmiştir. İkisi de eklentinin mağazadan kurulduğunu, panelin beş sekmesini ve şirket binasını anlatır;
         Türkçe benioku örneği anlatı bloğuyla yazar, denetim ve bina görüntülerini taşır ve örnek çıktısı ile düğüm
-        sayısı gerçek koşudan yenilenmiştir. Rol haritasındaki eski panel adı düzeltilmiştir. AÇIK KALAN: kavram
-        sayfalarının üçü (NEDIR, KAVRAMLAR, ROL-HARITASI) yalnız Türkçedir; İngilizce karşılıkları yazılmamıştır.
-        Türkçe beniokunun üretilen bölümü tanı yüzeylerini kanondaki eski adlarıyla sayar.
+        sayısı gerçek koşudan yenilenmiştir. Rol haritasındaki eski panel adı düzeltilmiştir. Kavram
+        sayfalarının üçü (NEDIR, KAVRAMLAR, ROL-HARITASI) aynı adla ve `.en.md` ekiyle İngilizce karşılık almıştır;
+        üretici onları aynı canlı kaynaklardan yazar ve bir sınama ikizlerin birbirine bağlandığını, İngilizce yüzde
+        Türkçe cümle kalmadığını ve iki yüzün aynı sayıları söylediğini ölçer. Türkçe beniokunun üretilen bölümü tanı
+        yüzeylerini kanondaki adlarıyla sayar ve yanına bugünkü sekme adlarını yazar; kanondaki adlar değiştirilmemiştir.
 
         YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
         göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim

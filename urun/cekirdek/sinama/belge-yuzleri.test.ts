@@ -21,12 +21,13 @@ const KOK = fileURLToPath(new URL("../../..", import.meta.url));
 test("belge yüzü envanteri Diátaxis sınıflarını tekil ve ölçülebilir taşır", () => {
   const beklenen: Record<BelgeAmaci, number> = {
     README: 3,
-    indeks: 2,
+    // Kavram sayfaları da iki dildedir (2026-12-31). / The concept pages exist in both languages too.
+    indeks: 3,
     Reference: 1,
     // Rehber sayfaları iki dildedir (IKD-EDT-A03). / The walkthrough pages exist in both languages.
     Tutorial: 4,
     "How-To": 10,
-    Explanation: 2,
+    Explanation: 4,
   };
   const sayim = Object.fromEntries(Object.keys(beklenen).map((amac) => [amac, 0])) as Record<BelgeAmaci, number>;
   const envanter = readFileSync(join(KOK, "is/nitelik/goc/belge_etki_envanteri.sar"), "utf8");
@@ -108,11 +109,24 @@ test("iki kök tanıtım yüzü üretilen bölgede Gizlilik Politikası bölüm�
 test("IKD-DIL-A07: hiçbir kök belge dosyanın yalnız Türkçe yazılabildiğini söylemez / no root document says a file is always Turkish", () => {
   const OLD = [/İngilizce eş anlamlı anahtar sözcükler/u, /yüzü bilinçle Türkçedir/u, /language surface is Turkish by design/u,
     /English aliases for keywords/u, /file stays Turkish/u, /dosya her dilde Türkçe/u];
-  for (const path of ["README.md", "README.tr.md", "NEDIR.md", "KAVRAMLAR.md", "ROL-HARITASI.md", "urun/cekirdek/README.md", "urun/eklenti/README.md", "urun/eklenti/README.en.md"]) {
+  for (const path of ["README.md", "README.tr.md", "NEDIR.md", "KAVRAMLAR.md", "ROL-HARITASI.md", "NEDIR.en.md", "KAVRAMLAR.en.md", "ROL-HARITASI.en.md", "urun/cekirdek/README.md", "urun/eklenti/README.md", "urun/eklenti/README.en.md"]) {
     const text = readFileSync(join(KOK, path), "utf8");
     for (const sentence of OLD) assert.doesNotMatch(text, sentence, path);
   }
   assert.match(readFileSync(join(KOK, "NEDIR.md"), "utf8"), /Dil iki dillidir: bir `\.sar` dosyası Türkçe ya da İngilizce yazılabilir/u);
+});
+
+test("kavram sayfalarının İngilizce karşılıkları İngilizcedir ve ikizine bağlanır / the English concept pages are English and link to their twins", () => {
+  for (const [en, tr] of [["NEDIR.en.md", "NEDIR.md"], ["KAVRAMLAR.en.md", "KAVRAMLAR.md"], ["ROL-HARITASI.en.md", "ROL-HARITASI.md"]] as const) {
+    const english = readFileSync(join(KOK, en), "utf8"), turkish = readFileSync(join(KOK, tr), "utf8");
+    assert.ok(english.includes(`](${tr})`), `${en} Türkçe ikizine bağlanmıyor`);
+    assert.ok(turkish.includes(`](${en})`), `${tr} İngilizce ikizine bağlanmıyor`);
+    // Kanon dosya adları, tip adları ve ŞEF dışında Türkçe cümle kalmaz. / No Turkish sentence remains, only names.
+    const prose = english.replace(/`[^`]*`/gu, "").replace(/\]\([^)]*\)/gu, "").replace(/Türkçe oku|ŞEF/gu, "");
+    assert.doesNotMatch(prose, /[ğĞşŞıİçÇöÖüÜ]/u, `${en} içinde Türkçe metin kalmış`);
+    // İki ikiz aynı sayıları söyler. / Both twins give the same numbers.
+    assert.deepEqual(english.match(/\b\d{2,}\b/gu)?.sort(), turkish.match(/\b\d{2,}\b/gu)?.sort(), `${en} sayıları ikizinden ayrıştı`);
+  }
 });
 
 test("belge üreticisinin kanon ölçümü resmi kanon ölçümüyle birebirdir", () => {

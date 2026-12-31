@@ -165,6 +165,12 @@ export const KOK_YUZEYLERI: readonly KokYuzeyi[] = [
     what: "the index of the concepts" },
   { yol: "ROL-HARITASI.md", ne: "Açık ve kapalı rol sınırının haritası",
     what: "which roles are open and which are private" },
+  { yol: "NEDIR.en.md", ne: "Kavramsal açıklama yüzünün İngilizce karşılığı",
+    what: "what Sarmal is and what it is not, in English" },
+  { yol: "KAVRAMLAR.en.md", ne: "Başvuru indeksinin İngilizce karşılığı",
+    what: "the index of the concepts, in English" },
+  { yol: "ROL-HARITASI.en.md", ne: "Rol sınırı haritasının İngilizce karşılığı",
+    what: "which roles are open and which are private, in English" },
   { yol: "NOTICE.md", ne: "Atıf bildirimi — gömülü üçüncü taraf kaynakların lisans kayıtları",
     what: "licences of embedded third-party sources" },
 ];

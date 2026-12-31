@@ -1,7 +1,7 @@
 <!-- SARMAL:ELLE-KORUNAN:BAS -->
 # Sarmal nedir?
 
-🇬🇧 *This page is in Turkish. English readers start with [README.md](README.md), which also explains the Turkish names.*
+🇬🇧 [**Read in English**](NEDIR.en.md) · 🇹🇷 Türkçe
 
 Bu sayfa Sarmal'ın hangi derdi çözdüğünü, nasıl yaklaştığını ve nerede durduğunu anlatır. Kurulum ve ilk beş dakika için [README.tr.md](README.tr.md), kavram dizini için [KAVRAMLAR.md](KAVRAMLAR.md) okunur. Aşağıdaki açıklama kanonik omurgadan üretilir.
 <!-- SARMAL:ELLE-KORUNAN:SON -->

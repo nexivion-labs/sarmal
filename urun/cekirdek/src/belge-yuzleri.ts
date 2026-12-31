@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve } from "node:path";
 import { ayristir } from "./ayristirici.ts";
 import { belirtecle } from "./belirtec.ts";
-import { dilHanesi, sarmalKavramSozlugu } from "./cevir.ts";
+import { dilHanesi, sarmalKavramSozlugu, sozlukDuzYazisi } from "./cevir.ts";
 import {
   kanonSayimiBulgusu,
   sourceSeal,
@@ -66,6 +66,10 @@ export const BELGE_YUZU_HEDEFLERI: readonly BelgeYuzuHedefi[] = [
   { kimlik: "KOK-NEDIR", yol: "NEDIR.md", amac: "Explanation" },
   { kimlik: "KOK-KAVRAMLAR", yol: "KAVRAMLAR.md", amac: "indeks" },
   { kimlik: "KOK-ROLLER", yol: "ROL-HARITASI.md", amac: "Explanation" },
+  // Kavram sayfalarının İngilizce karşılıkları: aynı ad, `.en.md` eki. / The English twins of the concept pages: same name, `.en.md`.
+  { kimlik: "KOK-NEDIR-EN", yol: "NEDIR.en.md", amac: "Explanation" },
+  { kimlik: "KOK-KAVRAMLAR-EN", yol: "KAVRAMLAR.en.md", amac: "indeks" },
+  { kimlik: "KOK-ROLLER-EN", yol: "ROL-HARITASI.en.md", amac: "Explanation" },
   { kimlik: "CEKIRDEK-README", yol: "urun/cekirdek/README.md", amac: "README" },
   { kimlik: "EKLENTI-README", yol: "urun/eklenti/README.md", amac: "How-To" },
   // VS Code düz adı İngilizceye, `.nls.tr.md` adını Türkçeye açar. / VS Code opens the plain name in English and `.nls.tr.md` in Turkish.
@@ -458,7 +462,7 @@ Katkı yolu [CONTRIBUTING.md](CONTRIBUTING.md), davranış kuralları [CODE_OF_C
 
 ## Ölçülen yüzler
 
-Yeni tanı kümesi ${o.hata} hata, ${o.uyari} uyarı ve ${o.bilgi} bilgi düzeyindedir. Sabit sicilin yönlendirme matrisi ${o.problems} Problems, ${o.hatirlaticilar} Hatırlatıcılar ve ${o.bildirimler} Bildirimler (Gözlemler) olarak ölçülür. Tanı metinlerinin ${sayiIyelik(o.ikiDilliTani)}, ${o.arac} MCP aracının açıklamaları, manifest, karşılama kartı ve bu belge yüzleri iki dillidir; sayılar kaynaktan ölçülür ve elle yazılmaz.`;
+Yeni tanı kümesi ${o.hata} hata, ${o.uyari} uyarı ve ${o.bilgi} bilgi düzeyindedir. Sabit sicilin yönlendirme matrisi ${o.problems} Problems, ${o.hatirlaticilar} Hatırlatıcılar ve ${o.bildirimler} Bildirimler (Gözlemler) olarak ölçülür; bu adlar kanonun yüzey adlarıdır ve bugünkü panelde tanılar ile gözlemler Sinyaller sekmesinde, hatırlatıcılar Makinist sekmesinde görünür. Tanı metinlerinin ${sayiIyelik(o.ikiDilliTani)}, ${o.arac} MCP aracının açıklamaları, manifest, karşılama kartı ve bu belge yüzleri iki dillidir; sayılar kaynaktan ölçülür ve elle yazılmaz.`;
 }
 
 function kokReadmeEn(o: BelgeOlgulari): string {
@@ -493,7 +497,7 @@ ${gizlilikBolumuEn()}
 
 - \`sarmal teach\` is the shortest way into the language, and every example on it can be run.
 - [oz/siniflama/kayit.md](oz/siniflama/kayit.md) is the reference of all types and fields. [yasa/kanon/](yasa/kanon/) holds the canon: ${o.kanon.madde} articles, ${o.kanon.karar} decisions and ${o.kanon.kural} rules. Both are written in Turkish; the MCP tool \`siniflama\` explains every type in English.
-- [NEDIR.md](NEDIR.md) explains the idea, [KAVRAMLAR.md](KAVRAMLAR.md) is the index of the terms and [ROL-HARITASI.md](ROL-HARITASI.md) says what is open and what is not (all three in Turkish).
+- [What is Sarmal?](NEDIR.en.md) explains the idea, [Concepts](KAVRAMLAR.en.md) is the index of the terms and the [Role map](ROL-HARITASI.en.md) says what is open and what is not. The Turkish pages have the same names without \`.en\`.
 - You can write agents of your own. \`Agent\` says who works and with which access, \`Skill\` holds what it knows, \`Trigger\` says when that knowledge applies, and the tool \`sef\` brings them together for a step.
 
 ## Contributing and license
@@ -580,6 +584,86 @@ bu bölüm o kaynaktan üretilir ve her kavramın kanonik dayanağını gösteri
 | Kavram | Nerede yaşar | Kanonik dayanak |
 |---|---|---|
 ${sarmalKavramSatirlari.join("\n")}`;
+}
+
+function whatIs(o: BelgeOlgulari): string {
+  return `## The problem
+
+In a project that runs on AI agents, knowledge is scattered across three places: the plan is in the chat history, the decision is in the context of the previous session, and the truth is on the disk. The three move on without knowing of each other. The code runs ahead of the plan, work that is called done carries no evidence, the reason for a decision is forgotten, and the agent starts every session from zero. This flaw has nothing to do with the ability of the agent; the memory of the project is kept in forms that a machine cannot read. Markdown documents do not solve it either, because nothing measures whether a document contradicts reality; a document is right on the day it is written and goes stale in silence.
+
+## The approach
+
+Sarmal puts intent in front of the code, not in its place. Plan, rule, decision and status are written in one source format, in \`.sar\` files; these files are sentences of a language, not free text. The engine reads the source, builds a graph and compares the graph with reality on every save: does the declared file exist on the disk, does work that looks closed carry evidence, is the id that is referred to defined, is the folder that was created declared, did a step start before the step it depends on was finished. A difference appears as a diagnostic, and the weight of the diagnostic is written in the canon. The editor extension shows these diagnostics in its panel, the command line gives the same verdict, and the MCP server opens the same graph to the agent. All three faces are derived from the same source, so no second truth comes into being.
+
+Sarmal is not a programming language that replaces source code, and it generates no code. It does not compete with version control: Git keeps the history of the line, Sarmal keeps the meaning of the same change at the level of the plan. It does not compete with an issue tracker: it keeps no list of tasks, it measures whether the work agrees with what was declared.
+
+## Four axes
+
+A plan is written on four axes, and the strict production backbone is the chain \`Workspace → Project → Phase → Block → Layer → Sublayer → Step → produces → Fruit → file\`. A Phase is time and names a season or a ring. A Block is work; a Block carries a single identity and is wrapped in the body of the Phase it lives in, because every Phase lives in its own numbered file in the phase folder. A Layer is technology and is tied to a Team or a Technology; a Sublayer is the subject module inside that technology. A Step is flow and the smallest unit of execution: it declares its task, its acceptance criteria, its boundary, the decision it rests on and the Fruit it produces; its dependency is written only with the \`dependsOn\` edge and only from Step to Step. A Fruit is a delivery and, for the kinds that require a file, carries a path that resolves on the disk. Everything outside this chain (decisions, rules, contracts, agents, reminders, status records) is a node in the same graph, and Steps are tied to them by edges. The flexible mode is a deliberate exception; its reason is written down.
+
+## The gate
+
+Sarmal's own discipline comes from two separations. The first is that the producer and the auditor are separate: the hand that does a Step cannot accept it, the acceptance criteria are measured independently, and a numerical claim is not accepted before it is measured. The second is the demand for evidence: when a Step closes it needs a run record and a delivery edge; a closing without evidence appears as a diagnostic. The canon has ${o.kanon.madde} articles and lives only in the eight sections under \`yasa/kanon/\`; every article has an enforcement paragraph, and that paragraph says which diagnostic makes the machine enforce the article. The diagnostic register carries ${o.hata} errors, ${o.uyari} warnings and ${o.bilgi} infos: an error blocks, a warning passes locally but is red in continuous integration, an info only shows. An article that the canon claims and the engine does not enforce is a debt, and that debt too lives in the plan as a Step.
+
+On the side of the agent the gate is the mechanism called ŞEF, the conductor. It gathers the briefing of a Step, hands it to the agent, holds the returned output against the contract and sets the seal; the agent does not change the plan directly, it only moves the status of the Step forward through the single writing gate. So the work of an agent always stays tied to a Step, that Step to a Block and the Block to a season.
+
+## The limits
+
+With a canon of ${o.kanon.madde} articles Sarmal is a heavy language and does not hide it; its value is felt in the third week, when you look for the reason of a decision or when drift is caught. Its sweet spot is projects that live long, are run by few people, are dense with decisions and have most of the work done by agents; the monorepos of large teams have mature tools, and there Sarmal would be a second source of truth. The language has two spellings: a \`.sar\` file can be written in Turkish or in English, both spellings build the same tree, and every file keeps its own language. The language of the canon and of the Sarmal repository itself is Turkish.
+
+Sarmal is open under Apache-2.0. There is a separate closed product that is managed with Sarmal; the documents of the open language do not carry the content of that product. This separation does not keep the open language from covering the ability to write your own agent: Agent, Skill, Trigger and \`sef\` are the open tool chain.`;
+}
+
+function roles(): string {
+  return `## Authority and product boundary
+
+The Founder decides the canonical direction and the boundary between the open and the closed product. The Producer produces the product and the evidence inside the briefing it was given; the Controller measures the acceptance criteria independently. ŞEF, the conductor, chooses the work, builds the briefing of the Step and carries the Agent · Skill · Trigger context to the \`sef\` face. No role can change a canonical provision on a Markdown face.
+
+Sarmal is an open language under the Apache-2.0 license. There is a separate closed product that is managed with Sarmal; the role map states only its boundary, not its content. Actions that need the approval of the user appear in the Driver tab of the Sarmal panel, under the heading Approvals.`;
+}
+
+function concepts(o: BelgeOlgulari): string {
+  const en = (bolum: "aileAdi" | "aileNe", anahtar: string, turkce: string): string => sozlukDuzYazisi(bolum, anahtar, turkce, "en", "ceviri");
+  const familyRows = Object.keys(o.snf.aileler ?? {})
+    .map((ad) => ({ ad: en("aileAdi", ad, ad), ne: en("aileNe", ad, o.snf.aileler?.[ad] ?? "") }))
+    .sort((a, b) => a.ad.localeCompare(b.ad, "en"))
+    .map(({ ad, ne }) => `| ${markdownKacis(ad)} | ${markdownKacis(ne)} |`);
+  const conceptRows = Object.entries(sarmalKavramSozlugu())
+    .sort(([a], [b]) => a.localeCompare(b, "tr"))
+    .map(([ad, g]) => `| ${g.en ? `${markdownKacis(g.en)} · ` : ""}\`${markdownKacis(ad)}\` | ${markdownKacis(g.neredeEn ?? g.nerede ?? "—")} | ${markdownKacis(g.dayanakEn ?? g.dayanak)} |`);
+  return `## Source index
+
+| What you look for | Single source | Reading face |
+|---|---|---|
+| Canonical provision | the eight files in \`yasa/kanon/\` | \`${o.kanon.madde}\` articles; the text is not repeated here |
+| Type, field, enum and wrapping | \`oz/siniflama/kayit.json\` | [the full reference table](oz/siniflama/kayit.md), in Turkish |
+| Diagnostic id and level | \`urun/cekirdek/src/tani-sicili.ts\` | ${o.hata} errors · ${o.uyari} warnings · ${o.bilgi} infos |
+| Tool text | \`urun/cekirdek/src/mcp-metinleri.ts\` | ${o.arac} MCP tools in two languages |
+| Welcome card | \`urun/cekirdek/src/ogret.ts\` | \`sarmal teach\` |
+| Output language for agents | \`urun/cekirdek/src/dil-baglami.ts\` | Turkish / English |
+
+## Production backbone
+
+In strict mode the chain is \`Workspace → Auth → Project[*] → Phase → Block → Layer → Sublayer → Step → produces → Fruit → file\`. A Phase carries time, a Block work, a Layer technology, a Sublayer the department and a Step the flow. The flexible mode is only an exception with a written reason.
+
+## Type families
+
+| Family | What it holds |
+|---|---|
+${familyRows.join("\n")}
+
+The fields are not copied into this index; they are in the reference face generated from \`kayit.json\`, and the MCP tool \`siniflama\` explains every type in English.
+
+## Sarmal's own concepts
+
+The concepts below belong to Sarmal's own architecture and can be looked up with the
+\`kavram\` tool. The definition itself does not live here but in the single source of the
+dictionary; this section is generated from that source and shows the canonical basis of
+every concept.
+
+| Concept | Where it lives | Canonical basis |
+|---|---|---|
+${conceptRows.join("\n")}`;
 }
 
 function cekirdekReadme(o: BelgeOlgulari): string {
@@ -797,6 +881,9 @@ function yuzIcerigi(hedef: BelgeYuzuHedefi, o: BelgeOlgulari): { baslik: string;
     case "KOK-NEDIR": return { baslik: "Sarmal nedir?", giris: "Bu giriş elle korunur; kavramsal açıklama kanonik omurgadan üretilir.", govde: nedir(o) };
     case "KOK-KAVRAMLAR": return { baslik: "Kavramlar", giris: "Bu giriş elle korunur; aşağıdaki gezinme indeksi canlı kaynaklardan üretilir.", govde: kavramlar(o) };
     case "KOK-ROLLER": return { baslik: "Rol haritası", giris: "Bu giriş elle korunur; rol ve ürün sınırı bağlayıcı karardan üretilir.", govde: roller() };
+    case "KOK-NEDIR-EN": return { baslik: "What is Sarmal?", giris: "This introduction is kept by hand; the explanation below is generated from the canonical backbone.", govde: whatIs(o) };
+    case "KOK-KAVRAMLAR-EN": return { baslik: "Concepts", giris: "This introduction is kept by hand; the index below is generated from the live sources.", govde: concepts(o) };
+    case "KOK-ROLLER-EN": return { baslik: "Role map", giris: "This introduction is kept by hand; the roles and the product boundary are generated from the binding decision.", govde: roles() };
     case "CEKIRDEK-README": return { baslik: "Sarmal çekirdeği", giris: "Bu geliştirme girişi elle korunur; komut ve kaynak özeti canlı koddan üretilir.", govde: cekirdekReadme(o) };
     case "EKLENTI-README": return { baslik: "Sarmal eklentisi", giris: "Bu kullanım girişi elle korunur; görev adımları manifest ve canlı sicilden üretilir.", govde: eklentiReadme(o) };
     case "REHBER-DIL": return { baslik: "Dil — ilk çalışan zincir", giris: "Küçük bir plan yazın, denetimi çalıştırın ve Sarmal'ın cevabını görün. Birkaç dakika sürer.", govde: rehberDil() };
