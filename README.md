@@ -7,9 +7,11 @@
 
 ## THE HUMAN IS THE ENGINEER, AI IS THE HIGH-SPEED TRAIN, SARMAL IS THE RAIL THAT KEEPS IT ON ITS WAY
 
-Sarmal is an open-source language that keeps the plan, the rules and the decisions of a software project in `.sar` files. People can read these files and a machine can check them: the engine compares the plan with the disk, the VS Code extension shows the result while you write, and the MCP server gives the same information to AI agents. Sarmal does not generate code. It makes sure that the why and the order of the code are never lost.
+Sarmal is an open-source spec language that keeps the plan, the rules and the decisions of a software project in `.sar` files. People can read these files and a machine can check them: the engine compares the plan with the disk, the VS Code extension shows the result while you write, and the MCP server gives the same information to AI agents. Sarmal does not generate code. It makes sure that the why and the order of the code are never lost.
 
 You can write `.sar` files in English or in Turkish. Both spellings build the same tree, the engine answers in both languages, and this page uses the English one. The VS Code extension can also show the files of a project in your language while Git keeps them in theirs; it asks first, and [its README](urun/eklenti/README.en.md#english-and-turkish) tells what changes and how to stop.
+
+The extension is on the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=nexivion-labs.sarmal); `code --install-extension nexivion-labs.sarmal` installs it. The command line and the MCP server come with a clone of this repository.
 
 ## The problem it solves
 
@@ -94,6 +96,24 @@ The editor shows the same findings while you write. The Roadmap, the Mini Graph 
 `sarmal check .` in the terminal of the same window. The picture shows the complete run:
 
 ![The complete output of sarmal check for the example: two errors, the scorecard and the list of open steps](urun/eklenti/medya/ekran/check-en.png)
+
+## In the editor
+
+The extension draws the plan next to the code. Its panel has five tabs. **Rail** holds the Roadmap, with the phases, blocks and steps and their status, and the Mini Graph, which draws how they depend on each other. **Train** shows the AI agents and the steps in progress. **Driver** collects what waits for you: approvals, reminders and ideas. **Signals** lists the findings in three bands, Stop, Caution and Info, and a click on a finding opens its line. **Settings** holds the settings of the panel. The [README of the extension](urun/eklenti/README.en.md) describes the rest.
+
+![The Signals tab and the Signals view: two errors with their kind, file and line, and the editor on the line of the selected one](urun/eklenti/medya/ekran/signals-en.png)
+
+## A company under one roof
+
+Several projects can live in one workspace, and a workspace can be built as a company:
+
+```sh
+sarmal new harbor --kind company --name "Harbor Works" --offices booking,billing --ground platform,shared --office-folder offices --numbered --lang en
+```
+
+The command creates a building. The top floor is management: the law of the company, its work and its audit. The floor below holds the offices, and every project lives inside an office, in its own folder and with its own root file. The ground floor carries what every office stands on. The Roadmap shows the floors in that order and counts the projects and the open work of each office.
+
+![A company building in the Roadmap: the management floor with its three powers on top, two offices with their projects below, and the shared ground floor](urun/eklenti/medya/ekran/building-en.png)
 
 ## How a plan is built
 
@@ -270,7 +290,7 @@ Sarmal's local parts collect no data: the engine runs on your machine, your plan
 
 - `sarmal teach` is the shortest way into the language, and every example on it can be run.
 - [oz/siniflama/kayit.md](oz/siniflama/kayit.md) is the reference of all types and fields. [yasa/kanon/](yasa/kanon/) holds the canon: 165 articles, 38 decisions and 127 rules. Both are written in Turkish; the MCP tool `siniflama` explains every type in English.
-- [NEDIR.md](NEDIR.md) explains the idea, [KAVRAMLAR.md](KAVRAMLAR.md) is the index of the terms and [ROL-HARITASI.md](ROL-HARITASI.md) says what is open and what is not (all three in Turkish).
+- [What is Sarmal?](WHAT-IS-SARMAL.md) explains the idea, [Concepts](CONCEPTS.md) is the index of the terms and the [Role map](ROLE-MAP.md) says what is open and what is not. Each page links to its Turkish twin.
 - You can write agents of your own. `Agent` says who works and with which access, `Skill` holds what it knows, `Trigger` says when that knowledge applies, and the tool `sef` brings them together for a step.
 
 ## Contributing and license
