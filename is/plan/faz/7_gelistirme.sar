@@ -166,16 +166,18 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
         Adım( kod: OSS-A11, ad: "Beceri Tetikleyicilerinin Kapsamı, Seçiciliği ve Çağrı Yolu", durum: beklemede, öncelik: p0, bağımlı: [],
           onayBekler: founder,
           referans: [ OGR-2.2, TIP-1.5, MEK-SEF, OSS-A07 ],
-          ne: "🎯 Founder 2026-11-05 gecesi beceri tetikleyicilerinin hiçbirinin çalışmadığını bildirmiştir ve aynı gece yapılan ölçüm üç kusuru ortaya koymuştur. Birincisi kapsamdır: kadrosu kardeş bir kökte yaşayan bir çalışma alanında, kendi kökünden çağrılan sef geliştirmedeki bir Adım için hiç kart getirmemiş, aynı Adım çatıdan çağrıldığında ise 24 kart gelmiştir. İkincisi seçiciliktir: motor yalnız Adımın durumuna bakan yapısal koşulları değerlendirebilmekte, düz cümleyle yazılmış koşulları hiç değerlendirmemektedir; bu yüzden yapısal koşullu kartlar ilgisiz Adımlarda da ateşlenmiş, gelen kartların tamamı bütçeye sığmadığı için anlamını yitirecek ölçüde kırpılmıştır. Üçüncüsü çağrı yoludur: kartlar yalnız biri sef aracını çağırdığında ortaya çıkar ve bir ajan oturumu bunu kendiliğinden yapmaz." ) {
+          ne: "🎯 Founder 2026-11-05 gecesi beceri tetikleyicilerinin hiçbirinin çalışmadığını bildirmiştir ve aynı gece yapılan ölçüm üç kusuru ortaya koymuştur. Birincisi kapsamdır: kadrosu kardeş bir kökte yaşayan bir çalışma alanında, kendi kökünden çağrılan sef geliştirmedeki bir Adım için hiç kart getirmemiş, aynı Adım çatıdan çağrıldığında ise 24 kart gelmiştir. İkincisi seçiciliktir: motor yalnız Adımın durumuna bakan yapısal koşulları değerlendirebilmekte, düz cümleyle yazılmış koşulları hiç değerlendirmemektedir; bu yüzden yapısal koşullu kartlar ilgisiz Adımlarda da ateşlenmiş, gelen kartların tamamı bütçeye sığmadığı için anlamını yitirecek ölçüde kırpılmıştır. Üçüncüsü çağrı yoludur: kartlar yalnız biri sef aracını çağırdığında ortaya çıkar ve bir ajan oturumu bunu kendiliğinden yapmaz. Founder 2027-01-01 tarihinde dördüncü bir eksiğin eklenmesini istemiştir: Katman teknolojiyi, AltKatman departmanı zaten ilan ettiği için kart oradan kendiliğinden gelmeli ve hiçbir Adıma beceri adı yazılması gerekmemelidir. Aynı gün yapılan ölçümde departmana bakan bir koşul ateşlenmemiş, kart yalnız görev ataması, Adımın kendi alanlarına bakan bir koşul ya da Adıma yazılan beceri koduyla gelmiştir." ) {
           görev: [
             "Kart arayışını çatı ilanına bağla: bir proje kendi kökünden sef çağırdığında çatıda duyurulmuş kardeş köklerdeki Beceri ve Tetikleyici düğümleri de bulunur; proje kimliği yine kendi kökünden türer (ORK-4 ad alanı).",
             "Tetikleyici koşul dilini yapısal seçicilerle genişlet: Adımın projesi, AltKatmanın departmanı, Katmanın takımı ve Adıma görevli Etmen. Değerlendirilemeyen düz cümle koşulu sessizce yok sayılmaz; denetimde bir tanıyla bildirilir.",
             "Kart bütçesini sıralamaya bağla: koşulu en dar eşleşen kartlar önce ve tam metniyle gelir, sığmayanlar kırpılmak yerine adlarıyla listelenir.",
+            "Kartın hangi teknolojinin ve hangi departmanın kartı olduğunu kendi üzerinde beyan etmesini sağla ve sef aracının bu beyanı Adımın Katmanındaki teknolojiyle (doğrudan ya da Takımın üyeleri üzerinden) ve AltKatmanındaki departmanla eşleştirmesini kur; Adımda ek beyan aranmasın. Önce bugünkü şemanın yığın alanının yetip yetmediğini ölç; yeni bir alan gerekiyorsa onu iki dilde tasarla ve kanona yazmadan önce Founder'a sun.",
             "Çağrı yolunu kur: bir Adım durum-guncelle ile geliştirmeye alındığında sef çıktısı kendiliğinden üretilir ve ajanın önüne konur; dış araç köprüsü bu çıktıyı kullanabilsin diye biçimi belgelenir."
           ]
           kabul: [
             "Kardeş kökte kadrosu olan bir fikstürde proje kökünden çağrılan sef ilgili kartları getirir (testli).",
             "Departmanı ve projesi farklı iki Adım için gelen kart kümeleri birbirinden ayrışır; ilgisiz kart gelmez (testli).",
+            "Teknolojisini ve departmanını beyan eden bir kart, hiçbir ek beyan taşımayan bir Adıma Katmanı ve AltKatmanı eşleştiği için kendiliğinden gelir; teknolojisi ya da departmanı farklı olan Adıma gelmez (testli).",
             "Değerlendirilemeyen bir koşul denetimde tanı üretir ve bu, bozularak kanıtlanmıştır.",
             "Bütçeyi aşan kümede hiçbir kart yarım cümleyle kırpılmaz; sığmayanların adları listelenir.",
             "Geliştirmeye alınan bir Adım için sef çıktısının kendiliğinden üretildiği ölçülmüştür; çekirdek ve eklenti süitleri yeşildir."
@@ -576,6 +578,44 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
           sınır: "Davranış, kural ve tanı değişmez; yalnız dosya sınırları taşınır. Kod tabanının İngilizceye çevrilmesiyle aynı anda yürütülmez, çünkü ikisi de aynı dosyaları baştan sona değiştirir."
         }
 
+        /// Founder 2027-01-01 tarihinde bu iki kusurun unutulmaması için plana yazılmasını istemiş,
+        /// geliştirmenin ise şimdi başlamamasına hükmetmiştir.
+        Adım( kod: BKM-DNT-A22, ad: "Üretilen Yönergenin Kart Yerini Doğru Söylemesi", durum: beklemede, öncelik: p2, bağımlı: [],
+          referans: [ YUZ-1.2, OGR-2.2, OSS-A11 ],
+          üretir: [ KOD-DIL-BAGLAMI, KOD-SNM-DILBAGLAMI ],
+          ne: "🧭 Sarmal'ın yeni bir proje için ürettiği yönerge dosyası, beceri kartlarının yalnız öğrenme rafında yaşadığını söylemektedir. Oysa sef aracı klasöre bakmaz; yüklenen bütün .sar dosyalarındaki kartları kimliğinden bulur. 2027-01-01 tarihinde kartları başka raflara konmuş bir çalışma alanında bu ölçülmüştür. Yanlış cümle, kartlarını kendi düzenine göre yerleştiren bir projede ajanı yanlış klasöre yönlendirir." ) {
+          görev: [
+            "Yönergenin Türkçe ve İngilizce metnindeki cümleyi düzelt: kartın projenin ilan ettiği herhangi bir rafta yaşayabileceğini, öğrenme rafının yalnız doğuştaki varsayılan yer olduğunu söylesin.",
+            "Aynı iddianın başka üretilen yüzlerde, öğretim kartlarında ve rehberlerde geçip geçmediğini tara ve geçtiği her yerde düzelt.",
+            "sef aracının kartı hangi kökten aradığını da yaz: kartlar başka bir projedeyse aracın ortak kökten çağrılması gerekir. OSS-A11 daha önce kapanmışsa cümle onun yeni davranışını anlatsın."
+          ]
+          kabul: [
+            "İki dilde üretilen yönergede kartın yalnız tek bir rafta yaşadığını söyleyen cümle kalmaz; bunu bir nöbet ölçer.",
+            "Öğrenme rafı dışındaki bir rafta duran kartı sef aracının bulduğu bir fikstürle gösterilmiştir.",
+            "Türetilen yüzler yeniden üretilmiştir; çekirdek süiti yeşildir ve depo denetimi sıfır hata verir."
+          ]
+          sınır: "sef aracının kart arama davranışı bu Adımda değişmez; o iş OSS-A11'indir. Daha önce doğmuş projelerin yönerge dosyaları uzaktan değiştirilmez, yeniden üretildiklerinde düzelir."
+        }
+
+        Adım( kod: BKM-DNT-A23, ad: "Hükmün Karar Atfının Uygulama Sayılmaması", durum: beklemede, öncelik: p2, bağımlı: [],
+          referans: [ YAS-2.1, BKM-BUG-A12, IKD-DIL-A08 ],
+          üretir: [ KOD-KARAR-BAGLARI, KOD-SNM-KARAR-BAGLARI ],
+          ne: "⚖️ Kilitli ve uygulanması gereken bir kararı yalnız bir denetim hükmü andığında, uygulanmamış-karar uyarısının susması. Bekçi, Karar dışındaki her düğümün dayanak, uygular ve referans alanını uygulama bağı sayar. Hüküm ise bir kararı uygulamaz, yalnız inceler ya da anar. 2027-01-01 tarihinde geçici bir kopyada, uyarı veren bir kararın kodu yalnız bir Hüküm düğümünün referans alanına eklenmiş ve uyarı kaybolmuş, atıf geri alındığında uyarı dönmüştür. Böylece uygulanmamış bir karar, denetlendiği için uygulanmış görünür." ) {
+          görev: [
+            "Önce başarısız sınamayı yaz: yalnız bir Hüküm düğümünün referans alanında anılan kilitli karar uyarı almaya devam etsin.",
+            "Hüküm düğümünden gelen referans bağını uygulama bağı sayma.",
+            "Aynı kusurun kararı yalnız anan öteki tiplerde (durum kaydı, hatırlatıcı, sınama ve ölçüm kayıtları) bulunup bulunmadığını ölç ve sonucu Founder'a sun; kapsam ölçümden önce genişletilmez.",
+            "Değişikliğin bu depoda ve çatıdaki öteki projelerde doğuracağı yeni uyarıları önce ve sonra say."
+          ]
+          kabul: [
+            "Yalnız bir Hüküm düğümünün andığı kilitli karar uyarı alır; sınama eski kodda kırmızı, yeni kodda yeşildir.",
+            "Kararı bir Adım, Blok ya da Kural uyguladığında uyarı doğmaz; aynı kararı bir Hüküm de anıyorsa sonuç değişmez (testli).",
+            "Kardeş projeden gelen bağın çözümü değişmemiştir; IKD-DIL-A08 sınamaları yeşildir.",
+            "Öteki tiplerin ölçümü ve doğan yeni uyarıların sayısı kayıttadır; çekirdek süiti yeşildir."
+          ]
+          sınır: "Uyarının düzeyi, metni ve hangi kararlarda konuştuğu değişmez. YAS-2.1 maddesinin metninde değişiklik gerekirse önce Founder'a sunulur."
+        }
+
         /// Founder hükmü (2026-11-28): Founder çatıda son haftalarda yazılan dosyaların çoğunun Markdown
         /// olduğunu, oysa Sarmal'ın bir Markdown dosyasının içeriğini denetleyemediğini gözlemlemiş ve
         /// bunun nedenini sormuştur. Ölçüm, çatıda bütün içeriğin .sar dosyalarında yaşamasını isteyen
@@ -737,7 +777,7 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
         }
 
         Adım( kod: PNL-A32, ad: "Tren Şemasının Etkileşimli Hâle Getirilmesi", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [ PNL-A11 ],
-          referans: [ OZK-16, PNL-A11, HTR-TREN-IKI-GORUNUM, HTR-TREN-DAR-PANEL-SIRASI ],
+          referans: [ OZK-16, PNL-A11, HTR-TREN-IKI-GORUNUM, HTR-TREN-DAR-PANEL-SIRASI, PNL-A34 ],
           üretir: [ KOD-TREN-GORUNUM, KOD-TREN-BETIK, KOD-SNM-TREN-SEMA, KOD-YOLHARITA-CEKIRDEK ],
           ne: "🖱️ Founder 2026-11-05 gecesi Tren sekmesinin bir resim gibi durduğunu, hiçbir öğesinin fareye cevap vermediğini bildirmiştir. O günden beri profil kartı tıklamayla açılmakta, uzman listeleri kapalı başlamakta ve lider koltuğunun çelişen uyarısı kalkmış bulunmaktadır. 2026-12-26 tarihinde gerçek çalışma alanında ölçülen kalan eksikler şunlardır: ajanın üzerine gelmek kimlere bağlı olduğunu göstermez, çift tıklama kaynağa gitmez, açılan gruplar pencere yenilenince unutulur. İkinci kat ofise göre değil rafa göre dizilir ve beş ajan kartı aynı anda hem Makinist'e bağlı hem yöneticisi yok yazar. Boş iş akışı yuvaları birer tam kutu kaplar, bir departman başlığı bütün bir paragraftır ve Ray kökü ofis yerine proje sayısını gösterir." ) {
           görev: [
@@ -759,6 +799,33 @@ Faz( kod: FAZ-2027-GELISTIRME, ad: "Canlı Geliştirme Mevsimi", hedefTarih: "20
             "Çekirdek, eklenti ve gerçek VS Code süitleri ile görsel kontrol yeşildir; ekran görüntüleri Founder'a sunulmuş ve onaylanmıştır."
           ]
           sınır: "Arama ve süzgeçler, ajanların canlı iş durumu ve boş yuvadan ajan doğurma akışı bu Adımın işi değildir; canlı ajan görünümü kapalı ürünün kardeş eklenti yuvasından gelir (PNL-A13). Şirket şemasının veri modeli değişmez. Açık depoya hiçbir şirketin, ofisin ya da kişinin adı girmez."
+        }
+
+        Adım( kod: PNL-A34, ad: "Tren Şemasının Ajan Başlarıyla Sütunlara Dizilmesi", durum: beklemede, öncelik: p1, onayBekler: founder, bağımlı: [ PNL-A11 ],
+          referans: [ OZK-16, PNL-A11, PNL-A32 ],
+          üretir: [ KOD-TREN-GORUNUM, KOD-TREN-BETIK, KOD-SNM-TREN-SEMA, KOD-YUZEY-METINLERI ],
+          ne: "👥 Founder 2026-12-19 akşamı Tren şemasının çok büyük olduğunu bildirmiş ve şemanın daha kompakt, daha küçük sembollerle çizilmesini istemiştir; hiyerarşik düzenin görünmesinin, tıklanan ajanın büyütülerek görülebilmesinin ve küçük ajan başları ile aralarındaki bağımlılığın ve hiyerarşinin çizilmesinin yeterli olduğunu belirtmiştir. Aynı akşam ağaç, kümeler ve sütunlar adlı üç kaba örnek çizim gösterilmiş, seçim yapılmadan iş ertelenmiş ve istek hiçbir Adıma yazılmamıştır. Founder 2026-12-28 sabahı sütunlar çizimini seçmiş ve işin plana eklenmesini istemiştir. Bugünkü şema bu isteği karşılamaz, çünkü her ajanı büyük bir dikdörtgen kutu olarak çizer ve şeritler, sütunlar ile kart ızgarası görünümlerinin üçü de aynı kutuları yalnız farklı dizer; kadro büyüdükçe hiyerarşi tek bakışta okunamaz. PNL-A32 şemanın etkileşimini kapsar, fakat küçük ajan başlarını, sütunlar dizilişini ve başın yanında büyüyen kartı kapsamaz; bu Adım o üç işi taşır." ) {
+          görev: [
+            "Şemanın üst başlığına AJANLAR adını ve yanına toplam ajan ile yönetici sayısını yaz; sağ üst köşeye lider, teknoloji direktörü, iş alanı yöneticisi ve uzman türlerinin renk açıklamasını koy ve rengi yalnız planda ilan edilmiş alanlardan türet.",
+            "Lider ajanı en üstte solda, baş harfini taşıyan yuvarlak bir baş olarak çiz ve yanına adını ile doğrudan bağlı ajan sayısını yaz; insan katmanını liderin solunda, Makinist'in kullanıcının kendisi olduğunu söyleyen tek bir işaretle göster ve kart olarak çizme.",
+            "Liderden çıkan tek bir yatay çizgiyi yan yana dizilmiş yönetici başlarına indir; her yöneticiyi iki ya da üç harfli kısaltma taşıyan, türüne göre renklenen küçük yuvarlak bir baş olarak çiz ve yanına kısa adını yaz.",
+            "Her yöneticinin uzmanlarını kendi başının altında dikey bir sütun olarak diz; her uzman küçük bir nokta ve kısa bir ad olsun, uzun ad kesilsin ve tam ad ipucunda verilsin.",
+            "Çok uzmanı olan sütunun paneli aşmasını önle; 2026-12-19 akşamı örnek çizimde sütunların alt panele sığmadığı not edilmiştir. Sütun panelin yüksekliğine sığdığı kadar uzman göstersin ve kalan uzmanlar açılarak ya da sütun içinde kaydırılarak görülsün.",
+            "Bir yöneticinin üzerine gelindiğinde ya da yönetici seçildiğinde onun sütununu ve lidere giden çizgisini öne çıkar, öteki sütunları silikleştir.",
+            "Üzerine gelinen ya da seçilen başın hemen yanında büyüyen bir profil kartı aç; kart adı, kodu, yetki rozetini, yönettiği uzman sayısını, bağlı olduğu ajanı, beceri kartı sayısını, bağlı kuralları, ilk birkaç becerinin etiketini ve kalan becerilerin sayısını göstersin, en altında çift tıklamanın tanıma götürdüğünü söyleyen ipucu dursun.",
+            "Şeritler, sütunlar ve kart ızgarası adlı eski üç görünümün yeni çizimin yanında kalıp kalmayacağını iki ekran görüntüsüyle Founder'a sor ve kararı uygula; karar OZK-16'nın görünümlere ilişkin cümlesini değiştiriyorsa değişiklik o karara şerh olarak yazılsın."
+          ]
+          kabul: [
+            "1400 piksel genişliğindeki alt panelde ilk açılışta bütün yönetici başları kaydırmadan görünür; bu görsel kontrolle ölçülmüştür.",
+            "En uzun sütun paneli taşırmaz; panele sığmayan uzmanlar açılarak ya da sütun içinde kaydırılarak görülür ve hiçbir uzman erişilemez kalmaz.",
+            "Bir yöneticinin üzerine gelindiğinde ya da yönetici seçildiğinde yalnız onun sütunu ve lidere giden çizgisi öne çıkar, öteki sütunlar silikleşir; bunu bir nöbet ölçer.",
+            "Profil kartı başın yanında açılır ve adı, kodu, yetki rozetini, yönettiği uzman sayısını, bağlı olduğu ajanı, beceri kartı sayısını, bağlı kuralları, ilk becerilerin etiketlerini, kalan beceri sayısını ve çift tıklama ipucunu taşır; kartın her alanı kaynaktan okunur ve bunu bir nöbet ölçer.",
+            "Bir başa çift tıklamak kaynak dosyadaki tanımını açar; bu gerçek VS Code süitinde sınanmıştır.",
+            "Başlıktaki toplam ajan ve yönetici sayıları kaynaktan ayrıca sayılan sayılarla eşittir; insan katmanı tek bir işaret olarak görünür ve insan kartı çizilmez. Bunu bir nöbet ölçer.",
+            "Şema açık ve koyu temada okunur; baş, ad ve çizgi renkleri iki temada da görsel kontrolden geçmiştir.",
+            "Eski üç görünüme ilişkin Founder kararı uygulanmıştır; çekirdek, eklenti ve gerçek VS Code süitleri ile görsel kontrol yeşildir ve ekran görüntüleri Founder'a sunulmuş ve onaylanmıştır."
+          ]
+          sınır: "Şirket şemasının veri modeli değişmez; şema yalnız planda ilan edilmiş olanı çizer ve OZK-16 hükmü yeni dizilişte de bağlayıcıdır. Ajanların canlı iş durumu bu Adımın işi değildir; canlı ajan görünümü kapalı ürünün kardeş eklenti yuvasından gelir (PNL-A13). Ofis başlıkları, yöneticisi yok uyarısının tutarlılığı ve Ray kök satırı PNL-A32'de kalır. Açık depoya hiçbir şirketin, ofisin ya da kişinin adı girmez; Founder'a gösterilen örnek çizimler kapalı tarafta saklanır ve bu depoya kopyalanmaz."
         }
       }
     }
