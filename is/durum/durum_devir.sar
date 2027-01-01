@@ -16,9 +16,9 @@
 //   olsa bile projenin yaşı görünür kalmalıdır.
 // ═══════════════════════════════════════════════════════════════════════════
 
-DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
-            neredeyiz: BLK-IKD-BINA-YAZMA-KAPISI-DAHIL-ON-ADIM-YAZILDI-BAGIMSIZ-DENETIM-VE-FOUNDER-BAKISI-BEKLIYOR,
-            sıradaki: BLK-IKD-BINA-ADIMLARININ-BAGIMSIZ-DENETIMI-VE-FOUNDER-KABULU,
+DurumKaydı( kod: DRM-SARMAL, tarih: "2027-01-01", oturum: 128,
+            neredeyiz: BLK-IKD-KAPANIS-YAZILDI-TASLAK-CEKME-ISTEGI-FOUNDER-SOZUNU-BEKLIYOR,
+            sıradaki: BLK-IKD-KAPANIS-FOUNDER-BAKISI-BIRLESTIRME-VE-YAYIN,
             kilitler: [ STR-3-ACIK-ARAC-GIZLI-URUN, STR-3.1-SIFIR-BAGIMLILIK, STR-3.2-MODEL-BAGIMSIZLIK, MIM-1-DORT-EKSEN, MIM-1.1-CALISMA-ALANI-PROJE-KOKLERI, MIM-3-YAPI-ONCE, DIL-1-TEK-KAYNAK-TURKCE, DIL-1.5-ANLATIM-BUTUNLUGU, ORK-3.4-ONCELIK-KADEMELERI, ORK-6.1-URETICI-DENETCI-AYRILIGI, ORK-8-MEVSIM-RITUELI, YUZ-1.2-ELLE-IKIZ-YASAK, YUZ-7-YUZEY-GUNCELLIGI, YAS-4.1-TAM-YESIL, TEK-YETKILI-YASA-KANON-RAFI, TEK-DURUM-KAYNAGI-BU-DOSYA, TARIH-TAHRIF-EDILMEZ, HERSEY-SAR, MCP-ONCE, OLCULEMEYEN-KANIT-KANIT-SAYILMAZ, KANON-MADDESI-FOUNDER-KAPISIDIR, HER-PAKETLEME-SURUMU-ILERLETIR, DENETLE-CIKTISI-KIRPILMAZ, ASGARI-DOKUNUSLA-DUZENLE ],
             açıkİşler: [ IKD-DIL-A09-VE-IKD-EDT-A07-BAGIMSIZ-YENIDEN-DENETIM-VE-FOUNDER-KABULU-BEKLIYOR,
                          DURUM-KAYDI-SISTI-BITMIS-ISLER-CIKARILACAK-FOUNDER-SOZU-2026-12-29,
@@ -163,6 +163,26 @@ DurumKaydı( kod: DRM-SARMAL, tarih: "2026-12-31", oturum: 128,
         rehberi, kanon ve motor üç ayrı şey söyler ve birden çok projeyi saran bir yol haritası için tip yoktur.
         Her biri önce bu depoda adsız bir fikstürle ölçülecek, ölçülenler plana Adım olarak yazılacaktır; Fazın
         bölünmesi ile tip soruları kanon kararıdır ve Founder'ı bekler.
+        YAYIN 0.9.218 (2027-01-01): bu sürüm Founder'ın sözüyle ana dala alınmış, GitHub'da sürüm olarak yayımlanmış
+        ve mağazaya elle yüklenmiştir; mağazanın açık sorgusu sürümü doğrulanmış göstermektedir. Yayından sonra bir
+        artık ölçülmüştür: şirket binası doğuşunun raporu ile bina kök dosyasının baş yorumu, artık doğmayan yönetim
+        planı dosyasını ilk iş diye gösterir; kusur yalnız metindir ve depoda iş kaydı olarak durur.
+        KANITLI KAPANIŞ (Founder'ın hükmü, 2027-01-01 · OZK-23 · BLK-IKD-KAPANIS · 0.9.219): elle istenen tamamlandı
+        artık Adımın sınamaları koşup geçtiğinde ya da yazılı gerekçeyle yazılır. Kapı tek yerdedir; durum güncelleme
+        aracı, panel kutucuğu, editördeki hızlı düzeltme ve motorun yazıcısı aynı kapıdan geçer. Denetim sınama
+        koşturmaz; kanıtsız kapanışı bilgi düzeyinde bildirir ve bu depoda koşu kaydı olmayan 135 eski Adım iki bilgi
+        satırı üretir. Sınıflama kaydında durum geçişlerine kanıtlı sınıfı, koşu kaydına isteğe bağlı gerekçe alanı
+        eklenmiştir; kanon maddelerinin metni ve kanonun sürümü değişmemiştir. Ölçüm: çekirdek süiti 2440 sınamayla,
+        eklenti süiti ve iki paketin tip, dil ve biçim denetimleri yeşildir; depo denetimi sıfır hata ve sıfır uyarı
+        verir. Bağımsız denetçi değişikliği üç tur okumuş, komut çalıştırmamıştır; bulgularından biri dışında hepsi
+        giderilmiştir. İşi başka bir oturum başlatmış, Founder'ın sözüyle bu oturum devralmıştır; Founder uyurken
+        verilen tasarım kararları iki oturumun istişaresiyle alınmış ve kararın metninde Founder hükmünden ayrı
+        yazılmıştır. AÇIK: üç Adım Founder'ın bakışı için geliştirmede durur; çekme isteği taslaktır ve ana dala
+        alma, mağaza, GitHub sürümü ve kurulum Founder'ın sözünü bekler. Sınama koşusu yalnız Node'un kendi koşucusunu
+        tanır; Windows'ta ve gerçek editör penceresinde kapanış denenmemiştir. Geçiş denetiminin mühür değerlerini
+        yanlış alanda araması ölçülmüş ve bu işte onarılmamıştır. Yedinci Fazdaki UYM-KOSU-A01 ile OSS-A13 bu işin
+        bir bölümünü istemektedir ve daraltılmamıştır. Kodla bağlanan ayrı sınama düğümü denetimde üretim kökeni
+        notu alır; bilerek bırakılmıştır.
 
         YARIM VE AÇIK: saran kitaplığın simgesi ertelenmiştir (IKD-BIN-E03). Yazma kapısı kabuk komutuyla yazılan dosyayı,
         göreve özgü dosya listesini ve önceden doğmuş kökleri tutmaz; hükmün sonradan değiştirilmediği ölçülmez. Yönetim

@@ -2,6 +2,14 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.219 — 2027-01-01 (Tamamlandı kanıt ister)
+
+- **Elle kapanış sınamaları koşturur.** Bir Adım panelden, editördeki ampulden ya da `durum-guncelle` aracıyla tamamlandı yapılmak istendiğinde, planın o Adıma `üretir:` kenarıyla bağladığı sınama dosyaları bu bilgisayarda koşar (`node --test`, dosya başına en çok 180 saniye). Hepsi geçerse durum ile `koşu:` kaydı birlikte yazılır: çıkış kodu, geçen sınama sayısı ve dosyalar. Biri kırılırsa hiçbir şey yazılmaz ve kırılan sınama adıyla söylenir.
+- **Sınamasız kapanış yazılı gerekçe ister.** Sınaması olmayan ya da sınaması bilerek atlanan Adım yalnız gerekçeyle kapanır; panel gerekçeyi bir kutuyla sorar, `durum-guncelle` aracı yeni `gerekce` parametresini alır. Gerekçe kayda yazılır, atlanan sınamalar kayıtta adıyla durur. Boş gerekçe kabul edilmez.
+- **Denetim kanıtsız kapanışı gösterir.** Yeni `kanıtsız-kapanış` bulgusu bilgi düzeyindedir ve sınama koşturmaz: gerekçeyle kapanan Adımı gerekçesiyle, kaydı hiç olmayan tamamlanmış Adımları dosya başına tek satırda gösterir. Eskiden tamamlanmış Adımlar hata ya da uyarı vermez; onlara geriye dönük kanıt yazılmaz.
+- **Yalnız kendi projenizin, açtığınız klasördeki sınaması koşar.** Başka projede duran sınama ile araca verilen ya da editörde açılan klasörün dışındaki dosya koşturulmaz; Adım o durumda nedeni söyleyerek gerekçe ister. Sarmal yalnız Node'un kendi sınama koşucusunu tanır; başka koşucu kullanan projelerde kapanış gerekçeyle yapılır.
+- **Geri açılan Adımın eski mührü taşınmaz.** Yeniden kapatılan Adımın kaydındaki eski mühür alan olarak kalkar ve kaydın metninde tarihçe olarak durur; elle kapanış yeni bir mühür yazmaz.
+
 ## 0.9.218 — 2027-01-01 (Klasör içindekini gösterir)
 
 - **Grup dosya dosya açılır.** Yönetim katında Kararlar gibi bir grup birden çok dosyaya yayılmışsa artık her dosya için bir satır görünür ve satır taşıdığı düğüm sayısını söyler; kararlar kendi dosyasının altında durur. Dosya satırına tıklanınca dosya, karar satırına tıklanınca kararın tanımı açılır. Tek dosyada duran grup ile her dosyası tek düğüm taşıyan grup eskisi gibi görünür.
