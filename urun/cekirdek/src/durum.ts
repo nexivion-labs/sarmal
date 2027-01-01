@@ -7,7 +7,7 @@
 //   yaşar; panel + denetçi + karne AYNI fonksiyonu okur (YUZ-1.2 tek-kaynak).
 //   SAF: vscode/node importu yok — node:test doğrudan koşar.
 // ═══════════════════════════════════════════════════════════════════════════
-import type { Dugum } from "./sozdizim.ts";
+import type { Deger, Dugum } from "./sozdizim.ts";
 import { wordFor, type Lang } from "./vocabulary.ts";
 
 /** Adım durum enum'u (kanon ortakEnum ikizi — STR-4 bloklu · YAS-4.2 doğrulanmamış dahil). */
@@ -66,17 +66,23 @@ export function kapsayiciEvre(t: Pick<TuretilmisDurum, "tamam" | "toplam" | "gel
 
 export interface DurumGecisleri {
   ["meşru"]: Record<string, string[]>;
+  /** Sınama kanıtı ya da yazılı gerekçe isteyen geçiş; eski tabloda yoktur. / Needs test evidence or a written reason; missing in an older table. */
+  ["kanıtlı"]?: Record<string, string[]>;
   bilgi: Record<string, string[]>;
   yasak: Record<string, string[]>;
 }
 
 export const YEDEK_GECISLER: DurumGecisleri = {
   "meşru": {
-    "beklemede":     ["geliştirmede", "tamamlandı", "bloklu", "doğrulanmamış"],
-    "geliştirmede":  ["tamamlandı", "bloklu", "doğrulanmamış"],
+    "beklemede":     ["geliştirmede", "bloklu", "doğrulanmamış"],
+    "geliştirmede":  ["bloklu", "doğrulanmamış"],
     "tamamlandı":    ["bloklu"],
     "bloklu":        ["beklemede", "geliştirmede"],
     "doğrulanmamış": ["geliştirmede", "bloklu"],   // YAS-4.2: kanıtlı terfi YALNIZ ŞEF geri-yazımından
+  },
+  "kanıtlı": {
+    "beklemede":     ["tamamlandı"],
+    "geliştirmede":  ["tamamlandı"],
   },
   bilgi: {
     "tamamlandı":    ["geliştirmede", "beklemede"],
@@ -89,16 +95,20 @@ export const YEDEK_GECISLER: DurumGecisleri = {
   },
 };
 
-export type GecisSinifi = "meşru" | "bilgi" | "yasak" | "bilinmeyen";
+export type GecisSinifi = "meşru" | "kanıtlı" | "bilgi" | "yasak" | "bilinmeyen";
 
 /** Bir durum geçişini sınıflar. İlk yazım (eski yok) ve aynı-değere yazım
  *  meşrudur; tabloda olmayan çift "bilinmeyen"dir (enum-dışı değer — yazıcılar
- *  zaten enum'da reddeder, denetim geçersiz-durum'la yakalar). */
+ *  zaten enum'da reddeder, denetim geçersiz-durum'la yakalar).
+ *  Yasak olmayan her `tamamlandı` yazımı "kanıtlı"dır, durumsuz Adım dâhil: kural koddadır, eski ya da eksik tablo onu açamaz.
+ *  Every change to `done` that is not forbidden needs proof, also from no status: the rule is code, an old table cannot open it. */
 export function gecisSinifla(
   eski: string | undefined, yeni: string, g: DurumGecisleri = YEDEK_GECISLER,
 ): GecisSinifi {
-  if (!eski || eski === yeni) return "meşru";
-  if (g.yasak[eski]?.includes(yeni)) return "yasak";
+  if (eski === yeni) return "meşru";
+  if (eski && g.yasak[eski]?.includes(yeni)) return "yasak";
+  if (yeni === "tamamlandı") return "kanıtlı";
+  if (!eski) return "meşru";
   if (g.bilgi[eski]?.includes(yeni)) return "bilgi";
   if (g["meşru"][eski]?.includes(yeni)) return "meşru";
   return "bilinmeyen";
@@ -118,6 +128,27 @@ export function yasakGecisMesaji(eski: string, yeni: string, kod: string, reader
   return reader === "en"
     ? `'${kod}' ${from} → ${to} is NOT ALLOWED — blocked work cannot be declared finished; first resolve the blocker (${from} → ${pending} or ${active}), then close it.`
     : `'${kod}' ${from} → ${to} YAZILAMAZ — bloklu iş bitmiş ilan edilemez; önce blokajı çöz (${from} → ${pending}/${active}), sonra kapat.`;
+}
+
+/** Harf ya da rakam taşıyor mu? Boşluk ve noktalama gerekçe sayılmaz. / Has a letter or a digit? Spaces and punctuation are no reason. */
+export function hasWords(text: string | undefined): boolean {
+  return /[\p{L}\p{N}]/u.test(text ?? "");
+}
+
+export type ClosingEvidence = "evidence" | "reason" | "plain-text" | "none";
+
+/**
+ * Tamamlanmış Adımın dayanağı, yalnız koşu alanından okunur; SAF, test koşmaz. Denetim de bunu okur.
+ * What a finished step rests on, read from its run field only; PURE, it runs no test. The check reads it too.
+ */
+export function closingEvidence(step: Dugum): ClosingEvidence {
+  const run = [...step.parametreler, ...step.ozellikler].find((p) => p.ad === "koşu")?.deger;
+  if (!run) return "none";
+  if (!run.dugum) return run.metin?.trim() || run.ogeler?.length || run.ciftler?.length ? "plain-text" : "none";
+  const fields = [...run.dugum.parametreler, ...run.dugum.ozellikler];
+  const words = (value: Deger | undefined): boolean => hasWords(value?.metin) || (value?.ogeler ?? []).some(words);
+  const filled = (name: string): boolean => words(fields.find((p) => p.ad === name)?.deger);
+  return filled("kanıt") ? "evidence" : filled("gerekçe") ? "reason" : "none";
 }
 
 /** Alt-ağaçtaki Adım durumlarını toplar (AST yüzü — denetçi/panel ortak). */

@@ -29,14 +29,14 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 | Kaynak | SHA-256 |
 |---|---|
 | `yasa/kanon demeti (A03 formülü)` | `c70c18e4cce61cbd30d465291990ceccf3acdec330f365cedb56db852e11c1e6` |
-| `oz/siniflama/kayit.json` | `d391656038eeda2c8e478e7d814052823f83969ca8e27845aa6ea130f785a524` |
+| `oz/siniflama/kayit.json` | `cf79658009fdf0779a645ba2a8d2ea151516551188cc714ec5d4cc3455e3c0ef` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
-| `urun/cekirdek/src/tani-sicili.ts` | `33fa0df52496e5443da9798215612ff06c57fc401ea0a00f7ae1c4e041c079a2` |
-| `urun/cekirdek/src/mcp-metinleri.ts` | `572fbe0a4c1f55e44e757b02b09f93ec1fca8523d368695b8983b236c9d980d5` |
-| `urun/cekirdek/src/dil-baglami.ts` | `31d49b6d3236b4314c61769c10cf7ade9667ad6d94ca717743f517e44f07ebb7` |
+| `urun/cekirdek/src/tani-sicili.ts` | `07c35e042cccce58c14229989b120e488a269b3ab86cf62fdc0d760d2e3dc255` |
+| `urun/cekirdek/src/mcp-metinleri.ts` | `c64652236104165b2dbe28c994ede3cf994968c9ff240d794e351e7db7745ad1` |
+| `urun/cekirdek/src/dil-baglami.ts` | `7bfbea91dd35b3c6290345e55698a9abbfd8bdb37f24b1bb18d524b94b2628ae` |
 | `urun/eklenti/package.nls.tr.json` | `8791ded0fd88f6879541f0d82c8fa4b6523b760a750b06f519ddefc44a7f4ba4` |
 | `urun/eklenti/package.nls.json` | `6e737da6385921ddb5c2d47f4fe2c4aafa038052ea430d5911a27724dfb58eed` |
-| `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `6b2f76272276c9bcce65bfb51d3123d68a15bd711693bbc75524c54f68940687` |
+| `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `ce2aa8446366e54e5e9186e6f1b19e05ceb301b950d1e9b4e8b5e133e41adb48` |
 
 Tazeleme notları aşağıdadır ve tabloyu bölmemeleri için buraya toplanmıştır;
 her not hangi kaynağın niçin ilerlediğini söyler.
@@ -945,6 +945,24 @@ ilerletmiştir; tablodaki üç satır canlı değerlerle tazelenmiştir. Kanon
 tutarlılık türevi ve belge yüzleri aynı koşuda yeniden üretilmiş, yedi belge
 yüzü tanı sayısını yeni değerle yazmıştır. Şirket binası doğuşunun yönetim
 projesine yazdığı plan şablonu iki dilde kaldırılmıştır.
+
+## Kanıtlı kapanış (IKD-KPN-A01 · IKD-KPN-A02 · IKD-KPN-E01 · 2027-01-01)
+
+Founder'ın kapanış kanıtı hükmüyle bir Adımın elle tamamlandı yapılması
+sınamaların geçmesine ya da yazılı gerekçeye bağlanmıştır. Sınıflama kaydında
+durum geçişlerine dördüncü sınıf olarak kanıtlı geçiş eklenmiş, koşu kaydının
+şemasına isteğe bağlı gerekçe alanı yazılmıştır. Kanıt taşımadan kapanmış Adımı
+bilgi düzeyinde bildiren `kanıtsız-kapanış` kimliği sicilin önceki kümesine
+girmiş ve bu küme 101 kimlikten 102 kimliğe, sicilin toplamı 200 kimlikten 201
+kimliğe çıkmıştır. Durumu yazan aracın açıklaması ve ajan yönergesinin durum
+paragrafı, kapanışta sınamaların koşturulduğunu iki dilde söyleyecek biçimde
+değişmiştir. Bu dönüşüm `oz/siniflama/kayit.json`,
+`urun/cekirdek/src/tani-sicili.ts`, `urun/cekirdek/src/mcp-metinleri.ts` ve
+`urun/cekirdek/src/dil-baglami.ts` dosyalarını ve yönlendirme matrisi kaydını
+ilerletmiştir; tablodaki beş satır canlı değerlerle tazelenmiştir. Sınıflama
+envanteri, kanon tutarlılık türevi, belge yüzleri ve on dört öğretim kartı aynı
+koşuda yeniden üretilmiştir; kanon metni değişmediği için kanon demetinin mührü
+yerinde kalmıştır.
 |<--
 
 Sınama( kod: SNM-TUREV-YUZ-01,

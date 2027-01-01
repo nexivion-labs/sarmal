@@ -2241,6 +2241,16 @@ export const ONCEKI_TANI_METINLERI: Readonly<Record<string, OncekiTaniMetni>> = 
     mesaj: (p) => `Adım "${a(p, "kod")}" durum: taşımıyor — motor onu açık-iş gündeminde GÖREMEZ (şema varsayılanı beklemede'dir ama tarayıcı örtük varsayılanı uygulamaz, iş sessizce kaybolur).`,
     oneri: () => "Adıma bir durum yaz ve değeri beklemede, geliştirmede ya da tamamlandı kiplerinden biri olsun; örtük varsayılana güvenme, çünkü durumu yazılmayan bir Adım gözden kolayca kaçar.",
   },
+  "kanıtsız-kapanış": {
+    mesaj: (p) => b(p, "özet")
+      ? `Bu dosyadaki ${a(p, "sayı")} tamamlanmış Adım ne kanıt ne gerekçe taşıyor (${d(p, "adlar").slice(0, 3).join(", ")}${d(p, "adlar").length > 3 ? `, +${d(p, "adlar").length - 3}` : ""}).`
+      : a(p, "gerekçe", "")
+        ? `"${a(p, "kod")}" kanıtsız, gerekçeli olarak kapandı: "${a(p, "gerekçe")}".`
+        : `"${a(p, "kod")}" bitmiş görünüyor, fakat ne kanıtı ne gerekçesi var.`,
+    oneri: (p) => a(p, "gerekçe", "") && !b(p, "özet")
+      ? "Sınama yazıldığında Adımı `durum: geliştirmede` yap ve yeniden kapat; kanıt o zaman kaydedilir."
+      : "Adım yeni kapandıysa onu `durum: geliştirmede` yap ve `durum-guncelle` aracıyla ya da yol haritası panelinden yeniden kapat. Eskiden kapandıysa dokunma; geriye dönük kanıt yazılmaz.",
+  },
   "açık-adım": {
     mesaj: (p) => b(p, "özet")
       ? `🔵 ${a(p, "sayı")} adım BEKLEMEDE — planlamada normal (motor susmaz: tamamlandıkça sayı düşer). Örnek: ${a(p, "örnek")}${a(p, "artan", "")}`
@@ -2806,6 +2816,16 @@ export const ONCEKI_TANI_METINLERI_EN: Readonly<Record<string, OncekiTaniMetni>>
   "durumsuz-adım": {
     mesaj: (p) => `Adım "${a(p, "kod")}" has no \`durum\`, so it does not appear in the list of open work.`,
     oneri: () => "Write `durum: beklemede`, `durum: geliştirmede` or `durum: tamamlandı`.",
+  },
+  "kanıtsız-kapanış": {
+    mesaj: (p) => b(p, "özet")
+      ? `${count(s(p, "sayı"), "finished Adım in this file has", "finished Adım nodes in this file have")} neither evidence nor a reason (${d(p, "adlar").slice(0, 3).join(", ")}${d(p, "adlar").length > 3 ? `, +${d(p, "adlar").length - 3}` : ""}).`
+      : a(p, "gerekçe", "")
+        ? `"${a(p, "kod")}" was closed without proof, with a reason: "${a(p, "gerekçe")}".`
+        : `"${a(p, "kod")}" is finished, but it has neither evidence nor a reason.`,
+    oneri: (p) => a(p, "gerekçe", "") && !b(p, "özet")
+      ? "When a test exists, set the Adım back to `durum: geliştirmede` and close it again; the evidence is recorded then."
+      : "If the work was closed just now, set it back to `durum: geliştirmede` and close it again with the `durum-guncelle` tool or in the roadmap panel. If it was finished long ago, leave it as it is; evidence is not written afterwards.",
   },
   "açık-adım": {
     mesaj: (p) => b(p, "özet")

@@ -299,5 +299,5 @@ Sarmal's local parts collect no data: the engine runs on your machine, your plan
 
 ## Two languages, measured
 
-Sarmal has 199 diagnostics and 18 MCP tools, and every one of them speaks English and Turkish. The numbers in the generated sections are counted in the source, not typed by hand.
+Sarmal has 200 diagnostics and 18 MCP tools, and every one of them speaks English and Turkish. The numbers in the generated sections are counted in the source, not typed by hand.
 <!-- SARMAL:URETILEN:KOK-README-EN:SON -->

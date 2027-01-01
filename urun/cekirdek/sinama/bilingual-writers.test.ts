@@ -41,6 +41,14 @@ const setStatus = (source: string, status: string, code = "A"): string => {
   assert.equal(result.yazildi, true, result.sebep ?? "");
   return text;
 };
+/** Gerekçeli kapanış; yazılan koşu kaydı metinden çıkarılır, çünkü burada yalnız durum sözcüğü ölçülür. / Closes with a reason; the run record is cut out again, only the status word is measured here. */
+const close = (source: string, said = "tamamlandı"): string => {
+  const { text, result } = inFile(source, (path) => adimDurumYaz(path, "A", said, undefined, "tr", { kind: "reason", reason: "x", skipped: [], date: "2027-01-02" }));
+  assert.equal(result.yazildi, true, result.sebep ?? "");
+  const run = / (?:koşu: Koşum|lastRun: Run)\( [^()]* \),|, (?:koşu: Koşum|lastRun: Run)\( [^()]* \)/u;
+  assert.match(text, run);
+  return text.replace(run, "");
+};
 const outcome = (verdict = "kabul", seal: DonguSonuç["mühür"] = "VERIFIED"): DonguSonuç => ({
   adımKod: "A", karar: verdict, mühür: seal, iterasyonlar: [{ no: 0 } as never],
   gerekçe: gerekceKur("A", verdict, verdict === "kabul" ? [] : [{ mesaj: "x" }], undefined), ertelenenler: verdict === "kabul" ? [] : ["x"],
@@ -57,18 +65,20 @@ const pure = (source: string, lang: Lang): void => assert.equal(translateText(so
 
 test("durum dosyanın diliyle değişir ve yalnız o sözcük değişir / the status changes in the language of the file, nothing else does", () => {
   const turkish = `// durum: geliştirmede\nAdım( kod: A,  ad: "🍃 geliştirmede", durum:  geliştirmede, görev: "x" ) // son\n`;
-  assert.equal(setStatus(turkish, "tamamlandı"), turkish.replace("durum:  geliştirmede", "durum:  tamamlandı"));
+  assert.equal(close(turkish), turkish.replace("durum:  geliştirmede", "durum:  tamamlandı"));
   const source = `// status: in-progress\nStep( id: A,  name: "🍃 in-progress", status:  in-progress, task: "x" ) // end\n`;
-  assert.equal(setStatus(source, "tamamlandı"), source.replace("status:  in-progress", "status:  done"));
+  assert.equal(close(source), source.replace("status:  in-progress", "status:  done"));
 });
 
 test("her durum her duruma çevrilir, söz hangi dilde verilirse verilsin / every status can be written, whichever language the caller uses", () => {
   const words = [["beklemede", "pending"], ["geliştirmede", "in-progress"], ["tamamlandı", "done"], ["bloklu", "blocked"], ["doğrulanmamış", "unverified"]] as const;
   for (const [from, fromEn] of words) for (const [to, toEn] of words) {
     if (to === "tamamlandı" && (from === "bloklu" || from === "doğrulanmamış")) continue;   // yasak geçiş / forbidden
+    // Tamamlandı değerine geçiş kanıt ya da gerekçe ister; aynı değere yazım istemez. / A change to done needs proof or a reason; writing the same value does not.
+    const write = to === "tamamlandı" && from !== to ? close : setStatus;
     for (const said of [to, toEn]) {
-      assert.equal(setStatus(`Adım( kod: A, durum: ${from}, ad: "y" )`, said), `Adım( kod: A, durum: ${to}, ad: "y" )`);
-      assert.equal(setStatus(`Step( id: A, status: ${fromEn}, name: "y" )`, said), `Step( id: A, status: ${toEn}, name: "y" )`);
+      assert.equal(write(`Adım( kod: A, durum: ${from}, ad: "y" )`, said), `Adım( kod: A, durum: ${to}, ad: "y" )`);
+      assert.equal(write(`Step( id: A, status: ${fromEn}, name: "y" )`, said), `Step( id: A, status: ${toEn}, name: "y" )`);
     }
   }
   const { text, result } = inFile(`Step( id: A, status: blocked )`, (path) => adimDurumYaz(path, "A", "done"));

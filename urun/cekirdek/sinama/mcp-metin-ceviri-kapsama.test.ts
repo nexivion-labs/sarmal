@@ -51,7 +51,7 @@ test("CDL-A05 nöbeti: 18 araç/41 parametre eksiksiz çevrilir; kimlik ve şema
       (toplam, arac) => toplam + Object.keys(arac.inputSchema.properties).length,
       0,
     ),
-    41,   // GOC-A10: dogus aracına tur ve proje parametreleri eklendi (32 → 34) · IKD-DIL-A06: dogus aracına lang (34 → 35) · basla aracına lang (35 → 36) · IKD-DIL-A09: dogus aracına ofisler ve logo (36 → 38) · IKD-BIN-A07: dogus aracına zemin, ofisKlasoru ve numarali (38 → 41)
+    42,   // GOC-A10: dogus aracına tur ve proje parametreleri eklendi (32 → 34) · IKD-DIL-A06: dogus aracına lang (34 → 35) · basla aracına lang (35 → 36) · IKD-DIL-A09: dogus aracına ofisler ve logo (36 → 38) · IKD-BIN-A07: dogus aracına zemin, ofisKlasoru ve numarali (38 → 41) · elle kapanış kapısı: durum-guncelle aracına gerekce (41 → 42)
   );
 
   const tr = mcpAracSemalari("tr", BAGLAM);
@@ -79,7 +79,7 @@ test("CDL-A05 nöbeti: 18 araç/41 parametre eksiksiz çevrilir; kimlik ve şema
     bul: ["metin", "dizin"],
     bicimle: ["kaynak"],
     prizma: ["kaynak", "yuz"],
-    "durum-guncelle": ["dizin", "kod", "durum"],
+    "durum-guncelle": ["dizin", "kod", "durum", "gerekce"],
   };
   // EKL-F6-A07: `dizin` hiçbir araçta zorunlu değildir; verilmezse oturumun çalışma dizini kullanılır.
   const beklenenZorunlu: Record<string, readonly string[] | undefined> = {

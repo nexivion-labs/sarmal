@@ -8,7 +8,7 @@
 //   görünür: hiçbir simge, renk ya da çizgi eksilmez, kaymaz ve bozulmaz.
 //   Kodun adları, dosya adları ve sınamalar İngilizceye çevrilir; yorumlar iki
 //   dilde yazılır. Niyet cümleleri Türkçe kalır. Kararların tam metni
-//   is/plan/ozerk_kararlar.sar dosyasındadır (OZK-19, OZK-20, OZK-21, OZK-22).
+//   is/plan/ozerk_kararlar.sar dosyasındadır (OZK-19, OZK-20, OZK-21, OZK-22, OZK-23).
 //
 //   SIRA: önce motor iki dili tanır, sonra editör iki dilde eşit görünür, sonra
 //   kod tabanı çevrilir, en son her şey iki dilde baştan sona denenir. Kod
@@ -1559,6 +1559,129 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Denetimin en iyi süresi çeviriden önceki süreden en çok yüzde 5 uzundur."
           ]
           sınır: "Bu Adımda yeni özellik yazılmaz ve başka bir kusur onarılmaz; çeviriden önce de var olan kusur ayrı kayda yazılır."
+        }
+      }
+    }
+  }
+
+  -->|
+  ## Amaç
+  Tamamlandı yazan bir Adımın gerçekten bitmiş olmasıdır. Bugün bir Adım elle
+  kapatılırken hiçbir kanıt istenmez; sınaması kırık bir Adım da bitmiş görünebilir.
+
+  ## Kapsam
+  Kapsar: kapanış kapısı, koşu kaydındaki gerekçe alanı, kanıtsız kapanışı bildiren
+  denetim tanısı, MCP aracı, panel kutucuğu ve editördeki hızlı düzeltme. Kapsamaz:
+  kanon maddelerinin metni, kanonun sürümü, eski Adımlara geriye dönük koşu yazımı
+  ve komut satırına yeni bir komut eklenmesi.
+
+  ## Sonuç
+  Blok kapandığında elle istenen tamamlandı yalnız sınamalar geçtiğinde ya da
+  yazılı gerekçeyle yazılır. Dosyaya elle yazılan kanıtsız kapanış denetimde
+  bilgi olarak görünür ve eski Adımlar hata vermez.
+  |<--
+  Blok( kod: BLK-IKD-KAPANIS, ad: "Kanıtlı Kapanış",
+    ne: "🔏 Elle istenen tamamlandının sınama kanıtına ya da yazılı gerekçeye bağlanması" ) {
+
+    Katman( kod: KAT-IKD-KPN-CEK, takım: [ TAKIM-CEKIRDEK ], ad: "Kapanış Kapısı ve Denetimi",
+      ne: "Motorun kapanış kapısı, yazıcısı ve denetim tanısı" ) {
+
+      AltKatman( kod: ALT-IKD-KPN-CEK-KOD, departman: kodlama, ad: "Kapı ve Tanı Kodu",
+        ne: "☘️ Sınamaları koşturan tek kapı, kaydı yazan yol ve kanıtsız kapanışı bildiren tanı" ) {
+
+        Adım( kod: IKD-KPN-A01, ad: "Kapanış Kapısı, Kanon Kaydı ve Yazıcı", durum: geliştirmede, öncelik: p0, onayBekler: founder, bağımlı: [],
+          referans: [ OZK-23, UYM-KOSU-A01, OSS-A13 ],
+          üretir: [
+            Kod( kod: KOD-ADIM-KAPANIS, dosya: "urun/cekirdek/src/step-closing.ts", ne: "🍎 Kapanış kapısı: Adımın sınamalarını bulur, koşturur ve kapanış hükmü ile yazılacak kaydı verir" ),
+            Kod( kod: KOD-SNM-ADIM-KAPANIS, dosya: "urun/cekirdek/sinama/step-closing.test.ts", ne: "🍎 Kapının geçen, kırık, sınamasız, boş gerekçeli ve eski Adım durumlarını ölçer" ),
+            KOD-KONIYAZ, KOD-DURUM-TURET, KOD-SINIFLAMA, KOD-KOPRU-NVIDIA, KOD-SNF-KANON, VR-CDL-SOZLUK, KOD-SOZCUK-VERISI,
+            KOD-SNM-MOTORGUVEN, KOD-SNM-IKI-DIL-YAZICI, KOD-SNM-KONIYAZ
+          ],
+          ne: "🔏 Elle istenen tamamlandının tek bir kapıdan geçmesi. Sarmal bir Adımı kendisi koştururken mührü gerçek çıkış koduna bağlar, elle kapanış ise hiçbir kanıt istemez. Bu yüzden sınaması kırık bir Adım bitmiş görünebilir." ) {
+          görev: [
+            "Adımın üretir kenarındaki sınama dosyalarını bulan, onları koşturan ve hükmü veren tek bir kapı yaz. Kapı dosyaya yazmaz; MCP sunucusu için eşzamanlı, panel için eşzamansız çağrılır.",
+            "Motorun durum yazıcısını kapıya bağla: kapının verdiği kayıt olmadan tamamlandı yazılmaz; durum ile koşu kaydı tek yazımda birlikte yazılır.",
+            "Geçiş tablosuna kanıtlı geçiş sınıfını, Koşum şemasına isteğe bağlı gerekçe alanını ekle; iki dilin sözlüğünü ve ondan üretilen veriyi aynı turda güncelle.",
+            "Adımda daha önce yazılmış koşu kaydını koru: çok satırlı kayıt ve düz metin koşu bilgi yitirmeden yeni kayda taşınır.",
+            "Eski davranışı ölçen sınamaları yeni hükme göre güncelle ve kapının sınamasını yaz."
+          ]
+          kabul: [
+            "Bütün sınamaları geçen Adımda durum tamamlandı olur ve koşu kaydına çıkış kodu, geçen sınama sayısı ve sınama dosyaları yazılır; bu hem Türkçe hem İngilizce dosyada ölçülür.",
+            "Sınaması kırık Adımda dosya bayt bayt aynı kalır ve dönen ileti kırılan sınamanın adını söyler.",
+            "Sınaması olmayan Adım gerekçesiz kapanmaz. Gerekçe verildiğinde kayda gerekçe yazılır, kanıt yazılmaz; sınama bilerek atlandıysa kayıt atlanan sınama dosyalarını söyler.",
+            "Boş, yalnız boşluktan oluşan ya da yalnız noktalama taşıyan gerekçe reddedilir ve dosya değişmez.",
+            "Çıkış kodu sıfır olsa da hiçbir gerçek sınama geçmemişse sonuç kanıt sayılmaz ve gerekçe istenir.",
+            "Zaman aşımına uğrayan koşu kırık değil koşulamadı diye bildirilir; iki durumda da tamamlandı yazılmaz. Proje kökünün dışını gösteren sınama yolu koşturulmaz.",
+            "Kapının kaydı olmadan yazıcıya verilen tamamlandı isteği reddedilir; durumu hiç yazılmamış Adım da aynı kapıdan geçer.",
+            "Bloklu ve doğrulanmamış Adım eskisi gibi tamamlandı yapılamaz ve bu Adımlarda sınama koşmaz. Eskiden tamamlanmış Adım geri alınabilir ve ona koşu kaydı eklenmez.",
+            "Elle kapanış kaydı yeni bir mühür yazmaz.",
+            "Kapı çağrısı geçici olarak çıkarıldığında kırık sınamayı ölçen sınama kırmızıya döner.",
+            "Çekirdek süiti ve tip denetimi yeşildir."
+          ]
+          sınır: "Geçiş denetiminin BLOCKED ve COMPLETED kayıtlarını yanlış alanda araması (gayrimeşru-geçiş) ayrı bir kusurdur ve burada onarılmaz. Kanon maddelerinin metni ve kanonun sürümü değişmez. Eski Adımlara geriye dönük koşu yazılmaz. Komut satırına yeni komut eklenmez. Şefin kendi koşusunun mühür kuralı değişmez. Node dışındaki sınama koşucuları desteklenmez; o projelerde kapanış gerekçe ister."
+        }
+
+        Adım( kod: IKD-KPN-A02, ad: "Kanıtsız Kapanışın Denetimde Görünmesi", durum: geliştirmede, öncelik: p1, onayBekler: founder, bağımlı: [],
+          referans: [ OZK-23, UYM-KOSU-A01, OSS-A13 ],
+          üretir: [
+            Kod( kod: KOD-SNM-KAPANIS-KANITI, dosya: "urun/cekirdek/sinama/closing-evidence.test.ts", ne: "🍎 Kanıtsız kapanış tanısının kollarını, düzeyini ve denetimin sınama koşturmadığını ölçer" ),
+            KOD-DENETCI, KOD-DENETIM, KOD-TANI-SICILI, KOD-TANI-METINLERI, KOD-KANON-TUTARLILIK, KOD-KAPI-KAPSAMI, KOD-YUZEY-METINLERI
+          ],
+          ne: "🔎 Dosyaya elle yazılan kanıtsız tamamlandının denetimde görünmesi. Kapı yalnız araçlardan geçen kapanışı tutar; dosyayı elle düzenleyen biri kapıyı hiç görmez. Denetim bugün bu durumda susmaktadır." ) {
+          görev: [
+            "Tamamlanmış Adımın koşu kaydını okuyan kanıtsız-kapanış tanısını ekle; İngilizce adı closed-without-proof olur.",
+            "Gerekçeyle kapanan Adımı kanıtsız, gerekçeli diye ve gerekçesiyle göster. Ne kanıtı ne gerekçesi olan Adımları dosya başına tek satırda topla.",
+            "Tanının metnini, önerisini ve paneldeki tür etiketini iki dilde yaz; tanı sayımını güncelle."
+          ]
+          kabul: [
+            "Koşu kaydında kanıt taşıyan tamamlanmış Adım bu tanıyı almaz.",
+            "Gerekçeyle kapanan Adımın bulgusu kanıtsız, gerekçeli der ve gerekçenin kendisini gösterir.",
+            "Ne kanıt ne gerekçe taşıyan tamamlanmış Adım bulgu alır; gerekçesi boş yazılmış Adım da bu kola düşer. Aynı dosyada birden çok böyle Adım varsa tek özet satırı doğar.",
+            "Bulgunun düzeyi her kolda bilgidir ve yalnız bu bulguyu taşıyan projede denetim sıfır çıkış koduyla biter.",
+            "Koşusu düz metin olan eski Adım bulgu almaz.",
+            "Denetim sınama koşturmaz: kırık bir sınamaya bağlı Adım denetlendiğinde o sınamanın bırakacağı iz dosyası oluşmaz.",
+            "Tanının Türkçe ve İngilizce metni vardır ve iki metin de iç kod taşımaz.",
+            "Deponun kendi denetimi sıfır hata ve sıfır uyarı verir; koşu kaydı hiç olmayan eski Adımlar yalnız dosya başına birer bilgi satırı doğurur.",
+            "Çekirdek süiti ve tip denetimi yeşildir."
+          ]
+          sınır: "Bu Adım IKD-KPN-A01 ile aynı anda yürür ve onun bitmesini beklemez, çünkü ikisi baştan sabitlenen ortak arayüze dayanır. Tanı uyarıya ya da hataya yükseltilmez; yükseltme ayrı bir karar ister. gayrimeşru-geçiş tanısı onarılmaz. Kanon maddelerinin metni ve kanonun sürümü değişmez. Eski kayıtlar düzeltilmez ve onlara geriye dönük koşu yazılmaz. Komut satırına yeni komut eklenmez."
+        }
+      }
+    }
+
+    Katman( kod: KAT-IKD-KPN-YUZ, takım: [ TAKIM-CEKIRDEK, TAKIM-EKLENTI ], ad: "Kapanışın Kullanıcı Yüzleri",
+      ne: "Kapanış isteğinin geldiği MCP aracı, panel ve editör" ) {
+
+      AltKatman( kod: ALT-IKD-KPN-YUZ-KOD, departman: kodlama, ad: "MCP, Panel ve Hızlı Düzeltme",
+        ne: "☘️ Üç yüzün aynı kapıyı çağırması ve sonucu iki dilde anlatması" ) {
+
+        Adım( kod: IKD-KPN-E01, ad: "MCP Aracı, Panel ve Hızlı Düzeltmenin Aynı Kapıdan Geçmesi", durum: geliştirmede, öncelik: p0, onayBekler: founder, bağımlı: [],
+          referans: [ OZK-23, UYM-KOSU-A01, OSS-A13 ],
+          üretir: [
+            Kod( kod: KOD-KAPANIS-PANELI, dosya: "urun/eklenti/src/step-closing-panel.ts", ne: "🍎 Paneldeki kapanış akışı: kapıyı çağırır, gerekçeyi sorar, kırık sınamayı gösterir ve kaydı açık belgeye yazar" ),
+            Kod( kod: KOD-SNM-KAPANIS-PANELI, dosya: "urun/eklenti/sinama/step-closing-panel.test.ts", ne: "🍎 Paneldeki kapanış akışının beş durumunu, vazgeçmeyi ve çift tıklamayı ölçer" ),
+            KOD-MCP, KOD-MCP-METINLERI, KOD-DIL-BAGLAMI, KOD-YOLHARITA, KOD-EKL-DUZELTME, KOD-GIT-SUZGECI, KOD-EKL-EKLENTI,
+            KOD-SNM-MCP-CEVIRI, KOD-SNM-MCP-IKI-DIL, KOD-SNF-NOBET, KOD-SNM-DUZELTME-DILI
+          ],
+          ne: "🪟 Kapanış isteğinin geldiği her yüzün aynı kuralı uygulaması. Bugün panel kutucuğu motorun yazıcısını kullanmaz, editördeki Adımı tamamla düzeltmesi ise durumu hiçbir kapıdan geçmeden doğrudan metne yazar." ) {
+          görev: [
+            "Durum güncelleme aracına isteğe bağlı gerekçe parametresini ekle ve tamamlandı isteğini kapıdan geçir. Aracın açıklaması, planın gösterdiği sınama dosyalarının bu bilgisayarda çalıştırılacağını söyler.",
+            "Panel kutucuğunu kapıya bağla: sınama iptal edilebilir bir bildirimle koşar, sınama yoksa gerekçe sorulur, sınama kırıksa adı gösterilir ve gerekçeyle kapatma seçeneği sunulur.",
+            "Editördeki Adımı tamamla düzeltmesini aynı panel akışına bağla.",
+            "Durum akışını anlatan öğretim kartını ve projelere yazılan dil bağlamını yeni kurala uydur. Kullanıcının gördüğü her metni Türkçe ve İngilizce yaz."
+          ]
+          kabul: [
+            "MCP aracı, panel kutucuğu ve hızlı düzeltme aynı kapıyı çağırır; hiçbiri tamamlandıyı kapının kaydı olmadan yazmaz.",
+            "Sınamaları geçen Adım MCP'de ve panelde tamamlandı olur; cevap kaç sınamanın geçtiğini söyler ve kanıt dosyaya yazılır.",
+            "Sınaması kırık Adımda MCP hata cevabı, panel uyarı verir; ikisi de kırılan sınamayı adıyla söyler ve dosya değişmez.",
+            "Sınaması olmayan Adımda MCP gerekçe ister, panel gerekçe kutusunu açar. Boş gerekçe iki yüzde de kabul edilmez; kutudan vazgeçildiğinde hiçbir şey yazılmaz ve kutucuk eski hâline döner.",
+            "Panelde kırık sınamadan sonra gerekçeyle kapatma seçilirse sınama yeniden koşmaz ve kayıt atlanan sınama dosyalarını söyler.",
+            "Eskiden tamamlanmış Adım panelde ve MCP'de önceki gibi görünür ve geri alınabilir.",
+            "Aynı Adıma iki kez tıklamak sınamayı bir kez koşturur. Koşu sürerken belge değiştiyse üstüne yazılmaz ve kullanıcıya söylenir.",
+            "tamamlandı dışındaki bir durumla verilen gerekçe sessizce yutulmaz; cevap onun yazılmadığını söyler.",
+            "Yeni metinlerin hepsi Türkçe ve İngilizce vardır. Çekirdek ve eklenti süitleri ile tip denetimleri yeşildir."
+          ]
+          sınır: "Bu Adım IKD-KPN-A01 ile aynı anda yürür, çünkü ikisi baştan sabitlenen ortak arayüze dayanır; uçtan uca ölçümü ise kapının bitmiş hâliyle yapılır. Komut satırına yeni komut eklenmez. Uzak MCP sunucusunda durum yazan araç kapalı kalır. gayrimeşru-geçiş tanısı onarılmaz. Kanon maddelerinin metni ve kanonun sürümü değişmez. Eski Adımlara geriye dönük koşu yazılmaz. Paketleme, mağaza yüklemesi ve uzak depoya gönderim bu Adımın dışındadır."
         }
       }
     }

@@ -18,7 +18,7 @@
 //     bul     { metin, dizin }   → düğüm KOD/ad/niyetinde metin arama (⌘T'nin ajan hâli).
 //     bicimle { kaynak }         → BÇ-standart biçim (çekirdek bicimle.ts · dosya YAZMAZ).
 //     prizma  { kaynak, yuz }    → json/yaml/xml/md yüzleri (CLI ile aynı çekirdek · YUZ-1.2).
-//     durum-guncelle { dizin, kod, durum } → İLK YAZAN ARAÇ (dar sınır: yalnız Adım.durum,
+//     durum-guncelle { dizin, kod, durum, gerekce? } → İLK YAZAN ARAÇ (dar sınır: Adım.durum, kapanışta ayrıca koşu kaydı,
 //                                   yalnız geçerli enum, satirdaDegerDegistir + kilit + guard).
 //
 //   EKL-F6-A07: `dizin` isteyen araçlarda alan zorunlu değildir; verilmezse
@@ -68,6 +68,7 @@ import { bicimle } from "./bicimle.ts";       // BKM-MCP-A01: biçim motoru çek
 import { yansıt, type Yüz } from "./prizma.ts";
 import { prizmaMd } from "./prizma-md.ts";    // prizma md yüzü — okunur dönüşüm (KYN-KYN-A05 · YUZ-1)
 import { adimDurumYaz } from "./koniYaz.ts";  // durum-guncelle: TEK yazım mekanizması (SENK-A05 kilit + guard)
+import { checkClosing, type ClosingRecord } from "./step-closing.ts";   // kapanış kapısı: sınama geçer ya da gerekçe yazılır / the closing gate
 import { adimEtiketiBul } from "./dongu.ts";  // Adım → dosya etiketi (YUZ-1.2: çözüm tek yerde)
 import { dogusYaz, dogusRaporu, dogusTuruCoz, dogusSorusu, birthLanguage } from "./dogus.ts";  // dogus: doğuş paketi yazıcısı (DPK-A02 · GOC-A10 tür sorusu)
 import { sozDizimTanisi, taniDilineCevir } from "./tani-metinleri.ts";
@@ -933,9 +934,48 @@ function prizmaAraci(kaynak: string, yuz: string): { metin: string; isError: boo
 /** İki dildeki durum sözcüğünün asıl adı; tanınmıyorsa olduğu gibi. / The canonical status for a word in either language. */
 const canonicalStatus = (word: string): string => canonicalOf(word, "value", "durum", "Adım") ?? word;
 
-/** durum-guncelle: İLK yazan araç — DAR SINIR (yalnız Adım.durum · yalnız kanon enum ·
- *  adimDurumYaz: kilit + satirdaDegerDegistir + re-parse guard; şüphede DOKUNMAZ). */
-function durumGuncelleAraci(dizin: string, kod: string, durumHam: string): { metin: string; isError: boolean } {
+/**
+ * Planın `dosya:` yollarının kökü: dosyanın üstündeki en yakın giriş dosyasının klasörü. Arama verilen klasörün (`limit`) üstüne ÇIKMAZ;
+ * orada da giriş dosyası yoksa kök verilen klasörün kendisidir ve `found` yanlıştır. Sınır, araca verilen klasörün dışındaki bir dosyanın koşmasını önler.
+ * Root of the `file:` paths: the nearest folder above the plan with an entry file. The search never leaves the given folder (`limit`);
+ * without an entry file the root is that folder itself and `found` is false. The limit keeps a file outside the given folder from running.
+ */
+function projectRootOf(file: string, limit: string): { root: string; found: boolean } {
+  const top = resolve(limit), inside = top.endsWith(sep) ? top : top + sep;
+  for (let at = dirname(resolve(file)); at === top || at.startsWith(inside); at = dirname(at)) {
+    if (anadizinBul(at)) return { root: at, found: true };
+    if (at === top) break;
+  }
+  return { root: top, found: false };
+}
+
+/** Adımın ağaçtaki durumu; yazılmamışsa tanımsız. / The status of the step in the tree, undefined when it is not written. */
+function statusInPlan(nodes: readonly Dugum[], kod: string): string | undefined {
+  for (const node of nodes) {
+    if (node.ad === "Adım" && node.parametreler.some((p) => p.ad === "kod" && p.deger.metin === kod))
+      return [...node.parametreler, ...node.ozellikler].find((p) => p.ad === "durum")?.deger.metin;
+    const found = statusInPlan(node.cocuklar, kod);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** Kapanışın başarı cümlesi: kaç sınama geçti ya da gerekçe yazıldı. / What closed the step: the tests that passed, or the reason. */
+function closingNote(record: ClosingRecord): string {
+  if (record.kind === "reason") {
+    const n = record.skipped.length;
+    return y(`(sınama koşmadı; gerekçe ⟦koşu⟧ alanına yazıldı${n ? `, atlanan sınama: ${n}` : ""}).`,
+      `(no test ran; the reason was written to ⟦koşu⟧${n ? `, skipped ${n === 1 ? "test" : "tests"}: ${n}` : ""}).`);
+  }
+  const files = record.runs.length, tests = record.runs.reduce((sum, r) => sum + r.passed, 0);
+  return y(`(${files} sınama dosyası koştu, ${tests} sınama geçti; kanıt ⟦koşu⟧ alanına yazıldı).`,
+    `(${files} test file${files === 1 ? "" : "s"} ran, ${tests} test${tests === 1 ? "" : "s"} passed; the evidence was written to ⟦koşu⟧).`);
+}
+
+/** durum-guncelle: İLK yazan araç — DAR SINIR (Adım.durum, kapanışta ayrıca koşu kaydı · yalnız kanon enum ·
+ *  adimDurumYaz: kilit + satirdaDegerDegistir + re-parse guard; şüphede DOKUNMAZ).
+ *  `tamamlandı` önce kapanış kapısından geçer: sınamalar koşar ya da yazılı gerekçe alınır. */
+function durumGuncelleAraci(dizin: string, kod: string, durumHam: string, gerekce?: string): { metin: string; isError: boolean } {
   const durum = canonicalStatus(durumHam);
   const gecerli = guncelSnf().semalar?.["Adım"]?.enum?.durum ?? [];   // normalize kanon — `*` çözülmüş (doğuş-rehberi turu)
   if (!kod) return { metin: y("✖ durum-guncelle: 'kod' argümanı gerekli (Adım KOD'u).", "✖ durum-guncelle: the 'kod' argument is required (⟦a:Adım⟧ ⟦KOD~ID⟧)."), isError: true };
@@ -959,15 +999,41 @@ function durumGuncelleAraci(dizin: string, kod: string, durumHam: string): { met
   current = voice(current.lang, fileLanguage(programlar.get(etiket)!, current.names));
   // TUR-2 DURUM MAKİNESİ: geçiş tablosu KANONDAN geçer — yasak geçiş (bloklu→
   // tamamlandı) adimDurumYaz içinde YAZ-ANINDA reddedilir (üç yazıcı tek mesaj).
-  const s = adimDurumYaz(join(dizin, etiket), kod, durum, guncelSnf().durumGecisleri, current.lang);
+  const file = join(dizin, etiket);
+  const closes = durum === "tamamlandı" && statusInPlan(programlar.get(etiket)!.bildirimler, kod) !== "tamamlandı";
+  let closing: ClosingRecord | undefined;
+  if (closes) {
+    const home = projectRootOf(file, dizin);
+    const verdict = checkClosing({
+      file, step: kod, programs: programlar, root: home.root, ...(home.found ? {} : { rootIsLimit: true }), date: new Date().toISOString().slice(0, 10), reader: current.lang,
+      ...(gerekce === undefined ? {} : { reason: gerekce }),
+    });
+    if (verdict.kind !== "ready") {
+      const next = verdict.kind === "tests-failed"
+        ? y("\n🧭 Sınamayı onar ve aracı yeniden çağır. Sınama bilerek atlanıyorsa nedenini gerekce alanına yaz.",
+          "\n🧭 Repair the test and call the tool again. If the test is skipped on purpose, write why in the gerekce field.")
+        : verdict.kind === "reason-required" || verdict.kind === "tests-not-run"
+          ? y("\n🧭 Gerekçeyle kapatmak için aynı çağrıyı gerekce alanıyla yinele: { kod, durum, gerekce: \"<neden>\" }.",
+            "\n🧭 To close it with a reason, repeat the call with the gerekce field: { kod, durum, gerekce: \"<why>\" }.")
+          : "";
+      return { metin: y("✖ Durum yazılmadı: ", "✖ The ⟦durum⟧ was not written: ") + verdict.message + next, isError: true };
+    }
+    closing = verdict.record;
+  }
+  const s = adimDurumYaz(file, kod, durum, guncelSnf().durumGecisleri, current.lang, closing);
   if (!s.yazildi) {
     return { metin: y(`✖ durum yazılamadı (fail-safe — dosyaya dokunulmadı): ${s.sebep}`,
       `✖ ⟦durum⟧ could not be written (fail-safe — the file was not touched): ${s.sebep}`), isError: true };
   }
+  // Kullanılmayan gerekçe sessizce yutulmaz. / A reason that is not used is never dropped silently.
+  const unused = gerekce === undefined || closes ? "" : durum === "tamamlandı"
+    ? y("\nℹ️ gerekce yazılmadı: ⟦Adım⟧ zaten ⟦durum=tamamlandı⟧ durumundaydı.", "\nℹ️ gerekce was not written: the ⟦Adım⟧ was ⟦durum=tamamlandı⟧ already.")
+    : y("\nℹ️ gerekce yazılmadı: yalnız ⟦durum=tamamlandı⟧ istenirken kullanılır.", "\nℹ️ gerekce was not written: it is used only when ⟦durum=tamamlandı⟧ is requested.");
   return {
     metin: `✍️ ${etiket} → ${kod} ${current.field("durum")}: ${current.value("durum", durum)} ` +
-      y(`(yalnız durum alanı — kilit+guard'lı tek-yazar, SENK-A05).\n🧭 TAM hüküm için değişiklikten sonra: denetle-proje { dizin } koş.`,
-        `(only the ⟦durum⟧ field — single writer with lock and guard, SENK-A05).\n🧭 For the FULL verdict after the change: run denetle-proje { dizin }.`),
+      (closing ? closingNote(closing) : y("(yalnız durum alanı — kilit+guard'lı tek-yazar, SENK-A05).", "(only the ⟦durum⟧ field — single writer with lock and guard, SENK-A05).")) + unused +
+      y(`\n🧭 TAM hüküm için değişiklikten sonra: denetle-proje { dizin } koş.`,
+        `\n🧭 For the FULL verdict after the change: run denetle-proje { dizin }.`),
     isError: false,
   };
 }
@@ -1171,7 +1237,9 @@ function aracCagir(id: number | string | null, params: unknown): Cevap {
     const d = dizinSec(arg0.dizin);
     const kod = typeof arg0.kod === "string" ? arg0.kod : "";
     const durum = typeof arg0.durum === "string" ? arg0.durum : "";
-    const s = durumGuncelleAraci(d.dizin, kod, durum);
+    // Metin olmayan bir gerekçe boş sayılır ve reddedilir. / A reason that is not a text counts as blank and is refused.
+    const gerekce = arg0.gerekce === undefined || arg0.gerekce === null ? undefined : typeof arg0.gerekce === "string" ? arg0.gerekce : "";
+    const s = durumGuncelleAraci(d.dizin, kod, durum, gerekce);
     if (!s.isError) yurutucuTemasi(d.dizin, kod, "durum-guncelle", canonicalStatus(durum));   // HST-MTR-A04
     return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: d.not + s.metin }], isError: s.isError } };
   }

@@ -317,7 +317,7 @@ async function runsCorrectly(git: Git, settings: FilterSettings): Promise<string
  * Programı gerçekten çalıştırabilen dosyalar. Sürüm yöneticilerinin klasöre göre seçim yapan betiği yerine, arkasındaki dosya yazılır.
  * The executables that can really run the program. The scripts of version managers pick a version by folder; the file behind them is recorded instead.
  */
-async function workingRuntimes(candidates: readonly string[]): Promise<string[]> {
+export async function workingRuntimes(candidates: readonly string[]): Promise<string[]> {
   const real = (file: string): string => { try { return realpathSync(file); } catch { return file; } };
   const behind = (file: string): Promise<string | undefined> => new Promise((done) => {
     execFile(file, ["-e", "process.stdout.write(process.versions.node + '\\n' + process.execPath)"], { timeout: 15_000, env: { ...cleanEnvironment(), ELECTRON_RUN_AS_NODE: "1" } }, (error, stdout) => {
@@ -335,7 +335,7 @@ async function workingRuntimes(candidates: readonly string[]): Promise<string[]>
 }
 
 /** PATH üzerindeki `node`; VS Code'un kendi çalıştırıcısı yedektir. / `node` on the PATH; the runtime of VS Code is the reserve. */
-function nodesOnPath(): string[] {
+export function nodesOnPath(): string[] {
   return (process.env["PATH"] ?? "").split(delimiter).filter(isAbsolute).map((folder) => join(folder, process.platform === "win32" ? "node.exe" : "node")).filter((file) => existsSync(file)).slice(0, 2);
 }
 

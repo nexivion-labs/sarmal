@@ -50,10 +50,10 @@ export interface Siniflama {
    *  davranış/kavuşum kenarı eksikse özel uyarı (öksüz-düğme · kavuşumsuz-ekran ·
    *  sözleşmesiz-uç). Şemadan bağımsızdır — yüzey yaprakları da denetlenir. */
   zorunluKenarlar?: Record<string, ZorunluKenar[]>;
-  /** Adım durum-geçiş makinesi (TUR-2 · Founder kilidi): meşru/bilgi/yasak
+  /** Adım durum-geçiş makinesi (TUR-2 · Founder kilidi): meşru/kanıtlı/bilgi/yasak
    *  tabloları — yazıcılar yaz-anında RED, denetim gayrimeşru-geçiş buradan.
    *  Gömülü ikizi cekirdek/durum.ts YEDEK_GECISLER (nöbet testi birebir tutar). */
-  durumGecisleri?: { ["meşru"]: Record<string, string[]>; bilgi: Record<string, string[]>; yasak: Record<string, string[]> };
+  durumGecisleri?: { ["meşru"]: Record<string, string[]>; ["kanıtlı"]?: Record<string, string[]>; bilgi: Record<string, string[]>; yasak: Record<string, string[]> };
   /** RF-T6-A05 tip-doğum kapısı (Founder onayı 2026-07-14): canlı bahçede sıfır
    *  kullanımı MEŞRU olan tipler → gerekçe (dış-proje/OS-vadeli/A04-bekleyen).
    *  kullanımsız-tip bekçisi buradakileri susturur; beyansız sıfır-kullanım = BİLGİ. */

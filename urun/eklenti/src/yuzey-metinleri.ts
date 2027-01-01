@@ -432,6 +432,7 @@ const GRUP_BASLIKLARI: Readonly<Record<string, string>> = {
   "kopuk-zincir": "Zincir kopmuş; düğüm hiçbir öncüle bağlanmıyor",
   "kayıp-kenar": "Beklenen bir bağ hiç kurulmamış",
   "durum-tutarsızlığı": "Durum, öncüllerin durumuyla çelişiyor",
+  "kanıtsız-kapanış": "Tamamlanmış bir Adım kanıt taşımıyor",
   "silo-blok": "Bir Blok kavuşum gövdesine hiç bağlanmıyor",
   "kavuşumsuz-paralellik": "Paralel yürüyen işlerin buluşma noktası yok",
   "kavuşumsuz-dilim": "Bir dilim kavuşuma bağlanmadan duruyor",
@@ -492,6 +493,7 @@ const GRUP_BASLIKLARI_EN: Readonly<Record<string, string>> = {
   "kopuk-zincir": "The chain is broken; a node has no predecessor",
   "kayıp-kenar": "An expected link is missing",
   "durum-tutarsızlığı": "A status conflicts with the status of a predecessor",
+  "kanıtsız-kapanış": "A finished Step has no evidence",
   "silo-blok": "A Block never connects to the place where the work meets",
   "kavuşumsuz-paralellik": "Parallel work has no meeting point",
   "kavuşumsuz-dilim": "A slice is not connected to a meeting point",
@@ -2031,8 +2033,8 @@ export const DUZELTME_METINLERI = {
   },
   get adimiTamamla(): string {
     return yuzeyMetni(
-      "Adımı tamamla — durum: tamamlandı (üretir: meyvesini yazmayı unutma)",
-      "Complete the Step — set the status to done (remember to declare its Fruit with produces:)",
+      "Adımı tamamla — sınamaları koşar, geçerse durum: tamamlandı yazar (üretir: meyvesini yazmayı unutma)",
+      "Complete the Step — run its tests and set the status to done when they pass (remember to declare its Fruit with produces:)",
     );
   },
   get kararOzetiEkle(): string {
@@ -2230,6 +2232,27 @@ export const TAKDIR_METINLERI = {
 // ═══════════════════════════════════════════════════════════════════════════
 // YOL HARİTASI VE KONİ KARTI
 // ═══════════════════════════════════════════════════════════════════════════
+
+/** Adım kapatma kapısının panel metinleri (step-closing-panel.ts). / Panel texts of the gate that closes a Step. */
+export const CLOSING_TEXTS = {
+  running: (step: string): string => yuzeyMetni(`${step}: sınamalar koşuyor`, `${step}: running the tests`),
+  cancelled: (step: string): string => yuzeyMetni(`${step}: sınama koşusu durduruldu, durum yazılmadı`, `${step}: the test run was cancelled; the status was not written`),
+  closedWithTests: (step: string, tests: number): string => yuzeyMetni(
+    `${step} tamamlandı: ${tests} sınama geçti, kanıt dosyaya yazıldı`,
+    `${step} is done: ${tests} test${tests === 1 ? "" : "s"} passed and the evidence was written to the file`),
+  closedWithReason: (step: string): string => yuzeyMetni(`${step} tamamlandı: gerekçe dosyaya yazıldı`, `${step} is done: the reason was written to the file`),
+  notWritten: (why: string): string => yuzeyMetni(`Durum yazılmadı: ${why}`, `The status was not written: ${why}`),
+  changedMeanwhile: (step: string): string => yuzeyMetni(
+    `${step}: dosya bu sırada değişti, bu yüzden durum yazılmadı. Adımı yeniden kapat.`,
+    `${step}: the file changed in the meantime, so the status was not written. Close the Step again.`),
+  get openTest(): string { return yuzeyMetni("Sınamayı aç", "Open the test"); },
+  get closeWithReason(): string { return yuzeyMetni("Gerekçeyle kapat", "Close with a reason"); },
+  reasonTitle: (step: string): string => yuzeyMetni(`${step}: kapanış gerekçesi`, `${step}: reason for closing`),
+  get reasonPrompt(): string {
+    return yuzeyMetni("Adım neden sınama geçmeden tamamlanıyor? Gerekçe koşu kaydına yazılır.", "Why is the Step done without passing tests? The reason is written to its run record.");
+  },
+  get reasonBlank(): string { return yuzeyMetni("Gerekçe boş olamaz; en az bir sözcük yaz.", "The reason cannot be empty; write at least one word."); },
+};
 
 export const YOL_METINLERI = {
   daha: (adet: number): string => yuzeyMetni(`… +${adet} daha`, `… +${adet} more`),

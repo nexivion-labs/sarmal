@@ -17,6 +17,7 @@ import { translateText } from "../../cekirdek/src/translate-text.ts";
 import { noktaliVirgulMaddele } from "../src/katla.ts";
 
 const { duzeltmeSaglayici } = await import("../src/duzeltme.ts");
+const { CLOSE_STEP_COMMAND } = await import("../src/step-closing-panel.ts");
 const { sorunKaynaginiBagla } = await import("../src/sorun-tanilari.ts");
 
 const fixes = (text: string, line: number, reader: Lang, diagnostic?: { code: string; message: string; start: number; end: number }): { doc: SahteBelge; actions: CodeAction[] } => {
@@ -41,10 +42,9 @@ function applied(text: string, action: CodeAction): string {
 }
 const LONG = "a sentence that is long enough to be folded because it does not fit into one line of the editor at all, so it is folded";
 
-test("ampul: yedi düzeltmenin yedisi İngilizce dosyada çıkar ve İngilizce yazar", () => {
+test("ampul: metin yazan her düzeltme İngilizce dosyada çıkar ve İngilizce yazar", () => {
   const cases: Array<[string, string, number, Parameters<typeof fixes>[3], RegExp]> = [
     ["durum başla", `${HEAD}Step( id: STP-TWO, status: pending )`, 1, undefined, /STP-TWO, status: in-progress \)/u],
-    ["durum bitir", `${HEAD}Step( id: STP-TWO, status: in-progress )`, 1, undefined, /STP-TWO, status: done \)/u],
     ["özet", `${HEAD}Decision( id: DEC-A,\n          what: "x" )`, 1, undefined, /DEC-A,\n {10}summary: "TODO: explain/u],
     ["madde", `${HEAD}Step( id: STP-TWO ) {\n  boundary: "one; two"\n}`, 2, undefined, /boundary: \[\n {4}"one",\n {4}"two"\n {2}\]/u],
     ["katla", `${HEAD}Step( id: STP-TWO ) {\n  what: "${LONG}",\n}`, 2, undefined, /what: """\n/u],
@@ -60,6 +60,22 @@ test("ampul: yedi düzeltmenin yedisi İngilizce dosyada çıkar ve İngilizce y
     assert.deepEqual(foreignWords(hit, "en"), [], name);
     assert.equal(translateText(hit, "en").changed, 0, `${name}: dosyaya Türkçe sözcük yazıldı`);
   }
+});
+
+test("ampul: Adımı tamamlamak metni yazmaz, kapanış kapısının komutunu çağırır / completing a Step calls the closing gate and writes nothing", () => {
+  const cases: Array<[Lang, string, string, RegExp]> = [
+    ["en", `${HEAD}Step( id: STP-TWO, status: in-progress )`, "STP-TWO", /^Complete the Step/u],
+    ["tr", "Adım( kod: ADM-BIR, durum: beklemede )\nAdım( kod: ADM-IKI, durum: geliştirmede )", "ADM-IKI", /^Adımı tamamla/u],
+  ];
+  for (const [reader, text, id, title] of cases) {
+    const { doc, actions } = fixes(text, 1, reader), action = actions.find((a) => title.test(a.title));
+    assert.ok(action, actions.map((a) => a.title).join(" · "));
+    assert.equal(action.edit, undefined, "ampul tamamlandı durumunu doğrudan yazamaz / the bulb may not write done itself");
+    assert.equal(action.command?.command, CLOSE_STEP_COMMAND);
+    assert.deepEqual(action.command?.arguments, [doc.uri, id]);
+  }
+  // Kod okunamıyorsa kapıya gidecek bir Adım yoktur. / Without an id there is no Step for the gate.
+  assert.equal(fixes("Step( status: in-progress )", 0, "en").actions.some((a) => a.command), false);
 });
 
 test("ampul: Türkçe dosyada Türkçe yazar ve tip adını düzeltirken parantezi silmez", () => {
