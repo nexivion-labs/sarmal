@@ -51,7 +51,7 @@ import { dogusEksikTanilari, anadizinBul, adAlaniKapisi, yolTuru } from "./denet
 import { siniflamaYukle, siniflamaOrtuMerge, siniflamaOrtuYukle, overlayFindings, type Siniflama } from "./siniflama.ts";
 import { ogretKarti, dogusAnlatisi } from "./ogret.ts";   // davranış-katmanı turu: öğretim kapısı — CLI ile aynı kaynak (YUZ-1.2)
 import { beceriKartiBul } from "./beceri-karti.ts";   // BKM-DNT-A16: konu kartı araması tek gövdeden okunur
-import { programHaritasi, baglamAdi, baglamMontajla, conceptFamily, promptUret, tokenSay, kavramVerisiYukle, referansDosyalariniDogrula } from "./sef.ts";
+import { programHaritasi, baglamAdi, baglamMontajla, conceptFamily, promptUret, tokenSay, kavramVerisiYukle, referansDosyalariniDogrula, kardesKaynagiKur } from "./sef.ts";
 import { karneRaporu } from "./karne.ts";   // EMJ-A05: karne raporu yüzü
 import { canonicalConceptPath, conceptPath, conceptsNamed } from "./concept-names.ts";
 import { cevir, wordKind } from "./cevir.ts";
@@ -518,7 +518,7 @@ function sefAraci(dizin: string, adimKod: string): { metin: string; isError: boo
       "✖ sef needs ⟦a:Adım⟧ ⟦KOD~ID⟧ — usage: sef(dizin: \"<root>\", adim: \"⟦ADM-X~STP-X⟧\"). To see open ⟦Adım|s⟧ use denetle-proje or gezin(<ID>)."), isError: true };
   }
   const programlar = prepared?.folder === dizin ? prepared.programs : programHaritasi(dizin);
-  const paket = baglamMontajla(programlar, adimKod, undefined, undefined, kavramVerisiYukle());
+  const paket = baglamMontajla(programlar, adimKod, undefined, undefined, kavramVerisiYukle(), kardesKaynagiKur(programlar, dizin));
   if (!paket) {
     return { metin: y(`✖ '${adimKod}' kodlu Adım bulunamadı (${programlar.size} .sar tarandı — dizin: ${dizin}). Kodu doğrula: gezin(${adimKod}) düğümü iki yönde gösterir; yanlış dizin verdiysen kökü düzelt.`,
       `✖ No ⟦Adım⟧ with ⟦KOD~ID⟧ '${adimKod}' was found (${programlar.size} .sar files scanned — dizin: ${dizin}). Check the ⟦KOD~ID⟧: gezin(${adimKod}) shows the node in both directions; if you passed the wrong dizin, correct the root.`), isError: true };

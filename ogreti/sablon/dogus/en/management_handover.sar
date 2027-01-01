@@ -9,17 +9,18 @@
 
 StatusRecord( id: STA-{{ID}}, date: "{{DATE}}", session: 1,
               progress: COMPANY-BUILDING-CREATED,
-              next: WRITE-THE-LAW-STP-FOUNDATION-01 ) {
+              next: WRITE-THE-LAW ) {
   summary: """
            🌱 SESSION 1 ({{DATE}}) — the company building was created with
            Sarmal. Ready: the building plan, this management floor, the four
            law shelves (constitution, regulations, decisions, interface
-           language), this handover, the learning shelf, the first plan and
-           the gates of the root. The law shelves are empty; the stack of the
-           floor is declared as the Sarmal language. Next: STP-FOUNDATION-01 in
-           work/plan/phase/1_foundation.sar. Write the first decisions and the
-           constitution, and replace the instruction texts of the building plan
-           and of the root file of this floor with real sentences. Update this
+           language), this handover, the learning shelf and the gates of the
+           root. The law shelves are empty; the stack of the floor is declared
+           as the Sarmal language. The management floor carries no plan; a plan
+           lives in the folder of its own project. Next: write the first
+           decisions and the constitution, and replace the instruction texts of
+           the building plan and of the root file of this floor with real
+           sentences. Update this
            summary at the end of every session: what is finished, what is open,
            what comes first.
            """

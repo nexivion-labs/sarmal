@@ -27,7 +27,7 @@
 import { runTexts } from "./run-texts.ts";
 import { etkinCiktiDili } from "./cevir.ts";
 import type { BaglamPaket, DurakÖzet, KancaÖzet, KancaEvre } from "./sef.ts";
-import { promptUret, baglamMontajla, atananEtmenler, sozlesmeBul, programHaritasi, referansDosyalariniDogrula } from "./sef.ts";
+import { promptUret, baglamMontajla, atananEtmenler, sozlesmeBul, programHaritasi, referansDosyalariniDogrula, kardesKaynagiKur } from "./sef.ts";
 import type { Program } from "./sozdizim.ts";
 import type { AlanSema, Ihlal } from "./sozlesme.ts";
 import { sozlesmeSema, sozlesmeDenetle, kabulGate } from "./sozlesme.ts";
@@ -984,7 +984,8 @@ export function donguPaketiKur(
   öncekiDurak?: DurakÖzet,
   seçilenEtmen?: string,
 ): BaglamPaket | undefined {
-  const paket = baglamMontajla(programlar, adımKod, öncekiDurak, seçilenEtmen);
+  // IKD-BIN-A12: ad alanlı atfın hükmü orkestrasyon koşusunun görev metnine de girer.
+  const paket = baglamMontajla(programlar, adımKod, öncekiDurak, seçilenEtmen, undefined, kardesKaynagiKur(programlar, dizin));
   return paket ? referansDosyalariniDogrula(paket, dizin) : undefined;
 }
 

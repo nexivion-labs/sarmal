@@ -2,6 +2,14 @@
 
 Bu eklentinin kayda değer değişiklikleri burada tutulur. Pakette ve mağazada görünen İngilizce günlük `CHANGELOG.md` dosyasıdır.
 
+## 0.9.218 — 2027-01-01 (Klasör içindekini gösterir)
+
+- **Grup dosya dosya açılır.** Yönetim katında Kararlar gibi bir grup birden çok dosyaya yayılmışsa artık her dosya için bir satır görünür ve satır taşıdığı düğüm sayısını söyler; kararlar kendi dosyasının altında durur. Dosya satırına tıklanınca dosya, karar satırına tıklanınca kararın tanımı açılır. Tek dosyada duran grup ile her dosyası tek düğüm taşıyan grup eskisi gibi görünür.
+- **Graf rafın içindekini bilir.** Bir rafın ya da kitaplığın klasöründeki dosyalarda yazılı düğümler grafta o klasöre bağlanır; bunun için elle liste yazmak gerekmez. `graf` aracına bir raf sorulduğunda içeriği dosya dosya, her düğümün kodu, tipi ve adıyla gelir; özet de klasörleri dosya ve düğüm sayılarıyla sayar. Elle yazılmış `içerir:` listesi de okunur.
+- **Yönetim katı plan taşımaz.** Yönetim katında artık hiçbir Faz, Blok ya da Adım çizilmez: Yürütme başlığı yalnız durum kayıtlarını, kartları, görev emirlerini ve biçimleri gösterir ve bina kökü yönetim projesinin Adımlarını saymaz. Yeni doğan şirket binasının yönetim katında plan yoktur. Bir yönetim projesinde hâlâ Faz duruyorsa denetim binanın kök dosyasında uyarır ve planın hangi dosyada yaşadığını söyler; planı işin yapıldığı projeye taşıyın ya da klasörünü arşiv mührüyle mühürleyin.
+- **Görev metni başka projedeki hükmü getirir.** Bir Adım başka projedeki bir karara ya da sözleşmeye atıf verdiğinde (`PRJ-X::KOD`) `sef` aracı atfı artık hem bina kökünden hem proje kökünden çözer ve kararın metni görev metnine girer. Önceden görev metni atfın çözülmediğini söylüyordu.
+- **İki dilde yazılmış ad tek dilde görünür.** Bir metin her dili kendi bayrağıyla başlatıyorsa paneldeki ad yalnız ilk dilden alınır; önceden iki dil tek bir ada yapışıyordu.
+
 ## 0.9.217 — 2026-12-31 (Mağaza sayfası ürünü gösterir)
 
 - **Mağaza sayfasında yeni görüntüler.** Sayfa artık Sarmal panelini bir planın yanında, Sinyaller sekmesini, Yol Haritasındaki şirket binasını, `sarmal check` komutunun tam çıktısını ve bir projeyi sizin dilinizde göstermeyi öneren soruyu gösterir. Her görüntü İngilizce arayüzlü gerçek bir penceredir; depodaki Türkçe beniokular Türkçe pencerenin görüntülerini taşır.

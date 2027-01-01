@@ -963,7 +963,7 @@ export const BINA_SIMGE_AILESI: Readonly<Record<string, BinaSimgesi>> = {
     cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2v11M5 13.6h6M2.8 4.4h10.4M2.8 4.4 1.3 8.6M2.8 4.4l1.5 4.2M13.2 4.4l-1.5 4.2M13.2 4.4l1.5 4.2"/><path d="M1.1 8.6h3.4a1.7 1.7 0 0 1-3.4 0zM11.5 8.6h3.4a1.7 1.7 0 0 1-3.4 0z"/></g>`,
   },
   "checklist": {
-    anlam: { tr: "Yürütme: yönetim katının planı, durum kayıtları ve görev emirleri", en: "Executive: the plan, the status records and the task orders of the management floor" },
+    anlam: { tr: "Yürütme: takımın ve ajanların görevleriyle ilgili kayıtlar; durum kayıtları, kartlar ve görev emirleri", en: "Executive: the records of the duties of the team and of the agents; status records, cards and task orders" },
     cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 4.2 L3.4 5.4 L5.4 3.2 M2.2 8.2 L3.4 9.4 L5.4 7.2 M2.2 12.2 L3.4 13.4 L5.4 11.2 M7.6 4.4 L13.8 4.4 M7.6 8.4 L13.8 8.4 M7.6 12.4 L13.8 12.4"/></g>`,
   },
   "shield": {
@@ -1009,5 +1009,9 @@ export const BINA_SIMGE_AILESI: Readonly<Record<string, BinaSimgesi>> = {
   "folder": {
     anlam: { tr: "Klasör: bina dışındaki projesiz kitaplık ve biçimler", en: "Folder: a library without projects outside the building, and templates" },
     cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 3.4 L6.2 3.4 L7.6 5 L14.2 5 L14.2 13 L1.8 13 Z"/></g>`,
+  },
+  "file": {
+    anlam: { tr: "Dosya: bir grubun birden çok dosyaya yayılan üyelerinden bir dosyanın taşıdıkları", en: "File: what one file holds, when the members of a group are spread over several files" },
+    cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.8 L9.4 1.8 L12.4 4.8 L12.4 14.2 L4 14.2 Z M9.4 1.8 L9.4 4.8 L12.4 4.8"/><path d="M6.2 8 L10.2 8 M6.2 10.8 L10.2 10.8"/></g>`,
   },
 };

@@ -1,6 +1,6 @@
 // is/nitelik/goc/kanon_tutarlilik.sar — göç belge turu A03 kapanışı
 // Bu dosya türetilmiş ölçüm yüzüdür; kanon değildir ve hüküm değiştiremez.
-// KAYNAK-MUHRU kanon-demeti-sha256:63e411908977a467c6be5f665829b35ebb85a45650518bea1d24dcaeb67409ba
+// KAYNAK-MUHRU kanon-demeti-sha256:c70c18e4cce61cbd30d465291990ceccf3acdec330f365cedb56db852e11c1e6
 
 -->|
 # Kanon tutarlılık yüzü
@@ -12,15 +12,15 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | Kaynak | SHA-256 |
 |---|---|
 | `yasa/kanon/dil.sar` | `d304dafb4b8ff607e02123c5a686c95abcc387d28e54a5a86bd0be4d24f3e72b` |
-| `yasa/kanon/mim.sar` | `8bfe1cc326094dcd40e65032a9c61df715bca9e3e795a55bc948f5e923b46681` |
+| `yasa/kanon/mim.sar` | `6569a0f72ef9f5e91fff4d4779bf0042fac4d0f6c8a81e9d3d4640b03e98d415` |
 | `yasa/kanon/ogr.sar` | `ed91c13959ae35594b225b5fe066389fc20b10cbb43f888bb563c02e72cd0d67` |
 | `yasa/kanon/ork.sar` | `1040891c95d9001644cd39fe577821b59557ebd11f652df72da1da14ca8881d3` |
 | `yasa/kanon/str.sar` | `2146dd7647c0d06738de30e4e73ce0c38b0019ad9ca5aeb9b4e75e767635784e` |
 | `yasa/kanon/tip.sar` | `e589897553a8f6289da7128016c877440605da89730c693b7eaa577717eadc0d` |
 | `yasa/kanon/yas.sar` | `bd8f1b5466b4ce2a689c0caa232b461e28c2a42f810b0650f7bb472f5c4cfe55` |
 | `yasa/kanon/yuz.sar` | `4cf6145848fe3407ef828ced35e3bf3fcfbe0a218d07941e1f30a1a885d8e96f` |
-| kanon demeti | `63e411908977a467c6be5f665829b35ebb85a45650518bea1d24dcaeb67409ba` |
-| `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
+| kanon demeti | `c70c18e4cce61cbd30d465291990ceccf3acdec330f365cedb56db852e11c1e6` |
+| `urun/cekirdek/src/tani-sicili.ts` | `33fa0df52496e5443da9798215612ff06c57fc401ea0a00f7ae1c4e041c079a2` |
 | `oz/siniflama/kayit.json` | `d391656038eeda2c8e478e7d814052823f83969ca8e27845aa6ea130f785a524` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 
@@ -37,7 +37,7 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | Çözülemeyen dayanak | 0 | 0 | GEÇTİ |
 | Yeni tanı→madde eşleşme eksiği | 0 | 0 | GEÇTİ |
 | Canlı-emekli kesişimi | 0 | 0 | GEÇTİ |
-| Yeni tanı kümesi | 98 (50 hata + 27 uyarı + 21 bilgi) | 98 (50 hata + 27 uyarı + 21 bilgi) | GEÇTİ |
+| Yeni tanı kümesi | 99 (50 hata + 28 uyarı + 21 bilgi) | 99 (50 hata + 28 uyarı + 21 bilgi) | GEÇTİ |
 | Önceki sabit tanı kümesi | 101 | 101 | GEÇTİ |
 | Sınıflamadan türeyen tanı kümesi | 9 | 9 | GEÇTİ |
 | Uygulanmış emekli tanı kümesi | 16 | 16 | GEÇTİ |
@@ -223,7 +223,7 @@ Belge metninden ayrışan taşıyıcı alan yoktur.
 
 ## Tanı ↔ madde haritası — yeni küme
 
-Plan konisindeki 69 yeni tanı tabanı canlı sicilde korunur; YUZ-3.3 maddesinin `tanı-yüzeyi-karışması` kaydı buna eklenen yetmişinci kimliktir. Güncel küme 98 tanıdır ve düzey dağılımı 50 hata + 27 uyarı + 21 bilgidir.
+Plan konisindeki 69 yeni tanı tabanı canlı sicilde korunur; YUZ-3.3 maddesinin `tanı-yüzeyi-karışması` kaydı buna eklenen yetmişinci kimliktir. Güncel küme 99 tanıdır ve düzey dağılımı 50 hata + 28 uyarı + 21 bilgidir.
 
 | Tanı | Kanon maddesi | Canlı düzey | Kapsam | Üretici |
 |---|---|---|---|---|
@@ -283,6 +283,7 @@ Plan konisindeki 69 yeni tanı tabanı canlı sicilde korunur; YUZ-3.3 maddesini
 | `profil-çift` | `TIP-1.17` | hata | proje | `denetci.ts` |
 | `geçersiz-kat` | `MIM-3.2` | uyarı | proje | `denetci.ts` |
 | `geçersiz-logo` | `MIM-3.2` | uyarı | proje | `denetci.ts` |
+| `yönetim-katında-plan` | `MIM-3.2` | uyarı | proje | `denetci.ts` |
 | `şema-tanımı-eksik` | `TIP-2` | hata | proje | `denetci.ts` |
 | `şema-dışı-alan` | `TIP-2.2` | bilgi | tek-dosya | `dogrulayici.ts` |
 | `örtü-ihlali` | `TIP-2.5` | uyarı | proje | `denetci.ts` |
@@ -436,7 +437,7 @@ Yeni kümeden önceki 101 sabit kimlik canlı sicilde korunur. Kanonun yapısal 
 
 ## Sınıflamadan türeyen canlı kimlikler
 
-Sabit 199 kimliğe ek olarak 9 kimlik canlı `zorunluKenarlar` verisinden türetilir. Bunlar sabit yönlendirme sayısına veya yeni-küme düzey dağılımına eklenmez.
+Sabit 200 kimliğe ek olarak 9 kimlik canlı `zorunluKenarlar` verisinden türetilir. Bunlar sabit yönlendirme sayısına veya yeni-küme düzey dağılımına eklenmez.
 
 | Kimlik | Kaynak | Durum |
 |---|---|---|
@@ -463,8 +464,8 @@ Emekli kararı bulunduğu hâlde uyumluluk için sabit veya sınıflama-türevli
 | Bulgu | Ölçüm | Hüküm |
 |---|---:|---|
 | Kanon sayımı kaydından ayrışma | 165 / 165 | YOK |
-| Tanı kümesi sayımı kaydından ayrışma | 208 / 208 | YOK |
-| Planın 69 yeni tanı damgası ile canlı sicil | 69 taban + 29 sonradan doğan kimlik = 98 | ÇÖZÜLDÜ · güncel sayı 98 |
+| Tanı kümesi sayımı kaydından ayrışma | 209 / 209 | YOK |
+| Planın 69 yeni tanı damgası ile canlı sicil | 69 taban + 30 sonradan doğan kimlik = 99 | ÇÖZÜLDÜ · güncel sayı 99 |
 | Yeni tanının resmi maddesi eksik | 0 | YOK |
 | Kanonik örnek eksiği | 0 | YOK |
 | Dört parçalı madde eksiği | 0 | YOK |
@@ -481,7 +482,7 @@ Veri( kod: VR-GOC-KANON-TUTARLILIK-MUHRU,
       ne: "Resmi yasa/kanon sekizlisinin 165/165 maddesi, 38 Karar ve 127 Kural rolüyle ölçüldü; sekiz kaynak SHA-256 değeri ve demet mührü bu türevde kayıtlıdır." )
 
 Veri( kod: VR-GOC-TANI-MADDE-HARITASI,
-      ne: "Planın 69 yeni tanı tabanı YUZ-3.3 tanısıyla, iki gözlemle, ORK-8 mevsim vadesi ile mühür dürüstlüğüyle, MIM-1.7 AltKatman tekilliğiyle, MIM-3.4 dosya mühürlerinin üç tanısıyla, MIM-1.2 projesiz Faz gözlemiyle, MIM-3.2 Kitaplık kademesiyle, Faz sırası ile Blok yapısının altı tanısıyla, Faz dosyası düzeninin dört gözlemiyle, DIL-2.2 girinti gözlemiyle ve DIL-1.8 düğüm kodu standardının iki uyarısıyla 98 canlı yeni kimliğe ulaşır; önceki 101 sabit kimlik, 9 sınıflama-türevli kimlik, 16 uygulanmış emekli kimlik ve 37 açık emeklilik borcu ayrı kümeler olarak ölçülür." )
+      ne: "Planın 69 yeni tanı tabanı YUZ-3.3 tanısıyla, iki gözlemle, ORK-8 mevsim vadesi ile mühür dürüstlüğüyle, MIM-1.7 AltKatman tekilliğiyle, MIM-3.4 dosya mühürlerinin üç tanısıyla, MIM-1.2 projesiz Faz gözlemiyle, MIM-3.2 Kitaplık kademesiyle, Faz sırası ile Blok yapısının altı tanısıyla, Faz dosyası düzeninin dört gözlemiyle, DIL-2.2 girinti gözlemiyle ve DIL-1.8 düğüm kodu standardının iki uyarısıyla 99 canlı yeni kimliğe ulaşır; önceki 101 sabit kimlik, 9 sınıflama-türevli kimlik, 16 uygulanmış emekli kimlik ve 37 açık emeklilik borcu ayrı kümeler olarak ölçülür." )
 
 Veri( kod: VR-GOC-KANON-TUTARLILIK-SONUCU,
       ne: "Kanonik örnek eksiği 0, dört-parça eksiği 0, taşıyıcı ayrışması 0, çözülemeyen dayanak 0, yeni tanı madde eksiği 0 ve canlı-emekli kesişimi 0; açık tek sınıfsal çelişki 37 uygulanmamış emeklilik kararıdır." )

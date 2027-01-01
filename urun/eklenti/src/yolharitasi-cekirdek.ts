@@ -670,21 +670,6 @@ export const OZ_KLASORU = "oz";
  * Bir düğüm listesinin proje sayısı: her varlık ve her müşteri grubu bir sayılır, öteki gruplar
  * içlerindeki projelerle sayılır. Müşterinin içindeki projeler müşteriyi çoğaltmaz.
  */
-/**
- * Yönetim katının varlıkları (IKD-BIN-E08). Yönetim projesi proje sayılmaz, çünkü o iş binanın kendi işidir;
- * bu yüzden Adımları bina kökünün sayacına yazılır ve kök satırı işi varken "iş yok" demez.
- * The entities of the management floor. A management project is not counted as a project, because that work is
- * the building's own; so its Steps are counted on the root row of the building.
- */
-export function yonetimVarliklari<T>(dugumler: readonly BinaDugumu<T>[]): T[] {
-  const cikti: T[] = [];
-  for (const d of dugumler) {
-    if (d.tur === "varlik") { if (d.rol === "yonetim") cikti.push(d.varlik); }
-    else if ("cocuklar" in d) cikti.push(...yonetimVarliklari(d.cocuklar));
-  }
-  return cikti;
-}
-
 export function binaBirimi<T>(dugumler: readonly BinaDugumu<T>[]): number {
   let n = 0;
   for (const d of dugumler) {

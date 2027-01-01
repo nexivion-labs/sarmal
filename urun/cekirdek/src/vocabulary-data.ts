@@ -524,6 +524,7 @@ const diagnosticIds: Table = {
   "profil-çift": "duplicate-profile",
   "geçersiz-kat": "invalid-floor",
   "geçersiz-logo": "invalid-logo",
+  "yönetim-katında-plan": "plan-on-management-floor",
   "şema-tanımı-eksik": "missing-schema",
   "şema-dışı-alan": "field-not-in-schema",
   "örtü-ihlali": "overlay-violation",

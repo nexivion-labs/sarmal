@@ -165,7 +165,6 @@ interface CompanyLayout {
   /** Yönetim katının adı; klasörü de bu addan türer. / The name of the management floor; its folder comes from this name. */
   readonly management: string;
   readonly managementRoot: string;
-  readonly managementPlan: string;
   /** Projenin durum kaydı şablonu ve yönetim katında onun yerine geçen şablon. / The handover template of a project and the one that replaces it on the management floor. */
   readonly handover: string;
   readonly managementHandover: string;
@@ -217,7 +216,7 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
   traceHeading: TRACE_HEADING_EN, gateHeading: GATE_HEADING_EN, exceptionHeading: EXCEPTION_HEADING_EN,
   company: {
     roofTemplate: "en/company_main.sar", management: "management",
-    managementRoot: "en/management_main.sar", managementPlan: "en/management_1_foundation.sar",
+    managementRoot: "en/management_main.sar",
     handover: "en/handover.sar", managementHandover: "en/management_handover.sar",
     law: [
       ["en/constitution.sar", "law/constitution/constitution.sar"],
@@ -261,7 +260,7 @@ const birthLayout = (lang: Lang): BirthLayout => (lang === "en" ? {
   traceHeading: IZ_KLASORU_BASLIGI, gateHeading: KAPI_KLASORU_BASLIGI, exceptionHeading: YOKSAYMA_ISTISNA_BASLIGI,
   company: {
     roofTemplate: "sirket_anadizin.sar", management: "kurum",
-    managementRoot: "yonetim_anadizin.sar", managementPlan: "yonetim_1_dogus.sar",
+    managementRoot: "yonetim_anadizin.sar",
     handover: "durum_devir.sar", managementHandover: "yonetim_durum_devir.sar",
     law: [
       ["anayasa.sar", "yasa/anayasa/anayasa.sar"],
@@ -661,9 +660,11 @@ function yonetimPaketi(tarih: string, lang: Lang): DogusDosya[] {
   const yonerge = dilBaglami(tarih, lang);
   return [
     { yol: `${dogusDosyaAdi(c.management, lang)}${layout.rootEnding}`, icerik: sablonDoldur(c.managementRoot, d) },
-    // Planın ve durum kaydının yönetim katına özgü şablonları vardır; ikisi de yasanın yazımını anlatır.
-    // The plan and the handover have templates of their own on the management floor; both speak of writing the law.
-    ...layout.project.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(yol === layout.plan ? c.managementPlan : sablon === c.handover ? c.managementHandover : sablon, d) })),
+    // Yönetim katı plan taşımaz (Founder kuralı 2027-01-01 · IKD-BIN-A13): hiçbir Faz ve hiçbir Blok burada doğmaz; plan
+    // kendi projesinin klasöründe yaşar. Durum kaydının yönetim katına özgü şablonu vardır ve yasanın yazımını anlatır.
+    // The management floor carries no plan: no phase and no block is born here. The handover has a template of its own.
+    ...layout.project.filter(([, yol]) => yol !== layout.plan)
+      .map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(sablon === c.handover ? c.managementHandover : sablon, d) })),
     // Her yasa rafı bir dosyayla doğar: boş klasör depoya girmez ve depoyu indiren kişide kaybolur.
     // Every law shelf is born with a file: an empty folder does not enter a repository and is lost for whoever downloads it.
     ...c.law.map(([sablon, yol]) => ({ yol, icerik: sablonDoldur(sablon, d) })),

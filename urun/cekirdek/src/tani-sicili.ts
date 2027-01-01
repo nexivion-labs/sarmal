@@ -189,6 +189,9 @@ export const YENI_TANI_KANONU: readonly YeniTaniKaydi[] = [
   // Kapsam projedir, çünkü logonun diskteki varlığı ve içeriği tek dosyadan ölçülemez.
   { kod: "geçersiz-kat", madde: "MIM-3.2", kanonDüzey: "uyarı", kapsam: "proje", uretici: "denetci.ts", kademe: "uyarı" },
   { kod: "geçersiz-logo", madde: "MIM-3.2", kanonDüzey: "uyarı", kapsam: "proje", uretici: "denetci.ts", kademe: "uyarı" },
+  // IKD-BIN-A13 (2027-01-01 · Founder kuralı): yönetim katı plan taşımaz. Yönetim katındaki bir projede Faz ya da
+  // Blok bulunduğunda doğar. Kapsam projedir, çünkü kat binanın kök dosyasında, plan başka bir dosyada ilan edilir.
+  { kod: "yönetim-katında-plan", madde: "MIM-3.2", kanonDüzey: "uyarı", kapsam: "proje", uretici: "denetci.ts", kademe: "uyarı" },
   { kod: "şema-tanımı-eksik", madde: "TIP-2", kanonDüzey: "hata", kapsam: "proje", uretici: "denetci.ts", kademe: "hata" },
   { kod: "şema-dışı-alan", madde: "TIP-2.2", kanonDüzey: "uyarı", kapsam: "tek-dosya", uretici: "dogrulayici.ts", kademe: "bilgi" },
   { kod: "örtü-ihlali", madde: "TIP-2.5", kanonDüzey: "uyarı", kapsam: "proje", uretici: "denetci.ts", kademe: "uyarı" },

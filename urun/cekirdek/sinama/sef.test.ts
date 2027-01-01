@@ -1077,3 +1077,61 @@ Katman( kod: KAT-K, kullanır: TEK-K ){
     rmSync(dizin, { recursive: true, force: true });
   }
 });
+
+// ── IKD-BIN-A12 · ORK-4: ad alanlı atıf başka projedeki hedefin hükmünü getirir ──────────────────
+//   🇹🇷 Ölçülmüş kusur (2027-01-01): denetim ve gezin `PRJ-X::KOD` atfını çözerken görev metni çözülmedi
+//      diyor ve kararın hükmü ajanın önüne gelmiyordu. Kararları yönetim projesinde, planı başka bir
+//      projede tutan bir binada bu her Adımı etkiler. Nöbet iki kökü de ölçer: bina kökünde hedef yüklü
+//      evrendedir, proje kökünde kardeş kökten okunur.
+//   🇬🇧 A namespaced reference brings the ruling of a target in another project, from both roots.
+import { dirname } from "node:path";
+import { kardesKaynagiKur } from "../src/sef.ts";
+import { kardesOnbelleginiTemizle } from "../src/kimlik.ts";
+
+function twoProjectBuilding(): string {
+  const root = mkdtempSync(join(tmpdir(), "sarmal-sef-namespace-"));
+  const write = (file: string, text: string): void => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), text); };
+  write("bina_anadizin.sar", `ÇalışmaAlanı( kod: CAL-BINA, ad: "Sınav Binası", ne: "İki projeli bina." ) {
+  Kitaplık( kod: KTP-YONETIM, yol: "yonetim/", ne: "Yönetim." )
+  Kitaplık( kod: KTP-ZEMIN, yol: "zemin/", ne: "Zemin." )
+}\n`);
+  write("yonetim/yonetim_anadizin.sar", `Proje( kod: PRJ-YON, ad: "Yönetim", rejim: esnek ) { Teknoloji( kod: TEK-YON, ad: "t" ) }\n`);
+  write("yonetim/kararlar.sar", `Karar( kod: KRR-SIRA, durum: kilitli, karar: "Kapı bütün aşamalardan önce kurulur.", gerekçe: "Kimlik olmadan öteki aşamalar sınanamaz.", ne: "Yapım sırası" )\n`);
+  write("zemin/zemin_anadizin.sar", `Proje( kod: PRJ-ZEMIN, ad: "Zemin", rejim: esnek ) { Teknoloji( kod: TEK-ZEMIN, ad: "t" ) }\n`);
+  write("zemin/plan.sar", `Katman( kod: KAT-KAPI, ad: "Kapı" ) {
+  Adım( kod: ADM-KAPI-01, durum: beklemede, görev: "Kapıyı kur", kabul: [ "Kapı açılır" ],
+    referans: [ PRJ-YON::KRR-SIRA, PRJ-YON::KRR-YOK, PRJ-HIC::KRR-SIRA ], bağımlı: [], ne: "Kapının kurulması" )
+}\n`);
+  // Zemin projesinde aynı yerel kodla ayrı bir karar: ad alanı onu değil yönetimdekini göstermelidir.
+  write("zemin/kararlar.sar", `Karar( kod: KRR-SIRA, durum: kilitli, karar: "Zeminin kendi kararı.", gerekçe: "g", ne: "Yerel karar" )\n`);
+  return root;
+}
+
+for (const [ad, kok] of [["bina kökünden", ""], ["proje kökünden", "zemin"]] as const) {
+  test(`IKD-BIN-A12 · ad alanlı atıf ${ad} çözülür ve kararın hükmü görev metnine girer`, () => {
+    const root = twoProjectBuilding();
+    try {
+      kardesOnbelleginiTemizle();
+      const dizin = join(root, kok);
+      const programs = programHaritasi(dizin);
+      const paket = baglamMontajla(programs, "ADM-KAPI-01", undefined, undefined, undefined, kardesKaynagiKur(programs, dizin))!;
+      const ref = (kod: string) => paket.referanslar.find((r) => r.kod === kod)!;
+      assert.equal(ref("PRJ-YON::KRR-SIRA").çözüldü, true);
+      assert.equal(ref("PRJ-YON::KRR-SIRA").hüküm, "Kapı bütün aşamalardan önce kurulur.", "yönetimdeki karar gelir, zemindeki eş kodlu karar değil");
+      assert.equal(ref("PRJ-YON::KRR-YOK").çözüldü, false, "projede olmayan kod çözülmez");
+      assert.equal(ref("PRJ-HIC::KRR-SIRA").çözüldü, false, "olmayan proje çözülmez; küresel eşleşme bağ sayılmaz");
+      const prompt = promptUret(paket);
+      assert.match(prompt, /Kapı bütün aşamalardan önce kurulur\./);
+      assert.match(prompt, /Kimlik olmadan öteki aşamalar sınanamaz\./);
+      assert.match(prompt, /PRJ-YON::KRR-YOK → ✗ çözülmedi/);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+}
+
+test("IKD-BIN-A12 · kardeş kaynağı verilmezse proje kökünde ad alanlı atıf çözülmedi kalır", () => {
+  const root = twoProjectBuilding();
+  try {
+    const paket = baglamMontajla(programHaritasi(join(root, "zemin")), "ADM-KAPI-01")!;
+    assert.equal(paket.referanslar.find((r) => r.kod === "PRJ-YON::KRR-SIRA")!.çözüldü, false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

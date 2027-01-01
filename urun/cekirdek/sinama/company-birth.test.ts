@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ayristir } from "../src/ayristirici.ts";
 import { belirtecle } from "../src/belirtec.ts";
@@ -69,12 +69,18 @@ for (const [lang, ending, management, law, plan] of [
     assert.ok(read.ozDizinleri?.includes(core.dizin), "the building reading does not know the core library");
   });
 
-  test(`the management floor born in ${lang} has four law shelves with a file each and no temporary escape`, () => {
+  // IKD-BIN-A13 (Founder kuralı 2027-01-01): yönetim katı plan taşımaz. Doğan yönetim projesinde plan rafı, Faz dosyası
+  // ve Adım yoktur; plan kendi projesinin klasöründe yaşar. / The management floor is born without a plan.
+  test(`the management floor born in ${lang} has four law shelves with a file each and carries no plan`, () => {
     const root = newFolder();
     dogusYaz(root, "Acme", DATE, "sirket", undefined, lang, { ofisler: OFFICES });
     for (const path of law) assert.ok(existsSync(join(root, management, path)), `${path} is missing`);
-    const foundation = readFileSync(join(root, management, plan), "utf8");
-    assert.ok(!/teknolojiBağımsız|stackAgnostic/u.test(foundation), "the foundation layer still has the escape for a missing technology");
+    assert.ok(!existsSync(join(root, management, plan)), `${plan} was born on the management floor`);
+    assert.ok(!existsSync(join(root, management, dirname(dirname(plan)))), "the plan shelf was born on the management floor");
+    const files = dogusManifesti("Acme", DATE, "sirket", undefined, lang, { ofisler: OFFICES }).filter((f) => f.yol.startsWith(`${management}/`) && f.yol.endsWith(".sar"));
+    for (const f of files) assert.ok(!/^\s*(?:Faz|Blok|Adım|Phase|Block|Step)\(/mu.test(f.icerik), `${f.yol} declares a plan node`);
+    const rootFile = files.find((f) => f.yol.endsWith(ending))!.icerik;
+    assert.ok(!/RAF-PLAN|SHF-PLAN/u.test(rootFile), "the root file of the management floor declares a plan shelf");
   });
 }
 
@@ -222,7 +228,7 @@ test("the command line refuses a reserved office name with one clear line and sa
 });
 
 const COMPANY_TWINS: Readonly<Record<string, string>> = {
-  company_main: "sirket_anadizin", management_main: "yonetim_anadizin", management_1_foundation: "yonetim_1_dogus", management_handover: "yonetim_durum_devir",
+  company_main: "sirket_anadizin", management_main: "yonetim_anadizin", management_handover: "yonetim_durum_devir",
   constitution: "anayasa", regulations: "yonetmelik", decisions: "kararlar", interface: "arayuz",
 };
 

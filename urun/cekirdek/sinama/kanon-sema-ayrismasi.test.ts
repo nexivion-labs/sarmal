@@ -97,8 +97,9 @@ test("① giriş ilanına yazılan Faz bildirilir — şema ile bekçi aynı hü
 
 test("② kanon ile sicil Kitaplık kademesi için aynı kimliği ve aynı kademeyi söyler", () => {
   // PNL-A31: MIM-3.2 kat ve logo alanlarının iki uyarısını da zorlar; dördü de aynı madde ve kademededir.
-  assert.match(kanon("mim.sar"), /tanı: \[ geçersiz-kat, geçersiz-logo, kitaplıksız-kök, rafsız-anadizin \]/);
-  for (const kod of ["kitaplıksız-kök", "geçersiz-kat", "geçersiz-logo"]) {
+  // IKD-BIN-A13: aynı madde yönetim katının plan taşımadığını ölçen uyarıyı da zorlar.
+  assert.match(kanon("mim.sar"), /tanı: \[ geçersiz-kat, geçersiz-logo, kitaplıksız-kök, rafsız-anadizin, yönetim-katında-plan \]/);
+  for (const kod of ["kitaplıksız-kök", "geçersiz-kat", "geçersiz-logo", "yönetim-katında-plan"]) {
     const kayit = YENI_TANI_KANONU.find((t) => t.kod === kod);
     assert.deepEqual({ madde: kayit?.madde, kademe: kayit?.kademe }, { madde: "MIM-3.2", kademe: "uyarı" }, kod);
   }

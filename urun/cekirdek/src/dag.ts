@@ -13,7 +13,7 @@ import type { Dugum, Program, Deger } from "./sozdizim.ts";
 import type { Tani } from "./tani.ts";
 import { eskiTani } from "./tani-metinleri.ts";   // tanı cümlesi tek kaynakta yaşar (CDL-A02)
 import { durumTuret, adimDurumlariTopla, ADIM_YASAM_DURUMLARI } from "./durum.ts";   // kapsayıcı sayaçları tek tanımdan gelir (durum ikizi yazılmaz)
-import { DERS_DUNYASI, AD_ALANI_AYRACI, girisSinifi, adAlaniAyir, projeKapsamlari, kesinProjeKapsami, sahipProjeKapsami, onekKapsar, catiKapsamlari, kesinCatiKapsami, catiAltindaMi, type ProjeKapsami, type CatiKapsami } from "./kimlik.ts";   // OGR-5: karne ürün kapsamı — ders dünyası tek kaynaktan ayrılır · ORK-4: ad alanı çözümü TEK kaynaktan (KPS-ADA-A01) · MIM-1.2: klasör→Proje çözümü TEK kaynaktan (KPS-FAZ-A01) · MIM-1.1: klasör→ÇalışmaAlanı çözümü TEK kaynaktan (KPS-CAT-A01)
+import { DERS_DUNYASI, AD_ALANI_AYRACI, girisSinifi, adAlaniAyir, projeKapsamlari, kesinProjeKapsami, sahipProjeKapsami, onekKapsar, kapsamOneki, catiKapsamlari, kesinCatiKapsami, catiAltindaMi, type ProjeKapsami, type CatiKapsami } from "./kimlik.ts";   // OGR-5: karne ürün kapsamı — ders dünyası tek kaynaktan ayrılır · ORK-4: ad alanı çözümü TEK kaynaktan (KPS-ADA-A01) · MIM-1.2: klasör→Proje çözümü TEK kaynaktan (KPS-FAZ-A01) · MIM-1.1: klasör→ÇalışmaAlanı çözümü TEK kaynaktan (KPS-CAT-A01)
 
 /** MIM-1.2 · katı üretim omurgasının plan kademeleri — proje çevriminin öznesi.
  *  Bir Proje kökü YALNIZ bu tiplere içerme kenarı verir; kanon, karar, hatırlatıcı
@@ -94,6 +94,22 @@ export interface DagDugum {
   /** MIM-1.2 · ZAMAN: Faz'ın `hedefTarih` beyanı ("YYYY-AA-GG" ya da "YYYY-AA"). Kardeş
    *  Faz sırası bu alandan türer (fazKarsilastir); yalnız Faz düğümünde dolar. */
   hedefTarih?: string;
+  /** IKD-BIN-A11 · KLASÖR: düğümün dosyasını taşıyan en derin ilanlı klasörün (yolu ilan
+   *  edilmiş Raf ya da Kitaplık) kodu. TÜRETİLİR ve yalnız dosyasının kök düzeyinde
+   *  tanımlanmış düğümde dolar; iç içe yazılmış düğümün bağı zaten `kapsayan`
+   *  alanındadır. `kapsayan` alanına dokunmaz: karne, sahiplik ve yürütme sırası bu
+   *  alandan etkilenmez. / The declared folder the file of the node lives in; derived. */
+  klasör?: string;
+  /** IKD-BIN-A11: klasör düğümünün çözülmüş öneki (ilan dosyasının dizini ve üst
+   *  klasörlerin yolları ile birlikte; ayraçla biter). Yalnız yolu ilan edilmiş Raf ve
+   *  Kitaplıkta dolar. / The resolved prefix of a folder node. */
+  klasörYolu?: string;
+  /** IKD-BIN-A11 · ORK-2.2: yazılı `içerir` kenarı YUMUŞAK kenardır; yapısal kapsamı
+   *  söyler ve yürütme sırası kurmaz. içeriyor = bu düğümün yazdığı hedefler (giden);
+   *  içerenler = bu düğümü içerdiğini yazan düğümler (gelen, türetilir). Çözülemeyen
+   *  hedef buraya girmez; onu kırık atıf tanısı söyler. / The written containment edge. */
+  içeriyor?: string[];
+  içerenler?: string[];
 }
 
 export interface Dag {
@@ -218,6 +234,21 @@ const KAPSAYICI_TIPLERI = new Set(["Faz", "Blok", "Katman", "AltKatman"]);
 /** Graf yüzü de bu kümeyi okur (mini graf kenar sınıfını kaynağın tipinden
  *  türetir); İKİNCİ BİR ÇİZELGE yazılmasın diye dışa açıktır. */
 export const ZEMIN_TIPLERI: ReadonlySet<string> = new Set(["Takım", "Teknoloji"]);
+
+/**
+ * IKD-BIN-A11: bir klasör ilanının çözülmüş öneki. `taban` üst klasörün önekidir, `yol` ilanın
+ * göreli yoludur; `.` ve `..` çözülür ve sonuç ayraçla biter. Kök dizin boş önektir.
+ * The resolved prefix of a folder declaration; it ends with a separator, and the root is empty.
+ */
+function klasorOneki(taban: string, yol: string): string {
+  const mutlak = taban.startsWith("/");
+  const parcalar: string[] = [];
+  for (const p of `${taban}/${yol}`.replace(/\\/g, "/").split("/")) {
+    if (!p || p === ".") continue;
+    if (p === "..") parcalar.pop(); else parcalar.push(p);
+  }
+  return parcalar.length ? `${mutlak ? "/" : ""}${parcalar.join("/")}/` : (mutlak ? "/" : "");
+}
 
 /** Bir kenar değerinden KOD hedeflerini çıkarır (tek `kod` ya da `liste`). */
 function kenarHedefleri(deger: Deger): string[] {
@@ -404,6 +435,10 @@ export function dagKur(programlar: ReadonlyMap<string, Program>, secenek?: DagSe
     return p ? `${p}${AD_ALANI_AYRACI}${kod}` : kod;
   };
 
+  // IKD-BIN-A11: dosyasının kök düzeyinde tanımlanmış düğümler (kodlu atası olmayanlar).
+  // Proje ve çatı çevrimleri `kapsayan` alanını doldurduğu için ayrım o alandan okunamaz.
+  const kokDuzeyi = new Set<string>();
+
   // ① düğümleri topla (ilk tanım kazanır — kodIndeksle ile tutarlı) + yaprak haritası
   //    kapsayan = en yakın KOD'lu ata (içerme kenarı graf yüzüne türetilir — ORK-1.2)
   const toplaGez = (node: Dugum, dosya: string, kapsayan?: string): string[] => {
@@ -411,6 +446,7 @@ export function dagKur(programlar: ReadonlyMap<string, Program>, secenek?: DagSe
     // ①c· ortak kod bu dosyanın Projesi altında `PRJ::KOD` anahtarını alır.
     const kod = hamKod !== undefined ? anahtar(hamKod, dosya) : undefined;
     if (kod && hamKod && node.tur === "widget" && !dugumler.has(kod)) {
+      if (kapsayan === undefined) kokDuzeyi.add(kod);   // IKD-BIN-A11: klasör çevriminin öznesi
       const durumP = param(node, "durum");
       const neP = param(node, "ne");
       const adP = param(node, "ad");
@@ -442,6 +478,7 @@ export function dagKur(programlar: ReadonlyMap<string, Program>, secenek?: DagSe
       const kkodHam = hamKod ?? node.ad;
       const kkod = kkodHam ? anahtar(kkodHam, dosya) : undefined;
       if (kkod && !dugumler.has(kkod)) {
+        if (kapsayan === undefined) kokDuzeyi.add(kkod);   // IKD-BIN-A11
         dugumler.set(kkod, { kod: kkod, ...(kkod !== kkodHam ? { yerelKod: kkodHam } : {}), tip: "Kural", dosya, satir: node.satir, sutun: node.sutun,
           durum: undefined, kapsayan, oncekiler: [], sonrakiler: [] });
       }
@@ -764,6 +801,21 @@ export function dagKur(programlar: ReadonlyMap<string, Program>, secenek?: DagSe
           if (hedef && !(hedef.üretenler ??= []).includes(kod)) hedef.üretenler.push(kod);
         }
       }
+      // IKD-BIN-A11 · ORK-2.2: yazılı `içerir` kenarı yapısal kapsamı söyler. Kenar
+      // bugüne kadar denetlenir fakat grafa inmezdi: hedefi çözülemediğinde kırık atıf
+      // tanısı doğar, çözüldüğünde ise hiçbir yüzey onu göstermezdi. kenarEkle
+      // ÇAĞRILMAZ; kapsam bir iş sırası değildir. Tip ilanındaki `içerir` tip adı
+      // taşır ve widget olmadığı için buraya girmez.
+      const icr = node.tur === "widget" ? param(node, "içerir") : undefined;
+      if (icr) {
+        const kaynak = dugumler.get(kod);
+        for (const t of kenarHedefleri(icr)) {
+          const hedef = hedefDugumu(t);
+          if (!kaynak || !hedef || hedef.kod === kod) continue;
+          if (!(kaynak.içeriyor ??= []).includes(hedef.kod)) kaynak.içeriyor.push(hedef.kod);
+          if (!(hedef.içerenler ??= []).includes(kod)) hedef.içerenler.push(kod);
+        }
+      }
       // VIT-GRAF-A12 · MEVSİM KAYDI: Faz'ın `çağır` çocuğu, hedef Blok'un zaman
       // aidiyetidir (MIM-1.2). Gerçek `çağır` yazımı da Blok'un `mevsim:`
       // alanından mevsimNormalize'ın kurduğu sanal kenar da aynı çocukta
@@ -782,6 +834,64 @@ export function dagKur(programlar: ReadonlyMap<string, Program>, secenek?: DagSe
     for (const c of node.cocuklar) kenarGez(c, dosya);
   };
   for (const [dosya, program] of programlar) for (const b of program.bildirimler) kenarGez(b, dosya);
+
+  // ①f· KLASÖR ÇEVRİMİ (IKD-BIN-A11 · ORK-2.2 · Founder ölçümü 2027-01-01): yolu ilan
+  //    edilmiş bir Raf ya da Kitaplık bir klasördür ve o klasörün dosyalarında kök
+  //    düzeyinde tanımlanmış düğümler onun içeriğidir. Bağ proje ve çatı çevrimlerinin
+  //    ikizidir: elle yazılmaz, klasörden türetilir. Ölçülmüş kusur: on üç kararı sekiz
+  //    dosyada taşıyan bir karar rafı kök olarak sorulduğunda alt graf yalnız rafı ve
+  //    atalarını döndürüyordu; kararların hepsi özetin kök kademesinde öksüz duruyordu.
+  //
+  //    ÜÇ DİSİPLİN. Birincisi, bağ `kapsayan` alanına YAZILMAZ; ayrı bir alandır.
+  //    `kapsayan` zincirini okuyan karne, sahiplik ve Faz çözümü bu çevrimden tek bayt
+  //    etkilenmez ve zincire yeni bir halka girmediği için orada döngü doğamaz.
+  //    İkincisi, bağ yalnız ilan ile dosya AYNI proje kapsamındayken kurulur: bir rafın
+  //    klasöründe yaşayan başka bir projenin dosyaları o projeye aittir, rafın içeriği
+  //    değildir. Üçüncüsü, klasörü ilan eden dosyanın kendi düğümleri klasörün içeriği
+  //    sayılmaz; yolu kendi dizinini gösteren bir klasör kendi atasını içeriğine alamaz.
+  //    Yol kuralı Tren okumasıyla ve bina okumasıyla aynıdır: `yol:` üst klasöre görelidir.
+  interface KlasorIlani { kod: string; onek: string; dosya: string; proje: string | undefined }
+  const klasorIlanlari: KlasorIlani[] = [];
+  const klasorGez = (node: Dugum, dosya: string, taban: string): void => {
+    let alt = taban;
+    if (node.tur === "widget" && (node.ad === "Raf" || node.ad === "Kitaplık")) {
+      const yolP = param(node, "yol");
+      const yol = yolP && (yolP.tur === "metin" || yolP.tur === "kod") ? yolP.metin : undefined;
+      if (yol) {
+        alt = klasorOneki(taban, yol);
+        const ham = kodDeger(node);
+        const d = ham !== undefined ? dugumler.get(anahtar(ham, dosya)) : undefined;
+        // İlk tanım kazanır: yinelenen bir kodun ikinci ilanı klasör kurmaz.
+        if (d && d.dosya === dosya && d.satir === node.satir && d.klasörYolu === undefined) {
+          d.klasörYolu = alt;
+          klasorIlanlari.push({ kod: d.kod, onek: alt, dosya, proje: projeKoku(dosya) });
+        }
+      }
+    }
+    for (const c of node.cocuklar) klasorGez(c, dosya, alt);
+  };
+  for (const [dosya, program] of programlar) for (const b of program.bildirimler) klasorGez(b, dosya, kapsamOneki(dosya));
+  if (klasorIlanlari.length) {
+    const dosyaKlasoru = new Map<string, string | undefined>();
+    const klasorBul = (dosya: string): string | undefined => {
+      if (dosyaKlasoru.has(dosya)) return dosyaKlasoru.get(dosya);
+      const proje = projeKoku(dosya);
+      let sec: KlasorIlani | undefined;
+      for (const k of klasorIlanlari) {
+        if (k.dosya === dosya || k.proje !== proje || !onekKapsar(k.onek, dosya)) continue;
+        // En derin klasör kazanır; aynı klasörü iki ilan gösteriyorsa kod sırası karar verir.
+        if (!sec || k.onek.length > sec.onek.length || (k.onek.length === sec.onek.length && k.kod.localeCompare(sec.kod, "tr") < 0)) sec = k;
+      }
+      dosyaKlasoru.set(dosya, sec?.kod);
+      return sec?.kod;
+    };
+    for (const kod of kokDuzeyi) {
+      const d = dugumler.get(kod);
+      if (!d) continue;
+      const k = klasorBul(d.dosya);
+      if (k && k !== kod) d.klasör = k;
+    }
+  }
 
   // ①c· ÇATIYA BAĞLANAMAYAN PROJE KÖKÜ ÖLÇÜMÜ (KPS-CAT-A01). Çevrim yalnız bağ
   //    tekil ve kesinken kenar yazar; sustuğu her hâl burada sayılır ki susma

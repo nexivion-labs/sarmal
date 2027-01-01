@@ -43,6 +43,9 @@ export const BINA_SIMGESI = {
   karar: "verified",
   arayuz: "symbol-color",
   klasor: "folder",
+  // Bir grubun içindeki tek dosya (Founder isteği 2027-01-01 · IKD-BIN-E09): grup birden çok dosyaya yayıldığında
+  // üyeler kendi dosyasının altında durur. / One file inside a group: members stand under their own file.
+  dosya: "file",
   // Yönetim katının üç kuvveti (Founder kararı 2026-12-30 · IKD-BIN-E02): yasama `yonetim` simgesini taşır.
   yurutme: "checklist",
   yargi: "shield",

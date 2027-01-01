@@ -31,6 +31,7 @@
 import type { Dugum, Param, Program } from "./sozdizim.ts";
 import { degerMetni } from "./yolcoz.ts";
 import { toUpper, wordFor } from "./vocabulary.ts";
+import { ilkDilParcasi } from "./baslik.ts";
 import type { Lang } from "./vocabulary.ts";
 
 /** Binanın bir Kitaplık ilanı: çözülmüş dizini, kendi katı ve etkin katı. */
@@ -435,7 +436,8 @@ export function yasaAdi(d: Dugum, kod: string, lang: Lang = "tr"): string {
   const ad = metin(d, "ad");
   if (ad) return ad;
   if (d.tur === "kuralTanım" && d.ad) return tanimAdi(d.ad, lang);
-  const ne = metin(d, "ne").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").replace(/\s+/g, " ").trim();
+  // İki dilli `ne` her dili bayrağıyla başlatır; ad yalnız ilk dilden türer (IKD-BIN-A11).
+  const ne = ilkDilParcasi(metin(d, "ne")).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").replace(/\s+/g, " ").trim();
   const ilk = baslikHarfi(ne.split(/:\s|\s—\s|\.\s/)[0]!.trim(), lang);
   if (!ilk) return kod;
   return ilk.length > 60 ? `${ilk.slice(0, 58).trimEnd()}…` : ilk;

@@ -999,6 +999,196 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
           ]
           sınır: "Zemin katının anlamı, yönetim katının üç başlığı ve ofislerin içeriği değişmez. Gerçek binanın kök dosyasına bu oturumdan dokunulmaz; değişiklik o binayı kuran oturuma bırakılır."
         }
+
+        /// 2027-01-01 durum notu: bu Adım, gerçek bir binayı kuran oturumun aynı gün bildirdiği bulgudan doğmuştur. Ölçüm
+        /// şudur: bir rafa yazılan içerme kenarı denetimden geçmekte, hedefi çözülemediğinde kırık atıf tanısı doğmakta, fakat
+        /// graf aracının raf köküyle verdiği alt graf kenar yazılmadan önce de sonra da yalnız rafı ve atalarını taşımaktadır;
+        /// rafın klasöründeki dosyalarda tanımlı düğümler de rafa kendiliğinden bağlanmamaktadır.
+        /// Uygulama aynı gün yazılmıştır: yeni çekirdek nöbeti on iki sınamayla yeşildir ve o binanın yalnız okunan
+        /// kopyasında karar rafı sekiz dosya ve on üç düğümle gelmiştir. Adımın durumu bağımsız denetimi ve Founder'ın
+        /// kabulünü bekler; bu yüzden beklemede bırakılmıştır.
+        Adım( kod: IKD-BIN-A11, ad: "Klasörün İçeriğinin Grafta Kenar Olması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A05 ],
+          referans: [ ORK-2.2, MIM-1.1, IKD-BIN-A05 ],
+          üretir: [
+            KOD-DAG, KOD-GRAF-YUZ, KOD-MCP-METINLERI,
+            Kod( kod: KOD-SNM-KLASOR-ICERIGI, dosya: "urun/cekirdek/sinama/folder-contents.test.ts", ne: "🍎 İlan edilmiş bir klasörün dosyalarındaki düğümlerin ve yazılı içerme kenarının hedeflerinin grafta o klasöre bağlandığını, alt grafın ve özetin bunları dosya dosya gösterdiğini ölçer" )
+          ],
+          ne: "🗄️ İlan edilmiş bir klasörün içeriğinin grafta gerçek bir kenar olması. Bugün graf içerme kenarını yalnız iç içe yazımdan türetir; kendi dosyasında yaşayan bir karar, yönetmelik ya da kayıt hiçbir rafa bağlı görünmez ve özetin kök kademesinde durur. Kanon içerme kenarını yapısal kapsamın kenarı sayar ve kapsamın örtük kalmasının graf yüzlerini eksilttiğini söyler; bu Adım o hükmü raf ile içeriği arasında uygular. Founder 2027-01-01 tarihinde bir klasöre bakıldığında altında kaç dosyanın durduğunun ve her dosyanın hangi düğümleri taşıdığının görülmesini istemiştir." ) {
+          görev: [
+            "Kök düzeyinde tanımlanmış her düğümü, dosyasını taşıyan en derin ilanlı klasöre, yani yolu ilan edilmiş Raf ya da Kitaplığa bağla; bağ elle yazılmaz, klasörden türetilir ve iç içe yazımın kurduğu içerme kenarına dokunmaz.",
+            "Bağı yalnız ilan ile dosya aynı proje kapsamındayken kur: bir rafın klasöründe yaşayan başka bir projenin dosyaları o rafa bağlanmaz ve klasörü ilan eden dosyanın kendi düğümleri klasörün içeriği sayılmaz.",
+            "Yazılı içerme kenarını grafa indir: kenarın kaynağı hedeflerini, hedefi kendisini içerenleri taşısın; kenar yürütme sırası kurmasın.",
+            "Alt grafı bu iki bağ üzerinden de yürüt: kökü bir klasör olan alt graf içeriğini, kökü bir içerik düğümü olan alt graf klasörünü ve onun atalarını taşısın; yürüyüş döngüde sonlansın.",
+            "Alt grafın çıktısına klasörlerin dökümünü ekle: her klasör için yolu, dosyaları ve her dosyanın taşıdığı düğümlerin kodu, tipi ve adı.",
+            "Özet kipinde klasöre bağlı düğümleri kök kademesinden çıkar ve klasörleri dosya ve düğüm sayılarıyla ayrı bir bölümde göster.",
+            "Graf aracının açıklamasını ve iki dildeki anahtar adlarını yeni alanlarla tamamla; davranışı ölçen sınamayı yaz."
+          ]
+          kabul: [
+            "Bir rafın klasöründeki sekiz dosyada tanımlı on üç karar, kök olarak o raf verildiğinde alt grafta gelir ve dökümde sekiz dosya altında görünür.",
+            "Rafa yazılan içerme kenarı grafta okunur; klasörün dışındaki bir hedef de rafın içeriğinde görünür.",
+            "Bir karar kök olarak verildiğinde alt graf onun rafını, kitaplığını ve projesini taşır.",
+            "Bir rafın klasöründe yaşayan başka bir projenin düğümleri o rafa bağlanmaz.",
+            "İç içe yazımla kurulan içerme kenarları, yürütme sırası ve karne sayıları değişmez; iki süit ve depo denetimi yeşildir."
+          ]
+          sınır: "Raf tipinin şeması ve içerebileceği tipler değişmez; yeni tanı eklenmez. Yazılı listenin klasörle tutarlılığını denetlemek bu Adımın işi değildir, çünkü klasörden türeyen bağ listeye ihtiyaç bırakmaz."
+        }
+
+        /// 2027-01-01 durum notu: aşağıdaki dokuz Adım aynı gün iki kaynaktan doğmuştur. Birincisi gerçek bir binayı kuran
+        /// oturumun bağımsız denetçisinin adsız prototiplerle ölçüp bildirdiği eksiklerdir; ikincisi Founder'ın aynı gün
+        /// söylediği kuraldır: yönetim katı hiçbir Faz, Blok ya da yol haritası taşımaz. Sıra o oturumla birlikte
+        /// kararlaştırılmıştır: önce onun işini durduranlar, sonra kapının doğruluğu, en sonda ofisler başlamadan önce
+        /// gerekenler. Projeler arası sıra, ofisin zemine bağlanması ve Uygulama tipinin yeri için tasarım o oturumla
+        /// istişare edilmektedir; o üç Adımın görevi istişarenin sonucuyla kesinleşir.
+        /// 2027-01-01 uygulama notu: IKD-BIN-A12 yazılmış ve şef nöbeti yetmiş altı sınamayla yeşildir; bildiren oturumun
+        /// kendi prototipinde atıf iki kökten de çözülmüştür. IKD-BIN-A13 yazılmıştır: doğuş yönetim projesine plan
+        /// yazmaz, yasanın kat cümlesi kuralı söyler ve uyarı binanın kök dosyasında doğar. İki Adım bağımsız denetimi
+        /// ve Founder'ın kabulünü bekler.
+        Adım( kod: IKD-BIN-A12, ad: "Şef Aracının Ad Alanlı Atfı Çözmesi", durum: beklemede, öncelik: p1, bağımlı: [],
+          referans: [ ORK-4, IKD-BIN-A05 ],
+          üretir: [ KOD-SEF, KOD-KIMLIK, KOD-SNM-SEF ],
+          ne: "🧭 Şef aracının başka projedeki hedefe verilen ad alanlı atfı çözmesi. Bugün denetim ve gezin `PRJ-X::KOD` yazımını tanır, fakat şef aracı atfı yazıldığı hâliyle indekste arar ve görev metnine çözülmedi diye yazar; proje kökünden koşulduğunda kardeş projenin dosyası hiç yüklü değildir. Kararları yönetim katında, sözleşmeleri ortak bir projede ve planı başka bir projede tutan bir binada her Adım başka projeye atıf verir ve hükmün metni ajanın önüne gelmez." ) {
+          görev: [
+            "Şef aracının atıf ve bağımlılık çözümünü ad alanını ayıracak biçimde değiştir: ad alanlı hedef yalnız kendi projesinin kapsamında aranır ve bulunan düğümün hükmü ile gerekçesi görev metnine girer.",
+            "Araç proje kökünden koşulduğunda kardeş projenin kaynağını denetimin kullandığı ad alanı kapısından oku; ikinci bir kardeş kök çözümü yazma.",
+            "Çözülemeyen ad alanlı hedefin bugünkü gibi çözülmedi diye yazılmasını koru; tesadüfî küresel eşleşme bağ sayılmaz.",
+            "Bina kökünden ve proje kökünden koşulan iki hâli ölçen sınamaları yaz."
+          ]
+          kabul: [
+            "Başka projedeki bir karara ad alanıyla atıf veren Adımın görev metni, bina kökünden de proje kökünden de kararın hükmünü taşır.",
+            "Var olmayan bir projeyi ya da var olmayan bir kodu gösteren ad alanlı atıf çözülmedi diye yazılır.",
+            "Niteliksiz atıfların çözümü ve tek projeli deponun görev metni değişmez; şef nöbeti yeşildir."
+          ]
+          sınır: "Ad alanının yazımı ve denetimin atıf hükmü değişmez. Orkestrasyon koşuları bu Adımın işi değildir; yalnız üretilen görev metni ölçülür."
+        }
+
+        Adım( kod: IKD-BIN-A13, ad: "Yönetim Katının Plan Taşımaması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A07 ],
+          referans: [ MIM-3.2, IKD-BIN-A07 ],
+          üretir: [ KOD-DOGUS, KOD-DENETCI, KOD-TANI-SICILI, KD-GOC-MOTOR-TANI-METNI, KOD-SNM-SIRKET-DOGUSU ],
+          ne: "🏛️ Yönetim katının plan taşımaması. Founder 2027-01-01 tarihinde kuralı söylemiştir: yönetim katında hiçbir Faz, Blok ya da yol haritası bulunmaz; plan kendi projesinin klasöründe yaşar ve yönetim katının yürütmesi yalnız takımın ve ajanların görevleriyle ilgili kayıtları taşır. Ölçüm: şirket binası doğuşu bugün yönetim projesine plan rafını ve Doğuş Mevsimi adlı bir Fazı yazmaktadır." ) {
+          görev: [
+            "Şirket binası doğuşunun yönetim projesine plan rafı, Faz dosyası ve kuruluş Adımı yazmasını kaldır; durum kaydı, dersler ve yasa rafları bugünkü gibi doğsun.",
+            "Yasanın kat cümlesine yönetim katının plan taşımadığını yaz ve bunu ölçen tanıyı ekle: yönetim katındaki bir projede Faz ya da Blok bulunduğunda uyarı doğar ve planın kendi projesine taşınmasını söyler.",
+            "Türetilmiş yüzleri, sabit özetleri ve nöbet kaydını aynı işlemede tazele; doğuş rehberini ve araç açıklamalarını yeni düzene çevir.",
+            "Doğan binanın yönetim katında plan bulunmadığını ve planlı bir yönetim projesinin uyarı aldığını ölçen sınamaları yaz."
+          ]
+          kabul: [
+            "Doğan şirket binasının yönetim projesinde plan rafı, Faz ve Adım yoktur; bina iki dilde denetimden sıfır hata ve sıfır uyarıyla çıkar.",
+            "Yönetim katındaki bir projeye Faz yazıldığında uyarı doğar; ofis ve zemin projelerindeki Faz uyarı almaz.",
+            "Katsız çalışma alanında ve tek projeli depoda hiçbir tanı değişmez; iki süit ve depo denetimi yeşildir."
+          ]
+          sınır: "Ofis ve zemin projelerinin doğuşu ve planı değişmez. Var olan binaların dosyalarına dokunulmaz; uyarı yalnız bildirir."
+        }
+
+        Adım( kod: IKD-BIN-A14, ad: "Uygulanmış Kararın Yalnız Uygulayan Düğümle Sayılması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-A11 ],
+          referans: [ IKD-BIN-A11 ],
+          üretir: [ KOD-DENETCI, KOD-SNM-DENETCI ],
+          ne: "⚖️ Kilitli ve uygulanması zorunlu bir kararın yalnız onu uygulayan düğümle uygulanmış sayılması. Bildirilen ölçüm şudur: bir rafın referans kenarı kararı gösterdiğinde uygulanmamış karar uyarısı susar ve denetim tam yeşil olur; oysa raf kararı uygulamaz, yalnız taşır. Sahte yeşil kapının güvenini bozar." ) {
+          görev: [
+            "Bildirimi bu depoda adsız bir fikstürle ölç: hangi kenarların ve hangi kaynak tiplerinin kararı uygulanmış saydırdığını sapta.",
+            "Uygulama sayılan kenarın kaynağını plan düğümleriyle ve dayanak taşıyan kuralla sınırla; klasör ilanının ve başka bir kararın atfı uygulama sayılmasın.",
+            "Sınırı ölçen sınamayı yaz ve bu deponun kendi kararlarında doğan yeni uyarıları say."
+          ]
+          kabul: [
+            "Yalnız bir rafın ya da kitaplığın gösterdiği kilitli ve zorunlu karar uygulanmamış karar uyarısını alır.",
+            "Bir Adımın ya da dayanak taşıyan bir kuralın gösterdiği karar bugünkü gibi uygulanmış sayılır.",
+            "Bu deponun denetiminde doğan fark sayısıyla birlikte raporlanmıştır."
+          ]
+          sınır: "Kararın alanları ve uyarının düzeyi değişmez. Ölçüm bu depoda beklenmeyen sayıda uyarı doğurursa sınır Founder'a sorulmadan genişletilmez."
+        }
+
+        Adım( kod: IKD-BIN-A15, ad: "Raf Klasöründeki Dosyada Sarma Denetimi", durum: beklemede, öncelik: p2, bağımlı: [ IKD-BIN-A11 ],
+          referans: [ IKD-BIN-A11, MIM-3.2 ],
+          üretir: [ KOD-DOGRULAYICI, KOD-DENETCI ],
+          ne: "🧱 Bir rafın klasöründeki dosyanın tepesine yazılan düğümün rafın içerebileceği tiplerle ölçülmesi. Bildirilen ölçüm şudur: Teknoloji ya da Ortam düğümü rafın gövdesine yazıldığında izinsiz sarma hatası doğar, aynı düğüm rafın klasöründeki bir dosyanın tepesine yazıldığında motor susar. Klasör bağı artık grafta bir kenardır; şema ile motor aynı şeyi söylemelidir." ) {
+          görev: [
+            "Bildirimi adsız bir fikstürle ölç ve bu deponun raflarında klasör bağıyla duran fakat şemanın izin vermediği tipleri say.",
+            "Sayıma göre kararı Founder'a sun: şemanın raf içeriği listesini genişletmek mi, klasör bağını da sarma kuralıyla ölçmek mi.",
+            "Seçilen yolu uygula ve sınamasını yaz."
+          ]
+          kabul: [
+            "Rafın gövdesine yazım ile rafın klasöründeki dosyaya yazım aynı hükmü alır.",
+            "Bu deponun denetimi yeşil kalır ya da doğan fark Founder'ın kararıyla kabul edilmiştir."
+          ]
+          sınır: "Tip şeması Founder'ın kapısıdır; sayım sunulmadan şema değiştirilmez."
+        }
+
+        Adım( kod: IKD-BIN-A16, ad: "Etki Aracının Atıf Kenarlarını Sayması", durum: beklemede, öncelik: p2, bağımlı: [],
+          referans: [ ORK-2.1 ],
+          üretir: [ KOD-ETKI-YUZ, KOD-ETKI-NOBET ],
+          ne: "📡 Etki aracının bir sözleşmeye ya da karara verilen referans ve sözleşme kenarlarını sayması. Bildirilen ölçüm şudur: araç bir sözleşme için bekleyen yok der, gezin aynı sözleşmeye altı atıf sayar. Araç yalnız bağımlılık zincirini izler; bir sözleşme değiştiğinde kimin etkilendiği sorusu cevapsız kalır." ) {
+          görev: [
+            "Bildirimi adsız bir fikstürle ölç.",
+            "Etki çıktısına hedefe atıf veren düğümleri ayrı bir bölüm olarak ekle; yürütme sırasının bekleyenleri ile atıf verenler birbirine karışmasın.",
+            "Sınamasını yaz."
+          ]
+          kabul: [
+            "Bir sözleşmeye referans ya da sözleşme kenarıyla bağlı düğümler etki çıktısında adıyla görünür.",
+            "Bağımlılık zincirinin bugünkü çıktısı değişmez; etki nöbeti yeşildir."
+          ]
+          sınır: "Yürütme sırası ve ileri kapanış hesabı değişmez."
+        }
+
+        Adım( kod: IKD-BIN-A17, ad: "Kayıp Yapı Tanısının Alt Projeyi Tanıması", durum: beklemede, öncelik: p3, bağımlı: [],
+          referans: [ MIM-3.2 ],
+          üretir: [ KOD-DENETCI, KD-GOC-MOTOR-TANI-METNI ],
+          ne: "📁 Kayıp yapı tanısının klasörün sahibi alt proje olduğunda doğru konuşması. Bildirilen ölçüm şudur: klasör diskte dururken tanı diskte yok der, çünkü klasör kendi kökü olan bir alt projeye aittir." ) {
+          görev: [
+            "Bildirimi adsız bir fikstürle ölç.",
+            "Tanının metnini ya da koşulunu olguya uydur: klasör diskte duruyor ve bir alt projeye aitse tanı bunu söylesin ya da susmasın.",
+            "Sınamasını yaz."
+          ]
+          kabul: [
+            "Diskte duran bir klasör için hiçbir tanı diskte yok demez.",
+            "Gerçekten eksik klasörün tanısı bugünkü gibi doğar."
+          ]
+          sınır: "Yapı mutabakatının öteki tanıları değişmez."
+        }
+
+        Adım( kod: IKD-BIN-A18, ad: "Projeler Arası Sıranın Denetlenmesi", durum: beklemede, öncelik: p2, bağımlı: [ IKD-BIN-A12 ],
+          referans: [ ORK-4, MIM-1.2 ],
+          üretir: [ KOD-DAG, KOD-DENETCI ],
+          ne: "🔀 Projeler arası Adım bağımlılığının denetimde ses vermesi. Bildirilen ölçüm şudur: bir projenin Adımı, beklediği öteki projedeki Adım açıkken başlayabilir ya da bitebilir; iki proje birbirini bekleyebilir; sıradaki iş sorusu bağı bina kökünden görür, proje kökünden görmez." ) {
+          görev: [
+            "Bildirimi adsız iki projeli bir fikstürle, bina kökünden ve proje kökünden ölç.",
+            "İstişarenin sonucuna göre projeler arası bağı proje içindeki bağla aynı uyarılara bağla ve projeler arası döngüyü hata say.",
+            "Sınamalarını yaz."
+          ]
+          kabul: [
+            "Öncülü başka projede açık duran bir Adım başladığında ya da bittiğinde uyarı iki kökten de doğar.",
+            "Birbirini bekleyen iki proje döngü hatası alır."
+          ]
+          sınır: "Faz sırası proje içinde kalır; bina düzeyinde ayrı bir Faz zinciri kurulmaz."
+        }
+
+        Adım( kod: IKD-BIN-A19, ad: "Ofisin Zemine Sözleşmeyle Bağlanması", durum: beklemede, öncelik: p3, bağımlı: [ IKD-BIN-A18 ],
+          referans: [ MIM-3.2 ],
+          üretir: [ KOD-DENETCI ],
+          ne: "🤝 Bir ofis projesinin zemine yalnız sözleşmeyle bağlanması. Bildirilen ölçüm şudur: ofis projesinin ortak omurganın zorunlu sözleşmesine hiç bağlanmaması ve zeminin iç düğümlerine doğrudan atıf vermesi tanı doğurmaz." ) {
+          görev: [
+            "Bildirimi adsız bir fikstürle ölç.",
+            "İstişarenin sonucuna göre iki gözlemi tasarla ve Founder'a sun: üst kattaki projeden zemin projesinin sözleşme dışındaki düğümüne atıf ve zorunlu diye işaretlenmiş sözleşmeye hiç atıf vermeyen ofis.",
+            "Onaylanan tasarımı uygula ve sınamasını yaz."
+          ]
+          kabul: [
+            "Onaylanan iki gözlem katlı bir binada doğar; katsız çalışma alanında hiçbir tanı değişmez."
+          ]
+          sınır: "Yeni alan ve yeni tanı Founder'ın onayını bekler."
+        }
+
+        Adım( kod: IKD-BIN-A20, ad: "Uygulama Tipinin Yerinin Tek Kaynağa İnmesi", durum: beklemede, öncelik: p3, bağımlı: [],
+          referans: [ TIP-1.1 ],
+          üretir: [ KOD-MCP-METINLERI, KOD-DOGRULAYICI ],
+          ne: "📦 Uygulama tipinin yeri için başlangıç rehberinin, kanonun ve motorun aynı şeyi söylemesi. Bildirilen ölçüm şudur: başlangıç rehberi Uygulamayı çalışma alanının içinde önerir, kanon onu Projenin içinde anlatır, motor Projenin içindeki Uygulamayı hata sayar ve Uygulamanın içindeki Fazlar projesiz kalır." ) {
+          görev: [
+            "Üç kaynağı adsız bir fikstürle ölç ve ayrışmayı tabloya dök.",
+            "Hangi kaynağın doğru sayılacağını Founder'a sun; karar kanonu değiştiriyorsa kanon kapısından geçir.",
+            "Öteki iki kaynağı karara uydur ve sınamasını yaz."
+          ]
+          kabul: [
+            "Başlangıç rehberinin şablonu denetimden hatasız geçer ve kanonun örneğiyle aynı yerleşimi taşır."
+          ]
+          sınır: "Tip şeması ve kanon metni Founder'ın kapısıdır."
+        }
       }
     }
 
@@ -1161,6 +1351,50 @@ Faz( kod: FAZ-2027-IKIDIL, ad: "İki Dil Mevsimi", hedefTarih: "2027-01-15",
             "Bina görünümü sınamaları yeşildir."
           ]
           sınır: "Ofislerin ve zeminin projeleri kökün sayacına eklenmez. Yönetim projesi proje sayısına girmez."
+        }
+
+        /// 2027-01-01 durum notu: uygulama yazılmış, bina görünümü nöbetine yeni sınama eklenmiş ve görünüm yalıtılmış
+        /// gerçek bir pencerede açılıp fare ile sınanmıştır. Founder görünümü kendi panelinde henüz görmemiştir; Adım o
+        /// zamana kadar beklemede kalır.
+        Adım( kod: IKD-BIN-E09, ad: "Yönetim Katı Gruplarının Dosya Dosya Açılması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-E02 ],
+          referans: [ PNL-A31, IKD-BIN-E02, IKD-BIN-A11 ],
+          üretir: [ KOD-YOLHARITA, KOD-BINA-GORUNUM, KOD-SIMGE-CIZELGE, KOD-YUZEY-METINLERI, KOD-BINA, KOD-BASLIK, KOD-SNM-BINA-GORUNUMU ],
+          ne: "📄 Yönetim katındaki bir grubun dosya dosya açılması. Bugün kararlar, yönetmelikler ve kayıtlar grubun altında tek bir düz liste olarak durur; karar rafı konu başına bir dosyaya bölündüğünde hangi kararın hangi dosyada yaşadığı panelden okunamaz. Founder 2027-01-01 tarihinde bir klasöre tıklandığında klasörün açılmasını ve içindekilerin konu konu görünmesini istemiştir." ) {
+          görev: [
+            "Üyeleri birden çok dosyaya yayılmış ve en az bir dosyası birden çok üye taşıyan grubun altına dosya satırlarını koy: satırın adı dosyanın adından türesin, açıklaması taşıdığı düğümlerin sayısı olsun ve satıra tıklanınca dosya açılsın.",
+            "Düğüm satırlarını kendi dosya satırının altına yerleştir; satıra tıklanınca bugünkü gibi düğümün tanımına gidilsin.",
+            "Bütün üyeleri tek dosyada duran grubu ve her dosyası tek üye taşıyan grubu bugünkü gibi bırak, çünkü orada dosya ile üye aynı şeydir ve araya giren satır yalnız bir tıklama ekler.",
+            "Dosya satırının simgesini bina hanesine anlamıyla birlikte ekle.",
+            "İki dilli yazılmış bir alanın adını yalnız ilk dilden türet; bugün iki dil tek bir ada yapışmaktadır.",
+            "Çok dosyalı ve tek dosyalı gruplar için ağacı ölçen sınamayı bina görünümü nöbetine ekle."
+          ]
+          kabul: [
+            "Sekiz dosyaya yayılmış on üç kararı olan yönetim katında Kararlar grubu sekiz dosya satırıyla açılır ve her dosya satırı kendi kararlarını taşır.",
+            "Dosya satırına tıklanınca dosya, karar satırına tıklanınca kararın tanımı açılır.",
+            "Tek dosyada duran grubun ve her dosyası tek üye taşıyan grubun görünümü değişmez.",
+            "Eklenti süiti yeşildir ve Founder yeni görünümü kendi panelinde görmüştür."
+          ]
+          sınır: "Grupların kendisi düğüm tiplerinden türemeyi sürdürür; üç başlık, grupların adları ve sayaçları değişmez. Ofis projelerinin plan ağacına dosya satırı eklenmez."
+        }
+
+        /// 2027-01-01 uygulama notu: yazılmış ve bina görünümü nöbeti yirmi bir sınamayla yeşildir. Founder görünümü kendi
+        /// panelinde henüz görmemiştir.
+        Adım( kod: IKD-BIN-E10, ad: "Yürütme Başlığının Plan Taşımaması", durum: beklemede, öncelik: p1, bağımlı: [ IKD-BIN-E02 ],
+          referans: [ PNL-A31, IKD-BIN-E02, IKD-BIN-E08, IKD-BIN-A13 ],
+          üretir: [ KOD-YOLHARITA, KOD-YOLHARITA-CEKIRDEK, KOD-YUZEY-METINLERI, KOD-BINA, KOD-SNM-BINA-GORUNUMU ],
+          ne: "🏛️ Yönetim katının yürütme başlığının plan taşımaması. Founder 2026-12-30 tarihinde yürütme başlığının projenin plan ağacını da göstermesine karar vermişti; 2027-01-01 tarihinde kararı değiştirmiştir: yönetim katında hiçbir Faz, Blok ya da yol haritası görünmez ve yürütme yalnız takımın ve ajanların görevleriyle ilgili kayıtları taşır." ) {
+          görev: [
+            "Yürütme başlığından plan ağacını ve plan sayacını çıkar; başlık durum kayıtlarını, kartları, görev emirlerini ve biçimleri taşımayı sürdürsün.",
+            "Bina kökünün sayacından yönetim katının Adımlarını çıkar; yönetim katı plan taşımadığı için sayılacak iş yoktur.",
+            "Başlığın açıklama ve ipucu metinlerini iki dilde yeni anlama çevir.",
+            "Bina görünümü nöbetinin yürütme ve kök sayacı sınamalarını yeni karara göre yeniden yaz."
+          ]
+          kabul: [
+            "Yönetim projesinde Faz bulunsa bile yönetim katının hiçbir satırı plan düğümü değildir.",
+            "Yürütme başlığı durum kayıtlarını, kartları, görev emirlerini ve biçimleri gösterir; boşsa boş olduğunu söyler.",
+            "Ofis ve zemin projelerinin plan ağacı değişmez; eklenti süiti yeşildir ve Founder yeni görünümü kendi panelinde görmüştür."
+          ]
+          sınır: "Yasama ve yargı başlıkları değişmez. Yönetim projesinde kalmış bir planı motorun uyarısı bildirir; panel onu başka bir yerde göstermez."
         }
       }
     }

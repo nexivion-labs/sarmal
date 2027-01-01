@@ -15,7 +15,7 @@ import * as vscode from "vscode";
 import { readFileSync } from "node:fs";
 import { dirname, basename, join } from "node:path";
 import type { Dugum, Program } from "../../cekirdek/src/sozdizim.ts";
-import { yuzeyAdi, tarihRozetiKisa } from "../../cekirdek/src/baslik.ts";   // YUZ: yüzey kodu değil adı gösterir, ad başlık düzeniyle yazılır
+import { yuzeyAdi, tarihRozetiKisa, baslikDuzeni } from "../../cekirdek/src/baslik.ts";   // YUZ: yüzey kodu değil adı gösterir, ad başlık düzeniyle yazılır
 import { OlayHatti, TekUcusKilidi } from "./izleyici-cekirdek.ts";   // 🛰️ iz hattı hâlâ kendi olay hattıyla ve kendi kilidiyle koşar (PRF-TA-A03 sınırı)
 import { dagKur, topolojikSira, type Dag, type DagDugum } from "../../cekirdek/src/dag.ts";   // 🕰️ MIM-1.2: kardeş Faz sırasının anahtarı motordan (Founder 2026-08-25) · ORK-4: ortak kodun ayrıştırılmış anahtarı motorun kendi çözücüsünden (KPS-KOD-A01)
 import { etkiCoz, type EtkiSonuc } from "../../cekirdek/src/etki.ts";       // VIT-GRAF-A03: etkiler düğümleri aynı motor
@@ -43,7 +43,7 @@ import {
   KOKSUZ_VARLIK_TIPI,
   dagDugumunuCoz,   // ORK-4: ortak kodun panel karşılığı (KPS-KOD-A01 · panel yarısı)
   kardesKarsilastir,   // MIM-1.2: kardeş sırası motorun Faz karşılaştırıcısından (KPS-SIR-A01)
-  binaAgaci, binaBirimi, yonetimVarliklari, kapsamIcinde, kendiDeposuMu, klasorSayimi, musteriAdi, type BinaDugumu, type BinaRolu,   // PNL-A31: çalışma alanının bina ağacı ve eklentinin kendi deposu
+  binaAgaci, binaBirimi, kapsamIcinde, kendiDeposuMu, klasorSayimi, musteriAdi, type BinaDugumu, type BinaRolu,   // PNL-A31: çalışma alanının bina ağacı ve eklentinin kendi deposu
   type PlanOgesi, type PlanVarligi, type VarlikKimligi,
 } from "./yolharitasi-cekirdek.ts";   // 🪆 EKL-F7-A09: küme ilişkisi vscode'suz çekirdekten · ⚡ PRF-A06: kenar imzası + topolojik sıra belleği · 🗺️ PRF-TA-A03: öğe toplama ile varlık kurulumu
 import { sonTurGoruntusu, turGoruntusunuDinle, type TurGoruntusu } from "./tur-goruntusu.ts";   // 🗺️ PRF-TA-A03: panelin TEK veri kaynağı turun yayınıdır
@@ -425,7 +425,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
   // kapsananlar kapsayıcının çocuğu olarak basılır.
   private varlikUst = new Map<Varlik, Varlik | undefined>();
   /** 🏢 PNL-A31: kat alanı taşıyan çalışma alanlarının binası, çocukları ve (gösterilebilirse) logo simgesi (tur ömürlü). */
-  private binalar = new Map<Varlik, { bina: Bina; cocuklar: PanelOge[]; logo?: vscode.Uri; birim: number; yonetim: Varlik[] }>();
+  private binalar = new Map<Varlik, { bina: Bina; cocuklar: PanelOge[]; logo?: vscode.Uri; birim: number }>();
   /** 🏢 PNL-A31: bina ağacındaki varlıkların rolü. */
   private binaYeri = new Map<Varlik, BinaYeri>();
   /** 🏢 PNL-A31: bina ağacındaki her satırın üstü (geri dönüş zinciri ağacın kendisinden geçer). */
@@ -807,10 +807,9 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         oge.cocuklar = d.cocuklar.map((c) => cevir(c, oge));
         return oge;
       };
-      // Binanın proje sayısı ağacın kendisinden sayılır; yönetim katı proje çağırmadığı için sayıya girmez.
-      // Yönetim katının işi binanın kendi işidir: Adımları kökün sayacına yazılır (IKD-BIN-E08). / The work of the management floor is the building's own.
-      this.binalar.set(cati, { bina, cocuklar: agac.map((d) => cevir(d, cati)), ...binaLogosu(bina), birim: binaBirimi(agac),
-        yonetim: yonetimVarliklari(agac).filter((v) => v !== cati) });
+      // Binanın proje sayısı ağacın kendisinden sayılır; yönetim katı proje çağırmadığı için sayıya girmez. Yönetim
+      // katı plan taşımadığı için kökün sayacına da yazılmaz (IKD-BIN-E10). / The management floor adds nothing to the counter.
+      this.binalar.set(cati, { bina, cocuklar: agac.map((d) => cevir(d, cati)), ...binaLogosu(bina), birim: binaBirimi(agac) });
     }
   }
 
@@ -906,7 +905,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
       const k: KatOge = { tur: "kat", bicim: "yasa", anahtar: `kuvvet:${v.kokDizin}:${anahtar}`, ad, ikon, aciklama,
         ipucu: M.yasaGrubuIpucu(ad), cocuklar: [], ust: ustBaslik, kapali: true,
         ...(uyeler.every((d) => d.dosya === uyeler[0]!.dosya) ? { hedef: { dosya: uyeler[0]!.dosya, satir: uyeler[0]!.satir } } : {}) };
-      k.cocuklar = uyeler.map((d) => satir(d, k, satirAciklamasi(d)));
+      k.cocuklar = this.dosyaSatirlari(v, k, uyeler, (d, ustSatir) => satir(d, ustSatir, satirAciklamasi(d)));
       this.binaUst.set(k, ustBaslik);
       return [k];
     };
@@ -914,13 +913,15 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     const yasama = baslik("yasama", M.kuvvetYasama, BINA_SIMGESI.yonetim,
       M.yasaAciklamasi(g.yasa.kuralSayisi, g.yonetmelik, g.yasa.karar.length), g.hedef ? { hedef: g.hedef } : {});
     yasama.cocuklar = this.yasaGruplari(v, g, yasama);
-    // ── Yürütme: plan ağacı önce, kayıtlar sonra.
-    const sayac = v.cocuklar.length ? `[${v.tamam}/${v.toplam}]` : "";
-    const yurutmeBos = !v.cocuklar.length && !yurutme.durumlar.length && !yurutme.kartlar.length && !yurutme.gorevler.length && !yurutme.bicimler.length;
+    // ── Yürütme: yalnız takımın ve ajanların görevleriyle ilgili kayıtlar. Yönetim katı plan taşımaz (Founder kuralı
+    //    2027-01-01 · IKD-BIN-E10): hiçbir Faz, Blok ya da Adım bu katta çizilmez ve plan sayacı yazılmaz. Yönetim
+    //    projesinde kalmış bir planı motorun uyarısı bildirir; panel onu başka bir yerde de göstermez.
+    //    The executive shows the records of the duties of the team and of the agents only. The management floor
+    //    carries no plan: no phase, block or step is drawn on this floor.
+    const yurutmeBos = !yurutme.durumlar.length && !yurutme.kartlar.length && !yurutme.gorevler.length && !yurutme.bicimler.length;
     const yurutmeBasligi = baslik("yurutme", M.kuvvetYurutme, BINA_SIMGESI.yurutme,
-      yurutmeBos ? M.yasaBos : M.yurutmeAciklamasi(sayac, yurutme.durumlar.length, yurutme.kartlar.length));
+      yurutmeBos ? M.yasaBos : M.yurutmeAciklamasi(yurutme.durumlar.length, yurutme.kartlar.length, yurutme.gorevler.length));
     yurutmeBasligi.cocuklar = [
-      ...v.cocuklar,
       ...grup(yurutmeBasligi, "durumlar", M.yurutmeDurumlar, BINA_SIMGESI.yonetmelik, yurutme.durumlar, String(yurutme.durumlar.length)),
       ...grup(yurutmeBasligi, "kartlar", M.yurutmeKartlar, BINA_SIMGESI.musteri, yurutme.kartlar, String(yurutme.kartlar.length)),
       ...grup(yurutmeBasligi, "gorevler", M.yurutmeGorevler, BINA_SIMGESI.yurutme, yurutme.gorevler, String(yurutme.gorevler.length)),
@@ -938,6 +939,29 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
       ...grup(yargiBasligi, "denetci", M.yargiDenetci, BINA_SIMGESI.musteri, yargi.kartlar, String(yargi.kartlar.length)),
     ];
     return [yasama, yurutmeBasligi, yargiBasligi];
+  }
+
+  /**
+   * 📄 IKD-BIN-E09 (Founder isteği 2027-01-01): bir grubun üye satırları. Üyeler birden çok dosyaya yayılmışsa ve en az
+   * bir dosya birden çok üye taşıyorsa her dosya bir satırdır: adı dosyanın adından türer, açıklaması taşıdığı üye
+   * sayısıdır, tıklanınca dosya açılır ve üyeler kendi dosyasının altında durur. Tek dosyalı grup ile her dosyası tek
+   * üye taşıyan grup düz listedir, çünkü orada dosya ile üye aynı şeydir ve araya giren satır yalnız bir tıklama ekler.
+   * The member rows of a group. When the members are spread over several files and at least one file holds more than
+   * one, each file is a row: named after the file, counting its members, opening the file on click.
+   */
+  private dosyaSatirlari(v: Varlik, k: KatOge, uyeler: readonly YasaDugumu[], satir: (d: YasaDugumu, ust: PanelOge) => KatOge): KatOge[] {
+    const dosyalar = new Map<string, YasaDugumu[]>();
+    for (const d of uyeler) (dosyalar.get(d.dosya) ?? dosyalar.set(d.dosya, []).get(d.dosya)!).push(d);
+    if (dosyalar.size < 2 || ![...dosyalar.values()].some((ds) => ds.length > 1)) return uyeler.map((d) => satir(d, k));
+    return [...dosyalar].map(([dosya, ds]) => {
+      const ad = baslikDuzeni(dosya.replace(/^.*[\\/]/u, "").replace(/\.sar$/u, ""), v.language);
+      const f: KatOge = { tur: "kat", bicim: "yasa", anahtar: `dosya:${k.anahtar}:${dosya}`, ad, ikon: BINA_SIMGESI.dosya,
+        aciklama: String(ds.length), ipucu: BINA_METINLERI.dosyaSatiriIpucu(dosya, ds.length), cocuklar: [], ust: k,
+        hedef: { dosya, satir: 1 }, kapali: true };
+      f.cocuklar = ds.map((d) => satir(d, f));
+      this.binaUst.set(f, k);
+      return f;
+    });
   }
 
   /** 🏢 PNL-A31: yasa okumasının dört grubu (Anayasa, Yönetmelikler, Kararlar, Arayüz Dili); boş grup yerini korur. */
@@ -961,7 +985,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     const grup = (anahtar: string, ad: string, ikon: string, aciklama: string, uyeler: readonly YasaDugumu[], ek: Partial<KatOge> = {}): KatOge => {
       const k: KatOge = { tur: "kat", bicim: "yasa", anahtar: `yasa:${v.kokDizin}:${anahtar}`, ad, ikon, aciklama,
         ipucu: M.yasaGrubuIpucu(ad), cocuklar: [], ust, kapali: true, ...tekDosya(uyeler), ...ek };
-      k.cocuklar = uyeler.map((d) => satir(d, k));
+      k.cocuklar = this.dosyaSatirlari(v, k, uyeler, satir);
       this.binaUst.set(k, ust);
       return k;
     };
@@ -1320,11 +1344,9 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         yer?.ad ?? yuzeyAdi(p.ad, p.kod, p.language),
         p.cocuklar.length || sardigi || binasi?.cocuklar.length ? vscode.TreeItemCollapsibleState.Expanded
                                      : vscode.TreeItemCollapsibleState.None);
-      // 🧮 IKD-BIN-E08: bina kökü yönetim katının Adımlarını da sayar; kökün kendi planı yokken satır "iş yok" demez.
-      // The root of a building also counts the Steps of its management floor.
-      const yonetimIsi = (binasi?.yonetim ?? []).filter((v) => v.cocuklar.length > 0);
-      const sayac = p.cocuklar.length || yonetimIsi.length
-        ? `[${p.tamam + yonetimIsi.reduce((n, v) => n + v.tamam, 0)}/${p.toplam + yonetimIsi.reduce((n, v) => n + v.toplam, 0)}]` : "";
+      // 🧮 IKD-BIN-E10: kökün sayacı yalnız kökün kendi planını sayar; yönetim katı plan taşımaz (IKD-BIN-E08 kararı
+      // Founder'ın 2027-01-01 kuralıyla geri alınmıştır). / The counter of the root counts the plan of the root only.
+      const sayac = p.cocuklar.length ? `[${p.tamam}/${p.toplam}]` : "";
       eleman.description = yer?.rol === "ofis"
         ? [YOL_METINLERI.kumeAciklama(yer.birim ?? 0), sayac].filter(Boolean).join(" · ")
           : sardigi

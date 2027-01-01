@@ -119,7 +119,8 @@ test("MGZ: mağaza beniokusu ilk bakışta kurulumu, MCP bağlantısını ve dep
   assert.ok(hedefler.length > 0, "beniokuda hiç bağlantı yok");
   for (const h of hedefler) assert.match(h, /^https:\/\//, `göreli ya da güvensiz bağlantı: ${h}`);
   // Tanı sayısı Türkçe beniokunun ölçülmüş sayısıyla aynıdır; iki yüz ayrı sayı söyleyemez.
-  const trSayi = /Tanı metinlerinin (\d+)'i/.exec(oku("README.md"))?.[1];
+  // Sayının eki sayıya göre değişir (198'i, 199'u); nöbet eke değil sayıya bakar.
+  const trSayi = /Tanı metinlerinin (\d+)'[ıiuü]/.exec(oku("README.md"))?.[1];
   const enSayi = /Each of the (\d+) diagnostics/.exec(en)?.[1];
   assert.ok(trSayi && enSayi, "tanı sayısı iki beniokudan okunamadı");
   assert.equal(enSayi, trSayi);

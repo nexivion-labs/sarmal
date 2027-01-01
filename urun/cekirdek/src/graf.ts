@@ -10,11 +10,12 @@
 //   STR-3.1: graph-DB YOK — Map+JSON bu ölçeği karşılar (~700 düğüm).
 // ═══════════════════════════════════════════════════════════════════════════
 
-import type { Dag, KarneOzeti } from "./dag.ts";
+import type { Dag, DagDugum, KarneOzeti } from "./dag.ts";
 import { karneOzeti } from "./dag.ts";
 import { etkiCoz } from "./etki.ts";
 import { wordFor, type Lang } from "./vocabulary.ts";
 import { voice, type Voice } from "./voice.ts";
+import { ilkDilParcasi } from "./baslik.ts";   // IKD-BIN-A11: iki dilli metnin adı ilk dilden türer
 import { DERS_DUNYASI } from "./kimlik.ts";   // OGR-5: ders dünyasının örnek çatısı özet yüzüne inmez (KPS-CAT-A02)
 
 /** Tek düğümün dışa açık hâli — alan sırası SABİT (determinist çıktı). */
@@ -36,6 +37,23 @@ export interface GrafDugum {
   hatırlatıyor?: string[];    // hatırlatıcı-rayı turu: bu düğümün `hatırlat` hedefleri (yumuşak-kenar giden)
   dayanıyor?: string[];       // RF-T6-A02 + Sol ①: Kural'ın dayandığı Kararlar (yumuşak-kenar giden)
   dayananlar?: string[];      // RF-T6-A02 + Sol ①: bu Karar'a dayanan Kurallar (yumuşak-kenar gelen — türetilir)
+  klasör?: string;            // IKD-BIN-A11: dosyasını taşıyan en derin ilanlı klasör (Raf ya da Kitaplık — türetilir)
+  içeriyor?: string[];        // IKD-BIN-A11 · ORK-2.2: yazılı `içerir` kenarının hedefleri (giden)
+  içerenler?: string[];       // IKD-BIN-A11 · ORK-2.2: bu düğümü içerdiğini yazan düğümler (gelen — türetilir)
+}
+
+/**
+ * IKD-BIN-A11 · bir klasörün dökümü: içeriği dosya dosya, her dosyada taşıdığı düğümlerin kodu, tipi ve
+ * adıyla. İçerik iki bağdan gelir: klasörün dosyalarında kök düzeyinde tanımlı düğümler ve yazılı içerme
+ * kenarının hedefleri. İçi boş klasör dökümde yer almaz.
+ * The listing of one folder: its contents file by file, with the id, the type and the name of each node.
+ */
+export interface GrafKlasoru {
+  kod: string;
+  tip: string;
+  /** Klasörün çözülmüş yolu; yolu olmayan bir düğüm yalnız yazılı kenarla içeriyorsa alan yazılmaz. */
+  yol?: string;
+  dosyalar: Array<{ dosya: string; düğümler: Array<{ kod: string; tip: string; ad?: string }> }>;
 }
 
 export interface GrafYuzu {
@@ -54,18 +72,77 @@ export interface GrafYuzu {
   /** ORK-4 (KPS-KOD-A01): aynı Proje kodunu taşıyan birden çok kök — ad alanı
    *  çoğalmıştır ve çevrim ayıramaz; susma burada adıyla görünür. Boşsa yazılmaz. */
   ayrışamayan?: Dag["ayrisamayan"];
+  /** IKD-BIN-A11: içeriği olan klasörlerin dökümü. Boşsa alan hiç yazılmaz; köksüz tam JSON dökümünde de
+   *  yazılmaz, çünkü orada her düğüm kendi `klasör` alanını zaten taşır ve döküm çıktıyı ikiye katlar. */
+  klasörler?: GrafKlasoru[];
   özet: KarneOzeti;
+}
+
+/** IKD-BIN-A11 · bir düğümün üstleri: iç içe yazımın kapsayanı, dosyasının klasörü ve onu içerdiğini yazanlar. */
+function ustler(d: DagDugum): string[] {
+  return [...(d.kapsayan ? [d.kapsayan] : []), ...(d.klasör ? [d.klasör] : []), ...(d.içerenler ?? [])];
+}
+
+/** Dökümde görünen ad: `ad` alanı, yoksa `ne` metninin baştaki simgesi atılmış ilk parçası. */
+function dokumAdi(d: DagDugum): string | undefined {
+  if (d.ad) return d.ad;
+  const ne = ilkDilParcasi(d.ne ?? "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").replace(/\s+/g, " ").trim();
+  const ilk = ne.split(/:\s|\s—\s|\.\s/)[0]!.replace(/\.$/, "").trim();
+  if (!ilk) return undefined;
+  return ilk.length > 80 ? `${ilk.slice(0, 78).trimEnd()}…` : ilk;
+}
+
+/** IKD-BIN-A11 · `içinde` kümesindeki klasörlerin dökümü; sıra kod, dosya ve düğüm koduyla kararlıdır. */
+function klasorDokumu(dag: Dag, içinde: (kod: string) => boolean): GrafKlasoru[] {
+  const uyeler = new Map<string, DagDugum[]>();
+  const ekle = (klasor: string, d: DagDugum): void => {
+    const liste = uyeler.get(klasor) ?? uyeler.set(klasor, []).get(klasor)!;
+    if (!liste.includes(d)) liste.push(d);
+  };
+  for (const d of dag.dugumler.values()) {
+    if (!içinde(d.kod)) continue;
+    if (d.klasör) ekle(d.klasör, d);
+    for (const k of d.içerenler ?? []) ekle(k, d);
+  }
+  const sonuc: GrafKlasoru[] = [];
+  for (const [kod, liste] of uyeler) {
+    const k = dag.dugumler.get(kod);
+    if (!k || !içinde(kod)) continue;
+    const dosyalar = new Map<string, DagDugum[]>();
+    for (const d of liste) (dosyalar.get(d.dosya) ?? dosyalar.set(d.dosya, []).get(d.dosya)!).push(d);
+    sonuc.push({
+      kod, tip: k.tip, ...(k.klasörYolu !== undefined ? { yol: k.klasörYolu } : {}),
+      dosyalar: [...dosyalar.entries()].sort((a, b) => a[0].localeCompare(b[0], "tr")).map(([dosya, ds]) => ({
+        dosya,
+        düğümler: ds.sort((a, b) => a.kod.localeCompare(b.kod, "tr")).map((d) => {
+          const ad = dokumAdi(d);
+          return { kod: d.kod, tip: d.tip, ...(ad ? { ad } : {}) };
+        }),
+      })),
+    });
+  }
+  return sonuc.sort((a, b) => a.kod.localeCompare(b.kod, "tr"));
 }
 
 /** Alt-graf düğüm kümesi: kök + kapsadıkları + kapsayan zinciri (atalar) + ileri kapanış. */
 function altKume(dag: Dag, kök: string): Set<string> {
   const küme = new Set<string>([kök]);
-  for (const [kod, d] of dag.dugumler) {                    // kökün kapsadıkları
-    let a = d.kapsayan;
-    while (a) { if (a === kök) { küme.add(kod); break; } a = dag.dugumler.get(a)?.kapsayan; }
+  // IKD-BIN-A11: yürüyüş üç bağ üzerinden yapılır (kapsayan, klasör, yazılı içerme kenarı) ve her düğüm bir
+  // kez ziyaret edilir; yazılı bir kenar kendi atasını gösterse de yürüyüş sonlanır.
+  const altlar = new Map<string, string[]>();
+  for (const d of dag.dugumler.values()) {
+    for (const u of ustler(d)) (altlar.get(u) ?? altlar.set(u, []).get(u)!).push(d.kod);
   }
-  let ata = dag.dugumler.get(kök)?.kapsayan;                // kökün ataları (bağlam)
-  while (ata) { küme.add(ata); ata = dag.dugumler.get(ata)?.kapsayan; }
+  const asagi = [kök];                                       // kökün kapsadıkları ve içeriği
+  while (asagi.length) {
+    for (const alt of altlar.get(asagi.pop()!) ?? []) if (!küme.has(alt)) { küme.add(alt); asagi.push(alt); }
+  }
+  const yukari = [kök];                                      // kökün ataları (bağlam)
+  const atalar = new Set<string>([kök]);
+  while (yukari.length) {
+    const d = dag.dugumler.get(yukari.pop()!);
+    for (const u of d ? ustler(d) : []) if (!atalar.has(u) && dag.dugumler.has(u)) { atalar.add(u); küme.add(u); yukari.push(u); }
+  }
   for (const kod of [...küme]) {                            // ileri kapanış (etkilenenler)
     const e = etkiCoz(dag, kod);
     if (e) for (const k of [...e.dogrudan, ...e.gecisli]) küme.add(k);
@@ -106,6 +183,9 @@ export function grafCikar(dag: Dag, kök?: string): GrafYuzu | undefined {
       ...(d.hatırlatıyor?.length ? { hatırlatıyor: [...d.hatırlatıyor].sort((a, b) => a.localeCompare(b, "tr")) } : {}),
       ...(d.dayanıyor?.length ? { dayanıyor: [...d.dayanıyor].sort((a, b) => a.localeCompare(b, "tr")) } : {}),
       ...(d.dayananlar?.length ? { dayananlar: [...d.dayananlar].sort((a, b) => a.localeCompare(b, "tr")) } : {}),
+      ...(d.klasör ? { klasör: d.klasör } : {}),
+      ...(d.içeriyor?.length ? { içeriyor: [...d.içeriyor].sort((a, b) => a.localeCompare(b, "tr")) } : {}),
+      ...(d.içerenler?.length ? { içerenler: [...d.içerenler].sort((a, b) => a.localeCompare(b, "tr")) } : {}),
     }));
 
   const kopuk = dag.kopuk
@@ -122,11 +202,13 @@ export function grafCikar(dag: Dag, kök?: string): GrafYuzu | undefined {
     ? { dugumler: new Map([...dag.dugumler].filter(([k]) => küme.has(k))), kopuk, oz: dag.oz, disProje: dag.disProje, catisiz: çatısız, ortakKod, ayrisamayan: dag.ayrisamayan }
     : dag;
 
+  const klasörler = klasorDokumu(dag, içinde);
   return {
     ...(kök ? { kök } : {}), düğümler, kopuk,
     ...(çatısız.length ? { çatısız } : {}),
     ...(ortakKod.length ? { ortakKod } : {}),
     ...(dag.ayrisamayan.length ? { ayrışamayan: dag.ayrisamayan } : {}),
+    ...(klasörler.length ? { klasörler } : {}),
     özet: karneOzeti(özetDag),
   };
 }
@@ -157,7 +239,8 @@ export function grafOzetYuzu(g: GrafYuzu, ayrintiIpucu = 'graf { dizin, kok: "<K
   // `dil` picks the sentence, `names` the names in the counts; type and status of a single node follow its file (`fileNames`).
   const y = voice(dil, names), about = { tr: voice(dil, "tr"), en: voice(dil, "en") };
   const KOK_SINIRI = 40;
-  const kokler = g.düğümler.filter((d) => d.kapsayan === undefined);
+  // IKD-BIN-A11: bir klasörün içeriği kök değildir; yeri klasör dökümüdür.
+  const kokler = g.düğümler.filter((d) => d.kapsayan === undefined && d.klasör === undefined && !d.içerenler?.length);
   const tipSayisi = new Map<string, number>();
   for (const d of g.düğümler) tipSayisi.set(d.tip, (tipSayisi.get(d.tip) ?? 0) + 1);
   const tipDokumu = [...tipSayisi.entries()]
@@ -182,6 +265,19 @@ export function grafOzetYuzu(g: GrafYuzu, ayrintiIpucu = 'graf { dizin, kok: "<K
     ...(kokler.length > KOK_SINIRI ? [y(`   … ${kokler.length - KOK_SINIRI} kök daha var (ayrıntı için kök kodu ver).`,
       `   … ${kokler.length - KOK_SINIRI} more roots (pass a root ⟦KOD~ID⟧ for detail).`)] : []),
   ];
+  // IKD-BIN-A11: klasörlerin dökümü. Her klasör yolu, dosya sayısı ve düğüm sayısıyla tek satırdır; içeriğin
+  // kendisi klasörün koduyla ayrıntı kipinde istenir.
+  if (g.klasörler?.length) {
+    const KLASOR_SINIRI = 40;
+    satirlar.push("", y(`🗄️ KLASÖRLER — İÇERİĞİ OLANLAR (${g.klasörler.length})${g.klasörler.length > KLASOR_SINIRI ? ` (ilk ${KLASOR_SINIRI})` : ""}:`,
+      `🗄️ FOLDERS — THOSE WITH CONTENTS (${g.klasörler.length})${g.klasörler.length > KLASOR_SINIRI ? ` (first ${KLASOR_SINIRI})` : ""}:`));
+    for (const k of g.klasörler.slice(0, KLASOR_SINIRI)) {
+      const dosya = k.dosyalar.length, dugum = k.dosyalar.reduce((n, f) => n + f.düğümler.length, 0);
+      const own = about[fileNames(g.düğümler.find((d) => d.kod === k.kod)?.dosya ?? "") ?? names];
+      satirlar.push(`   ${k.kod} [${own.type(k.tip)}] — ${k.yol !== undefined ? `${k.yol || "./"} · ` : ""}${y(`${dosya} dosya · ${dugum} düğüm`, `${dosya} ${dosya === 1 ? "file" : "files"} · ${dugum} ${dugum === 1 ? "node" : "nodes"}`)}`);
+    }
+    if (g.klasörler.length > KLASOR_SINIRI) satirlar.push(y(`   … ${g.klasörler.length - KLASOR_SINIRI} klasör daha.`, `   … ${g.klasörler.length - KLASOR_SINIRI} more folders.`));
+  }
   if (g.kopuk.length) {
     const ilk = g.kopuk.slice(0, 10);
     satirlar.push("", y(`🔌 KOPUK UÇLAR${g.kopuk.length > 10 ? " (ilk 10)" : ""}:`, `🔌 DANGLING ENDS${g.kopuk.length > 10 ? " (first 10)" : ""}:`));
@@ -239,11 +335,14 @@ const GRAPH_KEYS: Readonly<Record<string, string>> = {
   kök: "root", düğümler: "nodes", kopuk: "broken", çatısız: "unbound", ortakKod: "sharedIds", ayrışamayan: "inseparable", özet: "summary",
   "kod": "id", yerelKod: "localId", tip: "type", dosya: "file", satır: "line", satir: "line", sutun: "column", durum: "status", kapsayan: "parent", mevsim: "phase",
   öncekiler: "before", sonrakiler: "after", hatırlatanlar: "remindedBy", hatırlatıyor: "reminds", dayanıyor: "basedOn", dayananlar: "basisFor",
+  klasör: "folder", içeriyor: "contains", içerenler: "containedBy", klasörler: "folders", yol: "path", ad: "name",
   kaynak: "source", hedef: "target", kenar: "edge", proje: "project", sebep: "reason", projeler: "projects", dosyalar: "files", dugum: "nodes", adim: "steps", durumlar: "statuses",
 };
 
 /** Grafın JSON'u projenin sözcükleriyle; Türkçede bayt bayt bugünküdür. / The graph as JSON in the words of the project. */
 export function grafJson(g: GrafYuzu, lang: Lang): string {
+  // IKD-BIN-A11: köksüz tam dökümde klasör bölümü yazılmaz; her düğüm kendi `klasör` alanını taşır.
+  if (!g.kök && g.klasörler) { const { klasörler: _klasorler, ...yalin } = g; g = yalin; }
   const english = (value: unknown, key = ""): unknown => {
     if (Array.isArray(value)) return value.map((one) => english(one));
     if (value !== null && typeof value === "object") {
