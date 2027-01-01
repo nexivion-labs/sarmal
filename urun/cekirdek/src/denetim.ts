@@ -692,7 +692,7 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
 
   // PNL-A31 (Founder onayı 2026-11-04 · MIM-3.2): çalışma alanının katları ve logosu —
   // iç içe ya da pozitif olmayan kat ile gösterilemeyecek logo; ders dünyası muaftır.
-  for (const { dosya, tani } of koklendirKayit("binaTanilari", () => binaTanilari(programlar, dizin, muaflar))) {
+  for (const { dosya, tani } of koklendirKayit("binaTanilari", () => binaTanilari(programlar, dizin, muaflar, undefined, undefined, evren))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }

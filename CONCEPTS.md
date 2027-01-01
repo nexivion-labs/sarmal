@@ -14,7 +14,7 @@ This page says where each kind of knowledge lives in Sarmal: one source for ever
 |---|---|---|
 | Canonical provision | the eight files in `yasa/kanon/` | `165` articles; the text is not repeated here |
 | Type, field, enum and wrapping | `oz/siniflama/kayit.json` | [the full reference table](oz/siniflama/kayit.md), in Turkish |
-| Diagnostic id and level | `urun/cekirdek/src/tani-sicili.ts` | 50 errors · 27 warnings · 21 infos |
+| Diagnostic id and level | `urun/cekirdek/src/tani-sicili.ts` | 50 errors · 28 warnings · 21 infos |
 | Tool text | `urun/cekirdek/src/mcp-metinleri.ts` | 18 MCP tools in two languages |
 | Welcome card | `urun/cekirdek/src/ogret.ts` | `sarmal teach` |
 | Output language for agents | `urun/cekirdek/src/dil-baglami.ts` | Turkish / English |

@@ -37,7 +37,7 @@ Sarmal tamamen yereldir. Eklentinin çalışma zamanı bağımlılığı sıfır
 4. Bir `.sar` dosyası açın; bulguları Sarmal panelinin Sinyaller sekmesinde, hatırlatıcıları Makinist sekmesinde izleyin.
 5. Onay gerektiren bir eylemi Makinist sekmesindeki **Onaylar** başlığından değerlendirin.
 
-Eklenti manifesti ve karşılama yüzü Türkçe/İngilizce haneler taşır. Tanı metinlerinin 198'i ve 18 MCP aracının açıklamaları da iki dillidir. Yeni tanı dağılımı 50 hata, 27 uyarı ve 21 bilgidir; sabit yönlendirme matrisi 158/3/38 olarak ölçülür.
+Eklenti manifesti ve karşılama yüzü Türkçe/İngilizce haneler taşır. Tanı metinlerinin 199'u ve 18 MCP aracının açıklamaları da iki dillidir. Yeni tanı dağılımı 50 hata, 28 uyarı ve 21 bilgidir; sabit yönlendirme matrisi 159/3/38 olarak ölçülür.
 
 Sarmal Apache-2.0 lisanslıdır. Lisans bildirimi [LICENSE.md](LICENSE.md) dosyasındadır.
 <!-- SARMAL:URETILEN:EKLENTI-README:SON -->

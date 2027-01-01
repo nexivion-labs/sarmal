@@ -1258,6 +1258,43 @@ test("proje: çalışma alanının katları ve logosu MIM-3.2 uyarılarını do�
   assert.deepEqual(binaTanilari(temiz, "/bina", new Set(), () => '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1"/></svg>', (y) => y), []);
 });
 
+test("proje: yönetim katındaki plan MIM-3.2 uyarısını binanın kök dosyasında doğurur (IKD-BIN-A13)", () => {
+  // Founder kuralı 2027-01-01: yönetim katı plan taşımaz. Fikstür adları uydurmadır.
+  const bina = `ÇalışmaAlanı( kod: CAL-B, ad: "Örnek Bina" ) {\n`
+    + `  Kitaplık( kod: KTP-YON, yol: "yonetim/", ne: "yönetim", kat: 2 )\n`
+    + `  Kitaplık( kod: KTP-OFIS, yol: "ofis/", ne: "ofis", kat: 1 )\n`
+    + `  Kitaplık( kod: KTP-ZEMIN, yol: "zemin/", ne: "zemin", kat: 0 )\n}\n`;
+  const faz = (kod: string): string => `Faz( kod: ${kod}, ad: "F" ) { Blok( kod: BLK-${kod}, ad: "B" ) }\n`;
+  const programlar = harita({
+    "bina_anadizin.sar": bina,
+    "yonetim/kurum/kurum_anadizin.sar": `Proje( kod: PRJ-KURUM, rejim: esnek, ne: "k" )\n`,
+    "yonetim/kurum/is/plan/faz/1_dogus.sar": faz("FAZ-KURUM"),
+    "yonetim/kurum/is/plan/yetim.sar": `Blok( kod: BLK-YETIM, ad: "Fazsız" )\n`,
+    "yonetim/kurum/yasa/kararlar.sar": `Karar( kod: KRR-K, durum: kilitli, karar: "k", gerekçe: "g", ne: "n" )\n`,
+    "ofis/a/a_anadizin.sar": `Proje( kod: PRJ-A, rejim: esnek, ne: "a" )\n`,
+    "ofis/a/is/plan/faz/1_ilk.sar": faz("FAZ-OFIS"),
+    "zemin/z/z_anadizin.sar": `Proje( kod: PRJ-Z, rejim: esnek, ne: "z" )\n`,
+    "zemin/z/is/plan/faz/1_ilk.sar": faz("FAZ-ZEMIN"),
+  });
+  const t = binaTanilari(programlar, "/bina", new Set(), () => undefined, (y) => y);
+  uretildi("yönetim-katında-plan", t);
+  // Faz bir kez bildirilir, içindeki Blok ayrıca sayılmaz; Fazın dışındaki Blok kendi adıyla bildirilir. Ofisin ve
+  // zeminin Fazı uyarı almaz. Tanı planın dosyasına değil binanın kök dosyasına, yönetim Kitaplığının satırına yazılır.
+  assert.deepEqual(t.map((x) => [x.tani.kod, x.tani.duzey, x.dosya, x.tani.satir]), [
+    ["yönetim-katında-plan", "uyarı", "bina_anadizin.sar", 2], ["yönetim-katında-plan", "uyarı", "bina_anadizin.sar", 2],
+  ]);
+  assert.match(t[0]!.tani.mesaj, /FAZ-KURUM/);
+  assert.match(t[0]!.tani.mesaj, /yonetim\/kurum\/is\/plan\/faz\/1_dogus\.sar/);
+  assert.match(t[1]!.tani.mesaj, /BLK-YETIM/);
+  // Çatı koşumunda devredilen kökün dosyaları ilk evrende değildir; plan tam evrenden aranır.
+  const catiPayi = harita({ "bina_anadizin.sar": bina });
+  assert.deepEqual(binaTanilari(catiPayi, "/bina", new Set(), () => undefined, (y) => y), []);
+  assert.equal(binaTanilari(catiPayi, "/bina", new Set(), () => undefined, (y) => y, programlar).length, 2);
+  // Yönetim katı olmayan çalışma alanı (katsız) hiçbir uyarı doğurmaz.
+  const katsiz = harita({ "bina_anadizin.sar": `ÇalışmaAlanı( kod: CAL-B ) { Kitaplık( kod: KTP-YON, yol: "yonetim/", ne: "y" ) }\n`, "yonetim/kurum/is/plan/faz/1_dogus.sar": faz("FAZ-KURUM") });
+  assert.deepEqual(binaTanilari(katsiz, "/bina", new Set(), () => undefined, (y) => y), []);
+});
+
 test("kapanış: YETMİŞ BİR kimliğin tamamı fikstürle kanıtlanmış olmalı", () => {
   const eksik = YENI_TANI_KODLARI.filter((k) => !KANITLANAN.has(k));
   assert.deepEqual(eksik, [],

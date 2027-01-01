@@ -3,12 +3,12 @@
 //
 //   This file declares the architecture of the management floor: its folder tree
 //   (Library → Shelf) and its technology. The rules of the company are NOT written
-//   here; their place is the shelves of the law library. The plan does not go into
-//   this file either: it lives in its own files on the plan shelf.
+//   here; their place is the shelves of the law library. The management floor
+//   carries no plan: no phase and no block lives here; a plan lives in the folder
+//   of its own project.
 //
-//   🧭 START HERE: work through the step STP-FOUNDATION-01 in
-//   work/plan/phase/1_foundation.sar. It describes how the law of the company is
-//   written.
+//   🧭 START HERE: read work/status/handover.sar. It names what comes next: the
+//   first decisions and the constitution are written.
 // ═══════════════════════════════════════════════════════════════════════════
 
 -->|
@@ -50,8 +50,7 @@ Project( id: PRJ-{{ID}}, name: "{{NAME}}", mode: strict,
     Shelf( id: SHF-INTERFACE,    path: "interface/",    what: "The interface language: the theme contract that carries the shared look of the company's products" )
   }
   Library( id: LIB-WORK, path: "work/",
-    what: "The library of the work: the shelves for plan and status live here, and this is where you read how things stand today" ) {
-    Shelf( id: SHF-PLAN,   path: "plan/",   what: "The plan tree: every phase lives in phase/ in its own numbered file, and blocks grow inside the body of their phase" )
+    what: "The library of the work: the handover lives here, and this is where you read how things stand today. No plan lives here: the plan of every project is in its own folder" ) {
     Shelf( id: SHF-STATUS, path: "status/", what: "The handover: the record of where we left off, written at the end of every session and kept in the repository" )
   }
   Library( id: LIB-AUDIT, path: "audit/",

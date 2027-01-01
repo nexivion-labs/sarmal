@@ -963,7 +963,7 @@ export const BINA_SIMGE_AILESI: Readonly<Record<string, BinaSimgesi>> = {
     cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2v11M5 13.6h6M2.8 4.4h10.4M2.8 4.4 1.3 8.6M2.8 4.4l1.5 4.2M13.2 4.4l-1.5 4.2M13.2 4.4l1.5 4.2"/><path d="M1.1 8.6h3.4a1.7 1.7 0 0 1-3.4 0zM11.5 8.6h3.4a1.7 1.7 0 0 1-3.4 0z"/></g>`,
   },
   "checklist": {
-    anlam: { tr: "Yürütme: yönetim katının planı, durum kayıtları ve görev emirleri", en: "Executive: the plan, the status records and the task orders of the management floor" },
+    anlam: { tr: "Yürütme: takımın ve ajanların görevleriyle ilgili kayıtlar; durum kayıtları, kartlar ve görev emirleri", en: "Executive: the records of the duties of the team and of the agents; status records, cards and task orders" },
     cizim: `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 4.2 L3.4 5.4 L5.4 3.2 M2.2 8.2 L3.4 9.4 L5.4 7.2 M2.2 12.2 L3.4 13.4 L5.4 11.2 M7.6 4.4 L13.8 4.4 M7.6 8.4 L13.8 8.4 M7.6 12.4 L13.8 12.4"/></g>`,
   },
   "shield": {

@@ -43,7 +43,7 @@ import {
   KOKSUZ_VARLIK_TIPI,
   dagDugumunuCoz,   // ORK-4: ortak kodun panel karşılığı (KPS-KOD-A01 · panel yarısı)
   kardesKarsilastir,   // MIM-1.2: kardeş sırası motorun Faz karşılaştırıcısından (KPS-SIR-A01)
-  binaAgaci, binaBirimi, yonetimVarliklari, kapsamIcinde, kendiDeposuMu, klasorSayimi, musteriAdi, type BinaDugumu, type BinaRolu,   // PNL-A31: çalışma alanının bina ağacı ve eklentinin kendi deposu
+  binaAgaci, binaBirimi, kapsamIcinde, kendiDeposuMu, klasorSayimi, musteriAdi, type BinaDugumu, type BinaRolu,   // PNL-A31: çalışma alanının bina ağacı ve eklentinin kendi deposu
   type PlanOgesi, type PlanVarligi, type VarlikKimligi,
 } from "./yolharitasi-cekirdek.ts";   // 🪆 EKL-F7-A09: küme ilişkisi vscode'suz çekirdekten · ⚡ PRF-A06: kenar imzası + topolojik sıra belleği · 🗺️ PRF-TA-A03: öğe toplama ile varlık kurulumu
 import { sonTurGoruntusu, turGoruntusunuDinle, type TurGoruntusu } from "./tur-goruntusu.ts";   // 🗺️ PRF-TA-A03: panelin TEK veri kaynağı turun yayınıdır
@@ -425,7 +425,7 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
   // kapsananlar kapsayıcının çocuğu olarak basılır.
   private varlikUst = new Map<Varlik, Varlik | undefined>();
   /** 🏢 PNL-A31: kat alanı taşıyan çalışma alanlarının binası, çocukları ve (gösterilebilirse) logo simgesi (tur ömürlü). */
-  private binalar = new Map<Varlik, { bina: Bina; cocuklar: PanelOge[]; logo?: vscode.Uri; birim: number; yonetim: Varlik[] }>();
+  private binalar = new Map<Varlik, { bina: Bina; cocuklar: PanelOge[]; logo?: vscode.Uri; birim: number }>();
   /** 🏢 PNL-A31: bina ağacındaki varlıkların rolü. */
   private binaYeri = new Map<Varlik, BinaYeri>();
   /** 🏢 PNL-A31: bina ağacındaki her satırın üstü (geri dönüş zinciri ağacın kendisinden geçer). */
@@ -807,10 +807,9 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         oge.cocuklar = d.cocuklar.map((c) => cevir(c, oge));
         return oge;
       };
-      // Binanın proje sayısı ağacın kendisinden sayılır; yönetim katı proje çağırmadığı için sayıya girmez.
-      // Yönetim katının işi binanın kendi işidir: Adımları kökün sayacına yazılır (IKD-BIN-E08). / The work of the management floor is the building's own.
-      this.binalar.set(cati, { bina, cocuklar: agac.map((d) => cevir(d, cati)), ...binaLogosu(bina), birim: binaBirimi(agac),
-        yonetim: yonetimVarliklari(agac).filter((v) => v !== cati) });
+      // Binanın proje sayısı ağacın kendisinden sayılır; yönetim katı proje çağırmadığı için sayıya girmez. Yönetim
+      // katı plan taşımadığı için kökün sayacına da yazılmaz (IKD-BIN-E10). / The management floor adds nothing to the counter.
+      this.binalar.set(cati, { bina, cocuklar: agac.map((d) => cevir(d, cati)), ...binaLogosu(bina), birim: binaBirimi(agac) });
     }
   }
 
@@ -914,13 +913,15 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
     const yasama = baslik("yasama", M.kuvvetYasama, BINA_SIMGESI.yonetim,
       M.yasaAciklamasi(g.yasa.kuralSayisi, g.yonetmelik, g.yasa.karar.length), g.hedef ? { hedef: g.hedef } : {});
     yasama.cocuklar = this.yasaGruplari(v, g, yasama);
-    // ── Yürütme: plan ağacı önce, kayıtlar sonra.
-    const sayac = v.cocuklar.length ? `[${v.tamam}/${v.toplam}]` : "";
-    const yurutmeBos = !v.cocuklar.length && !yurutme.durumlar.length && !yurutme.kartlar.length && !yurutme.gorevler.length && !yurutme.bicimler.length;
+    // ── Yürütme: yalnız takımın ve ajanların görevleriyle ilgili kayıtlar. Yönetim katı plan taşımaz (Founder kuralı
+    //    2027-01-01 · IKD-BIN-E10): hiçbir Faz, Blok ya da Adım bu katta çizilmez ve plan sayacı yazılmaz. Yönetim
+    //    projesinde kalmış bir planı motorun uyarısı bildirir; panel onu başka bir yerde de göstermez.
+    //    The executive shows the records of the duties of the team and of the agents only. The management floor
+    //    carries no plan: no phase, block or step is drawn on this floor.
+    const yurutmeBos = !yurutme.durumlar.length && !yurutme.kartlar.length && !yurutme.gorevler.length && !yurutme.bicimler.length;
     const yurutmeBasligi = baslik("yurutme", M.kuvvetYurutme, BINA_SIMGESI.yurutme,
-      yurutmeBos ? M.yasaBos : M.yurutmeAciklamasi(sayac, yurutme.durumlar.length, yurutme.kartlar.length));
+      yurutmeBos ? M.yasaBos : M.yurutmeAciklamasi(yurutme.durumlar.length, yurutme.kartlar.length, yurutme.gorevler.length));
     yurutmeBasligi.cocuklar = [
-      ...v.cocuklar,
       ...grup(yurutmeBasligi, "durumlar", M.yurutmeDurumlar, BINA_SIMGESI.yonetmelik, yurutme.durumlar, String(yurutme.durumlar.length)),
       ...grup(yurutmeBasligi, "kartlar", M.yurutmeKartlar, BINA_SIMGESI.musteri, yurutme.kartlar, String(yurutme.kartlar.length)),
       ...grup(yurutmeBasligi, "gorevler", M.yurutmeGorevler, BINA_SIMGESI.yurutme, yurutme.gorevler, String(yurutme.gorevler.length)),
@@ -1343,11 +1344,9 @@ export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
         yer?.ad ?? yuzeyAdi(p.ad, p.kod, p.language),
         p.cocuklar.length || sardigi || binasi?.cocuklar.length ? vscode.TreeItemCollapsibleState.Expanded
                                      : vscode.TreeItemCollapsibleState.None);
-      // 🧮 IKD-BIN-E08: bina kökü yönetim katının Adımlarını da sayar; kökün kendi planı yokken satır "iş yok" demez.
-      // The root of a building also counts the Steps of its management floor.
-      const yonetimIsi = (binasi?.yonetim ?? []).filter((v) => v.cocuklar.length > 0);
-      const sayac = p.cocuklar.length || yonetimIsi.length
-        ? `[${p.tamam + yonetimIsi.reduce((n, v) => n + v.tamam, 0)}/${p.toplam + yonetimIsi.reduce((n, v) => n + v.toplam, 0)}]` : "";
+      // 🧮 IKD-BIN-E10: kökün sayacı yalnız kökün kendi planını sayar; yönetim katı plan taşımaz (IKD-BIN-E08 kararı
+      // Founder'ın 2027-01-01 kuralıyla geri alınmıştır). / The counter of the root counts the plan of the root only.
+      const sayac = p.cocuklar.length ? `[${p.tamam}/${p.toplam}]` : "";
       eleman.description = yer?.rol === "ofis"
         ? [YOL_METINLERI.kumeAciklama(yer.birim ?? 0), sayac].filter(Boolean).join(" · ")
           : sardigi

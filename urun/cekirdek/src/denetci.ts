@@ -37,7 +37,7 @@ import { ZEMIN_TIPLERI, fazKenarAnahtari, type Dag } from "./dag.ts";   // zemin
 import { belirtecle, SozDizimHatasi } from "./belirtec.ts";
 import { ayristir } from "./ayristirici.ts";
 import { onekSiciliOku, kodStandardiHukmu, type OnekSicili } from "./kod-standardi.ts";   // RFM-MOTOR-A02: düğüm kodu standardının saf ölçümü (DIL-1.8)
-import { binaOku, katDegeri, logoCoz, type KatKusuru } from "./bina.ts";   // PNL-A31: çalışma alanının katları ve logosu tek kaynaktan okunur
+import { binaOku, katBul, katDegeri, logoCoz, yolDuzle, type Bina, type KatKusuru } from "./bina.ts";   // PNL-A31: çalışma alanının katları ve logosu tek kaynaktan okunur
 import { girintiYapiFarklari } from "./bicimle.ts";   // KPS-SIR-A02: girinti-yapı-uyumsuz biçimlendiricinin kendi derinlik kuralından okunur
 import { kurallariCikar, ciftCatismasi, KAPSAM_JOKER, ebediEnvanter } from "./kuralci.ts";
 import type { KuralBilgi } from "./kuralci.ts";
@@ -2349,12 +2349,17 @@ export function binaTanilari(
     try { return statSync(y).isFile() ? readFileSync(y, "utf8") : undefined; } catch { return undefined; }
   },
   gercekYol: (mutlakYol: string) => string = (y) => realpathSync(y),
+  /** IKD-BIN-A13: yönetim katındaki planın arandığı evren. Çatı koşumunda devredilen köklerin dosyaları `programlar`
+   *  içinde değildir; plan ise tam da o dosyalarda yaşar. Verilmezse `programlar` aranır. */
+  evren: ReadonlyMap<string, Program> = programlar,
 ): Array<{ dosya: string; tani: Tani }> {
   const out: Array<{ dosya: string; tani: Tani }> = [];
+  const binalar: Array<{ kokDosyasi: string; bina: Bina }> = [];
   for (const [dosya, p] of programlar) {
     if (muaflar.has(dosya) || ogretimDunyasi(yolNormal(dosya))) continue;
     const kusurlar: KatKusuru[] = [];
     const bina = binaOku(p, dosya, kusurlar);
+    if (bina) binalar.push({ kokDosyasi: dosya, bina });
     for (const k of kusurlar) {
       out.push({ dosya, tani: yeniTani("geçersiz-kat",
         { kimlik: k.kimlik, kat: k.kat, neden: k.neden, üst: k.ust ?? "", üstKat: k.ustKat === undefined ? "" : String(k.ustKat) },
@@ -2388,6 +2393,33 @@ export function binaTanilari(
       out.push({ dosya, tani: yeniTani("geçersiz-logo",
         { kimlik: bina.kod || bina.ad, yol: bina.logo.yol, neden: sonuc.neden },
         { satir: bina.logo.satir, sutun: bina.logo.sutun }) });
+    }
+  }
+  // IKD-BIN-A13 · MIM-3.2 (Founder kuralı 2027-01-01): yönetim katı plan taşımaz. Yönetim katının bir Kitaplığına
+  // düşen dosyada yazılmış Faz ve Fazın dışında duran Blok bildirilir; Fazın içindeki Blok ayrıca sayılmaz, çünkü
+  // aynı olgu iki kez bildirilmez. Tanı planın dosyasına değil BİNANIN KÖK DOSYASINA, yönetim Kitaplığının ilan
+  // satırına yazılır: kural binanın kuralıdır ve yönetim projesi kendi kökü olduğunda dosyaları kök devriyle kendi
+  // koşumuna bırakılır; o koşumda bina yüklü değildir ve tanı planın dosyasında hiçbir zaman konuşamazdı (ölçüldü).
+  // Arşiv mührü taşıyan klasör motora hiç yüklenmediği için buraya da girmez.
+  for (const { kokDosyasi, bina } of binalar) {
+    if (bina.yonetimKati === undefined) continue;
+    for (const [dosya, p] of evren) {
+      if (dosya === kokDosyasi || muaflar.has(dosya) || ogretimDunyasi(yolNormal(dosya))) continue;
+      const yer = katBul(bina, yolDuzle(dosya));
+      if (yer.kat !== bina.yonetimKati || !yer.kitaplik) continue;
+      const gez = (ds: readonly Dugum[]): void => {
+        for (const d of ds) {
+          if (d.tur === "widget" && (d.ad === "Faz" || d.ad === "Blok")) {
+            const kimlik = [...d.parametreler, ...d.ozellikler].find((x) => x.ad === "kod")?.deger.metin ?? d.ad;
+            out.push({ dosya: kokDosyasi, tani: yeniTani("yönetim-katında-plan",
+              { kimlik, tip: d.ad, kitaplık: yer.kitaplik!.kod, kat: String(bina.yonetimKati), dosya: yolNormal(dosya) },
+              { satir: yer.kitaplik!.satir, sutun: 1 }) });
+            continue;
+          }
+          gez(d.cocuklar);
+        }
+      };
+      gez(p.bildirimler);
     }
   }
   return out;

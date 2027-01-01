@@ -220,7 +220,7 @@ const binaYolu = (logo?: string) => yolHaritasi(binaDosyalari(logo));
 test("①' ⑤ bina ağacı onaylı şemayla aynı kademe ve sırada: Kök › Kat › Ofis › Proje, müşteri Kişi › Proje ve bina dışı", () => {
   const yol = yolHaritasiDepolu(binaDosyalari());
   assert.deepEqual(dokum(yol), [
-    "[dosya:logo.svg] Örnek Atölye — 8 proje · [0/1]",   // IKD-BIN-E08: yönetim katının Adımı kökün sayacındadır / the Step of the management floor is counted on the root
+    "[dosya:logo.svg] Örnek Atölye — 8 proje",   // IKD-BIN-E10: yönetim katı plan taşımaz, kökün sayacına yazılmaz / the management floor adds nothing to the counter
     // Bina gibi okunur: yönetim en üst kattadır, ofisler onun altındadır (Founder kararı 2026-12-31 · IKD-BIN-A10). / Read like a building: management on top.
     "  [-] 2. Kat · Yönetim — 3 kural · 2 yönetmelik · 3 karar",
     // Yönetim katının üç kuvveti (Founder kararı 2026-12-30 · IKD-BIN-E02): yasama, yürütme, yargı.
@@ -229,8 +229,7 @@ test("①' ⑤ bina ağacı onaylı şemayla aynı kademe ve sırada: Kök › K
     "      [notebook] Yönetmelikler — 2",
     "      [verified] Kararlar — 3 · 2 kilitli · 1 bekliyor",
     "      [symbol-color] Arayüz Dili",
-    "    [checklist] Yürütme — [0/1]",
-    "      [dosya:faz-bekliyor-acik.svg] Kuruluş — [0/1]",
+    `    [checklist] Yürütme — ${BINA_METINLERI.yasaBos}`,   // IKD-BIN-E10: yönetim projesindeki Faz bu katta çizilmez
     `    [shield] Yargı — ${BINA_METINLERI.yasaBos}`,
     "  [-] 1. Kat · Ofisler",
     "    [building] Atölye — 2 proje",
@@ -335,7 +334,7 @@ test("④ şirket yalnız bir kez tepede durur: kök satırı ağaçtan çıkar,
   assert.ok(kok, "katlı binada tepeye taşınacak kök vardır");
   const { tepe, satirlar } = binaKokunuAyir(tum, kok);
   assert.equal(tepe?.satir.etiket, "Örnek Atölye");
-  assert.equal(tepe?.satir.aciklama, "8 proje · [0/1]", "durum bilgisi tepeye taşınan satırdan gelir; yönetim projesi proje sayılmaz, Adımı sayaca girer (IKD-BIN-E08)");
+  assert.equal(tepe?.satir.aciklama, "8 proje", "durum bilgisi tepeye taşınan satırdan gelir; yönetim projesi proje sayılmaz ve plan taşımadığı için sayaca girmez (IKD-BIN-E10)");
   assert.ok(!satirlar.some((u) => u.oge === kok), "ikinci bir kök satırı kalmaz");
   assert.deepEqual(satirlar.filter((u) => u.satir.derinlik === 0).map((u) => u.satir.etiket),
     [BINA_METINLERI.katAdi(2, 2), BINA_METINLERI.katAdi(1), BINA_METINLERI.binaDisiSatiri(["Kişisel", "Depo"])],
@@ -346,7 +345,7 @@ test("④ şirket yalnız bir kez tepede durur: kök satırı ağaçtan çıkar,
   const html = rayBolumuHtml({ bina: { ad: "Örnek Atölye", logo: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=", aciklama: tepe!.satir.aciklama }, agac: "" });
   const tepeYeri = html.indexOf(`id="${BINA_TEPESI_KIMLIGI}"`);
   assert.ok(tepeYeri >= 0 && tepeYeri < html.indexOf('<h2 class="bas"'), "tepe bölüm başlığından önce gelir");
-  assert.ok(html.includes('class="bina-logo"') && html.includes(">Örnek Atölye<") && html.includes('class="bina-ac">8 proje · [0/1]<'));
+  assert.ok(html.includes('class="bina-logo"') && html.includes(">Örnek Atölye<") && html.includes('class="bina-ac">8 proje<'));
   assert.equal((html.match(/Örnek Atölye/g) ?? []).length, 2, "ad yalnız başlıkta ve logonun alt metninde geçer");
 });
 
@@ -479,11 +478,13 @@ function yonetimKati(yol: InstanceType<typeof YolHaritasi>) {
   return tum.slice(i, son < 0 ? undefined : son);
 }
 
-// Founder kararı 2026-12-30 (IKD-BIN-E02): yönetim katı üç kuvvetiyle görünür. 2026-11-04 şeması katta yalnız
-// yasayı gösteriyor ve aynı projenin planını gizliyordu; karar şudur: bir Faz ya da Blok varsa panelde görünür.
-test("⑥ yönetim katı üç başlıkla görünür: yasama dört yasa grubunu, yürütme projenin planını taşır; proje satırı ve roket yoktur", () => {
+// Founder kararı 2026-12-30 (IKD-BIN-E02): yönetim katı üç kuvvetiyle görünür. Aynı karar yürütme başlığına projenin
+// planını da koyuyordu; Founder 2027-01-01 tarihinde bunu değiştirmiştir (IKD-BIN-E10): yönetim katında hiçbir Faz,
+// Blok ya da Adım çizilmez ve yürütme yalnız takımın ve ajanların görevleriyle ilgili kayıtları taşır. Fikstürün
+// yönetim projesi bir Faz taşır; nöbet o Fazın katın hiçbir satırında görünmediğini ölçer.
+test("⑥ yönetim katı üç başlıkla görünür: yasama dört yasa grubunu taşır, yürütme plan taşımaz; proje satırı ve roket yoktur", () => {
   const kat = yonetimKati(yolHaritasiDepolu(binaDosyalari()));
-  const Y = "/yonetim/kurallar/yasa", P = "/yonetim/kurallar/is/plan.sar";
+  const Y = "/yonetim/kurallar/yasa";
   assert.deepEqual(kat.map((x) => x.metin), [
     `  [-] 2. Kat · Yönetim — 3 kural · 2 yönetmelik · 3 karar {vscode.open ${Y}/anayasa.sar:1}`,
     `    [law] Yasama — 3 kural · 2 yönetmelik · 3 karar {vscode.open ${Y}/anayasa.sar:1}`,
@@ -500,15 +501,11 @@ test("⑥ yönetim katı üç başlıkla görünür: yasama dört yasa grubunu, 
     `        [-] Üçüncü Karar ve Ekleri {vscode.open ${Y}/kararlar.sar:3}`,
     `      [symbol-color] Arayüz Dili {vscode.open ${Y}/tema.sar:1}`,
     `        [-] Örnek Arayüz Dili {vscode.open ${Y}/tema.sar:1}`,
-    "    [checklist] Yürütme — [0/1]",
-    `      [dosya:faz-bekliyor-acik.svg] Kuruluş — [0/1] {vscode.open ${P}:1}`,
-    `        [dosya:blok-bekliyor-acik.svg] BLK-K — [0/1] {vscode.open ${P}:2}`,
-    `          [dosya:katman-bekliyor-acik.svg] KAT-K — [0/1] {vscode.open ${P}:3}`,
-    `            [-] ADM-K1 {vscode.open ${P}:4}`,
+    `    [checklist] Yürütme — ${BINA_METINLERI.yasaBos}`,
     `    [shield] Yargı — ${BINA_METINLERI.yasaBos}`,
   ]);
-  // Kanıt: katın hiçbir satırı varlık değildir ve hiçbiri roket taşımaz; plan satırları yalnız yürütme
-  // başlığının altındadır ve yasama ile yargı başlıklarına plan düğümü girmez.
+  // Kanıt: katın hiçbir satırı varlık değildir, hiçbiri roket taşımaz ve hiçbiri plan düğümü değildir; yönetim
+  // projesinin Fazı, Bloku, Katmanı ve Adımı katın hiçbir başlığının altında çizilmez (IKD-BIN-E10).
   const metinler = kat.map((x) => x.metin);
   const yurutme = metinler.findIndex((m) => m.includes(`] ${BINA_METINLERI.kuvvetYurutme} `));
   const yargi = metinler.findIndex((m) => m.includes(`] ${BINA_METINLERI.kuvvetYargi} `));
@@ -516,8 +513,8 @@ test("⑥ yönetim katı üç başlıkla görünür: yasama dört yasa grubunu, 
   kat.forEach((x, i) => {
     assert.notEqual((x.u.oge as { tur?: string }).tur, "varlık", `${x.metin} bir proje satırı`);
     assert.ok(!/\[rocket\]|İş Mekanizması/.test(x.metin), x.metin);
-    const planSatiri = (x.u.oge as { tur?: string }).tur === "oge";
-    assert.equal(planSatiri, i > yurutme && i < yargi, `${x.metin}: plan satırı yalnız yürütme başlığının altında durur`);
+    assert.notEqual((x.u.oge as { tur?: string }).tur, "oge", `${x.metin}: yönetim katında plan satırı çizilmez (satır ${i})`);
+    assert.ok(!/Kuruluş|BLK-K|KAT-K|ADM-K1/.test(x.metin), x.metin);
   });
   // Gruplar ve yasa satırları kapalı doğar; bant açıktır.
   const yol = yolHaritasiDepolu(binaDosyalari());
@@ -669,10 +666,10 @@ Hüküm( kod: HKM-K2, ne: "Ödeme ucunun teslimi", sonuç: ret, gerekçe: "g" )
   const kat = yonetimKati(yolHaritasiDepolu(d)).map((x) => x.metin.replace(/ \{.*\}$/u, ""));
   const yurutme = kat.findIndex((m) => m.includes(`] ${BINA_METINLERI.kuvvetYurutme} `));
   const yargi = kat.findIndex((m) => m.includes(`] ${BINA_METINLERI.kuvvetYargi} `));
-  assert.equal(kat[yurutme], "    [checklist] Yürütme — [0/1] · 1 durum kaydı · 1 kart");
-  // Plan ağacı önce, kayıt grupları sonra gelir.
+  assert.equal(kat[yurutme], "    [checklist] Yürütme — 1 durum kaydı · 1 kart");
+  // Yürütme yalnız kayıt gruplarını taşır; projenin Fazı burada çizilmez (IKD-BIN-E10).
   assert.deepEqual(kat.slice(yurutme + 1, yargi).filter((m) => /^ {6}\[/u.test(m)).map((m) => m.replace(/^ +\[[^\]]*\] /u, "")), [
-    "Kuruluş — [0/1]", "Durum Kayıtları — 1", "Kartlar — 1",
+    "Durum Kayıtları — 1", "Kartlar — 1",
   ]);
   assert.deepEqual(kat.slice(yargi), [
     "    [shield] Yargı — 2 hüküm · 1 bulgu",
@@ -743,17 +740,15 @@ test("IKD-BIN-E09 · birden çok dosyaya yayılmış grup dosya satırlarıyla a
   assert.ok(BINA_SIMGE_AILESI.file!.anlam.tr.startsWith("Dosya"));
 });
 
-test("IKD-BIN-E08 · bina kökü yönetim katının Adımlarını sayar; işi olmayan binada satır bugünkü gibi kalır", () => {
+// IKD-BIN-E10 (Founder kuralı 2027-01-01): yönetim katı plan taşımaz; IKD-BIN-E08 kararı geri alınmıştır ve bina kökü
+// yönetim projesinin Adımlarını saymaz. / The root of a building does not count the Steps of a management project.
+test("IKD-BIN-E10 · bina kökü yönetim projesinin Adımlarını saymaz; yönetim projesinde plan olsa da olmasa da satır aynıdır", () => {
   const PLAN = `${BINA}/yonetim/kurallar/is/plan.sar`;
   const kokSatiri = (dosyalar: Record<string, string>): string => dokum(yolHaritasiDepolu(dosyalar))[0]!;
-  // Yönetim projesi proje sayılmaz (8 proje değişmez), Adımı kökün sayacına yazılır. / A management project is not a project; its Step is counted on the root.
-  assert.equal(kokSatiri(binaDosyalari()), "[dosya:logo.svg] Örnek Atölye — 8 proje · [0/1]");
-  // Yönetim katında plan yoksa sayaç doğmaz. / Without a plan on the management floor there is no counter.
+  assert.equal(kokSatiri(binaDosyalari()), "[dosya:logo.svg] Örnek Atölye — 8 proje");
   const { [PLAN]: _plan, ...plansiz } = binaDosyalari();
   assert.equal(kokSatiri(plansiz), "[dosya:logo.svg] Örnek Atölye — 8 proje");
-  // Ofislerinde hiç proje olmayan binada kök, yönetim katının işi varken "iş yok" demez. / The root never says there is no work while the management floor has some.
+  // Ofislerinde hiç proje olmayan binada kök, yönetim projesinde Faz dursa da burada iş olmadığını söyler.
   const yalnizYonetim = Object.fromEntries(Object.entries(binaDosyalari()).filter(([ad]) => ad === `${BINA}/bina_anadizin.sar` || ad.startsWith(`${BINA}/yonetim/`) || ad.startsWith(`${BINA}/oz/`)));
-  assert.equal(kokSatiri(yalnizYonetim), "[dosya:logo.svg] Örnek Atölye — [0/1]");
-  const { [PLAN]: _plan2, ...bos } = yalnizYonetim;
-  assert.equal(kokSatiri(bos), `[dosya:logo.svg] Örnek Atölye — ${YOL_METINLERI.bosRay}`);
+  assert.equal(kokSatiri(yalnizYonetim), `[dosya:logo.svg] Örnek Atölye — ${YOL_METINLERI.bosRay}`);
 });

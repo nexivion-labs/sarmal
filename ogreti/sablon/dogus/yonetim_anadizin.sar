@@ -3,11 +3,11 @@
 //
 //   Bu dosya yönetim katının mimari ilanıdır: Kitaplık → Raf → klasör ağacını ve
 //   teknolojiyi İLAN eder. Şirketin kuralları buraya yazılmaz; onların yeri yasa
-//   kitaplığının raflarıdır. Plan da buraya gömülmez; plan rafındaki kendi
-//   dosyalarında yaşar (MIM-1.2 · MIM-3.5).
+//   kitaplığının raflarıdır. Yönetim katı plan taşımaz: hiçbir Faz ve hiçbir Blok
+//   burada yaşamaz; plan kendi projesinin klasöründe yaşar (MIM-3.2).
 //
-//   🧭 İLK İŞİN: is/plan/faz/1_dogus.sar → ADM-KURULUS-01 kuruluş Adımını koş —
-//   Adım şirketin yasasının yazımını tarif eder.
+//   🧭 İLK İŞİN: is/durum/durum_devir.sar kaydını oku — sıradaki iş orada yazar:
+//   ilk kararlar ve anayasa yazılır.
 // ═══════════════════════════════════════════════════════════════════════════
 
 -->|
@@ -48,8 +48,7 @@ Proje( kod: PRJ-{{KOD}}, ad: "{{AD}}", rejim: katı,
     Raf( kod: RAF-ARAYUZ,     yol: "arayuz/",     ne: "Arayüz dili — şirketin ürünlerinin ortak görünümünü taşıyan tema sözleşmesi" )
   }
   Kitaplık( kod: KTP-IS, yol: "is/",
-    ne: "İşin kitaplığı — planın ve durumun rafları burada yaşar; işin bugünkü hâli buradan okunur" ) {
-    Raf( kod: RAF-PLAN,  yol: "plan/",  ne: "Plan ağacı — her Faz faz/ klasöründe sıra önekli kendi dosyasında yaşar, Bloklar Faz gövdesinde büyür (MIM-1.2)" )
+    ne: "İşin kitaplığı — durum kaydı burada yaşar; işin bugünkü hâli buradan okunur. Plan burada yaşamaz: her projenin planı kendi klasöründedir" ) {
     Raf( kod: RAF-DURUM, yol: "durum/", ne: "Durum devri — oturum sonu 'nerede kaldık' kaydı (kaynak-gerçek repo'da)" )
   }
   Kitaplık( kod: KTP-DENETIM, yol: "denetim/",

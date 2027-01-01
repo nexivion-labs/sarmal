@@ -20,9 +20,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Program, Dugum, Deger } from "./sozdizim.ts";
-import { kodIndeksle, programlariYukle } from "./denetci.ts";
+import { kodIndeksle, programlariYukle, adAlaniKapisi } from "./denetci.ts";
 import { koniCikar } from "./koni.ts";
-import { GERIBILDIRIM_KANALLARI, girisSinifi } from "./kimlik.ts";   // EKL-F10-A12: Founder geribildirim kanalları · OSS-A12: giriş adı tek çözücüden okunur, mühürlü giriş canlı değildir
+import { GERIBILDIRIM_KANALLARI, girisSinifi, adAlaniAyir, projeKapsamlari, onekKapsar, type ProjeKapsami } from "./kimlik.ts";   // EKL-F10-A12: Founder geribildirim kanalları · OSS-A12: giriş adı tek çözücüden okunur, mühürlü giriş canlı değildir
 import type { Koni } from "./koni.ts";
 import { paramMetni, degerMetni } from "./yolcoz.ts";
 import { ifadeDegerlendir } from "./kuralci.ts";
@@ -791,6 +791,28 @@ export function atananEtmenler(
   return out;
 }
 
+/**
+ * IKD-BIN-A12 · ORK-4: bir ad alanının kardeş kökteki kaynağı. Araç proje kökünden koşulduğunda başka
+ * projenin dosyaları yüklü evrende değildir; ad alanlı atfın hedefi buradan okunur. Kök çözümü denetimin
+ * kapısından gelir (`adAlaniKapisi`), ikinci bir kardeş kök çözümü yazılmaz.
+ * The source of a sibling root: when the tool runs from a project root, the files of another project are
+ * not loaded, and the target of a namespaced reference is read from here.
+ */
+export type KardesKaynagi = (adAlani: string) => ReadonlyMap<string, Program> | undefined;
+
+/** Kardeş kaynağını kurar: kök denetimin kapısından çözülür, her kardeş bir kez okunur ve bellekte kalır. */
+export function kardesKaynagiKur(programlar: ReadonlyMap<string, Program>, dizin: string): KardesKaynagi {
+  const bellek = new Map<string, ReadonlyMap<string, Program> | undefined>();
+  let kapi: ReturnType<typeof adAlaniKapisi> | undefined;
+  return (adAlani) => {
+    if (bellek.has(adAlani)) return bellek.get(adAlani);
+    const kok = (kapi ??= adAlaniKapisi(programlar, dizin)).kardesKok(adAlani);
+    const kaynak = kok ? programlariYukle(kok).programlar : undefined;
+    bellek.set(adAlani, kaynak);
+    return kaynak;
+  };
+}
+
 export function baglamMontajla(
   programlar: ReadonlyMap<string, Program>,
   adimKod: string,
@@ -801,15 +823,34 @@ export function baglamMontajla(
   /** KVR-A08: bağlam→kavram haritası + kanon — verilirse öneriler pakete girer;
    *  verilmezse bileşen doğmaz (geriye uyumlu — mevcut çağıranlar değişmez). */
   kavramVeri?: KavramVeri,
+  /** IKD-BIN-A12: ad alanlı atfın kardeş kökteki kaynağı — verilmezse yalnız yüklü evren aranır. */
+  kardesKaynagi?: KardesKaynagi,
 ): BaglamPaket | undefined {
   const node = adimBul(programlar, adimKod);
   if (!node) return undefined;
   const indeks = kodIndeksle(programlar);
+  // IKD-BIN-A12 · ORK-4: ad alanlı atıf (`PRJ-X::KOD`) yazıldığı hâliyle indekste bulunmaz. Ölçülmüş kusur
+  // (2027-01-01): denetim ve gezin aynı atfı çözerken görev metni çözülmedi diyor ve kararın hükmü ajanın
+  // önüne gelmiyordu. Hedef YALNIZ kendi projesinin kapsamında aranır: ad alanı yüklü evrende bir Proje
+  // kapsamıysa o kapsamın dosyalarında, değilse kardeş kökün kaynağında. Küresel eşleşme bağ sayılmaz.
+  let kapsamOnbellegi: readonly ProjeKapsami[] | undefined;
+  const adAlanliHedef = (kod: string): { hedef?: Dugum; dosya: string } | undefined | null => {
+    const { adAlani, yerel } = adAlaniAyir(kod);
+    if (adAlani === undefined) return null;   // niteliksiz kod: bugünkü yol
+    const kapsam = (kapsamOnbellegi ??= projeKapsamlari(programlar)).filter((k) => k.kod === adAlani);
+    const evren: ReadonlyMap<string, Program> | undefined = kapsam.length
+      ? new Map([...programlar].filter(([dosya]) => kapsam.some((k) => onekKapsar(k.onek, dosya))))
+      : kardesKaynagi?.(adAlani);
+    const t = evren ? kodIndeksle(evren).get(yerel) : undefined;
+    if (!evren || !t) return undefined;
+    return { hedef: kodluDugumBul(evren, yerel), dosya: kapsam.length ? t.dosya : `${t.dosya} (${adAlani})` };
+  };
   // Birinci kusur: kenar yalnız ÇÖZÜLMEZ, hedefin metni de okunur — ajan hükmü görür.
   const referanslar: RefCozum[] = refKodlari(node).map(({ kod, tür }) => {
-    const t = indeks.get(kod);
+    const adAlanli = adAlanliHedef(kod);
+    const t = adAlanli === null ? indeks.get(kod) : adAlanli;
     if (!t) return { kod, tür, çözüldü: false };
-    const hedef = kodluDugumBul(programlar, kod);
+    const hedef = adAlanli === null ? kodluDugumBul(programlar, kod) : adAlanli?.hedef;
     if (!hedef) return { kod, tür, çözüldü: true, dosya: t.dosya };
     const { tip, hüküm, gerekçe } = refMetniCikar(hedef);
     return {
@@ -1600,7 +1641,7 @@ export function programVeMuaflar(
 export function sefKomutu(dizin: string, adimKod: string, dil: Lang = etkinCiktiDili()): number {
   const programlar = programHaritasi(dizin);
   const y = voice(dil, programsLanguage(programlar.values()));
-  const montaj = baglamMontajla(programlar, adimKod, undefined, undefined, kavramVerisiYukle());
+  const montaj = baglamMontajla(programlar, adimKod, undefined, undefined, kavramVerisiYukle(), kardesKaynagiKur(programlar, dizin));
   if (!montaj) {
     console.error(y(`✖ '${adimKod}' kodlu Adım bulunamadı (${programlar.size} .sar tarandı).`,
       `✖ No ⟦Adım⟧ with ⟦KOD~ID⟧ '${adimKod}' was found (${programlar.size} .sar ${programlar.size === 1 ? "file" : "files"} scanned).`));

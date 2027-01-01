@@ -42,7 +42,7 @@ process.env["SARMAL_DIL"] = "tr";
 const KOK = fileURLToPath(new URL("../../..", import.meta.url));
 const KANON_SHA = [
   "dil.sar:d304dafb4b8ff607e02123c5a686c95abcc387d28e54a5a86bd0be4d24f3e72b",   // IKD-DIL-A07: DIL-1.9 doğdu; DIL-1, DIL-1.1, DIL-1.2 ve DIL-1.6 iki dile uydu
-  "mim.sar:8bfe1cc326094dcd40e65032a9c61df715bca9e3e795a55bc948f5e923b46681",   // IKD-BIN-A10: MIM-3.2 en üst katı yönetim katı sayar (önce IKD-DIL-A07: MIM-1.2 klasörün, MIM-3.4 etiketlerin İngilizce yazımı)
+  "mim.sar:6569a0f72ef9f5e91fff4d4779bf0042fac4d0f6c8a81e9d3d4640b03e98d415",   // IKD-BIN-A13: MIM-3.2 yönetim katının plan taşımadığını söyler (önce IKD-BIN-A10: en üst kat yönetim katıdır; önce IKD-DIL-A07: MIM-1.2 klasörün, MIM-3.4 etiketlerin İngilizce yazımı)
   "ogr.sar:ed91c13959ae35594b225b5fe066389fc20b10cbb43f888bb563c02e72cd0d67",
   "ork.sar:1040891c95d9001644cd39fe577821b59557ebd11f652df72da1da14ca8881d3",
   "str.sar:2146dd7647c0d06738de30e4e73ce0c38b0019ad9ca5aeb9b4e75e767635784e",

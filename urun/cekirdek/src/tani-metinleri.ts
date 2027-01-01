@@ -723,6 +723,11 @@ export const TANI_METINLERI: Readonly<Record<string, TaniMetni>> = {
     mesaj: (p) => `"${a(p, "kimlik")}" Profili "${a(p, "proje")}" proje kökünde ikinci profil; aynı kökün "${a(p, "önceki")}" Profili zaten "${a(p, "öncekiDosya")}" dosyasında yaşıyor ve bir proje kökünün tek bir kimlik kartı olur (TIP-1.17).`,
     oneri: (p) => `İki profili tek düğümde birleştir ve fazlasını kaldır; ikinci profil başka bir işletmeyi anlatıyorsa onu kendi Proje kökünün altına taşı. Örnek: \`Profil( kod: ${a(p, "önceki")}, ad: "Örnek Fırın", ne: "Mahalle fırını.", sektör: "gıda", şehir: "Ankara" )\``,
   },
+  // ── Yönetim katı plan taşımaz (MIM-3.2 · IKD-BIN-A13) ────────────────────
+  "yönetim-katında-plan": {
+    mesaj: (p) => `"${a(p, "kitaplık")}" Kitaplığı yönetim katındadır (kat ${a(p, "kat")}) ve "${a(p, "dosya")}" dosyasındaki "${a(p, "kimlik")}" ${a(p, "tip")} düğümü onun içinde yaşıyor; yönetim katı plan taşımaz, yalnız yasayı, görev kayıtlarını ve denetimi taşır (MIM-3.2). Panel bu planı göstermez.`,
+    oneri: (p) => `Planı işin yapıldığı projenin klasörüne taşı; orada plan rafının faz klasöründe kendi dosyasında yaşar. Kararlar, kurallar, durum kaydı ve görev emirleri yönetim katında kalır. Plan bitmişse klasörünü arşiv mührüyle mühürle. O projenin kök dosyasında plan rafını ilan et. Örnek: \`Kitaplık( kod: KTP-IS, yol: "is/" ) { Raf( kod: RAF-PLAN, yol: "plan/", ne: "Bu projenin planı; ${a(p, "kimlik")} buraya taşınır" ) }\``,
+  },
   // ── Çalışma alanının katları ve logosu (MIM-3.2 · PNL-A31) ───────────────
   "geçersiz-kat": {
     mesaj: (p) => a(p, "neden") === "iç-içe"
@@ -1207,6 +1212,11 @@ export const TANI_METINLERI_EN: Readonly<Record<string, TaniMetni>> = {
   "profil-çift": {
     mesaj: (p) => `Profil "${a(p, "kimlik")}" is the second Profil of the project "${a(p, "proje")}". The first one, "${a(p, "önceki")}", is in "${a(p, "öncekiDosya")}". A project has one Profil.`,
     oneri: (p) => `Merge the two. If this one describes another business, move it into the project of that business. Example: \`Profil( kod: ${a(p, "önceki")}, ad: "Sample Bakery", ne: "A neighborhood bakery.", sektör: "food", şehir: "Ankara" )\``,
+  },
+  // ── The management floor carries no plan (MIM-3.2 · IKD-BIN-A13) ────────
+  "yönetim-katında-plan": {
+    mesaj: (p) => `Kitaplık "${a(p, "kitaplık")}" is on the management floor (floor ${a(p, "kat")}), and ${a(p, "tip")} "${a(p, "kimlik")}" in "${a(p, "dosya")}" lives in it. The management floor carries no plan, and the panel does not show this one.`,
+    oneri: (p) => `Move the plan into the folder of the project that does the work. Decisions, rules, the handover and task orders stay on the management floor. If the plan is finished, seal its folder as an archive. Declare the plan shelf in the root file of that project. Example: \`Kitaplık( kod: KTP-WORK, yol: "work/" ) { Raf( kod: RAF-PLAN, yol: "plan/", ne: "The plan of this project; ${a(p, "kimlik")} moves here" ) }\``,
   },
   // ── Workspace floors and logo (MIM-3.2 · PNL-A31) ───────────────────────
   "geçersiz-kat": {

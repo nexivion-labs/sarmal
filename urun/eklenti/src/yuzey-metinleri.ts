@@ -3355,10 +3355,10 @@ export const BINA_METINLERI = {
   kuvvetIpucu(ad: string): string {
     return yuzeyMetni(`${ad}\nBu başlık düğüm tiplerinden türer.`, `${ad}\nThis heading is built from the types of the nodes.`);
   },
-  /** Yürütme başlığının açıklaması: plan sayacı, durum kaydı ve kart sayıları; sıfır olan söylenmez. */
-  yurutmeAciklamasi(sayac: string, durum: number, kart: number): string {
+  /** Yürütme başlığının açıklaması: durum kaydı, kart ve görev emri sayıları; sıfır olan söylenmez (IKD-BIN-E10: plan sayacı yoktur). */
+  yurutmeAciklamasi(durum: number, kart: number, gorev: number): string {
     const c = (n: number, t: string, e: string): string => (n ? yuzeyMetni(`${n} ${t}`, `${n} ${e}${n === 1 ? "" : "s"}`) : "");
-    return [sayac, c(durum, "durum kaydı", "status record"), c(kart, "kart", "card")].filter(Boolean).join(" · ");
+    return [c(durum, "durum kaydı", "status record"), c(kart, "kart", "card"), c(gorev, "görev emri", "task order")].filter(Boolean).join(" · ");
   },
   get yurutmeDurumlar(): string { return yuzeyMetni("Durum Kayıtları", "Status Records"); },
   get yurutmeKartlar(): string { return yuzeyMetni("Kartlar", "Cards"); },

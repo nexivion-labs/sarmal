@@ -28,15 +28,15 @@ sonlarıyla birleştirilir ve bu demetin SHA-256 özeti alınır.
 
 | Kaynak | SHA-256 |
 |---|---|
-| `yasa/kanon demeti (A03 formülü)` | `63e411908977a467c6be5f665829b35ebb85a45650518bea1d24dcaeb67409ba` |
+| `yasa/kanon demeti (A03 formülü)` | `c70c18e4cce61cbd30d465291990ceccf3acdec330f365cedb56db852e11c1e6` |
 | `oz/siniflama/kayit.json` | `d391656038eeda2c8e478e7d814052823f83969ca8e27845aa6ea130f785a524` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
-| `urun/cekirdek/src/tani-sicili.ts` | `c329a81b367eb105a9fff429033e479ee15184ac9871c8d7a6042196a73a82d8` |
+| `urun/cekirdek/src/tani-sicili.ts` | `33fa0df52496e5443da9798215612ff06c57fc401ea0a00f7ae1c4e041c079a2` |
 | `urun/cekirdek/src/mcp-metinleri.ts` | `572fbe0a4c1f55e44e757b02b09f93ec1fca8523d368695b8983b236c9d980d5` |
 | `urun/cekirdek/src/dil-baglami.ts` | `31d49b6d3236b4314c61769c10cf7ade9667ad6d94ca717743f517e44f07ebb7` |
 | `urun/eklenti/package.nls.tr.json` | `8791ded0fd88f6879541f0d82c8fa4b6523b760a750b06f519ddefc44a7f4ba4` |
 | `urun/eklenti/package.nls.json` | `6e737da6385921ddb5c2d47f4fe2c4aafa038052ea430d5911a27724dfb58eed` |
-| `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `32424d20614a6fc0dd9080e2f4db247a0bbdb88370461ca6d35450661559fecd` |
+| `is/nitelik/goc/tani_yuzeyi_yonlendirme_matrisi.sar` | `6b2f76272276c9bcce65bfb51d3123d68a15bd711693bbc75524c54f68940687` |
 
 Tazeleme notları aşağıdadır ve tabloyu bölmemeleri için buraya toplanmıştır;
 her not hangi kaynağın niçin ilerlediğini söyler.
@@ -931,6 +931,20 @@ açıklaması bu davranışı söyleyecek biçimde tamamlanmıştır. Bu dönü�
 `urun/cekirdek/src/mcp-metinleri.ts` dosyasının mührünü ilerletmiş ve tablodaki
 satır canlı değerle tazelenmiştir; araç adları, parametre sayısı ve şema
 değişmemiş, belge yüzleri aynı koşuda yeniden üretilmiş ve değişmemiştir.
+
+## Yönetim katının plan taşımaması (IKD-BIN-A13 · 2027-01-01)
+
+Founder'ın kuralıyla yasanın kat cümlesi genişlemiştir: yönetim katındaki hiçbir
+proje Faz ya da Blok ilan etmez ve plan işin yapıldığı projenin klasöründe yaşar.
+Kuralı ölçen `yönetim-katında-plan` uyarısı sicile yazılmış, iki dildeki metni
+kataloğa eklenmiş ve yönlendirme matrisi kaydı canlı ölçüme çekilmiştir: sicil
+199 kimlikten 200 kimliğe, yeni küme 98'den 99'a ve Problems hanesi 158'den 159'a
+çıkmıştır. Bu dönüşüm `yasa/kanon/mim.sar` dosyasını ve onunla kanon demetini,
+`urun/cekirdek/src/tani-sicili.ts` dosyasını ve yönlendirme matrisi kaydını
+ilerletmiştir; tablodaki üç satır canlı değerlerle tazelenmiştir. Kanon
+tutarlılık türevi ve belge yüzleri aynı koşuda yeniden üretilmiş, yedi belge
+yüzü tanı sayısını yeni değerle yazmıştır. Şirket binası doğuşunun yönetim
+projesine yazdığı plan şablonu iki dilde kaldırılmıştır.
 |<--
 
 Sınama( kod: SNM-TUREV-YUZ-01,

@@ -1015,6 +1015,7 @@
     "profil-çift": {"en":"duplicate-profile"},
     "geçersiz-kat": {"en":"invalid-floor"},
     "geçersiz-logo": {"en":"invalid-logo"},
+    "yönetim-katında-plan": {"en":"plan-on-management-floor"},
     "şema-tanımı-eksik": {"en":"missing-schema"},
     "şema-dışı-alan": {"en":"field-not-in-schema"},
     "örtü-ihlali": {"en":"overlay-violation"},
