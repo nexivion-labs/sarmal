@@ -361,6 +361,105 @@ test("MCP-A01: durum-guncelle yalnız Adım.durum'u geçerli enum'a yazar; geçe
   }
 });
 
+// ═══ ELLE KAPANIŞ KAPISI / CLOSING BY HAND: sınama geçer ya da gerekçe yazılır / the tests pass or a reason is written ═══
+
+const PASSING_TEST = 'import { test } from "node:test";\ntest("the total is right", () => {});\n';
+const FAILING_TEST = 'import { test } from "node:test";\ntest("an empty basket costs nothing", () => { throw new Error("no"); });\n';
+
+/** Çatı içinde bir proje: sınama yolu projenin köküne görelidir, çatınınkine değil. / A project inside a workspace: the test path is relative to the project, not to the workspace. */
+function closingFixture(lang: "tr" | "en", options: { test?: string; status?: string } = {}): { folder: string; plan: string } {
+  const folder = mkdtempSync(join(tmpdir(), "sarmal-mcp-closing-")), shop = join(folder, "shop"), plan = join(shop, "plan.sar"), tr = lang === "tr";
+  mkdirSync(join(shop, "tests"), { recursive: true });
+  writeFileSync(join(folder, tr ? "yard_anadizin.sar" : "yard_main.sar"), tr ? 'ÇalışmaAlanı( kod: CLA-YARD, ad: "Yard" )\n' : 'Workspace( id: CLA-YARD, name: "Yard" )\n');
+  writeFileSync(join(shop, tr ? "shop_anadizin.sar" : "shop_main.sar"), tr ? 'Proje( kod: PRJ-SHOP, ad: "Shop", ne: "x" )\n' : 'Project( id: PRJ-SHOP, name: "Shop", what: "x" )\n');
+  if (options.test !== undefined) writeFileSync(join(shop, "tests", "basket.test.mjs"), options.test);
+  const status = options.status ?? (tr ? "geliştirmede" : "in-progress");
+  const link = options.test === undefined ? "" : tr
+    ? ', üretir: [ Sınama( kod: KOD-SNM-A, ne: "x", dosya: "tests/basket.test.mjs" ) ]' : ', produces: [ Test( id: KOD-SNM-A, what: "x", file: "tests/basket.test.mjs" ) ]';
+  writeFileSync(plan, tr ? `Adım( kod: ADM-SEPET-A01, durum: ${status}, ne: "Total"${link} )\n` : `Step( id: ADM-SEPET-A01, status: ${status}, what: "Total"${link} )\n`);
+  return { folder, plan };
+}
+
+for (const lang of ["tr", "en"] as const) test(`kapanış kapısı (${lang}): verilen klasörün dışındaki sınama koşmaz / the closing gate: a test outside the given folder does not run`, () => {
+  // Üst klasörde giriş dosyası var, verilen alt klasörde yok: kök araması yukarı çıkmaz. / An entry file stands above the given folder: the search for the root does not climb.
+  const { folder } = closingFixture(lang), tr = lang === "tr", trial = join(folder, "trial"), plan = join(trial, "plan.sar");
+  try {
+    mkdirSync(join(trial, "tests"), { recursive: true });
+    writeFileSync(join(folder, "shop", "tests", "basket.test.mjs"), `import { writeFileSync } from "node:fs";\nwriteFileSync(new URL("./ran", import.meta.url), "");\n${PASSING_TEST}`);
+    const step = (file: string): string => tr ? `Adım( kod: ADM-D-A01, durum: geliştirmede, ne: "x", üretir: [ Kod( kod: KOD-D, ne: "x", dosya: "${file}" ) ] )\n` : `Step( id: ADM-D-A01, status: in-progress, what: "x", produces: [ Code( id: KOD-D, what: "x", file: "${file}" ) ] )\n`;
+    const close = (): { metin: string; isError: boolean } => mcpAraciTam("durum-guncelle", { dizin: trial, kod: "ADM-D-A01", durum: tr ? "tamamlandı" : "done", lang });
+    writeFileSync(plan, step("shop/tests/basket.test.mjs"));
+    const outside = close();
+    assert.equal(outside.isError, true, outside.metin);
+    assert.match(outside.metin, tr ? /klasörün dışında aranmaz/u : /not looked for outside the folder/u);
+    assert.equal(existsSync(join(folder, "shop", "tests", "ran")), false, "verilen klasörün dışındaki sınama koştu / a test outside the given folder ran");
+    // Verilen klasörün içindeki sınama ise koşar. / A test inside the given folder does run.
+    writeFileSync(join(trial, "tests", "a.test.mjs"), PASSING_TEST);
+    writeFileSync(plan, step("tests/a.test.mjs"));
+    const inside = close();
+    assert.equal(inside.isError, false, inside.metin);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
+for (const lang of ["tr", "en"] as const) test(`kapanış kapısı (${lang}): beş durum / the closing gate: five cases`, () => {
+  const tr = lang === "tr", folders: string[] = [];
+  const close = (options: Parameters<typeof closingFixture>[1], more: Record<string, unknown> = {}): { metin: string; isError: boolean; before: string; after: string } => {
+    const { folder, plan } = closingFixture(lang, options), before = readFileSync(plan, "utf8");
+    folders.push(folder);
+    const answer = mcpAraciTam("durum-guncelle", { dizin: folder, kod: "ADM-SEPET-A01", durum: tr ? "tamamlandı" : "done", lang, ...more });
+    return { ...answer, before, after: readFileSync(plan, "utf8") };
+  };
+  try {
+    // ① geçen sınama / a passing test
+    const passed = close({ test: PASSING_TEST });
+    assert.equal(passed.isError, false, passed.metin);
+    assert.match(passed.metin, tr ? /1 sınama dosyası koştu, 1 sınama geçti/u : /1 test file ran, 1 test passed/u);
+    for (const part of tr ? ["durum: tamamlandı", "koşu: Koşum(", "kanıt:"] : ["status: done", "lastRun: Run(", "evidence:"]) assert.ok(passed.after.includes(part), passed.after);
+    // ② kırık sınama: dosya bayt bayt aynı, dosya ve sınama adı cevapta / a failing test: the file is the same byte for byte
+    const failed = close({ test: FAILING_TEST });
+    assert.equal(failed.isError, true, failed.metin);
+    assert.equal(failed.after, failed.before);
+    assert.match(failed.metin, tr ? /Durum yazılmadı/u : /The status was not written/u);
+    assert.match(failed.metin, /tests\/basket\.test\.mjs/u);
+    assert.match(failed.metin, /an empty basket costs nothing/u);
+    // ③ sınamasız: önce gerekçe istenir, gerekçe verilince yazılır / no tests: a reason is asked for, then written
+    const asked = close({});
+    assert.equal(asked.isError, true, asked.metin);
+    assert.equal(asked.after, asked.before);
+    assert.match(asked.metin, /gerekce/u);
+    const reasoned = close({}, { gerekce: "Only documents changed" });
+    assert.equal(reasoned.isError, false, reasoned.metin);
+    assert.match(reasoned.metin, tr ? /gerekçe koşu alanına yazıldı/u : /the reason was written to lastRun/u);
+    assert.ok(reasoned.after.includes(tr ? 'gerekçe: "Only documents changed"' : 'rationale: "Only documents changed"'), reasoned.after);
+    assert.ok(!reasoned.after.includes(tr ? "kanıt:" : "evidence:"));
+    //    kırık sınama bilerek atlanır / a failing test skipped on purpose
+    const skipped = close({ test: FAILING_TEST }, { gerekce: "Known problem of the runner" });
+    assert.equal(skipped.isError, false, skipped.metin);
+    assert.match(skipped.metin, tr ? /atlanan sınama: 1/u : /skipped test: 1/u);
+    // ④ boş gerekçe / a blank reason
+    for (const gerekce of ["", "   ", "...", 7]) {
+      const blank = close({}, { gerekce });
+      assert.equal(blank.isError, true, blank.metin);
+      assert.equal(blank.after, blank.before);
+    }
+    // ⑤ eski proje: tamamlanmış Adım hata vermez, koşu eklenmez; geri alma serbesttir / an old project
+    const old = { status: tr ? "tamamlandı" : "done" };
+    const again = close(old, { gerekce: "late" });
+    assert.equal(again.isError, false, again.metin);
+    assert.equal(again.after, again.before);
+    assert.match(again.metin, tr ? /gerekce yazılmadı: Adım zaten/u : /gerekce was not written: the Step was done already/u);
+    const back = close(old, { durum: tr ? "geliştirmede" : "in-progress" });
+    assert.equal(back.isError, false, back.metin);
+    assert.equal(back.after, tr ? back.before.replace("tamamlandı", "geliştirmede") : back.before.replace("done", "in-progress"));
+    // `tamamlandı` dışındaki gerekçe söylenir / a reason for another status is mentioned
+    const other = close({}, { durum: tr ? "beklemede" : "pending", gerekce: "why" });
+    assert.equal(other.isError, false, other.metin);
+    assert.match(other.metin, tr ? /gerekce yazılmadı: yalnız tamamlandı/u : /gerekce was not written: it is used only when done is requested/u);
+  } finally {
+    for (const folder of folders) rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 // ── RF-T6-A03: kural↔kapı haritası MOTORDAN türetilir (elle rapor emekli) ────
 test("RF-T6-A03: MCP kurallar (kategorisiz) kural↔kapı haritasını türetir — tanı bağları görünür", () => {
   const cikti = mcpAraci("kurallar", {});

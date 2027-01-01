@@ -53,7 +53,16 @@ export const kabuk = {
   agaclar: [] as SahteAgacGorunusu[],
   /** `activeTextEditor` — sınama isterse atar. */
   etkinEditor: undefined as SahteEditor | undefined,
+  /** Uyarı düğmesine ve gerekçe kutusuna verilecek cevap; atanmazsa kullanıcı kapatmış sayılır. / The user's answer to a warning and to an input box; dismissed when not set. */
+  uyariCevabi: undefined as ((ileti: string, dugmeler: string[]) => string | undefined) | undefined,
+  kutuCevabi: undefined as ((secenek: SahteKutu) => string | undefined) | undefined,
+  /** Açılan gerekçe kutuları ve ilerleme bildirimleri; `iptal` kullanıcının durdurmasıdır. / Input boxes and progress messages; `iptal` is the user's cancel. */
+  kutular: [] as SahteKutu[],
+  ilerlemeler: [] as { secenek: { title?: string; cancellable?: boolean }; iptal(): void }[],
+  /** `applyEdit` sonucu. / The result of `applyEdit`. */
+  duzenlemeKabul: true,
 };
+export interface SahteKutu { title?: string; prompt?: string; ignoreFocusOut?: boolean; validateInput?: (metin: string) => string | undefined }
 
 /** Kaydı sıfırlar; her senaryo temiz bir kabukla başlar. */
 export function kabukSifirla(): void {
@@ -72,6 +81,11 @@ export function kabukSifirla(): void {
   kabuk.paneller.length = 0;
   kabuk.agaclar.length = 0;
   kabuk.etkinEditor = undefined;
+  kabuk.uyariCevabi = undefined;
+  kabuk.kutuCevabi = undefined;
+  kabuk.kutular.length = 0;
+  kabuk.ilerlemeler.length = 0;
+  kabuk.duzenlemeKabul = true;
 }
 
 const atilabilir = (): { dispose(): void } => ({ dispose() { /* sahte */ } });
@@ -195,6 +209,7 @@ export class CompletionItem {
 export const CodeActionKind = { QuickFix: { value: "quickfix" }, RefactorRewrite: { value: "refactor.rewrite" } } as const;
 export class CodeAction {
   edit?: WorkspaceEdit;
+  command?: { command: string; title: string; arguments?: unknown[] };
   diagnostics?: unknown[];
   isPreferred?: boolean;
   readonly title: string;
@@ -456,11 +471,17 @@ export const window = {
   visibleTextEditors: [] as SahteEditor[],
   tabGroups: { all: [] as { tabs: { input?: unknown }[] }[] },
   showInformationMessage: async (m: string, ..._: unknown[]) => { kabuk.bilgiler.push(m); return undefined; },
-  showWarningMessage: async (m: string, ..._: unknown[]) => { kabuk.uyarilar.push(m); return undefined; },
+  showWarningMessage: async (m: string, ...dugmeler: unknown[]) => { kabuk.uyarilar.push(m); return kabuk.uyariCevabi?.(m, dugmeler.filter((d): d is string => typeof d === "string")); },
   showErrorMessage: async (m: string, ..._: unknown[]) => { kabuk.hatalar.push(m); return undefined; },
   setStatusBarMessage: (m: string) => { kabuk.durumMesajlari.push(m); return atilabilir(); },
   showQuickPick: async () => undefined,
-  showInputBox: async () => undefined,
+  showInputBox: async (secenek: SahteKutu = {}) => { kabuk.kutular.push(secenek); return kabuk.kutuCevabi?.(secenek); },
+  withProgress: async <T>(secenek: { title?: string; cancellable?: boolean }, is: (ilerleme: { report(): void }, belirtec: unknown) => Promise<T>): Promise<T> => {
+    const iptal = new EventEmitter<void>();
+    const belirtec = { isCancellationRequested: false, onCancellationRequested: iptal.event };
+    kabuk.ilerlemeler.push({ secenek, iptal: () => { belirtec.isCancellationRequested = true; iptal.fire(); } });
+    return is({ report() { /* sahte */ } }, belirtec);
+  },
   showTextDocument: async (belge: SahteBelge, secenek?: unknown) => {
     kabuk.gosterilen.push({ dosya: belge.uri.fsPath, secenek });
     kabuk.etkinEditor = new SahteEditor(belge);
@@ -515,7 +536,7 @@ export const workspace = {
     if (!b) throw new Error(`sahte kabukta belge yok: ${yol}`);
     return b;
   },
-  applyEdit: async (d: WorkspaceEdit) => { kabuk.duzenlemeler.push(...d.parcalar); return true; },
+  applyEdit: async (d: WorkspaceEdit) => { if (kabuk.duzenlemeKabul) kabuk.duzenlemeler.push(...d.parcalar); return kabuk.duzenlemeKabul; },
   getConfiguration: () => ({ get: <T>(_: string, v?: T) => v, has: () => false, inspect: () => undefined, update: async () => {} }),
   findFiles: async () => [] as Uri[],
   asRelativePath: (u: Uri | string) => (typeof u === "string" ? u : u.fsPath),

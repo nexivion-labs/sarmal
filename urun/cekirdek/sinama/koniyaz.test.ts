@@ -184,6 +184,9 @@ test("refused status change: both readers get a whole sentence with the words of
     assert.equal(reason(step("pending"), "done", "tr", "STP-9"), "'STP-9' kodlu Step dosyada yok");
     assert.equal(reason(adim("beklemede"), "tamamlandı", "tr", "STP-9"), "'STP-9' kodlu Adım dosyada yok");
     assert.equal(reason("Step( id: STP-1 what: x )", "done", "en"), 'the file does not parse: ")" (end of parameter list) was expected, "what" was found.');
+    assert.equal(reason(step("pending"), "done", "en"), "the Step cannot be closed without proof: its `status:` gets this value only when its tests pass or a written reason is given; nothing was written");
+    assert.match(reason(adim("geliştirmede"), "tamamlandı", "tr"), /^Adım kanıtsız kapanmaz: /u);
+    assert.deepEqual(foreignWords(reason("Step( id: STP-1, what: \"x\" )\n", "done", "en"), "en"), []);
     mkdirSync(join(dir, "plan.sar.sarmal-kilit"));   // başka yazar / another writer
     const locked = reason(step("pending"), "done", "en");
     assert.match(locked, /write lock could not be taken because another writer is active/u);

@@ -302,7 +302,11 @@ export const YENI_TANI_KODLARI: readonly string[] = YENI_TANI_KANONU.map((k) => 
  *  BKM-OLG-A11 (2026-10-02): `yersiz-teknoloji-kaçışı` bu kümeye girer, çünkü yeni
  *  kümeye girmek kanonun `**Zorlama:**` satırında bir iddia ister ve MIM-1.4 metni
  *  bu Adımda değiştirilmez; madde metni Founder onayına taslak olarak sunulmuştur.
- *  Kanon taslağı onaylanıp zorlama satırına indiğinde kimlik yeni kümeye taşınır. */
+ *  Kanon taslağı onaylanıp zorlama satırına indiğinde kimlik yeni kümeye taşınır.
+ *
+ *  IKD-KPN-A02 (2027-01-01): `kanıtsız-kapanış` aynı nedenle bu kümededir; kapanış kanıtı
+ *  hükmünün kanon maddesi bu işte yazılmaz. Düzeyi her kolda bilgidir.
+ *  Same reason for `closed-without-proof`: no canon article names it yet; it is always a note. */
 export const ONCEKI_TANI_KODLARI: readonly string[] = [
   "ad-ayracı", "ad-biçimi", "aile-geçersiz", "anadizin-plan-karışması", "açık-adım", "açık-hatırlatıcı",
   "ağırlık-toplamı", "bağımlılık-mekanik", "beceri-drift", "beceri-terfisi", "beyansız-yapı",
@@ -315,7 +319,7 @@ export const ONCEKI_TANI_KODLARI: readonly string[] = [
   "katmansız-adım",
   "geliştirmede-çapa", "geçersiz-durum", "geçersiz-enum", "geçersiz-renk",
   "geçersiz-tür", "gizli-bağımlılık", "halef-döngü", "halefsiz-revize", "kırık-halef", "ham-renk",
-  "harf-farkı", "ilansız-gövde", "izinsiz-sarma", "kapsayıcı-kenar",
+  "harf-farkı", "ilansız-gövde", "izinsiz-sarma", "kanıtsız-kapanış", "kapsayıcı-kenar",
   "kararlaşmış-hatırlatıcı", "karşılıksız-metin-atfı", "katman-uyumsuz", "katmansız-teknoloji",
   "kavuşumsuz-dilim", "kavuşumsuz-paralellik", "kayıp-kenar", "kayıp-yapı", "kenar-metin",
   "kod-ilk-değil", "koni-taşması", "kopuk-zincir", "kullanımsız-tip", "kural-ihlali",

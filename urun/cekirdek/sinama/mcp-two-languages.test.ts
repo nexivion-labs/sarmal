@@ -140,12 +140,13 @@ test("① a value in either language gives the same result", async () => {
     for (const [name, status] of [["a", "tamamlandı"], ["b", "done"]] as const) {
       const copy = join(root, `status-${name}`);
       cpSync(project("tr"), copy, { recursive: true });
-      const answer = await s.call("durum-guncelle", { dizin: copy, kod: "ADM-SHOP-A01", durum: status });
+      const answer = await s.call("durum-guncelle", { dizin: copy, kod: "ADM-SHOP-A01", durum: status, gerekce: "Only the form changed" });
       assert.equal(answer.isError, false, String(answer.content?.[0]?.text));
       files.push(readFileSync(join(copy, "work/plan/1_first.sar"), "utf8"));
     }
     assert.equal(files[0], files[1]);
     assert.match(files[0]!, /durum: tamamlandı/u);
+    assert.match(files[0]!, /gerekçe: "Only the form changed"/u);
     // Doğuş: iki yazım aynı dosyaları doğurur. / Birth: both spellings give the same files.
     const born: string[][] = [];
     for (const kind of ["calisma-alani", "workspace"]) {
@@ -193,6 +194,7 @@ const CALLS: ReadonlyArray<[string, Record<string, unknown>]> = [
   ["siniflama", {}], ["siniflama", { tip: "Step" }], ["siniflama", { tip: "Decision" }], ["siniflama", { tip: "Profile" }], ["siniflama", { tip: "Zzz" }],
   ["kavram", {}], ["kavram", { baglam: "Zzz" }], ["ogret", { konu: "zzz" }], ["dogus", {}], ["basla", { tur: "zzz" }], ["denetle", {}], ["denetle", { yol: "." }], ["denetle", { yol: "nowhere.sar" }],
   ["durum-guncelle", { kod: "ADM-SHOP-A01", durum: "zzz" }], ["durum-guncelle", { kod: "NONE-1", durum: "done" }], ["durum-guncelle", {}],
+  ["durum-guncelle", { kod: "ADM-SHOP-A01", durum: "done" }], ["durum-guncelle", { kod: "ADM-SHOP-A01", durum: "done", gerekce: " " }], ["durum-guncelle", { kod: "ADM-SHOP-A01", durum: "pending", gerekce: "why" }],
   ["prizma", { kaynak: "Step( id: A-1, status: done, what: \"Do it\" )", yuz: "md" }], ["prizma", { kaynak: "", yuz: "zzz" }], ["bicimle", {}], ["bicimle", { kaynak: "Step( id: A-1 )" }],
 ];
 /** Metni bu dosyalarda yaşamayan çağrılar. / Calls whose text lives in other files of the engine. */

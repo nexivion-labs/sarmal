@@ -583,6 +583,7 @@ const diagnosticIds: Table = {
   "kök-yüzeyi-eksik-dosya": "root-surface-missing-file",
   "kök-yüzeyi-beyansız": "root-surface-undeclared",
   "kök-yüzeyi-evrensiz": "root-surface-without-universe",
+  "kanıtsız-kapanış": "closed-without-proof",
 };
 
 const keywords: Table = {

@@ -60,6 +60,7 @@ import { sourceLanguage } from "../../cekirdek/src/file-language.ts";
 import { projectLanguage } from "../../cekirdek/src/project-language.ts";
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { readSwitch } from "./settings.ts";
+import { CLOSE_STEP_COMMAND, StepClosingPanel } from "./step-closing-panel.ts";   // tamamlandı yalnız kapanış kapısından yazılır / done is written only through the closing gate
 import { BINA_SIMGESI } from "./bina-gorunum.ts";   // PNL-A31: bina ağacının codicon tablosu (tek kaynak)
 import { join as yolBirlestir, resolve as yolCoz } from "node:path";
 
@@ -419,6 +420,8 @@ export function projeKimligi(dosyaYolu: string): { kod: string; ad: string; tip:
 
 export class YolHaritasi implements vscode.TreeDataProvider<PanelOge> {
   private degisti = new vscode.EventEmitter<PanelOge | void>();
+  /** Kapanış kapısı; yazılmayan kapanışta ağaç yeniden çizilir ve kutucuk geri döner. / The closing gate; when nothing is written the tree is drawn again and the checkbox returns. */
+  closing = new StepClosingPanel({ restore: () => this.degisti.fire() });
   readonly onDidChangeTreeData = this.degisti.event;
   private varliklar: Varlik[] = [];
   // 🪆 EKL-F7-A09: varlıklar arası küme ilişkisi — üstü olmayan köktedir,
@@ -1618,8 +1621,14 @@ ${kurallarBolum}
 </body></html>`;
   }
 
-  /** Kutucuk → dosyaya durum yaz (WorkspaceEdit; autosave diske indirir). */
+  /**
+   * Kutucuk → dosyaya durum yaz (WorkspaceEdit; autosave diske indirir). `tamamlandı` bu işlevin kendi
+   * yazımına hiç ulaşmaz: kapanış kapısı onu kanıtla ya da gerekçeyle yazar (step-closing-panel.ts).
+   * `done` never reaches the writer below: the closing gate writes it with evidence or with a reason.
+   */
   async durumYaz(o: Oge, yeni: Durum): Promise<void> {
+    // Sınamalar koşarken aynı Adıma ikinci bir yazım yapılmaz. / No second write to the same Step while its tests run.
+    if (this.closing.isRunning(o.dosya, o.kod)) { this.degisti.fire(); return; }
     // ── TUR-2 DURUM MAKİNESİ (Founder kilidi): yasak geçiş panelden de YAZILAMAZ —
     //    tablo gömülü kanondan (üç yazıcı aynı tabloyu okur, aynı cümleyi söyler).
     const gecisler = (GOMULU_KAYIT as { durumGecisleri?: DurumGecisleri }).durumGecisleri;
@@ -1637,6 +1646,7 @@ ${kurallarBolum}
     if (sinif === "bilgi") {
       void vscode.window.setStatusBarMessage(YOL_METINLERI.geriAlma(o.kod, statusWord(o.durum), statusWord(yeni)), 5000);
     }
+    if (yeni === "tamamlandı") { await this.closing.close(o.dosya, o.kod); return; }
     const edit = new vscode.WorkspaceEdit();
     const word = wordFor(yeni, "value", language, "durum");
     if (o.durumSatir !== undefined && o.durumSutun !== undefined && o.durumUzunluk) {
@@ -1887,6 +1897,8 @@ ${Array.isArray(kayit?.beceriler) && (kayit.beceriler as string[]).length
       });
     }),
     vscode.commands.registerCommand("sarmal.yolHaritasiYenile", tazele),
+    // Editör ampulündeki "Adımı tamamla" panelle aynı kapıdan geçer. / "Complete the Step" of the editor bulb uses the same gate.
+    vscode.commands.registerCommand(CLOSE_STEP_COMMAND, (uri: vscode.Uri, kod: string) => saglayici.closing.close(uri, kod)),
     // 🚆 Ray Değiştir (MIM-1): varlıklar/projeler arası tek tuşla geçiş
     vscode.commands.registerCommand("sarmal.rayDegistir", async () => {
       const varliklar = saglayici.varlikListesi();

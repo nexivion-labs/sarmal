@@ -651,7 +651,7 @@
     "Meyve": {"en":"⟦A:Meyve⟧ comes from the `⟦üretir⟧` edge of exactly one ⟦Adım⟧ (MIM-2). The kinds ⟦tür=Kod⟧, ⟦tür=Ekran⟧, ⟦tür=Uç⟧ and ⟦tür=Sözleşme⟧ declare a `⟦dosya⟧` inside the project (MIM-2.1); the kinds ⟦tür=Karar⟧, ⟦tür=Onay⟧ and ⟦tür=dış-çıktı⟧ need no file (MIM-2.2), and no other kind can be exempted. ⟦A:Meyve⟧ without a producer is reported as `⟦üretimsiz-meyve⟧`"},
     "Kod": {"en":"⟦Kod⟧ is the concrete source code of the product family. When it declares a `⟦dosya⟧`, the path is checked on disk in the same way as for ⟦a:Meyve⟧ (MIM-2.1); without a `⟦dosya⟧` nothing is checked"},
     "Uç": {"en":"The schema of the data NEVER lives on ⟦a:Uç⟧, it lives in ⟦a:Sözleşme⟧; the flags for identity and secrets are declared there as well."},
-    "Koşum": {"en":"The last run of ⟦a:Adım⟧ with `sef` is written back into the plan as `⟦koşu⟧: ⟦Koşum⟧(...)`. This record is not a free map: it is checked against the schema, and its seal and decision are exactly those of the summary `sef` printed when it stopped."},
+    "Koşum": {"en":"The last run of ⟦a:Adım⟧ is written into the plan as `⟦koşu⟧: ⟦Koşum⟧(...)`: `sef` records its own run, and the tool that writes the status records a closing by hand. This record is not a free map: it is checked against the schema, and for a run of `sef` its seal and decision are exactly those of the summary `sef` printed when it stopped. A closing by hand carries no seal; the tests that passed go into `⟦kanıt⟧`. `⟦gerekçe⟧` is the reason for a closing without tests and must not be empty."},
     "Sınıflama": {"en":"There is exactly one: SNF-0. The version lives in kayit.json and is not repeated on the node; its readable twin is kayit.md"},
     "Döngü": {"en":"The schema requires an end: ⟦a:Döngü⟧ needs at least one of the fields `⟦durunca⟧` and `⟦turLimiti⟧`, so a loop that cannot stop itself is an error (`⟦döngü-sonlanması-eksik⟧`). The record of its runs is kept under `.sarmal/trace`."},
     "Mockup": {"en":"A mockup is NEVER summarized: the .sar file carries only the reference (⟦a:Adım⟧ or ⟦a:Ekran⟧ writes `⟦referans⟧: [ MOK-… ]`), and the detail stays in the mockup file ITSELF, because a summary loses part of the intent and nothing proves that it is right."},
@@ -1073,7 +1073,8 @@
     "kök-yüzeyi-karşılıksız-atıf": {"en":"root-surface-unresolved-reference"},
     "kök-yüzeyi-eksik-dosya": {"en":"root-surface-missing-file"},
     "kök-yüzeyi-beyansız": {"en":"root-surface-undeclared"},
-    "kök-yüzeyi-evrensiz": {"en":"root-surface-without-universe"}
+    "kök-yüzeyi-evrensiz": {"en":"root-surface-without-universe"},
+    "kanıtsız-kapanış": {"en":"closed-without-proof"}
   },
   "belirsiz": {
     "widget.Felsefe": "Philosophy kimliği birebir korur; kanonun `ne` alanı ise tipi 'manifesto belgesi' diye tarif eder — Manifesto da savunulabilir. Kimlik sadakati gerekçesiyle Philosophy seçildi, Founder onayı ister.",

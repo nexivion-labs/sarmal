@@ -729,7 +729,19 @@ export interface TestKoşumAyarı {
   zamanAşımıMs?: number;
   /** stdout/stderr başına izin verilen en büyük bayt (varsayılan 256KB); aşılırsa durum:hata. */
   çıktıTavanıBayt?: number;
+  /** Node çalıştırıcısı (varsayılan process.execPath). / The Node executable. */
+  çalıştırıcı?: string;
+  /** Sürecin bütün ortamı (varsayılan process.env). / The whole environment of the process. */
+  ortam?: NodeJS.ProcessEnv;
+  /** `--test` ile dosya arasına giren seçenekler. / Options between `--test` and the file. */
+  seçenekler?: string[];
+  /** Süreç kendi grubunda koşar ve yarıda kesilirse alt süreçleriyle ölür. `node --test` her dosyayı alt süreçte koşar; grup olmazsa asılı alt süreç öksüz kalır.
+   *  The process gets its own group and dies with its children when it is cut off; without one a hanging test file would live on. */
+  kendiGrubu?: boolean;
 }
+
+/** Sınamanın neden koşamadığı; kırık sınama kusur değildir. / Why the test could not run; a failing test is not a fault. */
+export type KoşumKusuru = { tür: "zaman" | "tavan" | "koşulamadı" | "sinyal"; ayrıntı: string };
 
 const VARSAYILAN_TEST_ZAMAN_AŞIMI_MS = 60_000;
 const VARSAYILAN_ÇIKTI_TAVANI_BAYT = 256 * 1024;
@@ -744,10 +756,45 @@ const VARSAYILAN_ÇIKTI_TAVANI_BAYT = 256 * 1024;
  *  Yani kasten KIRIK bir test bile `çıkışKodu:0` verir: aracın tek otorite alanı
  *  tam da kaçınmak için var olduğu YALANI söyler (kanıt-ekseni turu'in mührü buna bağlanacak).
  *  Bu yüzden koşum ortamı miras alınmaz, TEMİZLENİR. */
-function temizKoşumOrtamı(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
+export function temizKoşumOrtamı(taban: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const env = { ...taban };
   delete env.NODE_TEST_CONTEXT;
   return env;
+}
+
+/**
+ * `node --test` sürecinin tek eşzamanlı gövdesi: `test-koş` aracı ve elle kapanış kapısı buradan koşar. Sınır ve varlık çağıranın işidir.
+ * The one synchronous body of a `node --test` process, used by the `test-koş` tool and by the closing gate. The caller checks the root and the file.
+ */
+export function testSüreciKoş(köz: string, hedef: string, ayar: TestKoşumAyarı = {}): { kusur: KoşumKusuru } | { sonuç: TestKoşumSonucu } {
+  const çıktıTavanı = ayar.çıktıTavanıBayt ?? VARSAYILAN_ÇIKTI_TAVANI_BAYT;
+  const grup = ayar.kendiGrubu === true && process.platform !== "win32";
+  const süreç = {
+    cwd: köz, encoding: "utf8" as const,
+    env: temizKoşumOrtamı(ayar.ortam),
+    timeout: ayar.zamanAşımıMs ?? VARSAYILAN_TEST_ZAMAN_AŞIMI_MS,
+    maxBuffer: çıktıTavanı,
+    killSignal: "SIGKILL" as const,   // asılı test SIGTERM'i yutabilir — kalkan yumuşak olmaz
+    ...(grup ? { detached: true } : {}),
+  };
+  const p = spawnSync(ayar.çalıştırıcı ?? process.execPath, ["--test", ...(ayar.seçenekler ?? []), hedef], süreç);
+  if (grup && p.pid && (p.error || typeof p.status !== "number")) {
+    try { process.kill(-p.pid, "SIGKILL"); } catch { /* grup zaten bitmiş / the group has ended */ }
+  }
+
+  // ⚠️ SIRA KRİTİK: kalkan hatası p.status'ü de doldurabilir (ENOBUFS'ta status=1).
+  // Önce error okunur; yoksa kalkan tetiklenmiş bir koşuyu "test düştü" sanardık.
+  if (p.error) {
+    const kod = (p.error as NodeJS.ErrnoException).code;
+    return { kusur: { tür: kod === "ETIMEDOUT" ? "zaman" : kod === "ENOBUFS" ? "tavan" : "koşulamadı", ayrıntı: p.error.message } };
+  }
+  // Çıkış kodu YOK (sinyalle öldü) → kanıt YOK. Uydurma 0 ASLA üretilmez.
+  if (typeof p.status !== "number") return { kusur: { tür: "sinyal", ayrıntı: p.signal ?? "bilinmiyor" } };
+  return { sonuç: {
+    çıkışKodu: p.status,
+    stdout: (p.stdout ?? "").slice(0, çıktıTavanı),
+    stderr: (p.stderr ?? "").slice(0, çıktıTavanı),
+  } };
 }
 
 /** Güvenli `node --test` yürütücü: yalnız `kök` İÇİNDEKİ dosyayı koşar (traversal RED —
@@ -772,32 +819,15 @@ export function testKoşucuYap(kök: string, ayar: TestKoşumAyarı = {}): Araç
     const hedef = sınır.hedef;
     if (!existsSync(hedef)) return hata(`test dosyası yok: ${yol}`);
 
-    const p = spawnSync(process.execPath, ["--test", hedef], {
-      cwd: köz, encoding: "utf8",
-      env: temizKoşumOrtamı(),
-      timeout: zamanAşımıMs,
-      maxBuffer: çıktıTavanı,
-      killSignal: "SIGKILL",   // asılı test SIGTERM'i yutabilir — kalkan yumuşak olmaz
-    });
-
-    // ⚠️ SIRA KRİTİK: kalkan hatası p.status'ü de doldurabilir (ENOBUFS'ta status=1).
-    // Önce error okunur; yoksa kalkan tetiklenmiş bir koşuyu "test düştü" sanardık.
-    if (p.error) {
-      const kod = (p.error as NodeJS.ErrnoException).code;
-      if (kod === "ETIMEDOUT") return hata(`zaman aşımı: test ${zamanAşımıMs}ms içinde bitmedi (${yol})`);
-      if (kod === "ENOBUFS") return hata(`çıktı tavanı aşıldı: ${çıktıTavanı} bayt (${yol})`);
-      return hata(`test koşulamadı: ${p.error.message}`);
+    const koşum = testSüreciKoş(köz, hedef, ayar);
+    if ("kusur" in koşum) {
+      const { tür, ayrıntı } = koşum.kusur;
+      if (tür === "zaman") return hata(`zaman aşımı: test ${zamanAşımıMs}ms içinde bitmedi (${yol})`);
+      if (tür === "tavan") return hata(`çıktı tavanı aşıldı: ${çıktıTavanı} bayt (${yol})`);
+      if (tür === "sinyal") return hata(`test sinyalle sonlandı (${ayrıntı}): ${yol}`);
+      return hata(`test koşulamadı: ${ayrıntı}`);
     }
-    // Çıkış kodu YOK (sinyalle öldü) → kanıt YOK. Uydurma 0 ASLA üretilmez.
-    if (typeof p.status !== "number") {
-      return hata(`test sinyalle sonlandı (${p.signal ?? "bilinmiyor"}): ${yol}`);
-    }
-
-    const sonuç: TestKoşumSonucu = {
-      çıkışKodu: p.status,
-      stdout: (p.stdout ?? "").slice(0, çıktıTavanı),
-      stderr: (p.stderr ?? "").slice(0, çıktıTavanı),
-    };
+    const sonuç = koşum.sonuç;
     return { durum: "izinli", araç: t.araç, mod: t.mod, güvenilmez: true, sonuç };
   };
 }

@@ -2,6 +2,14 @@
 
 The notable changes of this extension. The complete history since the first version is kept in Turkish in [CHANGELOG.tr.md](https://github.com/nexivion-labs/sarmal/blob/main/urun/eklenti/CHANGELOG.tr.md).
 
+## 0.9.219 (2027-01-01): done needs proof
+
+- **Closing by hand runs the tests.** When a step is set to done in the panel, with the quick fix in the editor or with the `durum-guncelle` tool, the test files that the plan links to the step in its `produces:` field run on this computer (`node --test`, at most 180 seconds for each file). If all pass, the status and the `lastRun:` record are written together: the exit code, the number of tests that passed and the files. If one fails, nothing is written and the failing test is named.
+- **Closing without tests needs a written reason.** A step without tests, or one whose tests are skipped on purpose, closes with a reason only; the panel asks for it in an input box, and the `durum-guncelle` tool takes it in the new `gerekce` parameter. The reason is written into the record, together with the names of the skipped tests. An empty reason is refused.
+- **The check shows a closing without proof.** The new finding `closed-without-proof` is a note and never runs a test: it shows a step that was closed with a reason together with that reason, and folds finished steps without any record into one line per file. Steps finished in the past give no error and no warning, and no evidence is written for them afterwards.
+- **Only the tests of your own project, inside the folder you opened, are run.** A test that lives in another project, and a file outside the folder that was given to the tool or opened in the editor, are not run; the step then says why and asks for a reason. Sarmal knows the test runner of Node only; in a project with another runner a step is closed with a reason.
+- **The old seal of a reopened step is not carried over.** When a step is closed again, the old seal in its record is removed as a field and stays in the text of the record as history; closing by hand writes no new seal.
+
 ## 0.9.218 (2027-01-01): a folder shows what it holds
 
 - **A group opens file by file.** On the management floor, a group such as Decisions that is spread over several files now shows one row for each file, with the number of nodes it holds; the decisions stand under their own file. A click on the file row opens the file, and a click on a decision opens its definition. A group that lives in one file, and a group with one node in each file, look as before.

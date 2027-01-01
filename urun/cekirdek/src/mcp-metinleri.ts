@@ -594,13 +594,21 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
     ekAciklama: yazar("Adım durumunu yaz", "Write a step's status", true),
     description: aciklama(
       () =>
-        "✍️ İLK YAZAN ARAÇ (Founder onayı 2026-07-12 · DAR SINIR): bir Adım'ın YALNIZ " +
-        "`durum:` alanını, YALNIZ geçerli enum değerine günceller — başka alan/tip yazamaz. " +
+        "✍️ İLK YAZAN ARAÇ (Founder onayı 2026-07-12 · DAR SINIR): bir Adım'ın " +
+        "`durum:` alanını YALNIZ geçerli enum değerine günceller, kapanışta ayrıca `koşu:` kaydını yazar — başka alan/tip yazamaz. " +
+        "`tamamlandı` istenince planın Adıma `üretir:` ile bağladığı sınama dosyaları BU BİLGİSAYARDA çalıştırılır " +
+        "(`node --test`, dosya başına en çok 180 saniye) ve çağrı onların bitmesini bekler: hepsi geçerse durum ile kanıt birlikte yazılır, " +
+        "biri kırılırsa hiçbir şey yazılmaz ve kırılan sınamanın adı söylenir. Sınama yoksa ya da bilerek " +
+        "atlanıyorsa `gerekce` ile yazılı gerekçe verilir ve sınama koşmaz. İstemci beklemeyi bırakırsa yazım yine de yapılmış olabilir; durumu `gezin` gösterir. " +
         "Yazım tek mekanizmadan geçer (satirdaDegerDegistir + yazma-kilidi + re-parse guard, " +
         "SENK-A05 TEK-YAZAR): geçersiz değerde ya da en küçük şüphede dosyaya DOKUNULMAZ, " +
         "dürüst hata döner.",
       () =>
-        "✍️ Writes the `⟦durum⟧:` of ⟦a:Adım⟧, and nothing else: no other field and no other type. " +
+        "✍️ Writes the `⟦durum⟧:` of ⟦a:Adım⟧ and, when it is closed, its `⟦koşu⟧:` record; no other field and no other type. " +
+        "When ⟦durum=tamamlandı⟧ is requested, the test files that the plan links to the ⟦Adım⟧ with `⟦üretir⟧:` are RUN ON THIS COMPUTER " +
+        "(`node --test`, at most 180 seconds for each file) and the call waits for them: if all pass, the status and the evidence are written together; " +
+        "if one fails, nothing is written and the failing test is named. Without tests, or when they are skipped on purpose, " +
+        "give a written reason in `gerekce`; then no test runs. If your client stops waiting, the change may still have been written; `gezin` shows the status. " +
         "It accepts only valid values and refuses changes that are not allowed (from ⟦durum=bloklu⟧ or ⟦durum=doğrulanmamış⟧ straight to ⟦durum=tamamlandı⟧). " +
         "When anything is unclear, the file is NOT touched and the answer says why.",
     ),
@@ -610,6 +618,8 @@ export const MCP_ARAC_METINLERI: Readonly<Record<McpAracAdi, McpAracMetni>> = {
         dizin: dizinParametresi("çalışma-alanı dizini — .sar ağacı kökü", "root folder of the .sar tree"),
         kod: parametre("string", "durumu güncellenecek Adım KOD'u", "⟦Adım⟧ ⟦KOD~ID⟧ whose status will be updated"),
         durum: parametre("string", "yeni durum (kanon enum)", "the new status", (b) => b.adimDurumlari),
+        gerekce: parametre("string", "sınama yoksa ya da bilerek atlanıyorsa yazılı gerekçe; yalnız tamamlandı için",
+          "the written reason when there are no tests or they are skipped on purpose; only for ⟦durum=tamamlandı⟧"),
       },
       required: ["kod", "durum"],
     },

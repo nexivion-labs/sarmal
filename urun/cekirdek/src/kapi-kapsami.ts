@@ -164,6 +164,7 @@ export const KAPI_KAPSAMI: readonly KapiGirdisi[] = [
   { uretici: "dagTanilari", modul: "dag.ts", kademe: "hata", yuzeyler: ["cli", "panel"] },
   { uretici: "gizliBagimlilikTanilari", modul: "denetci.ts", kademe: "hata", yuzeyler: ["cli", "panel"] },
   { uretici: "durumsizAdimTanilari", modul: "denetci.ts", kademe: "uyarı", yuzeyler: ["cli", "panel"] },
+  { uretici: "closingEvidenceFindings", modul: "denetci.ts", kademe: "bilgi", yuzeyler: ["cli", "panel"] },
   { uretici: "donguTanilari", modul: "denetci.ts", kademe: "uyarı", yuzeyler: ["cli", "panel"] },
   { uretici: "durumTutarlilikTanilari", modul: "dag.ts", kademe: "hata", yuzeyler: ["cli", "panel"] },
   { uretici: "kopukZincirTanilari", modul: "dag.ts", kademe: "uyarı", yuzeyler: ["cli", "panel"] },

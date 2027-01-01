@@ -189,6 +189,9 @@ export function kanonSayimiBulgusu(olculen: OlculenKanonSayimi, kayit: KanonSayi
 //   2027-01-01 (IKD-BIN-A13 · Founder kuralı): MIM-3.2 maddesine yönetim katının plan taşımadığını
 //   ölçen bir uyarı, `yönetim-katında-plan`, eklendi; yeni küme doksan sekizden doksan dokuza çıktı
 //   ve dağılım 50/28/21 oldu. Kanon sayımı ve öteki kümeler değişmedi.
+//   2027-01-01 (IKD-KPN-A02 · Founder hükmü): kanıt taşımadan kapanmış Adımı bildiren
+//   `kanıtsız-kapanış` bilgi düzeyinde doğdu; kanon metni değişmediği için kimlik önceki sabit
+//   kümeye girdi ve bu küme yüz birden yüz ikiye çıktı. Öteki kümeler değişmedi.
 
 /** Tanı kümelerinin dondurulmuş sayımı. Yeni kümenin büyüklüğü üç düzeyin toplamıdır. */
 export interface TaniKumesiSayimi {
@@ -221,7 +224,7 @@ export interface OlculenTaniKumesi extends TaniKumesiSayimi {
 /** TEK KAYIT. Sicil meşru biçimde büyüdüğünde, küçüldüğünde ya da bir tanının düzeyi değiştiğinde yalnız burası değişir. */
 export const TANI_KUMESI_SAYIMI: TaniKumesiSayimi = {
   yeni: { hata: 50, uyari: 28, bilgi: 21 },
-  onceki: 101,
+  onceki: 102,
   siniflamaTurevli: 9,
   emekli: 16,
   emeklilikBorcu: 37,

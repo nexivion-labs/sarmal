@@ -20,8 +20,8 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | `yasa/kanon/yas.sar` | `bd8f1b5466b4ce2a689c0caa232b461e28c2a42f810b0650f7bb472f5c4cfe55` |
 | `yasa/kanon/yuz.sar` | `4cf6145848fe3407ef828ced35e3bf3fcfbe0a218d07941e1f30a1a885d8e96f` |
 | kanon demeti | `c70c18e4cce61cbd30d465291990ceccf3acdec330f365cedb56db852e11c1e6` |
-| `urun/cekirdek/src/tani-sicili.ts` | `33fa0df52496e5443da9798215612ff06c57fc401ea0a00f7ae1c4e041c079a2` |
-| `oz/siniflama/kayit.json` | `d391656038eeda2c8e478e7d814052823f83969ca8e27845aa6ea130f785a524` |
+| `urun/cekirdek/src/tani-sicili.ts` | `07c35e042cccce58c14229989b120e488a269b3ab86cf62fdc0d760d2e3dc255` |
+| `oz/siniflama/kayit.json` | `cf79658009fdf0779a645ba2a8d2ea151516551188cc714ec5d4cc3455e3c0ef` |
 | `oz/siniflama/ortu.json` | `85a055abdc8429572fc723116d699a6dc5777ec20f223a896d9771d0210880ef` |
 
 ## Resmi kanon ölçümü ve değişmezler
@@ -38,7 +38,7 @@ Bu türev yalnız `yasa/kanon/` altındaki sekiz resmi hüküm dosyasını, canl
 | Yeni tanı→madde eşleşme eksiği | 0 | 0 | GEÇTİ |
 | Canlı-emekli kesişimi | 0 | 0 | GEÇTİ |
 | Yeni tanı kümesi | 99 (50 hata + 28 uyarı + 21 bilgi) | 99 (50 hata + 28 uyarı + 21 bilgi) | GEÇTİ |
-| Önceki sabit tanı kümesi | 101 | 101 | GEÇTİ |
+| Önceki sabit tanı kümesi | 102 | 102 | GEÇTİ |
 | Sınıflamadan türeyen tanı kümesi | 9 | 9 | GEÇTİ |
 | Uygulanmış emekli tanı kümesi | 16 | 16 | GEÇTİ |
 | Emeklilik borcu | 37 | 37 | GEÇTİ |
@@ -329,7 +329,7 @@ Plan konisindeki 69 yeni tanı tabanı canlı sicilde korunur; YUZ-3.3 maddesini
 
 ## Canlı korunan sabit küme
 
-Yeni kümeden önceki 101 sabit kimlik canlı sicilde korunur. Kanonun yapısal `tanı:` alanında açıkça geçen maddeler ikinci sütunda gösterilir; “doğrudan madde iddiası yok” ifadesi yeni bir eşleme icat edilmediğini bildirir.
+Yeni kümeden önceki 102 sabit kimlik canlı sicilde korunur. Kanonun yapısal `tanı:` alanında açıkça geçen maddeler ikinci sütunda gösterilir; “doğrudan madde iddiası yok” ifadesi yeni bir eşleme icat edilmediğini bildirir.
 
 | Korunan kimlik | Yapısal kanon iddiası | Durum |
 |---|---|---|
@@ -386,6 +386,7 @@ Yeni kümeden önceki 101 sabit kimlik canlı sicilde korunur. Kanonun yapısal 
 | `harf-farkı` | doğrudan madde iddiası yok | canlı-sabit |
 | `ilansız-gövde` | doğrudan madde iddiası yok | canlı-sabit |
 | `izinsiz-sarma` | `DIL-3.1` · `MIM-3.1` · `TIP-2.4` | canlı-sabit |
+| `kanıtsız-kapanış` | doğrudan madde iddiası yok | canlı-sabit |
 | `kapsayıcı-kenar` | `ORK-1.2` | canlı-sabit |
 | `kararlaşmış-hatırlatıcı` | doğrudan madde iddiası yok | canlı-sabit |
 | `karşılıksız-metin-atfı` | `STR-5` | canlı-sabit |
@@ -437,7 +438,7 @@ Yeni kümeden önceki 101 sabit kimlik canlı sicilde korunur. Kanonun yapısal 
 
 ## Sınıflamadan türeyen canlı kimlikler
 
-Sabit 200 kimliğe ek olarak 9 kimlik canlı `zorunluKenarlar` verisinden türetilir. Bunlar sabit yönlendirme sayısına veya yeni-küme düzey dağılımına eklenmez.
+Sabit 201 kimliğe ek olarak 9 kimlik canlı `zorunluKenarlar` verisinden türetilir. Bunlar sabit yönlendirme sayısına veya yeni-küme düzey dağılımına eklenmez.
 
 | Kimlik | Kaynak | Durum |
 |---|---|---|
@@ -464,7 +465,7 @@ Emekli kararı bulunduğu hâlde uyumluluk için sabit veya sınıflama-türevli
 | Bulgu | Ölçüm | Hüküm |
 |---|---:|---|
 | Kanon sayımı kaydından ayrışma | 165 / 165 | YOK |
-| Tanı kümesi sayımı kaydından ayrışma | 209 / 209 | YOK |
+| Tanı kümesi sayımı kaydından ayrışma | 210 / 210 | YOK |
 | Planın 69 yeni tanı damgası ile canlı sicil | 69 taban + 30 sonradan doğan kimlik = 99 | ÇÖZÜLDÜ · güncel sayı 99 |
 | Yeni tanının resmi maddesi eksik | 0 | YOK |
 | Kanonik örnek eksiği | 0 | YOK |
@@ -482,7 +483,7 @@ Veri( kod: VR-GOC-KANON-TUTARLILIK-MUHRU,
       ne: "Resmi yasa/kanon sekizlisinin 165/165 maddesi, 38 Karar ve 127 Kural rolüyle ölçüldü; sekiz kaynak SHA-256 değeri ve demet mührü bu türevde kayıtlıdır." )
 
 Veri( kod: VR-GOC-TANI-MADDE-HARITASI,
-      ne: "Planın 69 yeni tanı tabanı YUZ-3.3 tanısıyla, iki gözlemle, ORK-8 mevsim vadesi ile mühür dürüstlüğüyle, MIM-1.7 AltKatman tekilliğiyle, MIM-3.4 dosya mühürlerinin üç tanısıyla, MIM-1.2 projesiz Faz gözlemiyle, MIM-3.2 Kitaplık kademesiyle, Faz sırası ile Blok yapısının altı tanısıyla, Faz dosyası düzeninin dört gözlemiyle, DIL-2.2 girinti gözlemiyle ve DIL-1.8 düğüm kodu standardının iki uyarısıyla 99 canlı yeni kimliğe ulaşır; önceki 101 sabit kimlik, 9 sınıflama-türevli kimlik, 16 uygulanmış emekli kimlik ve 37 açık emeklilik borcu ayrı kümeler olarak ölçülür." )
+      ne: "Planın 69 yeni tanı tabanı YUZ-3.3 tanısıyla, iki gözlemle, ORK-8 mevsim vadesi ile mühür dürüstlüğüyle, MIM-1.7 AltKatman tekilliğiyle, MIM-3.4 dosya mühürlerinin üç tanısıyla, MIM-1.2 projesiz Faz gözlemiyle, MIM-3.2 Kitaplık kademesiyle, Faz sırası ile Blok yapısının altı tanısıyla, Faz dosyası düzeninin dört gözlemiyle, DIL-2.2 girinti gözlemiyle ve DIL-1.8 düğüm kodu standardının iki uyarısıyla 99 canlı yeni kimliğe ulaşır; önceki 102 sabit kimlik, 9 sınıflama-türevli kimlik, 16 uygulanmış emekli kimlik ve 37 açık emeklilik borcu ayrı kümeler olarak ölçülür." )
 
 Veri( kod: VR-GOC-KANON-TUTARLILIK-SONUCU,
       ne: "Kanonik örnek eksiği 0, dört-parça eksiği 0, taşıyıcı ayrışması 0, çözülemeyen dayanak 0, yeni tanı madde eksiği 0 ve canlı-emekli kesişimi 0; açık tek sınıfsal çelişki 37 uygulanmamış emeklilik kararıdır." )

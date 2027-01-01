@@ -12,7 +12,8 @@
 //     📝 noktalı virgülle sıkışmış alanı madde listesine çevir
 //     📏 uzun niyeti üç tırnaklı çok satırlı biçime katla (DIL-2.2)
 //     📊 tablo satırlarını hizala (sütunlar nizami)
-//     🔨🏁 durumu bir kademe ilerlet (ORK-3.2 akışı · Adım açılış satırında)
+//     🔨🏁 durumu bir kademe ilerlet (ORK-3.2 akışı · Adım açılış satırında); tamamlama metni kendisi
+//          yazmaz, panelin kapanış kapısını çağırır (sınamalar geçer ya da gerekçe yazılır)
 //
 //   NEDEN BİÇİM İŞLERİ AMPULDE, BİÇİMLENDİRİCİDE DEĞİL: katlama ve maddeleme
 //   değere satır sonu sokar; biçimlendiricinin anlam-koruma güvencesi bunu
@@ -28,6 +29,7 @@ import { sarmalKaynakli } from "./satirici.ts";
 import { canonicalOf, wordFor, wordTable, type Lang } from "../../cekirdek/src/vocabulary.ts";
 import { namesInLanguage, spellings } from "./file-words.ts";
 import { languageOf } from "./open-document.ts";
+import { CLOSE_STEP_COMMAND, stepWithStatusAt } from "./step-closing-panel.ts";
 import {
   DUZELTME_METINLERI,
   alaniMaddeleBasligi,
@@ -153,15 +155,21 @@ export function duzeltmeSaglayici(okur: () => Lang = surfaceLanguage): vscode.Co
       const durumEs = OPEN_STATUS.exec(satir);
       if (durumEs && STEP_OPENING.test(satir)) {
         const bekliyor = canonicalOf(durumEs[2], "value", "durum") === "beklemede";
-        const hedef = wordFor(bekliyor ? "geliştirmede" : "tamamlandı", "value", dosya, "durum");
-        const baslik = bekliyor
-          ? DUZELTME_METINLERI.kosuyaBasla
-          : DUZELTME_METINLERI.adimiTamamla;
-        const eylem = new vscode.CodeAction(baslikYaz(baslik), vscode.CodeActionKind.QuickFix);
-        eylem.edit = new vscode.WorkspaceEdit();
         const bas = durumEs.index + durumEs[1].length;
-        eylem.edit.replace(doc.uri, new vscode.Range(satirNo, bas, satirNo, bas + durumEs[2].length), hedef);
-        eylemler.push(eylem);
+        const baslik = baslikYaz(bekliyor ? DUZELTME_METINLERI.kosuyaBasla : DUZELTME_METINLERI.adimiTamamla);
+        const eylem = new vscode.CodeAction(baslik, vscode.CodeActionKind.QuickFix);
+        if (bekliyor) {
+          eylem.edit = new vscode.WorkspaceEdit();
+          eylem.edit.replace(doc.uri, new vscode.Range(satirNo, bas, satirNo, bas + durumEs[2].length), wordFor("geliştirmede", "value", dosya, "durum"));
+          eylemler.push(eylem);
+        } else {
+          // Kodu okunamayan Adım kapıdan geçemez; eylem sunulmaz. / A Step without a readable id cannot pass the gate, so nothing is offered.
+          const kod = stepWithStatusAt(doc.getText(), satirNo + 1);
+          if (kod !== undefined) {
+            eylem.command = { command: CLOSE_STEP_COMMAND, title: baslik, arguments: [doc.uri, kod] };
+            eylemler.push(eylem);
+          }
+        }
       }
 
       // ② NTK-A09 özet katmanı: özetsiz Karar'a bağlamsız-okunur özet iskeleti

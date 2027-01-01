@@ -272,5 +272,5 @@ Katkı yolu [CONTRIBUTING.md](CONTRIBUTING.md), davranış kuralları [CODE_OF_C
 
 ## Ölçülen yüzler
 
-Yeni tanı kümesi 50 hata, 28 uyarı ve 21 bilgi düzeyindedir. Sabit sicilin yönlendirme matrisi 159 Problems, 3 Hatırlatıcılar ve 38 Bildirimler (Gözlemler) olarak ölçülür; bu adlar kanonun yüzey adlarıdır ve bugünkü panelde tanılar ile gözlemler Sinyaller sekmesinde, hatırlatıcılar Makinist sekmesinde görünür. Tanı metinlerinin 199'u, 18 MCP aracının açıklamaları, manifest, karşılama kartı ve bu belge yüzleri iki dillidir; sayılar kaynaktan ölçülür ve elle yazılmaz.
+Yeni tanı kümesi 50 hata, 28 uyarı ve 21 bilgi düzeyindedir. Sabit sicilin yönlendirme matrisi 159 Problems, 3 Hatırlatıcılar ve 39 Bildirimler (Gözlemler) olarak ölçülür; bu adlar kanonun yüzey adlarıdır ve bugünkü panelde tanılar ile gözlemler Sinyaller sekmesinde, hatırlatıcılar Makinist sekmesinde görünür. Tanı metinlerinin 200'ü, 18 MCP aracının açıklamaları, manifest, karşılama kartı ve bu belge yüzleri iki dillidir; sayılar kaynaktan ölçülür ve elle yazılmaz.
 <!-- SARMAL:URETILEN:KOK-README-TR:SON -->

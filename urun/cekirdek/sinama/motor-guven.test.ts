@@ -148,11 +148,18 @@ test("yinelenen-parametre: temiz düğüm uyarı almaz", () => {
 
 // ══ DURUM MAKİNESİ (Founder kilidi reform ③ — Terra 3. deneyi) ═══════════════
 
-test("durum makinesi: geçiş sınıflandırması kilitli karardaki gibi", () => {
+// 2026-07-12 kararı beklemede→tamamlandı geçişini tek tıkla SERBEST bırakmıştı (üçüncü maddenin bu yarısı).
+// OZK-23 (Founder hükmü 2027-01-01) onun yerine geçti: tamamlandı yalnız geçen sınamayla ya da yazılı gerekçeyle yazılır.
+// Aynı kararın öteki hükümleri (bloklu yasağı, serbest geri alma) yürürlüktedir.
+test("durum makinesi: geçiş sınıflandırması kilitli karardaki gibi; tamamlandı artık serbest değil, kanıtlıdır (OZK-23)", () => {
   assert.equal(gecisSinifla("bloklu", "tamamlandı"), "yasak", "bloklu→tamamlandı YASAK (kilit)");
-  assert.equal(gecisSinifla("beklemede", "tamamlandı"), "meşru", "beklemede→tamamlandı SERBEST (panel tek-tık kilidi)");
+  assert.equal(gecisSinifla("beklemede", "tamamlandı"), "kanıtlı", "beklemede→tamamlandı kanıt ya da gerekçe ister (eski hüküm: serbest)");
   assert.equal(gecisSinifla("beklemede", "geliştirmede"), "meşru");
-  assert.equal(gecisSinifla("geliştirmede", "tamamlandı"), "meşru");
+  assert.equal(gecisSinifla("geliştirmede", "tamamlandı"), "kanıtlı");
+  assert.equal(gecisSinifla(undefined, "tamamlandı"), "kanıtlı", "durumsuz Adım da kapıdan geçer");
+  assert.equal(gecisSinifla("tamamlandı", "tamamlandı"), "meşru", "aynı değere yazım kanıt istemez");
+  const eskiTablo = { "meşru": { "beklemede": ["tamamlandı"], "geliştirmede": ["tamamlandı"] }, bilgi: {}, yasak: {} };
+  for (const eski of ["beklemede", "geliştirmede", undefined]) assert.equal(gecisSinifla(eski, "tamamlandı", eskiTablo), "kanıtlı", "eski tablo kapıyı açamaz");
   assert.equal(gecisSinifla("tamamlandı", "bloklu"), "meşru", "her durum → bloklu serbest");
   assert.equal(gecisSinifla("bloklu", "beklemede"), "meşru", "blokaj çözümü serbest");
   assert.equal(gecisSinifla("tamamlandı", "beklemede"), "bilgi", "geri-alma serbest ama BİLGİ notu");
@@ -186,7 +193,7 @@ test("durum makinesi: bloklu→tamamlandı YAZ-ANINDA reddedilir, dosyaya dokunu
   assert.equal(readFileSync(dosya, "utf8"), kaynak, "reddedilen yazım dosyayı DEĞİŞTİRMEMELİ");
 });
 
-test("durum makinesi: meşru geçişler yazılır — bloklu→beklemede (çözüm) + beklemede→tamamlandı (tek-tık)", () => {
+test("durum makinesi: meşru geçişler yazılır — bloklu→beklemede (çözüm); beklemede→tamamlandı kanıtsız YAZILMAZ, gerekçeyle yazılır (OZK-23, eski tek-tık hükmünün yerine)", () => {
   const dizin = mkdtempSync(join(tmpdir(), "sarmal-durum2-"));
   const dosya = join(dizin, "plan.sar");
   writeFileSync(dosya, `Blok( kod: BLK-DM2, ne: "t" ) {
@@ -197,8 +204,11 @@ test("durum makinesi: meşru geçişler yazılır — bloklu→beklemede (çöz�
 `);
   const s1 = adimDurumYaz(dosya, "DM-B1", "beklemede");
   assert.equal(s1.yazildi, true, `bloklu→beklemede meşru — yazılmalıydı: ${s1.sebep}`);
-  const s2 = adimDurumYaz(dosya, "DM-B1", "tamamlandı");
-  assert.equal(s2.yazildi, true, `beklemede→tamamlandı SERBEST (panel tek-tık) — yazılmalıydı: ${s2.sebep}`);
+  const once = readFileSync(dosya, "utf8");
+  assert.equal(adimDurumYaz(dosya, "DM-B1", "tamamlandı").yazildi, false, "kanıtsız kapanış yazıldı");
+  assert.equal(readFileSync(dosya, "utf8"), once, "reddedilen yazım dosyayı değiştirmemeli");
+  const s2 = adimDurumYaz(dosya, "DM-B1", "tamamlandı", undefined, "tr", { kind: "reason", reason: "Sınanacak kod yok.", skipped: [], date: "2027-01-02" });
+  assert.equal(s2.yazildi, true, `gerekçeli kapanış yazılmalıydı: ${s2.sebep}`);
   assert.ok(readFileSync(dosya, "utf8").includes("durum: tamamlandı"));
 });
 

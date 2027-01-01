@@ -2632,11 +2632,12 @@
         "mühür",
         "karar",
         "kanıt",
+        "gerekçe",
         "iterasyon",
         "tarih",
         "model"
       ],
-      "kural": "Adım'ın son ŞEF koşusu plana `koşu: Koşum(...)` biçiminde geri yazılır. Bu kayıt serbest bir harita değildir, şemaya karşı doğrulanır; mühür ve karar değerleri ŞEF'in durak özetiyle birebir aynıdır.",
+      "kural": "Adım'ın son koşusu plana `koşu: Koşum(...)` biçiminde yazılır: ŞEF koşusunu ŞEF, elle kapanışı ise durumu yazan araç kaydeder. Bu kayıt serbest bir harita değildir, şemaya karşı doğrulanır; mühür ve karar değerleri ŞEF koşusunda ŞEF'in durak özetiyle birebir aynıdır. Elle kapanış mühür taşımaz; geçen sınamaları `kanıt` alanına yazar. `gerekçe`, sınamasız kapanışın nedenidir ve boş bırakılamaz.",
       "koken": [
         "STR-4",
         "YAS-4.2"
@@ -3071,16 +3072,14 @@
     ]
   },
   "durumGecisleri": {
-    "not": "DURUM MAKİNESİ (Founder kilidi 2026-07-12): Adım durum geçişleri KANONDA yaşar ve motor buradan okur; yazıcılar geçersiz geçişi yazma anında reddeder, denetim ise gayrimeşru geçişi bulgu olarak bildirir. Üç sınıf vardır: meşru geçiş sessizdir; bilgi sınıfı yazılır ama yanına bilgi notu düşer (geri alma ailesi); yasak geçiş hiç YAZILMAZ, çünkü bloklu iş bitmiş İLAN EDİLEMEZ ve doğrulanmamış iş kanıtsız tamamlandı sayılamaz. Kanıtlı terfi YALNIZ ŞEF geri yazımından gelir: doğrulanmış mühür 'tamamlandı' değerini kendisi yazar. İlk yazım, yani durumsuz bir düğüme ilk değerin verilmesi serbesttir. Çekirdekteki YEDEK_GECISLER tablosu bunun gömülü ikizidir ve nöbet testi ikisinin birebirliğini kilitler.",
+    "not": "DURUM MAKİNESİ (Founder kilidi 2026-07-12): Adım durum geçişleri KANONDA yaşar ve motor buradan okur; yazıcılar geçersiz geçişi yazma anında reddeder, denetim ise gayrimeşru geçişi bulgu olarak bildirir. Dört sınıf vardır: meşru geçiş sessizdir; kanıtlı geçiş, Adımın sınamaları koşup geçtiğinde ya da yazılı gerekçeyle yazılır ve koşu kaydıyla birlikte plana girer; bilgi sınıfı yazılır ama yanına bilgi notu düşer (geri alma ailesi); yasak geçiş hiç YAZILMAZ, çünkü bloklu iş bitmiş İLAN EDİLEMEZ ve doğrulanmamış iş kanıtsız tamamlandı sayılamaz. Doğrulanmamış işin terfisi YALNIZ ŞEF geri yazımından gelir: doğrulanmış mühür 'tamamlandı' değerini kendisi yazar. İlk yazım, yani durumsuz bir düğüme ilk değerin verilmesi serbesttir; ilk değer 'tamamlandı' ise o da kanıtlı geçiştir. Çekirdekteki YEDEK_GECISLER tablosu bunun gömülü ikizidir ve nöbet testi ikisinin birebirliğini kilitler.",
     "meşru": {
       "beklemede": [
         "geliştirmede",
-        "tamamlandı",
         "bloklu",
         "doğrulanmamış"
       ],
       "geliştirmede": [
-        "tamamlandı",
         "bloklu",
         "doğrulanmamış"
       ],
@@ -3094,6 +3093,14 @@
       "doğrulanmamış": [
         "geliştirmede",
         "bloklu"
+      ]
+    },
+    "kanıtlı": {
+      "beklemede": [
+        "tamamlandı"
+      ],
+      "geliştirmede": [
+        "tamamlandı"
       ]
     },
     "bilgi": {

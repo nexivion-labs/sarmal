@@ -24,7 +24,7 @@ import { dogrula, dayanaksizKurallar, beyanliDayanaksizKurallar } from "./dogrul
 import { siniflamaYukle, siniflamaOrtuMerge, siniflamaOrtuYukle, overlayFindings } from "./siniflama.ts";
 import { iskeletPlani } from "./iskeletci.ts";
 import { denetle, diskTara, kodIndeksle, adAlaniKapisi, referansTanilari, kuralTanilari, anaYokTanisi, programlariYukle, yinelenenKodTanilari, dosyalararasiCatismaTanilari, gizliBagimlilikTanilari, donguTanilari, yetimMeyveTanilari, docDriftTanilari, beyansizYapiTanilari, ilansizGovdeDenetle, teknolojisizYuzeyTanilari, tekCocukTanilari, anadizinBul, adAyraciTanilari, halefTanilari, kapsamTanilari, rafsizAnadizinTanilari, kitapliksizKokTanilari, kavusumsuzParalellikTanilari, fazVadeTanilari, mevsimVadeTanilari, mevsimMuhurTanilari, projesizFazTanilari, fazSirasiTanilari, blokYapisiTanilari, fazDosyasiTanilari, kodStandardiTanilari, profilTanilari, binaTanilari, katmansizTeknolojiTanilari, yersizTeknolojiKacisiTanilari, altKatmanTekilligiTanilari, dilTanilari, uygulanmamisKararTanilari, beceriDriftTanilari, kullanimsizTipTanilari, hiyerarsiTanilari, dayanakTanilari, dayanaksizKararlar, anadizinSekliTanilari, yerelEvre1Yumusat, siloBlokTanilari, kavusumsuzDilimTanilari, acikAdimTanilari, durumsizAdimTanilari, acikAdimGosterimi, dersAcikAdimSayisi, acikHatirlaticiGosterimi, dogusEksikProjeTanilari, olgunlukOnayiTanilari, planlamaEvresiMi, evre1Yumusat, metinAtifTanilari,
-  onceliksizAdimTanilari,
+  onceliksizAdimTanilari, closingEvidenceFindings,
   atesleyenHatirlaticiTanilari,
   dosyaMuhruTanilari, arsivEbediEnvanteri, type OpenStep,
 } from "./denetci.ts";
@@ -745,6 +745,15 @@ function denetimKosGovde(dizin: string, secenek: DenetimSecenek): DenetimSonucu 
 
   // DURUMSUZ-ADIM (EKL-F6 dersi · YAS-3.4): durum: taşımayan Adım motor-kör kalır.
   for (const { dosya, tani } of koklendirKayit("durumsizAdimTanilari", () => durumsizAdimTanilari(programlar, muaflar))) {
+    say([tani], dosya);
+    bas(dosya, [tani]);
+  }
+
+  // IKD-KPN-A02: kanıt taşımadan kapanmış Adım; yalnız bilgi, sınama koşmaz. / A step closed without evidence; a note only, no test runs.
+  // Kaydı olmayanlar her kipte dosya başına tek satırdır: panel tam listeyle koşar ve eski projede yüzlerce satırla dolardı; panel akışı da tam
+  // kipin süzülmüş hâliyle birebir kalmalıdır. / Steps without a record fold in every mode: the panel asks for the full list and an old project
+  // would fill it with hundreds of lines, and the stream of the panel must stay equal to the filtered full stream.
+  for (const { dosya, tani } of koklendirKayit("closingEvidenceFindings", () => closingEvidenceFindings(programlar, muaflar))) {
     say([tani], dosya);
     bas(dosya, [tani]);
   }

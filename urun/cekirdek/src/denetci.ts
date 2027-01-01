@@ -43,6 +43,7 @@ import { kurallariCikar, ciftCatismasi, KAPSAM_JOKER, ebediEnvanter } from "./ku
 import type { KuralBilgi } from "./kuralci.ts";
 import { DERS_DUNYASI, AYRISTIRILMAZ_SENTETIK, dosyaMuhru, girisSinifi, canliGirisSec, okunmazMuhurlu, dosyaAdiKusuru, klasorAdiKusuru, klasorMuhru, sealKind, sealLabels, DOSYA_MUHRU_BICIMI, kapsamOneki, adAlaniAyir, projeKapsamlari, sahipProjeKapsami, kesinProjeKapsami, onekKapsar, adAlaniKapsamiKur, MADDE_KUYRUGU, type AdAlaniKapsami, type KimlikIndeksi, type ProjeKapsami } from "./kimlik.ts";   // kanıt-ekseni turu: gezginin GÖZÜ ödünç (indeksler AYRI) · OGR-5: ders-kapsamı tek kaynaktan · ORK-4: proje kapsamı TEK kaynaktan (KPS-ADA-A01) · HST-MTR-A10: şekil süzgecinin madde kuyruğu kimlik tanımından
 import { projectLanguage } from "./project-language.ts";
+import { closingEvidence } from "./durum.ts";
 import { resolveLinks, scanDecisions, type LinkedDecisions } from "./decision-links.ts";
 import { canonicalOf, toLower, wordFor, wordTable, writtenForm, type Lang } from "./vocabulary.ts";
 import { rbacGrafDenetle, rbacKapsami } from "./rbac.ts";   // V1B-RBAC-A01: RBAC ihlalleri proje-çapı akışa iş bölümü kapısından katılır; kapsam süzgeci iki yüzeyde ortaktır
@@ -3590,6 +3591,45 @@ export function durumsizAdimTanilari(
       for (const c of d.cocuklar) gez(c);
     };
     for (const b of program.bildirimler) gez(b);
+  }
+  return out;
+}
+
+/**
+ * IKD-KPN-A02 · Tamamlanmış ama kanıt taşımayan Adımlar; her kol bilgi düzeyindedir. Yalnız plan okunur, sınama
+ * KOŞMAZ. Gerekçeli kapanış tek tek görünür. Kaydı olmayanlar dosya başına tek satıra katlanır, çünkü eski
+ * projede sayıları çoktur ve geriye dönük kanıt yazılmaz. Düz metin koşu bildirilmez.
+ * Finished steps without evidence, always as a note. Only the plan is read; no test runs. A closing with a reason is
+ * shown one by one; steps without any record fold into one line per file. A plain-text run is not reported.
+ */
+export function closingEvidenceFindings(
+  programs: ReadonlyMap<string, Program>,
+  exempt?: ReadonlySet<string>,
+  fold = true,
+): Array<{ dosya: string; tani: Tani }> {
+  const out: Array<{ dosya: string; tani: Tani }> = [];
+  const unrecorded = new Map<string, Dugum[]>();
+  const note = (file: string, context: TaniBaglami, at: Dugum): Tani => {
+    const tani = eskiTani("kanıtsız-kapanış", "bilgi", context, { satir: at.satir, sutun: at.sutun });
+    out.push({ dosya: file, tani });
+    return tani;
+  };
+  for (const { dosya: file, d: step } of yeniDugumler(programs, exempt)) {
+    if (step.tur !== "widget" || step.ad !== "Adım" || ogretimDunyasi(file)) continue;
+    if (yeniAlanMetin(step, "durum") !== "tamamlandı") continue;
+    const evidence = closingEvidence(step);
+    if (evidence === "none") unrecorded.set(file, [...(unrecorded.get(file) ?? []), step]);
+    if (evidence !== "reason") continue;
+    // Gerekçe iç içe liste olarak da yazılmış olabilir; ölçüt (closingEvidence) ile aynı derinlikte okunur. / The reason may be a nested list; it is read as deep as the criterion reads it.
+    const words = (value: Deger | undefined): string[] => value?.ogeler ? value.ogeler.flatMap(words) : value?.metin ? [value.metin] : [];
+    const run = yeniAlan(step, "koşu")!.deger.dugum!;
+    const reason = words([...run.parametreler, ...run.ozellikler].find((p) => p.ad === "gerekçe")?.deger).join(" ");
+    note(file, { kod: yeniKimlik(step), "gerekçe": reason.replace(/\s+/gu, " ").trim() }, step);
+  }
+  for (const [file, steps] of unrecorded) {
+    if (!fold || steps.length === 1) { for (const step of steps) note(file, { kod: yeniKimlik(step) }, step); continue; }
+    // Satır, yerine geçtiği bulguların sayısını taşır. / The line carries the number of findings it stands for.
+    note(file, { "özet": true, "sayı": steps.length, adlar: steps.map(yeniKimlik) }, steps[0]!).ozetlenen = steps.length;
   }
   return out;
 }

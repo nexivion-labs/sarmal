@@ -27,7 +27,7 @@ Any MCP client can start the same command over stdio. The full setup and a tool-
 
 ## What you get in the editor
 
-Syntax highlighting and semantic coloring, an outline, folding, signature help, completion, format on save and clickable reference paths come with the install. Icons and guide lines show the levels of the plan, and every finding appears in the line it belongs to. Each of the 199 diagnostics is written in English and in Turkish, and each one explains the fix in full sentences instead of only naming the defect.
+Syntax highlighting and semantic coloring, an outline, folding, signature help, completion, format on save and clickable reference paths come with the install. Icons and guide lines show the levels of the plan, and every finding appears in the line it belongs to. Each of the 200 diagnostics is written in English and in Turkish, and each one explains the fix in full sentences instead of only naming the defect.
 
 The Sarmal panel makes the plan visible. It has five tabs:
 
